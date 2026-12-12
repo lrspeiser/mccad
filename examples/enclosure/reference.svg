@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1030" width="1200" height="1030">
+<title>Instrument enclosure, dimensions in mm</title>
+<rect width="1200" height="1030" fill="#f8fafb"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#153346">
+<text x="56" y="56" font-size="34" font-weight="700">Instrument enclosure</text>
+<text x="56" y="91" font-size="18" font-weight="400">Assembly reference   /   Dimensions in mm   /   Exploratory design</text>
+<text x="56" y="131" font-size="16" font-weight="700">01    PLAN   ·   LID REMOVED</text>
+<text x="56" y="705" font-size="16" font-weight="700">02    FRONT   ·   LID FITTED</text>
+<g transform="translate(60,655) scale(5.47752808988764,-5.47752808988764)">
+<rect x="0" y="0" width="96.0" height="58.0" fill="#94acbf" stroke="#183c50" stroke-width="0.24"/>
+<rect x="1.5" y="1.5" width="93.0" height="55.0" fill="#e1eaf0" stroke="#183c50" stroke-width="0.24"/>
+<circle cx="5.0" cy="9" r="3" fill="#b2c6d4" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="5.0" cy="9" r="1.1" fill="#fff" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="5.0" cy="49.0" r="3" fill="#b2c6d4" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="5.0" cy="49.0" r="1.1" fill="#fff" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="91.0" cy="9" r="3" fill="#b2c6d4" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="91.0" cy="9" r="1.1" fill="#fff" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="91.0" cy="49.0" r="3" fill="#b2c6d4" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="91.0" cy="49.0" r="1.1" fill="#fff" stroke="#163b50" stroke-width="0.2"/>
+<rect x="18.0" y="6.0" width="60" height="40" fill="#8cc5ae" stroke="#183c50" stroke-width="0.24"/>
+<circle cx="22.0" cy="10.0" r="2.25" fill="#dce7eb" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="22.0" cy="10.0" r="0.9" fill="#455e71" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="22.0" cy="42.0" r="2.25" fill="#dce7eb" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="22.0" cy="42.0" r="0.9" fill="#455e71" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="74.0" cy="10.0" r="2.25" fill="#dce7eb" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="74.0" cy="10.0" r="0.9" fill="#455e71" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="74.0" cy="42.0" r="2.25" fill="#dce7eb" stroke="#163b50" stroke-width="0.2"/>
+<circle cx="74.0" cy="42.0" r="0.9" fill="#455e71" stroke="#163b50" stroke-width="0.2"/>
+<rect x="44.0" y="-2" width="12" height="14" fill="#e6ac5c" stroke="#183c50" stroke-width="0.24"/>
+<rect x="47.0" y="19.375" width="2" height="1.25" fill="#233b4f" stroke="#183c50" stroke-width="0.24"/>
+<rect x="51.0" y="19.375" width="2" height="1.25" fill="#233b4f" stroke="#183c50" stroke-width="0.24"/>
+</g>
+<g transform="translate(60,935) scale(5.47752808988764,-5.47752808988764)">
+<rect x="0" y="0" width="96.0" height="32.0" fill="#94acbf" stroke="#183c50" stroke-width="0.24"/>
+<rect x="43.5" y="7.6" width="13.0" height="24.4" fill="#fff" stroke="#183c50" stroke-width="0.24"/>
+<rect x="44.0" y="8.1" width="12" height="6" fill="#e6ac5c" stroke="#183c50" stroke-width="0.24"/>
+<rect x="44.0" y="14.6" width="12" height="17.4" fill="#c4d6e3" stroke="#183c50" stroke-width="0.24"/>
+<rect x="0" y="32.0" width="96.0" height="2" fill="#c4d6e3" stroke="#183c50" stroke-width="0.24"/>
+<rect x="2.75" y="34.0" width="4.5" height="1.6" fill="#496178" stroke="#183c50" stroke-width="0.24"/>
+<rect x="88.75" y="34.0" width="4.5" height="1.6" fill="#496178" stroke="#183c50" stroke-width="0.24"/>
+</g>
+<path d="M333.876404494382 500 v190" stroke="#9a4c0c" stroke-width="1.5" stroke-dasharray="5 6"/>
+<path d="M333.876404494382 780 v190" stroke="#9a4c0c" stroke-width="1.5" stroke-dasharray="5 6"/>
+<text x="849" y="160" font-size="22" font-weight="700">Envelope</text>
+<text x="849" y="195" font-size="17" font-weight="400">96 × 58 × 34 excluding heads</text>
+<text x="849" y="225" font-size="17" font-weight="400">1.5 wall and floor, 2 lid</text>
+<text x="849" y="255" font-size="17" font-weight="400">Polymer   /   53.75 g</text>
+<text x="849" y="350" font-size="22" font-weight="700">Board</text>
+<text x="849" y="385" font-size="17" font-weight="400">60 × 40 × 1.6 substrate</text>
+<text x="849" y="415" font-size="17" font-weight="400">Origin at (18, 6, 6.5)</text>
+<text x="849" y="445" font-size="17" font-weight="400">4 × Ø3 on 52 × 32 centers</text>
+<text x="849" y="475" font-size="17" font-weight="400">R1 and R2 above J1</text>
+<text x="849" y="570" font-size="22" font-weight="700">Connector J1</text>
+<text x="849" y="605" font-size="17" font-weight="400">Center from left wall   50</text>
+<text x="849" y="635" font-size="17" font-weight="400">Center from PCB left   32</text>
+<text x="849" y="665" font-size="17" font-weight="400">Bottom above base   8.1</text>
+<text x="849" y="695" font-size="17" font-weight="400">Opening   13 × 7</text>
+<text x="849" y="725" font-size="17" font-weight="400">Clearance per side   0.5</text>
+<text x="849" y="825" font-size="22" font-weight="700">Assembly</text>
+<text x="849" y="860" font-size="17" font-weight="400">Drop board into open tray</text>
+<text x="849" y="890" font-size="17" font-weight="400">Secure with four screws</text>
+<text x="849" y="920" font-size="17" font-weight="400">Lower lid over connector</text>
+<text x="849" y="950" font-size="17" font-weight="400">Fit four lid screws</text>
+<text x="56" y="1000" font-size="16" font-weight="400">Dashed line marks J1 center. Component envelopes and fasteners are simplified.</text>
+</g></svg>

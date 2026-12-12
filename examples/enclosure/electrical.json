@@ -1,0 +1,64 @@
+{
+  "components": [
+    {
+      "ref": "J1",
+      "value": "J1_3",
+      "x": 32.0,
+      "y": 5,
+      "pads": [
+        [
+          -4.0,
+          "vin"
+        ],
+        [
+          0,
+          "sense"
+        ],
+        [
+          4.0,
+          "0"
+        ]
+      ]
+    },
+    {
+      "ref": "R1",
+      "value": "4700",
+      "x": 30.0,
+      "y": 14,
+      "pads": [
+        [
+          -1.25,
+          "vin"
+        ],
+        [
+          1.25,
+          "sense"
+        ]
+      ]
+    },
+    {
+      "ref": "R2",
+      "value": "4700",
+      "x": 34.0,
+      "y": 14,
+      "pads": [
+        [
+          -1.25,
+          "sense"
+        ],
+        [
+          1.25,
+          "0"
+        ]
+      ]
+    }
+  ],
+  "units": "mm",
+  "frame": "board bottom-left, y toward rear, KiCad y = 40 - y",
+  "connector_pin_order": [
+    "vin",
+    "sense",
+    "0"
+  ],
+  "resistance_ohm": 4700
+}

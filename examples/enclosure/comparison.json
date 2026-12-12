@@ -1,0 +1,638 @@
+{
+  "nominal": {
+    "revision": "cdeeec99aabddb95a4c769ee4e4df5317dbb387cca8506e6976aa7aa0823e10f",
+    "evaluated": 256,
+    "grid": {
+      "widths_mm": [
+        84.0,
+        88.0,
+        92.0,
+        96.0
+      ],
+      "depths_mm": [
+        52.0,
+        54.0,
+        56.0,
+        58.0
+      ],
+      "heights_mm": [
+        18.0,
+        20.0,
+        22.0,
+        24.0
+      ],
+      "walls_mm": [
+        1.5,
+        2.0,
+        2.5,
+        3.0
+      ]
+    },
+    "feasible": 40,
+    "front": [
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 58.0,
+          "height_mm": 20.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 46.16659749690467,
+        "surface_c": 49.896226897301545
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 56.0,
+          "height_mm": 22.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 46.515949159202144,
+        "surface_c": 49.78397696057543
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 54.0,
+          "height_mm": 24.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 46.83770082149962,
+        "surface_c": 49.68632849980544
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 58.0,
+          "height_mm": 22.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 47.43019915920214,
+        "surface_c": 49.40097237610456
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 56.0,
+          "height_mm": 24.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 47.765750821499616,
+        "surface_c": 49.302166390676746
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 58.0,
+          "height_mm": 24.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 48.693800821499615,
+        "surface_c": 48.93758964607529
+      }
+    ],
+    "front_count": 6,
+    "selected": {
+      "dimensions": {
+        "width_mm": 96.0,
+        "depth_mm": 58.0,
+        "height_mm": 20.0,
+        "wall_mm": 1.5
+      },
+      "mass_g": 46.16659749690467,
+      "surface_c": 49.896226897301545
+    },
+    "fidelity": "ideal volumes and uniform external convection only"
+  },
+  "low_cooling": {
+    "revision": "34c0a2448cbdc7659aacb31c84703f113118dcb1197960c286c561d7d554b94f",
+    "evaluated": 256,
+    "grid": {
+      "widths_mm": [
+        84.0,
+        88.0,
+        92.0,
+        96.0
+      ],
+      "depths_mm": [
+        52.0,
+        54.0,
+        56.0,
+        58.0
+      ],
+      "heights_mm": [
+        18.0,
+        20.0,
+        22.0,
+        24.0
+      ],
+      "walls_mm": [
+        1.5,
+        2.0,
+        2.5,
+        3.0
+      ]
+    },
+    "feasible": 0,
+    "front": [],
+    "front_count": 0,
+    "selected": null,
+    "fidelity": "ideal volumes and uniform external convection only"
+  },
+  "expanded": {
+    "revision": "34c0a2448cbdc7659aacb31c84703f113118dcb1197960c286c561d7d554b94f",
+    "evaluated": 256,
+    "grid": {
+      "widths_mm": [
+        84.0,
+        88.0,
+        92.0,
+        96.0
+      ],
+      "depths_mm": [
+        52.0,
+        54.0,
+        56.0,
+        58.0
+      ],
+      "heights_mm": [
+        26.0,
+        28.0,
+        30.0,
+        32.0
+      ],
+      "walls_mm": [
+        1.5,
+        2.0,
+        2.5,
+        3.0
+      ]
+    },
+    "feasible": 60,
+    "front": [
+      {
+        "dimensions": {
+          "width_mm": 92.0,
+          "depth_mm": 56.0,
+          "height_mm": 30.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 50.22025580839203,
+        "surface_c": 49.991303498318125
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 56.0,
+          "height_mm": 28.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 50.26535414609456,
+        "surface_c": 49.9188817422876
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 54.0,
+          "height_mm": 30.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 50.54570580839203,
+        "surface_c": 49.84715634929584
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 52.0,
+          "height_mm": 32.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 50.798457470689506,
+        "surface_c": 49.787909915340144
+      },
+      {
+        "dimensions": {
+          "width_mm": 88.0,
+          "depth_mm": 58.0,
+          "height_mm": 32.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 51.038807470689505,
+        "surface_c": 49.72328257760922
+      },
+      {
+        "dimensions": {
+          "width_mm": 92.0,
+          "depth_mm": 58.0,
+          "height_mm": 30.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 51.15750580839203,
+        "surface_c": 49.62450759583363
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 58.0,
+          "height_mm": 28.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 51.22100414609456,
+        "surface_c": 49.5498634659766
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 56.0,
+          "height_mm": 30.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 51.51515580839203,
+        "surface_c": 49.47597744056344
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 54.0,
+          "height_mm": 32.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 51.781707470689504,
+        "surface_c": 49.41404210340039
+      },
+      {
+        "dimensions": {
+          "width_mm": 92.0,
+          "depth_mm": 58.0,
+          "height_mm": 32.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 52.3935074706895,
+        "surface_c": 49.204102049767116
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 58.0,
+          "height_mm": 30.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 52.48460580839203,
+        "surface_c": 49.12290482006189
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 56.0,
+          "height_mm": 32.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 52.7649574706895,
+        "surface_c": 49.05861238537269
+      },
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 58.0,
+          "height_mm": 32.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 53.7482074706895,
+        "surface_c": 48.72028961415861
+      }
+    ],
+    "front_count": 13,
+    "selected": {
+      "dimensions": {
+        "width_mm": 92.0,
+        "depth_mm": 56.0,
+        "height_mm": 30.0,
+        "wall_mm": 1.5
+      },
+      "mass_g": 50.22025580839203,
+      "surface_c": 49.991303498318125
+    },
+    "fidelity": "ideal volumes and uniform external convection only"
+  },
+  "one_degree_margin": {
+    "revision": "bc738a83700c08b60aa0c7b818f5fa5a7dfd8eef5f4791e3dabb783c580847d5",
+    "evaluated": 256,
+    "grid": {
+      "widths_mm": [
+        84.0,
+        88.0,
+        92.0,
+        96.0
+      ],
+      "depths_mm": [
+        52.0,
+        54.0,
+        56.0,
+        58.0
+      ],
+      "heights_mm": [
+        26.0,
+        28.0,
+        30.0,
+        32.0
+      ],
+      "walls_mm": [
+        1.5,
+        2.0,
+        2.5,
+        3.0
+      ]
+    },
+    "feasible": 4,
+    "front": [
+      {
+        "dimensions": {
+          "width_mm": 96.0,
+          "depth_mm": 58.0,
+          "height_mm": 32.0,
+          "wall_mm": 1.5
+        },
+        "mass_g": 53.7482074706895,
+        "surface_c": 48.72028961415861
+      }
+    ],
+    "front_count": 1,
+    "selected": {
+      "dimensions": {
+        "width_mm": 96.0,
+        "depth_mm": 58.0,
+        "height_mm": 32.0,
+        "wall_mm": 1.5
+      },
+      "mass_g": 53.7482074706895,
+      "surface_c": 48.72028961415861
+    },
+    "fidelity": "ideal volumes and uniform external convection only"
+  },
+  "builds": {
+    "initial": {
+      "run": "5076ec62b64140e181e3c0297e176136",
+      "revision": "5392afd95f3b65a991777ea11f108cbddde4d1e67eea4fb71d0806c60dcfa006",
+      "status": "exploratory",
+      "warnings": [
+        "SURFACE_TEMPERATURE"
+      ],
+      "interference_count": 0,
+      "mass_g": 47.2928545813303,
+      "center_mm": [
+        44.000000000000014,
+        26.15405151132892,
+        10.660710168618083
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 51.93888
+      },
+      "surface_c": 51.93887863029872,
+      "solids": 14,
+      "j1_center_x_mm": 44.0,
+      "board_x_mm": 30.0,
+      "step_sha256": "342ffd3458a5d437dfcb89eae0724673306e8c2282150cf82ed417dd85042928",
+      "pcb_sha256": "8416cacb5a23f78dfb4532d54d552a79ffc662cfbd860df40e24f72f001ec44f"
+    },
+    "shifted": {
+      "run": "e37968eb85fc4cea853346c5e731365d",
+      "revision": "cdeeec99aabddb95a4c769ee4e4df5317dbb387cca8506e6976aa7aa0823e10f",
+      "status": "exploratory",
+      "warnings": [
+        "SURFACE_TEMPERATURE"
+      ],
+      "interference_count": 0,
+      "mass_g": 47.29285458133029,
+      "center_mm": [
+        44.06138897780016,
+        26.154051511328923,
+        10.660710168618083
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 51.93888
+      },
+      "surface_c": 51.93887863029872,
+      "solids": 14,
+      "j1_center_x_mm": 46.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "87cbf99f51f0ef0a73bcef26c5cea86854ac7590bc45c88c4d36ab81b3f1cc14",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "nominal-1": {
+      "run": "4ec20c4046744649a5ba3a8d916fd2f0",
+      "revision": "7e0bc2b968aa12d23a650faddb906ed69e7e16fb67f19657daa465eb8121950b",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 46.16659749690467,
+      "center_mm": [
+        48.065238076083084,
+        27.644770733250436,
+        11.116606068831908
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 49.89623
+      },
+      "surface_c": 49.896226897301545,
+      "solids": 14,
+      "j1_center_x_mm": 50.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "301711ad0685af1bc7c17c94bf01f45e27d82d332374b50d4bf7188587e7897a",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "nominal-2": {
+      "run": "ff00dd77943d41aa82defaf17d96c0cb",
+      "revision": "3563e165dddf345132fd20fd8884fbb1cdac5fdbfe7d7a46025289c0ae9e9fb0",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 46.51594915920211,
+      "center_mm": [
+        48.064599778233394,
+        26.884733867549798,
+        11.956718650228854
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 49.78398
+      },
+      "surface_c": 49.78397696057543,
+      "solids": 14,
+      "j1_center_x_mm": 50.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "f57d658f5ef084ce9f751fdab7228c29b7f9b69d0284cc759b9db5adb4c8010d",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "nominal-3": {
+      "run": "90ca7984fa474e40a8fb99334b3e5c3b",
+      "revision": "671268539d12a81206071050aa0ae2de84f8d5291c8cbaa306e2a85b2548c65c",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 46.837700821499595,
+      "center_mm": [
+        48.06400869272867,
+        26.12045423589395,
+        12.79452980381919
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 49.68633
+      },
+      "surface_c": 49.68632849980544,
+      "solids": 14,
+      "j1_center_x_mm": 50.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "f1be5b9a7be10aa609989834a878156175ae5e8165e833b97aab1b46fa3348f5",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "nominal-4": {
+      "run": "d12a5bc74e154622aae4f725fcafb97a",
+      "revision": "fb881038628b7a89f0be06cf9b6ed9462e096089b2762eb1621d4b9084a50bdc",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 47.43019915920213,
+      "center_mm": [
+        48.063354572682954,
+        27.68293065006176,
+        11.980665576325785
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 49.40097
+      },
+      "surface_c": 49.40097237610456,
+      "solids": 14,
+      "j1_center_x_mm": 50.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "9bf9bd4a47800393e4be3fe215b454b014cada09910fe09f3df9b118da823fc0",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "nominal-5": {
+      "run": "7c05a4a5cd67435a89b5eb524ef695eb",
+      "revision": "4350000e313ebeac848566f847c447887ee71d993b7e223061bda4a63ebfb499",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 47.765750821499566,
+      "center_mm": [
+        48.062765055472596,
+        26.915883256822454,
+        12.82371125897467
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 49.30217
+      },
+      "surface_c": 49.302166390676746,
+      "solids": 14,
+      "j1_center_x_mm": 50.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "25aef6c6de8ff1e46828e4c8e34c02acbdd03cc5098074e8f6e511fcf397b9ff",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "nominal-6": {
+      "run": "e91c17fef99344ce960d9bf04f93b302",
+      "revision": "dce9e66dce3d22a2bdb1a864ef0dd0328b194eb54c425d0efe6ee91ad715e5de",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 48.693800821499565,
+      "center_mm": [
+        48.06156882291838,
+        27.7191100710604,
+        12.851780381594997
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 48.93759
+      },
+      "surface_c": 48.93758964607529,
+      "solids": 14,
+      "j1_center_x_mm": 50.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "7a3468cba8f38323d03d42bc582e365d471e445dd09ad3fcb02aaa8f15065d35",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "low-cooling": {
+      "run": "b5f10de7af2e449888d2a54046f6f713",
+      "revision": "823c2a16a2de4653fcd76533cd7f2f7a82a660bf8ddb4a10c0a2f9a5f7d24cc5",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 50.220255808392025,
+      "center_mm": [
+        46.05928524162354,
+        26.97448525725296,
+        15.41498680888022
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 49.9913
+      },
+      "surface_c": 49.991303498318125,
+      "solids": 14,
+      "j1_center_x_mm": 48.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "3765ae4ff60f8ae534238f213919b4848318860f2551e2157d5b4b50aa626936",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    },
+    "one-degree-margin": {
+      "run": "46f5310a1d5d47c48a2c8f5bec7ae431",
+      "revision": "07278aebe2fef0994125f771b292b6de7e57924a2d2738997f0f4fc5e9998af7",
+      "status": "exploratory",
+      "warnings": [],
+      "interference_count": 0,
+      "mass_g": 53.74820747068951,
+      "center_mm": [
+        48.05526547097629,
+        27.846816442988278,
+        16.396840524626725
+      ],
+      "spice": {
+        "sense_v": 1.612115,
+        "expected_v": 1.612115290669272,
+        "source_v": 3.3,
+        "case": "nominal DC",
+        "surface_c": 48.72029
+      },
+      "surface_c": 48.72028961415861,
+      "solids": 14,
+      "j1_center_x_mm": 50.0,
+      "board_x_mm": 32.0,
+      "step_sha256": "e4f1234d566ec37e3f6d3f532da94ea076529f4d2cfa59a203a3c9803e86f6b3",
+      "pcb_sha256": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49"
+    }
+  }
+}

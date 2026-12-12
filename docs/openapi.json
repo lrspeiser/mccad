@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "servers": [
     {
@@ -18,6 +18,26 @@
     "/v1/catalog": {
       "get": {
         "operationId": "catalogList",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    },
+    "/v2/model": {
+      "get": {
+        "operationId": "designSchema",
         "responses": {
           "200": {
             "description": "Success",
@@ -105,6 +125,12 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
           "413": {
             "description": "Request exceeds 64 KiB"
           },
@@ -143,6 +169,237 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/revisions": {
+      "post": {
+        "operationId": "revisionWrite",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Write"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/read": {
+      "post": {
+        "operationId": "revisionRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Read"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/sweep": {
+      "post": {
+        "operationId": "enclosureSweep",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sweep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SweepResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/build": {
+      "post": {
+        "operationId": "revisionBuild",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Materialize"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Package"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/artifact": {
+      "post": {
+        "operationId": "readChunk",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Artifact"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Chunk"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
           },
           "413": {
             "description": "Request exceeds 64 KiB"
@@ -407,6 +664,509 @@
         "title": "Build",
         "type": "object"
       },
+      "Custom": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "custom.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/Model"
+          }
+        },
+        "required": [
+          "kind",
+          "graph"
+        ],
+        "title": "Custom",
+        "type": "object"
+      },
+      "Enclosure": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "enclosure.v1",
+            "default": "enclosure.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "width_mm": {
+            "default": 88,
+            "maximum": 120,
+            "minimum": 84,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "depth_mm": {
+            "default": 54,
+            "maximum": 80,
+            "minimum": 52,
+            "title": "Depth Mm",
+            "type": "number"
+          },
+          "height_mm": {
+            "default": 20,
+            "description": "Floor to rim, excluding 2 mm lid",
+            "maximum": 36,
+            "minimum": 18,
+            "title": "Height Mm",
+            "type": "number"
+          },
+          "wall_mm": {
+            "default": 2,
+            "maximum": 3,
+            "minimum": 1.5,
+            "title": "Wall Mm",
+            "type": "number"
+          },
+          "port_x_mm": {
+            "default": 30,
+            "description": "J1 center from PCB left",
+            "maximum": 50,
+            "minimum": 10,
+            "title": "Port X Mm",
+            "type": "number"
+          },
+          "clearance_mm": {
+            "default": 0.5,
+            "maximum": 1.0,
+            "minimum": 0.1,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "material": {
+            "default": "polymer",
+            "enum": [
+              "polymer",
+              "aluminum"
+            ],
+            "title": "Material",
+            "type": "string"
+          },
+          "divider": {
+            "default": "pair-4k7",
+            "enum": [
+              "pair-1k",
+              "pair-4k7",
+              "pair-22k"
+            ],
+            "title": "Divider",
+            "type": "string"
+          },
+          "ambient_c": {
+            "default": 35,
+            "maximum": 60,
+            "minimum": -20,
+            "title": "Ambient C",
+            "type": "number"
+          },
+          "auxiliary_heat_w": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Auxiliary Heat W",
+            "type": "number"
+          },
+          "film_w_m2k": {
+            "default": 7.5,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Film W M2K",
+            "type": "number"
+          },
+          "max_surface_c": {
+            "default": 50,
+            "maximum": 120,
+            "minimum": 0,
+            "title": "Max Surface C",
+            "type": "number"
+          }
+        },
+        "title": "Enclosure",
+        "type": "object"
+      },
+      "JsonValue": {},
+      "Length": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "maximum": 5000000,
+            "minimum": -5000,
+            "title": "Value",
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "mm",
+              "um",
+              "in"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "Length",
+        "type": "object"
+      },
+      "Replace": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "feature.replace",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Feature"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "value"
+        ],
+        "title": "Replace",
+        "type": "object"
+      },
+      "SetDivider": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "divider.set",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "enum": [
+              "pair-1k",
+              "pair-4k7",
+              "pair-22k"
+            ],
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "value"
+        ],
+        "title": "SetDivider",
+        "type": "object"
+      },
+      "SetLength": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "parameter.set",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "enum": [
+              "width_mm",
+              "depth_mm",
+              "height_mm",
+              "wall_mm",
+              "port_x_mm",
+              "clearance_mm"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Length"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "value"
+        ],
+        "title": "SetLength",
+        "type": "object"
+      },
+      "Write": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "custom.v1": "#/components/schemas/Custom",
+                    "enclosure.v1": "#/components/schemas/Enclosure"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Enclosure"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Custom"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "divider.set": "#/components/schemas/SetDivider",
+                  "feature.replace": "#/components/schemas/Replace",
+                  "parameter.set": "#/components/schemas/SetLength"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SetLength"
+                },
+                {
+                  "$ref": "#/components/schemas/SetDivider"
+                },
+                {
+                  "$ref": "#/components/schemas/Replace"
+                }
+              ]
+            },
+            "maxItems": 64,
+            "title": "Operations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project",
+          "key"
+        ],
+        "title": "Write",
+        "type": "object"
+      },
+      "Read": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "Read",
+        "type": "object"
+      },
+      "Grid": {
+        "additionalProperties": false,
+        "properties": {
+          "widths_mm": {
+            "default": [
+              84,
+              88,
+              92,
+              96
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Widths Mm",
+            "type": "array"
+          },
+          "depths_mm": {
+            "default": [
+              52,
+              54,
+              56,
+              58
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Depths Mm",
+            "type": "array"
+          },
+          "heights_mm": {
+            "default": [
+              18,
+              20,
+              22,
+              24
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Heights Mm",
+            "type": "array"
+          },
+          "walls_mm": {
+            "default": [
+              1.5,
+              2,
+              2.5,
+              3
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Walls Mm",
+            "type": "array"
+          }
+        },
+        "title": "Grid",
+        "type": "object"
+      },
+      "Sweep": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/Grid"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "Sweep",
+        "type": "object"
+      },
+      "Materialize": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "verify_spice": {
+            "default": false,
+            "title": "Verify Spice",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "revision"
+        ],
+        "title": "Materialize",
+        "type": "object"
+      },
+      "Artifact": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}[.][0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,80}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 32768,
+            "maximum": 65536,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle",
+          "name"
+        ],
+        "title": "Artifact",
+        "type": "object"
+      },
       "ScreenResult": {
         "type": "object",
         "required": [
@@ -497,6 +1257,327 @@
               "object",
               "null"
             ]
+          }
+        }
+      },
+      "Feature": {
+        "oneOf": [
+          {
+            "description": "Minimum corner and positive lengths, in the model's units.",
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "box"
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "origin",
+              "size"
+            ]
+          },
+          {
+            "description": "Origin at the center of the bottom cap. Extrudes along +Z.",
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "cylinder"
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "radius": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "origin",
+              "radius",
+              "height"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "cut"
+              },
+              "stock": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "stock",
+              "tool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "left": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "const": "fuse"
+              },
+              "right": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "left",
+              "right"
+            ]
+          }
+        ]
+      },
+      "Occurrence": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "part": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "part",
+          "origin"
+        ]
+      },
+      "Part": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "density_kg_m3": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "body",
+          "density_kg_m3"
+        ]
+      },
+      "Unit": {
+        "type": "string",
+        "enum": [
+          "mm",
+          "um",
+          "in"
+        ]
+      },
+      "Version": {
+        "type": "string",
+        "enum": [
+          "model.v1"
+        ]
+      },
+      "Model": {
+        "title": "Model",
+        "type": "object",
+        "properties": {
+          "features": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Feature"
+            }
+          },
+          "occurrences": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Occurrence"
+            }
+          },
+          "parts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Part"
+            }
+          },
+          "unit": {
+            "$ref": "#/components/schemas/Unit"
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "unit",
+          "features",
+          "parts",
+          "occurrences"
+        ]
+      },
+      "Revision": {
+        "type": "object",
+        "required": [
+          "project",
+          "revision",
+          "source",
+          "parent",
+          "changed"
+        ],
+        "properties": {
+          "project": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "source": {
+            "type": "object"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SweepResult": {
+        "type": "object",
+        "required": [
+          "revision",
+          "evaluated",
+          "feasible",
+          "front",
+          "selected"
+        ]
+      },
+      "Package": {
+        "type": "object",
+        "required": [
+          "revision",
+          "handle",
+          "run",
+          "status",
+          "sha256",
+          "warnings"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "status": {
+            "const": "exploratory"
+          },
+          "sha256": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Chunk": {
+        "type": "object",
+        "required": [
+          "offset",
+          "size",
+          "base64",
+          "next_offset",
+          "sha256"
+        ],
+        "properties": {
+          "offset": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "base64": {
+            "type": "string",
+            "contentEncoding": "base64"
+          },
+          "next_offset": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
           }
         }
       }

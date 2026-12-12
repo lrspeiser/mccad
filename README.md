@@ -2,12 +2,14 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-This repository contains a **system design and a working local prototype**. The prototype handles a cantilever supporting a small circuit board. The proposed production system extends that workflow to general parts, assemblies, electronics, sourcing and distributed search.
+**McCAD 0.2** is a local prototype with versioned projects, editable solid geometry, two electromechanical studies and signed file retrieval. A Rust compiler validates the model and resolves dependencies. Python workers build solids with Open CASCADE, produce circuit files and run engineering checks.
 
 ## Start here
 
 | Question | Guide |
 |---|---|
+| How can an agent create, edit and retrieve a design? | [Installation and revision API](docs/revisions.md) · [Model schema](contracts/model.json) · [Custom part example](examples/block.json) |
+| What happened in the enclosure study? | [Geometry, connector edit, cooling assumptions and results](docs/enclosure.md) |
 | What should we build from scratch? | [Architecture, design model, agent contracts and file support](docs/architecture.md) |
 | Which codebases should we reuse? | [Kernel, solver, language and hardware comparisons with upstream links](docs/foundations.md) |
 | How do we explore hundreds of approaches in parallel? | [Search strategy, measured GPU crossover and worker sizing](docs/search.md) |
@@ -16,7 +18,17 @@ This repository contains a **system design and a working local prototype**. The 
 | What should we implement first? | [Milestones, first ten tickets and acceptance criteria](docs/roadmap.md) |
 | How do I run it? | [Runbook and simulation replay](docs/demo.md) · [OpenAPI 3.1](docs/openapi.json) |
 
-## The first experiment
+## Instrument enclosure
+
+An agent moves one connector. The wall opening, lid tab, board pads, traces and component geometry follow. The previous revision remains available for comparison. The [enclosure study](docs/enclosure.md) evaluated 512 geometric configurations under different cooling assumptions and built ten 14-solid assemblies.
+
+![Enclosure plan and front reference views](examples/enclosure/reference.svg)
+
+The lightest nominal choice was **46.17 g**. When cooling was 10% weaker, none of the original 256 layouts met the example temperature limit. Taller designs restored feasibility. With a further 1 °C planning margin, the chosen assembly weighed **53.75 g** and had an estimated average surface temperature of **48.72 °C**. This is a simplified convection model with synthetic parts and no hardware qualification.
+
+[Assembly STEP](examples/enclosure/assembly.step) · [Component STEP and STL](examples/enclosure/components.zip) · [KiCad board](examples/enclosure/board.kicad_pcb) · [SPICE deck](examples/enclosure/divider.cir) · [All ten cases](examples/enclosure/cases.zip) · [Comparison](examples/enclosure/comparison.json)
+
+## Carrier experiment
 
 For a 140 mm carrier with a 10 N end load and an 8 g equivalent-static case, which cross section carries a 2 g board with the least mass while meeting deflection, yield and circuit constraints?
 
@@ -32,21 +44,22 @@ These results cover a finite, synthetic example. The test excludes fasteners, fa
 
 ## Run locally
 
-Run these commands from the repository root with [uv](https://docs.astral.sh/uv/) installed.
+Run these commands from the repository root with [uv](https://docs.astral.sh/uv/) and Rust installed. The carrier-only API also runs without Rust.
 
 ```sh
 uv sync --locked --python 3.11
+cargo build --locked --release
 uv run --locked python - <<'PY'
-from mccad.api import Request, Build, explore, build
+from mccad.revisions import Write, Materialize, commit
+from mccad.packages import materialize
 
-result = explore(Request(study={}))
-print(result["summary"])
-bundle = build(Build(study={}))
-print("out/" + bundle["run"])
+rev = commit(Write(project="instrument", key="first", source={"kind":"enclosure.v1"}))
+bundle = materialize(Materialize(project="instrument", revision=rev["revision"]))
+print(bundle["warnings"], "out/v2/" + bundle["run"])
 PY
 ```
 
-Launch the [MCP stdio server](mccad/mcp.py) with `uv run --locked python -m mccad.mcp`. It exposes `catalog_list`, `study_screen` and `candidate_build`. For loopback HTTP, set `MCCAD_TOKEN` and run `uv run --locked python -m mccad.http`. See the [runbook](docs/demo.md) for requests, optional simulation dependencies and verification commands.
+The initial example deliberately reports a temperature warning. See [edit, optimize and retrieve](docs/revisions.md) to improve it. Launch the [MCP stdio server](mccad/mcp.py) with `uv run --locked python -m mccad.mcp`. For loopback HTTP, set `MCCAD_TOKEN` and run `uv run --locked python -m mccad.http`. See the [carrier runbook](docs/demo.md) for the original study, optional FEA dependencies and replay commands.
 
 ## Recommended production architecture
 
@@ -54,4 +67,4 @@ Build the versioned design model, agent operations, dependency tracking and evid
 
 Keep irregular solid operations parallel across CPU workers. Batch suitable scenarios on GPUs. In the [local benchmark](examples/metal-results.json), NumPy won at 1,248 rows. At 319,488 design/load pairs Metal ran the same screening arithmetic about 3.7 times faster than float32 NumPy. This measures the array math only.
 
-The next product milestone is a complete small enclosure with a populated board, connector cutout, real mounting hardware, qualified components and coupled electrical, thermal and mechanical checks. The distributed scheduler, generic feature editor, commercial format adapters and release pipeline are proposed work. The [McMaster-Carr adapter](mccad/mcmaster.py) has mock coverage only. No vendor credentials or proprietary catalog models are included.
+The next milestones include sketch and assembly constraints, topology tracking across edits, a qualified component library, full schematic and PCB checks, structural and thermal validation, distributed execution and manufacturing release. The [McMaster-Carr adapter](mccad/mcmaster.py) has mock coverage only. No vendor credentials or proprietary catalog models are included.

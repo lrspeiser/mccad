@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Model",
+  "type": "object",
+  "properties": {
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Feature"
+      }
+    },
+    "occurrences": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Occurrence"
+      }
+    },
+    "parts": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Part"
+      }
+    },
+    "unit": {
+      "$ref": "#/$defs/Unit"
+    },
+    "version": {
+      "$ref": "#/$defs/Version"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "unit",
+    "features",
+    "parts",
+    "occurrences"
+  ],
+  "$defs": {
+    "Feature": {
+      "oneOf": [
+        {
+          "description": "Minimum corner and positive lengths, in the model's units.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "box"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "size": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "origin",
+            "size"
+          ]
+        },
+        {
+          "description": "Origin at the center of the bottom cap. Extrudes along +Z.",
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "cylinder"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "origin",
+            "radius",
+            "height"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "cut"
+            },
+            "stock": {
+              "type": "string"
+            },
+            "tool": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "stock",
+            "tool"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "left": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "fuse"
+            },
+            "right": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "left",
+            "right"
+          ]
+        }
+      ]
+    },
+    "Occurrence": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "part": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "origin"
+      ]
+    },
+    "Part": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string"
+        },
+        "density_kg_m3": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "body",
+        "density_kg_m3"
+      ]
+    },
+    "Unit": {
+      "type": "string",
+      "enum": [
+        "mm",
+        "um",
+        "in"
+      ]
+    },
+    "Version": {
+      "type": "string",
+      "enum": [
+        "model.v1"
+      ]
+    }
+  }
+}

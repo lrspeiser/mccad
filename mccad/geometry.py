@@ -9,18 +9,18 @@ from pathlib import Path
 import cadquery as cq
 import OCP
 
+from .carrier import carrier_model
 from .electronics import write_electronics
+from .solids import evaluate
 from .study import BOARD, STOCK, G, Part, Study
 
 
 def build_solid(part, span):
-    body = None
-    for y, z, b, h in part.rectangles():
-        prism = cq.Workplane("XY").box(span, b, h).translate((span / 2, y, z))
-        body = prism if body is None else body.union(prism)
-    if len(body.solids().vals()) != 1 or not body.val().isValid():
-        raise ValueError("expected a single valid solid")
-    return body
+    graph = carrier_model(part, span)
+    # The trusted generator emits an ordered chain. Keep v1 usable without Rust.
+    features = graph["features"]
+    carrier = evaluate(features, features)[graph["parts"]["carrier"]["body"]]
+    return cq.Workplane("XY").newObject([carrier])
 
 
 def check_step(path, expected_mm3):

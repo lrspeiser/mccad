@@ -1,0 +1,274 @@
+"""Local, append-only design history shared by the Python, HTTP and MCP adapters."""
+
+import hashlib
+import hmac
+import json
+import os
+import sqlite3
+import subprocess
+from contextlib import contextmanager
+from copy import deepcopy
+from decimal import Decimal
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import Field, JsonValue, model_validator
+
+from .api import outputs
+from .enclosure import Enclosure, Grid, Strict, estimates, model, sweep
+from .study import digest
+
+Project = Annotated[str, Field(pattern="^[a-z][a-z0-9_-]{0,47}$")]
+Sha = Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Conflict(ValueError):
+    """The command's base or idempotency key conflicts with prior history."""
+
+
+class Missing(ValueError):
+    """No matching resource."""
+
+
+class Custom(Strict):
+    kind: Literal["custom.v1"]
+    graph: dict[str, JsonValue] = Field(
+        description="See contracts/model.json. Normalized to mm on commit."
+    )
+
+
+class Length(Strict):
+    value: float = Field(ge=-5000, le=5_000_000)
+    unit: Literal["mm", "um", "in"]
+
+    def mm(self):
+        um = Decimal(str(self.value)) * {"mm": 1000, "um": 1, "in": 25400}[self.unit]
+        if um != um.to_integral_value():
+            raise ValueError("require a 1 um grid")
+        return float(um / 1000)
+
+
+class SetLength(Strict):
+    op: Literal["parameter.set"]
+    id: Literal["width_mm", "depth_mm", "height_mm", "wall_mm", "port_x_mm", "clearance_mm"]
+    value: Length
+
+
+class Replace(Strict):
+    op: Literal["feature.replace"]
+    id: str
+    value: dict[str, JsonValue]
+
+
+class SetDivider(Strict):
+    op: Literal["divider.set"]
+    value: Literal["pair-1k", "pair-4k7", "pair-22k"]
+
+
+class Write(Strict):
+    project: Project
+    key: str = Field(pattern="^[A-Za-z0-9._-]{1,80}$")
+    base: Sha | None = None
+    source: Annotated[Enclosure | Custom, Field(discriminator="kind")] | None = None
+    operations: list[Annotated[SetLength | SetDivider | Replace, Field(discriminator="op")]] = (
+        Field(default_factory=list, max_length=64)
+    )
+
+    @model_validator(mode="after")
+    def exclusive(self):
+        if (self.source is not None) == bool(self.operations):
+            raise ValueError("submit either a source or one or more typed operations")
+        if self.operations and not self.base:
+            raise ValueError("edits require a base revision")
+        return self
+
+
+class Read(Strict):
+    project: Project
+    revision: Sha | None = None
+
+
+class Sweep(Read):
+    grid: Grid = Field(default_factory=Grid)
+
+
+class Materialize(Strict):
+    project: Project
+    revision: Sha
+    verify_spice: bool = False
+
+
+def model_schema():
+    """Public feature graph grammar generated from the Rust compiler."""
+    return json.loads((ROOT / "contracts/model.json").read_text())
+
+
+def compile_model(graph):
+    binary = ROOT / "target" / "release" / ("mccad-model.exe" if os.name == "nt" else "mccad-model")
+    if not binary.is_file():
+        raise RuntimeError("compile the local engine with cargo build --locked --release")
+    body = json.dumps(graph, separators=(",", ":"), allow_nan=False)
+    if len(body.encode()) > 262144:
+        raise ValueError("model exceeds 256 KiB")
+    try:
+        result = subprocess.run(
+            [str(binary)],
+            input=body,
+            text=True,
+            capture_output=True,
+            timeout=5,
+            check=False,
+            env={},
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise RuntimeError("model compiler unavailable") from exc
+    if result.returncode == 2:
+        raise ValueError(result.stderr.strip()[:500])
+    if result.returncode:
+        raise RuntimeError("model compiler failed")
+    return json.loads(result.stdout)
+
+
+@contextmanager
+def ledger():
+    path = outputs() / "v2"
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    db = sqlite3.connect(path / "designs.sqlite", timeout=10)
+    db.row_factory = sqlite3.Row
+    try:
+        db.executescript("""
+            CREATE TABLE IF NOT EXISTS revisions(
+                seq INTEGER PRIMARY KEY, project TEXT NOT NULL, revision TEXT NOT NULL UNIQUE,
+                command_key TEXT NOT NULL, request_sha TEXT NOT NULL, record TEXT NOT NULL,
+                UNIQUE(project,command_key));
+            CREATE INDEX IF NOT EXISTS history ON revisions(project,seq);
+            CREATE TABLE IF NOT EXISTS signing(key BLOB NOT NULL, singleton INTEGER PRIMARY KEY CHECK(singleton=1));
+        """)
+        with db:
+            yield db
+    finally:
+        db.close()
+
+
+def sign(message):
+    with ledger() as db:
+        db.execute("INSERT OR IGNORE INTO signing VALUES(?,1)", (os.urandom(32),))
+        secret = db.execute("SELECT key FROM signing WHERE singleton=1").fetchone()[0]
+    return hmac.new(secret, message.encode(), hashlib.sha256).hexdigest()
+
+
+def checked(row):
+    record = json.loads(row["record"])
+    if digest(record) != row["revision"] or record["project"] != row["project"]:
+        raise RuntimeError("revision integrity check failed")
+    return record | {"revision": row["revision"]}
+
+
+def head(db, project):
+    return db.execute(
+        "SELECT * FROM revisions WHERE project=? ORDER BY seq DESC LIMIT 1", (project,)
+    ).fetchone()
+
+
+def load(request: Read | Materialize):
+    with ledger() as db:
+        if request.revision:
+            row = db.execute(
+                "SELECT * FROM revisions WHERE project=? AND revision=?",
+                (request.project, request.revision),
+            ).fetchone()
+        else:
+            row = head(db, request.project)
+        if row is None:
+            raise Missing("unknown project or revision")
+        return checked(row)
+
+
+def public(record):
+    return {key: value for key, value in record.items() if key != "plan"}
+
+
+def read(request: Read):
+    return public(load(request))
+
+
+def explore_enclosure(request: Sweep):
+    record = load(request)
+    if record["source"]["kind"] != "enclosure.v1":
+        raise ValueError("sweep requires an enclosure revision")
+    return {
+        "revision": record["revision"],
+        **sweep(Enclosure.model_validate(record["source"]), request.grid),
+    }
+
+
+def edited(request, parent):
+    if request.source:
+        return request.source
+    data = deepcopy(parent["source"])
+    for op in request.operations:
+        if isinstance(op, Replace) and data["kind"] == "custom.v1":
+            if op.id not in data["graph"]["features"]:
+                raise ValueError(f"unknown feature {op.id}")
+            data["graph"]["features"][op.id] = op.value
+        elif isinstance(op, SetLength) and data["kind"] == "enclosure.v1":
+            data[op.id] = op.value.mm()
+        elif isinstance(op, SetDivider) and data["kind"] == "enclosure.v1":
+            data["divider"] = op.value
+        else:
+            raise ValueError(f"{op.op} incompatible with {data['kind']}")
+    return (Custom if data["kind"] == "custom.v1" else Enclosure).model_validate(data)
+
+
+def commit(request: Write):
+    """A writer holds the SQLite lock through validation, never through CAD or simulation."""
+    request_sha = digest(request.model_dump())
+    with ledger() as db:
+        db.execute("BEGIN IMMEDIATE")
+        prior = db.execute(
+            "SELECT * FROM revisions WHERE project=? AND command_key=?",
+            (request.project, request.key),
+        ).fetchone()
+        if prior is not None:
+            if prior["request_sha"] != request_sha:
+                raise Conflict("KEY_REUSED: choose a new key for a different request")
+            return public(checked(prior))
+        parent_row = head(db, request.project)
+        parent = checked(parent_row) if parent_row else None
+        current = parent["revision"] if parent else None
+        if current != request.base:
+            raise Conflict(f"STALE_BASE: head is {current}")
+        source = edited(request, parent)
+        plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
+        if isinstance(source, Custom):
+            source = Custom(kind="custom.v1", graph=plan["model"])
+        else:
+            marks = plan["fingerprints"]
+            marks["electronics.pcb"] = digest([source.port_x_mm, source.divider])
+            marks["electronics.dc"] = digest(source.divider)
+            marks["analysis.thermal"] = digest(estimates(source))
+        old = parent["plan"]["fingerprints"] if parent else {}
+        new = plan["fingerprints"]
+        changed = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
+        record = {
+            "project": request.project,
+            "parent": current,
+            "source": source.model_dump(),
+            "model_sha256": digest(plan["model"]),
+            "plan": plan,
+            "changed": changed,
+        }
+        revision = digest(record)
+        db.execute(
+            """INSERT INTO revisions(project,revision,command_key,request_sha,record)
+                     VALUES(?,?,?,?,?)""",
+            (
+                request.project,
+                revision,
+                request.key,
+                request_sha,
+                json.dumps(record, allow_nan=False),
+            ),
+        )
+        return public(record | {"revision": revision})

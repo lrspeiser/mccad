@@ -1,0 +1,50 @@
+{
+  "run": "46f5310a1d5d47c48a2c8f5bec7ae431",
+  "revision": "07278aebe2fef0994125f771b292b6de7e57924a2d2738997f0f4fc5e9998af7",
+  "status": "exploratory",
+  "warnings": [],
+  "interference_count": 0,
+  "mass_g": 53.74820747068951,
+  "center_mm": [
+    48.05526547097629,
+    27.846816442988278,
+    16.396840524626725
+  ],
+  "spice": {
+    "sense_v": 1.612115,
+    "expected_v": 1.612115290669272,
+    "source_v": 3.3,
+    "case": "nominal DC",
+    "surface_c": 48.72029
+  },
+  "surface_c": 48.72028961415861,
+  "solids": 14,
+  "sha256": {
+    "assembly.step": "e4f1234d566ec37e3f6d3f532da94ea076529f4d2cfa59a203a3c9803e86f6b3",
+    "board.kicad_pcb": "bb0137a5dea44b3ef22c99847fd0f167f604b6abb4c987d15ace57998685bc49",
+    "bom.csv": "92ae32980ae65ca4ac8c50a1df516c7e5b0e982643ca793052542dcbde06a201",
+    "divider.cir": "aa5bccddaf0a1b88f1136a7ca3a5ce69c52384c3b1720b2be339a631d935f6f4",
+    "electrical.json": "9f6f18e66c3873cdcf27a32579102fd20744155f9e0be45b7a2e366cd8d554e1",
+    "lid.dxf": "87310edfedf5d41af1fa1818a5a3953241122d7da6e90f1fb732695a3436b8c3",
+    "part-base.step": "8d83355cbbd3459f583a4a42e664d6b794b335ad9baf5b19a2488d5db268fb40",
+    "part-base.stl": "fec323e3b3f5def82e840309e082bdad3c84f5df702cc19e83eba0d0d598be43",
+    "part-chip.step": "2310ef48336be0a5eae27059471d527591b07fe08e50b5fdb69445b1a492c5b8",
+    "part-chip.stl": "c534a43cbd0108c9e0912c5213d36ac45ddaf7a7af779be82195acf92ff60194",
+    "part-connector.step": "8fb548ecef9c34940302446f708c522a82508c6bb5497b747edcf152aa88493a",
+    "part-connector.stl": "938041c7adcd1a81613d087814666ef6f7adcc6b0a07d549f2f9030a6b1c1ed9",
+    "part-lid.step": "449a2e90cca24fa35adaebd7420664a4383114067c10306e2cea12823b823657",
+    "part-lid.stl": "2118a5ab6badc16d0c1a30bf37f99c66d20e3b6ef4780250cd6a17cd207a5c15",
+    "part-pcb.step": "e55cd420c630050324e9294c5dc252051c7f63f98482c01b0f366b9702b2576d",
+    "part-pcb.stl": "1e24f125dfe4e987a57545bcee5c5fb2cc0c5e7bc29dfa82bc391605edbe77fe",
+    "part-screw.step": "5f98ae465f76a7a5fa2e4baa136477233a57eedd7ab33548aaadab1a771d816c",
+    "part-screw.stl": "6fbb9488fb97d79a29a589b2413135bcce55cbee0405cd8dd97093ab4fca1850",
+    "pcb.dxf": "3f9fc7b058727a30a4be827b02833e1e157d364a595955dbf01c199cca19ec7d",
+    "plan.json": "e6e6cfe48584ee2f0142ed694329d65bf4758f32ae1f8dbbffd54b42556feeb4",
+    "properties.json": "85580460a47de6025f287926612d733af40d0cc689a282c53575404517421107",
+    "provenance.json": "552913553733911cefd49a529b423db21637cbac6792e296a4b19228fdcbc6d0",
+    "reference.svg": "4a929861fc7b28381255cc27afcb28c99fa91fe86880d28be8e15b5e493556b0",
+    "screen.json": "d94eea4c7f16917c73396a39a0181d2f0b25d14b68650a69efa424a54ef0c104",
+    "source.json": "025c78746b648ea14b3f0afc09172911558882a49abca5e4d86697a3fa421b02",
+    "spice.json": "c5465ed662bf13f90bf26f5f575210c7f2a19b06a32e49c26f49e853b3b1cc83"
+  }
+}

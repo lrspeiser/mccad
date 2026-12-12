@@ -1,0 +1,32 @@
+{
+  "revision": "07278aebe2fef0994125f771b292b6de7e57924a2d2738997f0f4fc5e9998af7",
+  "parent": "823c2a16a2de4653fcd76533cd7f2f7a82a660bf8ddb4a10c0a2f9a5f7d24cc5",
+  "project": "example-enclosure",
+  "model_sha256": "92644db934ea42764faa146fe67f40b8f1720347aac8ff00e8fed7ae3d3507fa",
+  "compiler": "0.1.0",
+  "cadquery": "2.8.0",
+  "ocp": "7.9.3.1",
+  "python": "3.11.1",
+  "sources": {
+    "uv.lock": "7d85efb75965f79464dc9e442455e097e7af2eba7065b834d250041ce07d8a61",
+    "Cargo.lock": "805a62b4c26889cbc5210ca27fee8950ca631d2013279a2e31490c66f7fa179f",
+    "mccad/__init__.py": "a2ae9b0c040c38c2a4a689ff931f20f8e066e51e8fb8e4b3ed45d8907ed97f17",
+    "mccad/api.py": "f26ea24be5333d66abcc89b98f2fc8f75532d16538ecc950711dbb30eda6c814",
+    "mccad/carrier.py": "44792db57cfc51b2ae1aa8970343211fb942edd94b72ee2f111e2047c71efcba",
+    "mccad/contract.py": "f8db9b2260996d283195322c509ca6a11eb9b64870e0edc32a49b06307cd7c39",
+    "mccad/electronics.py": "56694f91306791bd0ce52cf9d9877fa66319e50555ba141295667be11eb476f7",
+    "mccad/enclosure.py": "3e227248239e0392d72d80ecda60df265440079f54ff30d4daba2994437ff1f9",
+    "mccad/fea.py": "bf0accdfb4cf720afd3df1fe8f0212607e14ce57eaa4d14210d1a6523ef443d2",
+    "mccad/geometry.py": "5df918e3138d4d23df9bda081245df90328c86ca40fc7d5cd15771309a04fabc",
+    "mccad/http.py": "69822890aced80cfe889ab2e97801f57773d4b153dea9d5f86645238efa67515",
+    "mccad/mcmaster.py": "1950742309666721ec9ea3deb0ac0baac7b952b2f3c5908a52a5aa6f6e77d76e",
+    "mccad/mcp.py": "61807c1d015c08402fa4d6d20119961157d6ce27b6ae12e851260e2ae3c1734a",
+    "mccad/packages.py": "a8371e1198478cff3277f87825a1a92aa35be5c679a66e19730cdb2f5e744a77",
+    "mccad/panel.py": "37b8f8ea8f806b95d00728c176f1d28c1e21278911ae6f1264170be53837de76",
+    "mccad/revisions.py": "553a5f7692bdf6a17d4f64deaf2e766abcf1b480f870dc4bc71e21b3d5210066",
+    "mccad/solids.py": "8c757c392a7892ca5f8ea4bd3efcb7a0a75cf6b884733293cef4f1da9f0c9020",
+    "mccad/study.py": "e06b301eae2ede040833a09df48f968047e6a33d4161a17fa44940ae70e09bc6",
+    "crates/model/src/lib.rs": "a98bdb13688156d5f1278dd6fb9b877937f90e3b47bb47d2130d73ebdb49dc7f",
+    "crates/model/src/main.rs": "33ec00a7e3c802607a6ea067debea69a144e39cedd64498bc4cdf7ebad2ac162"
+  }
+}

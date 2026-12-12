@@ -4,6 +4,12 @@
 
 The sequence below is an engineering proposal. Counts and tolerances are initial development targets, distinct from customer acceptance requirements. Re-estimate after the kernel corpus and the first characterized physical assembly. A small team should assign ownership for geometry, service and execution, electrical design, simulation and hardware validation. Combine roles where necessary. Have someone independent of each generator review its fixtures.
 
+## Current implementation
+
+Release 0.2 completes the first local revision workflow. The [Rust compiler](../crates/model/src/lib.rs) normalizes units, validates a bounded graph and tracks dependency changes. A Python service owns SQLite history, atomic edits, idempotency and signed artifact handles. The [revision guide](revisions.md) describes the supported operations. The [second benchmark](enclosure.md) covers assembly geometry, coupled board placement, simple thermal screening and replay. Synthetic stock and proxy hardware remain in use.
+
+This covers the local core of stage 1 and selected work from stages 2 through 4. The carrier solid migrates to the new graph. Full typed interfaces and physical cases, multi-user authorization, general constraint solving, topology history, independent format testing and release checks remain open. The table below defines the intended exit conditions.
+
 ## Milestones
 
 | Stage | Work to ship | Exit test and fallback |
@@ -32,12 +38,12 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 ## Repository layout as it grows
 
 ```text
-mccad/                 current local Python application and workers
+mccad/                 local Python application and workers
 examples/              portable inputs, saved results and timing experiments
 tests/                 integration tests and numerical checks
 docs/                  technical decisions and research
-contracts/             proposed versioned schemas, migration and compatibility cases
-crates/{model,api,jobs} proposed Rust service components
+contracts/             model schema generated from Rust
+crates/model/          Rust graph validation and compilation
 workers/{occt,eda,fea}  proposed isolated native and Python toolchains
 corpus/                 proposed redistributable CAD and engineering reference cases
 ```

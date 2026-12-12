@@ -1,0 +1,128 @@
+# Design, edit and build through agents
+
+McCAD 0.2 adds a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
+
+## Install
+
+Use Python 3.11 or 3.12, uv, and a Rust toolchain supporting edition 2024. This release was tested with Rust 1.95 on Apple Silicon. From a checkout, run the following commands.
+
+```sh
+uv sync --locked --python 3.11
+cargo build --locked --release
+cargo test --locked --release
+uv run --locked --all-extras python -m pytest -q
+```
+
+The service invokes the binary in `target/release`. Keep the default Cargo target directory. Optional tests use the FEA and Metal extras, plus a system ngspice on PATH. Metal tests need an Apple GPU. Generation of the circuit deck works without ngspice. The earlier carrier API can run without compiling Rust.
+
+## Full agent request cycle
+
+Run this through Python or send equivalent objects to HTTP or MCP. The example uses an idempotency key for each mutation. Repeating it against the same local store reuses the revisions. Each build creates a fresh output bundle.
+
+```python
+from mccad.packages import Artifact, artifact, materialize
+from mccad.revisions import Materialize, Read, Sweep, Write, commit, explore_enclosure, read
+
+a = commit(Write(
+    project="instrument",
+    key="first",
+    source={"kind": "enclosure.v1"},
+))
+b = commit(Write(
+    project="instrument",
+    key="shift-j1",
+    base=a["revision"],
+    operations=[{
+        "op": "parameter.set",
+        "id": "port_x_mm",
+        "value": {"value": 32, "unit": "mm"},
+    }],
+))
+assert read(Read(project="instrument", revision=a["revision"])) == a
+print(b["changed"])
+grid = explore_enclosure(Sweep(project="instrument", revision=b["revision"]))
+print(grid["feasible"], grid["selected"])
+
+# Explicitly choose the lightest passing member of this grid.
+if grid["selected"] is None:
+    raise ValueError("no feasible design under these assumptions")
+c = commit(Write(
+    project="instrument",
+    key="apply-grid-choice",
+    base=b["revision"],
+    operations=[
+        {"op": "parameter.set", "id": name, "value": {"value": value, "unit": "mm"}}
+        for name, value in grid["selected"]["dimensions"].items()
+    ],
+))
+result = materialize(Materialize(project="instrument", revision=c["revision"]))
+print(result["warnings"], result["mass_g"], result["surface_c"])
+chunk = artifact(Artifact(handle=result["handle"], name="assembly.step"))
+print(chunk["size"], chunk["sha256"])
+```
+
+`surface_c` is an illustrative thermal estimate. The [enclosure experiment](enclosure.md) shows why a small nominal margin needs additional tests.
+
+## HTTP and MCP contracts
+
+For loopback HTTP set a fresh `MCCAD_TOKEN` and run `uv run --locked python -m mccad.http` on the host. Use `Authorization: Bearer <token>` with every request to `http://127.0.0.1:8765`. See the [OpenAPI contract](openapi.json). For stdio MCP run `uv run --locked python -m mccad.mcp` from the checkout. An [example client configuration](demo.md) also enables the earlier carrier FEA tool.
+
+| HTTP | MCP tool | Python call | Result |
+|---|---|---|---|
+| GET `/v2/model` | `design_schema` | `model_schema()` | Machine-readable graph schema |
+| POST `/v2/revisions` | `revision_write` | `commit(Write(...))` | New revision or original response to an identical retry |
+| POST `/v2/read` | `revision_read` | `read(Read(...))` | Pinned revision, or head if omitted |
+| POST `/v2/sweep` | `enclosure_sweep` | `explore_enclosure(Sweep(...))` | Enclosure tradeoffs, counts, input revision and selection |
+| POST `/v2/build` | `revision_build` | `materialize(Materialize(...))` | STEP read-back, mass, warnings, digests and signed handle |
+| POST `/v2/artifact` | `artifact_read` | `artifact(Artifact(...))` | Base64 chunk, total bytes, next offset and SHA-256 |
+
+HTTP POST bodies are bare request objects. MCP tools wrap them in `request`. For example, call `revision_write` with the following arguments.
+
+```json
+{"request":{"project":"instrument","key":"first","source":{"kind":"enclosure.v1"}}}
+```
+
+`design_schema` takes no arguments. An enclosure write can replace the full source with the expected base, change a length with `parameter.set`, or change the resistor pair with `{"op":"divider.set","value":"pair-1k"}`. For a custom solid use `feature.replace` with the ID and the complete new feature. Replacing a source can add or remove features and occurrences. The `changed` list includes all affected dependency fingerprints. The current worker rebuilds the entire assembly each time. No stale analysis is reused.
+
+**Concurrent edits.** Each named project has a linear sequence of immutable records in `$MCCAD_OUT/v2/designs.sqlite`. The default root is `out`. A creation has no base. Later writes compare against the current revision under a SQLite write transaction. Reusing a key for different payloads or editing a stale base yields HTTP 409. Replaying an identical request returns the original record, even after the head advances. Read the head and rebase intentionally. To fork, start another project with a retrieved source. The ledger stores the normalized source and compiled plan at every revision.
+
+**Artifacts.** Builds write into a temporary directory and publish on success at `$MCCAD_OUT/v2/<run>`. Use the returned handle to request chunks from offset zero, follow `next_offset` until null, decode each chunk separately, concatenate and compare the full digest with the manifest. The maximum chunk is 65,536 bytes. The signature covers the run and manifest digest. It uses a key kept in the local ledger. Missing or changed manifests and unknown handles are rejected. A changed artifact fails its hash check. Keep handles private. The public fixtures contain no live handles.
+
+**Boundaries.** This is one trusted local workspace. The HTTP token authenticates the service. Stdio clients inherit local filesystem trust. Every authorized client can read projects in the same workspace. There is no per-user authorization, expiry policy, production sandbox or Internet-facing deployment. Changing the output root separates histories and signing keys. Keep the ledger private. Do not point the service at untrusted local files. The JSON request limit is 64 KiB on HTTP. The compiler bridge caps serialized models at 256 KiB. Each native worker has a timeout. Large globs, arbitrary shell commands and caller-provided file paths are outside the API.
+
+## Build an independent part
+
+The [two-block fixture](../examples/block.json) is independent of the enclosure. It drills a 6 mm hole in one part definition and instantiates the block twice. This example changes the hole diameter to 8 mm in both occurrences.
+
+```python
+import json
+from pathlib import Path
+from mccad.revisions import Materialize, Write, commit
+from mccad.packages import materialize
+
+first = commit(Write(project="blocks", key="v1",
+                     source=json.loads(Path("examples/block.json").read_text())))
+second = commit(Write(
+    project="blocks", base=first["revision"], key="bigger-hole",
+    operations=[{"op":"feature.replace", "id":"drill",
+                 "value":{"op":"cylinder", "origin":[10,10,-1], "height":7, "radius":4}}],
+))
+print(materialize(Materialize(project="blocks", revision=second["revision"])))
+```
+
+The [Rust model](../crates/model/src/lib.rs) defines the [graph schema](../contracts/model.json). Each graph has one unit, `mm`, `um` or `in`. The compiler normalizes to a 1 µm grid in mm, rejects off-grid or out-of-range values, verifies references, detects cycles, orders features and fingerprints their dependency closures. A custom source is read back in mm. Subsequent feature replacements use mm. Density is always kg/m³. IDs start with a lowercase letter and allow lowercase ASCII, digits and underscore, up to 48 characters.
+
+| Node | Semantics |
+|---|---|
+| `box` | Minimum corner and three positive lengths |
+| `cylinder` | Bottom center, positive radius and height along +Z |
+| `cut` | Subtract tool from stock. Empty cuts fail at build time. |
+| `fuse` | Unite two features. Every evaluated feature must produce one valid solid. |
+| Part | Body feature plus uniform density |
+| Occurrence | Part ID and translation. Rotations and mate solving are future work. |
+
+A graph can contain 256 features, 32 parts and 64 occurrences. The compiler rejects unreachable nodes and unused parts. A commit validates the graph, while a build exercises the actual kernel. The OCCT worker calculates per-occurrence and aggregate mass, weight, center and inertia, checks for positive-volume intersections, then reopens STEP and compares solid counts, volumes and centers. An interfering assembly returns `SOLID_INTERFERENCE` and named pairs in `properties.json` so the agent can repair it. Touching surfaces are allowed. These checks leave fit tolerances, contact strength, assembly dynamics and independent CAD interoperability open.
+
+**Migration.** `mccad.carrier.carrier_model(Part(**row["part"]), study.span_mm)` converts a selected carrier row to a graph for use as `{"kind":"custom.v1","graph":...}`. This moves the structural solid only. The legacy board load and analysis remain in the original case. The four carrier families share the new OCCT evaluator, with regression checks against area, center and second moment. Use dimensions that satisfy the graph grid, including half-widths.
+
+**Regenerating contracts.** After changing the Rust types, build the binary and run `target/release/mccad-model --schema > contracts/model.json` followed by `uv run --locked python -m mccad.contract > docs/openapi.json`. The test suite checks both files against their generators.

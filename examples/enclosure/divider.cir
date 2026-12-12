@@ -1,0 +1,13 @@
+McCAD enclosure, nominal divider
+Vsrc vin 0 3.3
+R1 vin sense 4700
+R2 sense 0 4700
+Rload sense 0 100000
+* Thermal analogy. Node V = deg C, current A = W, resistance = K/W.
+Vamb ambient 0 35.0
+Rconv surface ambient 6.85617123973
+Bheat 0 surface I=2.0+(v(vin,sense)*v(vin,sense)+v(sense)*v(sense))/4700
+.op
+.dc Vsrc 0 3.3 0.1
+.print dc v(sense) i(Vsrc) v(surface)
+.end

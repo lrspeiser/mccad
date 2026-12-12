@@ -1,0 +1,804 @@
+{
+  "model": {
+    "version": "model.v1",
+    "unit": "mm",
+    "features": {
+      "blank": {
+        "op": "box",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "size": [
+          96.0,
+          58.0,
+          32.0
+        ]
+      },
+      "boss_0": {
+        "op": "cylinder",
+        "origin": [
+          22.0,
+          10.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 5.0
+      },
+      "boss_1": {
+        "op": "cylinder",
+        "origin": [
+          22.0,
+          42.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 5.0
+      },
+      "boss_2": {
+        "op": "cylinder",
+        "origin": [
+          74.0,
+          10.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 5.0
+      },
+      "boss_3": {
+        "op": "cylinder",
+        "origin": [
+          74.0,
+          42.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 5.0
+      },
+      "boss_4": {
+        "op": "cylinder",
+        "origin": [
+          5.0,
+          9.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 30.5
+      },
+      "boss_5": {
+        "op": "cylinder",
+        "origin": [
+          5.0,
+          49.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 30.5
+      },
+      "boss_6": {
+        "op": "cylinder",
+        "origin": [
+          91.0,
+          9.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 30.5
+      },
+      "boss_7": {
+        "op": "cylinder",
+        "origin": [
+          91.0,
+          49.0,
+          1.5
+        ],
+        "radius": 3.0,
+        "height": 30.5
+      },
+      "chip_body": {
+        "op": "box",
+        "origin": [
+          -1.0,
+          -0.625,
+          0.0
+        ],
+        "size": [
+          2.0,
+          1.25,
+          0.6
+        ]
+      },
+      "clear_0": {
+        "op": "cut",
+        "stock": "lid_with_tab",
+        "tool": "lid_tool_0"
+      },
+      "clear_1": {
+        "op": "cut",
+        "stock": "clear_0",
+        "tool": "lid_tool_1"
+      },
+      "clear_2": {
+        "op": "cut",
+        "stock": "clear_1",
+        "tool": "lid_tool_2"
+      },
+      "clear_3": {
+        "op": "cut",
+        "stock": "clear_2",
+        "tool": "lid_tool_3"
+      },
+      "cover": {
+        "op": "box",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "size": [
+          96.0,
+          58.0,
+          2.0
+        ]
+      },
+      "drill_0": {
+        "op": "cut",
+        "stock": "substrate",
+        "tool": "pcb_tool_0"
+      },
+      "drill_1": {
+        "op": "cut",
+        "stock": "drill_0",
+        "tool": "pcb_tool_1"
+      },
+      "drill_2": {
+        "op": "cut",
+        "stock": "drill_1",
+        "tool": "pcb_tool_2"
+      },
+      "drill_3": {
+        "op": "cut",
+        "stock": "drill_2",
+        "tool": "pcb_tool_3"
+      },
+      "head": {
+        "op": "cylinder",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "radius": 2.25,
+        "height": 1.6
+      },
+      "housing": {
+        "op": "box",
+        "origin": [
+          -6.0,
+          -2.0,
+          0.0
+        ],
+        "size": [
+          12.0,
+          14.0,
+          6.0
+        ]
+      },
+      "join_0": {
+        "op": "fuse",
+        "left": "open_port",
+        "right": "post_0"
+      },
+      "join_1": {
+        "op": "fuse",
+        "left": "join_0",
+        "right": "post_1"
+      },
+      "join_2": {
+        "op": "fuse",
+        "left": "join_1",
+        "right": "post_2"
+      },
+      "join_3": {
+        "op": "fuse",
+        "left": "join_2",
+        "right": "post_3"
+      },
+      "join_4": {
+        "op": "fuse",
+        "left": "join_3",
+        "right": "post_4"
+      },
+      "join_5": {
+        "op": "fuse",
+        "left": "join_4",
+        "right": "post_5"
+      },
+      "join_6": {
+        "op": "fuse",
+        "left": "join_5",
+        "right": "post_6"
+      },
+      "join_7": {
+        "op": "fuse",
+        "left": "join_6",
+        "right": "post_7"
+      },
+      "lid_tool_0": {
+        "op": "cylinder",
+        "origin": [
+          5.0,
+          9.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "lid_tool_1": {
+        "op": "cylinder",
+        "origin": [
+          5.0,
+          49.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "lid_tool_2": {
+        "op": "cylinder",
+        "origin": [
+          91.0,
+          9.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "lid_tool_3": {
+        "op": "cylinder",
+        "origin": [
+          91.0,
+          49.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "lid_with_tab": {
+        "op": "fuse",
+        "left": "cover",
+        "right": "tab"
+      },
+      "notch": {
+        "op": "box",
+        "origin": [
+          43.5,
+          -1.0,
+          7.6
+        ],
+        "size": [
+          13.0,
+          3.5,
+          32.0
+        ]
+      },
+      "open_port": {
+        "op": "cut",
+        "stock": "tray",
+        "tool": "notch"
+      },
+      "pcb_tool_0": {
+        "op": "cylinder",
+        "origin": [
+          4.0,
+          4.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "pcb_tool_1": {
+        "op": "cylinder",
+        "origin": [
+          4.0,
+          36.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "pcb_tool_2": {
+        "op": "cylinder",
+        "origin": [
+          56.0,
+          4.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "pcb_tool_3": {
+        "op": "cylinder",
+        "origin": [
+          56.0,
+          36.0,
+          -1.0
+        ],
+        "radius": 1.5,
+        "height": 4.0
+      },
+      "pilot_0": {
+        "op": "cylinder",
+        "origin": [
+          22.0,
+          10.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 7.0
+      },
+      "pilot_1": {
+        "op": "cylinder",
+        "origin": [
+          22.0,
+          42.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 7.0
+      },
+      "pilot_2": {
+        "op": "cylinder",
+        "origin": [
+          74.0,
+          10.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 7.0
+      },
+      "pilot_3": {
+        "op": "cylinder",
+        "origin": [
+          74.0,
+          42.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 7.0
+      },
+      "pilot_4": {
+        "op": "cylinder",
+        "origin": [
+          5.0,
+          9.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 32.5
+      },
+      "pilot_5": {
+        "op": "cylinder",
+        "origin": [
+          5.0,
+          49.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 32.5
+      },
+      "pilot_6": {
+        "op": "cylinder",
+        "origin": [
+          91.0,
+          9.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 32.5
+      },
+      "pilot_7": {
+        "op": "cylinder",
+        "origin": [
+          91.0,
+          49.0,
+          0.5
+        ],
+        "radius": 1.1,
+        "height": 32.5
+      },
+      "pocket": {
+        "op": "box",
+        "origin": [
+          1.5,
+          1.5,
+          1.5
+        ],
+        "size": [
+          93.0,
+          55.0,
+          32.0
+        ]
+      },
+      "post_0": {
+        "op": "cut",
+        "stock": "boss_0",
+        "tool": "pilot_0"
+      },
+      "post_1": {
+        "op": "cut",
+        "stock": "boss_1",
+        "tool": "pilot_1"
+      },
+      "post_2": {
+        "op": "cut",
+        "stock": "boss_2",
+        "tool": "pilot_2"
+      },
+      "post_3": {
+        "op": "cut",
+        "stock": "boss_3",
+        "tool": "pilot_3"
+      },
+      "post_4": {
+        "op": "cut",
+        "stock": "boss_4",
+        "tool": "pilot_4"
+      },
+      "post_5": {
+        "op": "cut",
+        "stock": "boss_5",
+        "tool": "pilot_5"
+      },
+      "post_6": {
+        "op": "cut",
+        "stock": "boss_6",
+        "tool": "pilot_6"
+      },
+      "post_7": {
+        "op": "cut",
+        "stock": "boss_7",
+        "tool": "pilot_7"
+      },
+      "screw": {
+        "op": "fuse",
+        "left": "shank",
+        "right": "head"
+      },
+      "shank": {
+        "op": "cylinder",
+        "origin": [
+          0.0,
+          0.0,
+          -6.0
+        ],
+        "radius": 1.1,
+        "height": 6.0
+      },
+      "substrate": {
+        "op": "box",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "size": [
+          60.0,
+          40.0,
+          1.6
+        ]
+      },
+      "tab": {
+        "op": "box",
+        "origin": [
+          44.0,
+          0.0,
+          -17.4
+        ],
+        "size": [
+          12.0,
+          1.5,
+          17.4
+        ]
+      },
+      "tray": {
+        "op": "cut",
+        "stock": "blank",
+        "tool": "pocket"
+      }
+    },
+    "parts": {
+      "base": {
+        "body": "join_7",
+        "density_kg_m3": 1150.0
+      },
+      "chip": {
+        "body": "chip_body",
+        "density_kg_m3": 3000.0
+      },
+      "connector": {
+        "body": "housing",
+        "density_kg_m3": 1650.0
+      },
+      "lid": {
+        "body": "clear_3",
+        "density_kg_m3": 1150.0
+      },
+      "pcb": {
+        "body": "drill_3",
+        "density_kg_m3": 1850.0
+      },
+      "screw": {
+        "body": "screw",
+        "density_kg_m3": 7800.0
+      }
+    },
+    "occurrences": {
+      "base": {
+        "part": "base",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "board_screw_0": {
+        "part": "screw",
+        "origin": [
+          22.0,
+          10.0,
+          8.1
+        ]
+      },
+      "board_screw_1": {
+        "part": "screw",
+        "origin": [
+          22.0,
+          42.0,
+          8.1
+        ]
+      },
+      "board_screw_2": {
+        "part": "screw",
+        "origin": [
+          74.0,
+          10.0,
+          8.1
+        ]
+      },
+      "board_screw_3": {
+        "part": "screw",
+        "origin": [
+          74.0,
+          42.0,
+          8.1
+        ]
+      },
+      "j1": {
+        "part": "connector",
+        "origin": [
+          50.0,
+          0.0,
+          8.1
+        ]
+      },
+      "lid": {
+        "part": "lid",
+        "origin": [
+          0.0,
+          0.0,
+          32.0
+        ]
+      },
+      "lid_screw_0": {
+        "part": "screw",
+        "origin": [
+          5.0,
+          9.0,
+          34.0
+        ]
+      },
+      "lid_screw_1": {
+        "part": "screw",
+        "origin": [
+          5.0,
+          49.0,
+          34.0
+        ]
+      },
+      "lid_screw_2": {
+        "part": "screw",
+        "origin": [
+          91.0,
+          9.0,
+          34.0
+        ]
+      },
+      "lid_screw_3": {
+        "part": "screw",
+        "origin": [
+          91.0,
+          49.0,
+          34.0
+        ]
+      },
+      "pcb": {
+        "part": "pcb",
+        "origin": [
+          18.0,
+          6.0,
+          6.5
+        ]
+      },
+      "r1": {
+        "part": "chip",
+        "origin": [
+          48.0,
+          20.0,
+          8.1
+        ]
+      },
+      "r2": {
+        "part": "chip",
+        "origin": [
+          52.0,
+          20.0,
+          8.1
+        ]
+      }
+    }
+  },
+  "order": [
+    "blank",
+    "pocket",
+    "tray",
+    "notch",
+    "open_port",
+    "boss_0",
+    "pilot_0",
+    "post_0",
+    "join_0",
+    "boss_1",
+    "pilot_1",
+    "post_1",
+    "join_1",
+    "boss_2",
+    "pilot_2",
+    "post_2",
+    "join_2",
+    "boss_3",
+    "pilot_3",
+    "post_3",
+    "join_3",
+    "boss_4",
+    "pilot_4",
+    "post_4",
+    "join_4",
+    "boss_5",
+    "pilot_5",
+    "post_5",
+    "join_5",
+    "boss_6",
+    "pilot_6",
+    "post_6",
+    "join_6",
+    "boss_7",
+    "pilot_7",
+    "post_7",
+    "join_7",
+    "chip_body",
+    "housing",
+    "cover",
+    "tab",
+    "lid_with_tab",
+    "lid_tool_0",
+    "clear_0",
+    "lid_tool_1",
+    "clear_1",
+    "lid_tool_2",
+    "clear_2",
+    "lid_tool_3",
+    "clear_3",
+    "substrate",
+    "pcb_tool_0",
+    "drill_0",
+    "pcb_tool_1",
+    "drill_1",
+    "pcb_tool_2",
+    "drill_2",
+    "pcb_tool_3",
+    "drill_3",
+    "shank",
+    "head",
+    "screw"
+  ],
+  "fingerprints": {
+    "feature.blank": "6097d698e0c5695319de10303dc241ed0ba24e67e74dd8b76a4dbb6048ed021b",
+    "feature.boss_0": "2f9a69fa57001445f6f837a60ebc99eee166f1db7a43fb5d4e868ef93f16fd0f",
+    "feature.boss_1": "5d042c27d96ed164207abf3f63fc3efb448e2a466d55f22eb220cf6b62172ba4",
+    "feature.boss_2": "ad0a2db0536c5e6add0e3649195b182e01c07760552224ec1254c092ed48fa28",
+    "feature.boss_3": "39ea54f0bba37291a6c1b25a8549372c3e101be4b2d7011ded4601c5722c49e7",
+    "feature.boss_4": "6e54596ca80e5304bb860aecec250c13cc72fdf24792cb8af66da25a497b79e6",
+    "feature.boss_5": "951b7b02fdc7bff42d3afe49db123915c09fffbe3f74313d44a4f86dbb25e240",
+    "feature.boss_6": "36a29735ab683b03c9c5e84f73d208d19caed3b6354fe063eb58952c98259781",
+    "feature.boss_7": "9e54f55ce4cbedd1aa50c5a1815838fe2f1dd293b7c12a82fb5ddad854d307bf",
+    "feature.chip_body": "28783f1155bffd2320ba25f63d307bb849d673180e6648f9e795dade1decab31",
+    "feature.clear_0": "14d9b264015fb10499a86a7c082b5be99ebe6d2ac365727c5a7bd08ab28a27bd",
+    "feature.clear_1": "ed952ef3e0625a3fa816bd46cafd87a601a81540780b62f34bd4f1c49981f8ef",
+    "feature.clear_2": "396e679b98ad04ab963db62f30111c71d4b054f94975836242d928cd51b3c0a9",
+    "feature.clear_3": "efbfdff5b9796ff06a711cc898c9cee6b8f2f03bc465598bf816674e78558c4f",
+    "feature.cover": "4b455fd6c4061f998c11c0b03b55c1cd92a37ce9d1f3be7f29b17db9a467a2ea",
+    "feature.drill_0": "a2994f577566c5b6d3fca7799d450d7b2a89445d862f90b87a5d096661c20970",
+    "feature.drill_1": "fa27f57f1b6cde6ae3e36a4839561ba4b4a2a700a62c83e19d1ffd634c8943dc",
+    "feature.drill_2": "69c73ba99ddcf59c5d782a93646c17b5d6c53cf6a42ce99290548c5a63111ea6",
+    "feature.drill_3": "0044c048f59b329bcdc85ec459cfd6339c684fbafc34993077e03fab37862da6",
+    "feature.head": "b62b5aca250dd6d0249a7852e52b7e20dc75140e20736a7355f9ef77ea477185",
+    "feature.housing": "0c2d5a2abb712dd52f460bdce9735c205cb265f7d8b8ab6df2cf5510b2426e11",
+    "feature.join_0": "cd865450e4b32a5af4a4f6e0ef1e67b400a5d4e4a2e3846d45311c7670d34ab3",
+    "feature.join_1": "d16e0da16c976311eedda66b68ccb888a49ff9bb7e8aeb76d827a9ceed8a07fc",
+    "feature.join_2": "35594b635c57828d596c74e52af93f7e4dccc193edc675e96d74b9ac431f2361",
+    "feature.join_3": "b0bb40a29f49fb78272fe8c4b35be300c2d692bf39074b1c9697b94c87a0bae6",
+    "feature.join_4": "818ca29aa9482364b8adfb39d2a1ae9505c09bde0233ea86cff74ababf113fb9",
+    "feature.join_5": "47528e4b2f83b785c5a7bc04e2de01e1e293588f8a610f2ca06ebd2036ee5821",
+    "feature.join_6": "bf29d58590108fb1501eb9634a6d19735f36a3ded1b6491548cbe11ac588d014",
+    "feature.join_7": "104a22d3acf690486c2553d4e31a2c8876409d3eabb5815c889e473229865d0a",
+    "feature.lid_tool_0": "3a88b9f2b6a069e92364d697f2d5d6fe2d00a4d5ff74eaff6ffaf47eb000504d",
+    "feature.lid_tool_1": "27a5f1cd6c4d669ee315942cb6002292be01a05e06bd1cf749101674798ffbe7",
+    "feature.lid_tool_2": "c45515cc4d4eaf12e8ee6ef00c3812ad6f27f95ddc5b0bb5b9068bf1da744e2b",
+    "feature.lid_tool_3": "e30a1a31464ceda5c65baa78ad2d08ba09b3372b0d3e7b640e55ab787633b63e",
+    "feature.lid_with_tab": "413d56981af50f1f0dacf801fecbd829ba535b14cd536f5f2f1a2192f6258d60",
+    "feature.notch": "d8ddbcf089333dd7abe1fe3b365f8d958417dae488885559e17bd02814575f3f",
+    "feature.open_port": "9bcb450389c6ad932127dbe5bff864415049f5139f233eb84f6e066dd9935d4e",
+    "feature.pcb_tool_0": "ae3309d49e4c1d45b4afd85c70de28d838afbae2a0e98c799c6daf5632b85437",
+    "feature.pcb_tool_1": "7cf311b6ac197e0bedf64f2435c2748523b8fc264273a0012c488b1772ca993b",
+    "feature.pcb_tool_2": "bc99bfddfba23bfa248942b36c8f6870c8c2eceafbcf5e5901b92ef52219add5",
+    "feature.pcb_tool_3": "b5c15dd4bafb1d2f8eb964ce628934cbde7cbb3d3c28e270aabef15d56f4aa2d",
+    "feature.pilot_0": "327a1705731a983a0dd302dba064ffa44648bdcf39327ee90e921d2c6d90278c",
+    "feature.pilot_1": "22b5bc72a142f548f663251a539c06faa361114f188fa36bb3ca99f04bf1b0d5",
+    "feature.pilot_2": "cd74bca3baebfca4740e577d86363f05705a5960e6af19ac223b9ec949fbacb8",
+    "feature.pilot_3": "34bd2e8d282708c1e2dce8c6b13418c3fe47b0a622cdc4af4e931c5a8e138e61",
+    "feature.pilot_4": "3715cfbc19ad28082109fa8b9f682384144bc86f0cee4fa1ecc18e644be777c5",
+    "feature.pilot_5": "3e5ebdc9a2bb2b7f08145c21f8a691eec8f1f81a6a87370d12fff0ef83bb97d1",
+    "feature.pilot_6": "99b6ec70f71f6a328135b881b07d43f458c76e5ca11c6082f6ea4c45c1a31bda",
+    "feature.pilot_7": "a6eba00f4e1334986b3758e177ee99a08b3e9ae215a6ff6d9917554b86fa581d",
+    "feature.pocket": "37d32e331cc361bfd91a76188bf9b5112433daa02b442e5aa0be46207dc6a402",
+    "feature.post_0": "aab3d249fe2f5ffe8921dbdf473e7fb623c1c91719b6f2c8b73bc99974b9d750",
+    "feature.post_1": "e64b55364d0dce8b3110ed3cbf2d56742e6d803ea87f1e70608301aaf43eb18a",
+    "feature.post_2": "0d787685cac1f5d4aa4392198ec4098236f81acfa64afd9750bc9e1a83beb8b8",
+    "feature.post_3": "177191ccc68b22cd56dcea544c75490b0306624d9e3748baf572935a35376f95",
+    "feature.post_4": "04ad91f5e2614a905b4129d6949a8e9d661babea14f176b6dee03adba6961a4c",
+    "feature.post_5": "baec6b2aa68554e19c903c0f28fe68edbad8bc6bbece695a1682ca553fdef238",
+    "feature.post_6": "075379e31f85f2d3ff5b61c86bec2d28df88eb7e1a9c4bb907b258f8cb52a095",
+    "feature.post_7": "650d61fc348e2b1b469c86ad5504bb28ee7beb7d0daaeb14e3f479c9d5b3d640",
+    "feature.screw": "53202632076f27583db80926c783c739445f37b7fe6356dcacb3132934749ce0",
+    "feature.shank": "7cfcf1c5bc0482673df2355b0ddeea8c1347a7ed0fbb2d1a894bee6ed1fd8f71",
+    "feature.substrate": "3011880dc343e3d9b7d9b79ab72e1ec51455399c5f12ea8ab6cc51178bbef021",
+    "feature.tab": "1bdaf1ba1b31b303c71cae7eb2b58f2e0ffb0588f9c9d2ffb3839bdaab2d0691",
+    "feature.tray": "bb7697af813362e60b612f0095143b1d29f7fbba1714f4a099fe90bff8380cd8",
+    "occurrence.base": "688ca9fe7d8951efa7628c8cba6cb0ca0f57c0ab5c025883d3dc927a02cb90e7",
+    "occurrence.board_screw_0": "d7eebb17650f68b0c70f6b235c4029ad56156b5a149046abb06de97e5bfb631b",
+    "occurrence.board_screw_1": "46341ed95ef4414e33394d002d92dfdf3ea97827333ea3655f237e9943374a39",
+    "occurrence.board_screw_2": "353fe18b05c4bcbbece32953ef65dd1d4b84d6aa4cfa2a53b5a32d2c1e8a64dc",
+    "occurrence.board_screw_3": "71fa63a476642f9034750f411e398dae0f191e31f1273f0de1093fad4da3a5ee",
+    "occurrence.j1": "1e608ee264ed881e8d67972d566cb0449d959450fd8f20331971129899aa96b6",
+    "occurrence.lid": "bc54ef0ebedd730bdd127d055dcdb52fbcdee2b3dcf35da7d352687de35f87c8",
+    "occurrence.lid_screw_0": "89abdaf445a022c30f88b2be7f0053ffa9fb6ff9c015aa8ef0f2c077c6c80500",
+    "occurrence.lid_screw_1": "a2942cd8594120e9308ef7c16246429c0c5ee47b063079ed3b462ae1a4796427",
+    "occurrence.lid_screw_2": "8464326798673a39f71c30fd2a89518615f45d1c1ee18ba32ca924f79dfe1e20",
+    "occurrence.lid_screw_3": "9c6b63a779093cf6187a30261d74d3ec61f29c5c7fb76587d38901d6f35c0baa",
+    "occurrence.pcb": "f21dde524761f29eb6cef18b07f836edce67987d517d429f66aabb6d91f96c6d",
+    "occurrence.r1": "1eefa184d0440b10efc39ace3071e1565168db7fc63fcef64cf204ff16050c0c",
+    "occurrence.r2": "3fc397e107290162013b1b873b5daa6050727346c01cf366a0943b0d3a75f9b2",
+    "part.base": "c4512f5d212218a12b3d22140712156feae0de6a64e8fcb95baf02dcb269235a",
+    "part.chip": "feacd305b5059922f02b4dfddc92b758a2ba665042917d23909a7f7032c46603",
+    "part.connector": "a75dd0fafd3a1f342b651edb8c823b2f874ec94d8429e0aab8efd39da8758622",
+    "part.lid": "5ed7f275d8bcd2cbfdb97cf43d9d98918dc80f2aa2c80305504dbbcaac85d711",
+    "part.pcb": "47470840db038fcf429cd2899047d93e013a325d437f698edb4b3c8355ef5ea3",
+    "part.screw": "7bdc05f6a8d017c540399575167e09f55a414d0bb65ae64216f1e37cd18b5d47",
+    "electronics.pcb": "0eb025c018340de7b65cc52491b56f4b33b35c9f0bc4c83e2fd4c7708dcad4b3",
+    "electronics.dc": "ba78a9d084fceeeaf276bdf701aa51ae82f2a229fb6277a1550dd49654fd92f5",
+    "analysis.thermal": "4ae254ba3674dd87ffc8fb83eec068906bafd1055ad190b66f272bef57c3570e"
+  },
+  "compiler": "0.1.0"
+}

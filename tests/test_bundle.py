@@ -101,6 +101,12 @@ def test_stdio(tmp_path):
                 "catalog_list",
                 "study_screen",
                 "candidate_build",
+                "revision_write",
+                "revision_read",
+                "design_schema",
+                "revision_build",
+                "enclosure_sweep",
+                "artifact_read",
             }
             data = {"request": {"study": {}}}
             response = await client.call_tool("study_screen", data)

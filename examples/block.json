@@ -1,0 +1,17 @@
+{
+  "kind":"custom.v1",
+  "graph":{
+    "version":"model.v1",
+    "unit":"mm",
+    "features":{
+      "blank":{"op":"box","origin":[0,0,0],"size":[20,20,5]},
+      "drill":{"op":"cylinder","origin":[10,10,-1],"radius":3,"height":7},
+      "drilled":{"op":"cut","stock":"blank","tool":"drill"}
+    },
+    "parts":{"block":{"body":"drilled","density_kg_m3":2700}},
+    "occurrences":{
+      "first":{"part":"block","origin":[0,0,0]},
+      "second":{"part":"block","origin":[30,0,0]}
+    }
+  }
+}

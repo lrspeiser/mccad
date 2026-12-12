@@ -2,6 +2,8 @@
 
 Use a checkout of this repository, [uv](https://docs.astral.sh/uv/) and Python 3.11 or 3.12. The working directory is the repository root. This is a local single-user demonstration. There is no GUI. The supported control paths are the typed Python API, HTTP and MCP. The shipped data and component specifications are illustrative.
 
+The [revision and enclosure guide](revisions.md) describes the newer tools and the Rust compiler. The carrier commands below remain available.
+
 ## Install and reproduce
 
 ```sh
@@ -22,6 +24,7 @@ PY
 For CAD and the analytical screen only, omit `--extra fea` and set `verify_fea=False`. Native binary dependencies can require additional OS libraries. Linux Gmsh wheels may need libGLU. The saved run used macOS on Apple Silicon and Python 3.11. On Apple Silicon add `--extra metal` and select `backend="metal"` to compare MLX against NumPy. To run the electrical verification install ngspice on the worker PATH and add `verify_spice=True`. The optional simulations default off. A requested missing backend fails explicitly.
 
 ```sh
+cargo build --locked --release
 uv run --locked --all-extras python -m pytest -q
 uv run --locked ruff check mccad examples tests
 uv run --locked --extra metal python -m examples.benchmark
@@ -54,7 +57,7 @@ The 0.25 mm limit in the example changes the selected design from a tee to an 18
 
 ## HTTP over loopback
 
-The [OpenAPI 3.1 description](openapi.json) covers the four implemented endpoints. Regenerate it with `uv run --locked python -m mccad.contract > docs/openapi.json`. Request shapes come from the same Pydantic models as MCP. Cross-field checks such as depth versus gauge still run on the server.
+The [OpenAPI 3.1 description](openapi.json) includes all four carrier endpoints. Regenerate it with `uv run --locked python -m mccad.contract > docs/openapi.json`. Request shapes come from the same Pydantic models as MCP. Cross-field checks such as depth versus gauge still run on the server.
 
 ```sh
 export MCCAD_TOKEN="$(openssl rand -hex 32)"

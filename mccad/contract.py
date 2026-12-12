@@ -3,13 +3,15 @@
 import json
 
 from .api import Build, Request
+from .packages import Artifact
+from .revisions import ROOT, Materialize, Read, Sweep, Write
 
 
 def definition():
     schemas = {}
-    for cls in (Request, Build):
+    for cls in (Request, Build, Write, Read, Sweep, Materialize, Artifact):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
-        schemas.update(schema.pop("$defs"))
+        schemas.update(schema.pop("$defs", {}))
         schemas[cls.__name__] = schema
     obj = {"type": "object"}
     sha = {"type": "string", "pattern": "^[a-f0-9]{64}$"}
@@ -44,6 +46,53 @@ def definition():
         },
     }
 
+    graph = json.loads(
+        (ROOT / "contracts/model.json").read_text().replace("#/$defs/", "#/components/schemas/")
+    )
+    graph.pop("$schema")
+    schemas.update(graph.pop("$defs"))
+    schemas["Model"] = graph
+    schemas["Custom"]["properties"]["graph"] = {"$ref": "#/components/schemas/Model"}
+    schemas["Replace"]["properties"]["value"] = {"$ref": "#/components/schemas/Feature"}
+    schemas["Revision"] = {
+        **obj,
+        "required": ["project", "revision", "source", "parent", "changed"],
+        "properties": {
+            "project": {"type": "string"},
+            "revision": sha,
+            "source": obj,
+            "parent": {"type": ["string", "null"]},
+            "changed": {"type": "array", "items": {"type": "string"}},
+        },
+    }
+    schemas["SweepResult"] = {
+        **obj,
+        "required": ["revision", "evaluated", "feasible", "front", "selected"],
+    }
+    schemas["Package"] = {
+        **obj,
+        "required": ["revision", "handle", "run", "status", "sha256", "warnings"],
+        "properties": {
+            "revision": sha,
+            "handle": {"type": "string"},
+            "run": run,
+            "status": {"const": "exploratory"},
+            "sha256": {**obj, "additionalProperties": sha},
+            "warnings": {"type": "array", "items": {"type": "string"}},
+        },
+    }
+    schemas["Chunk"] = {
+        **obj,
+        "required": ["offset", "size", "base64", "next_offset", "sha256"],
+        "properties": {
+            "offset": {"type": "integer"},
+            "size": {"type": "integer"},
+            "base64": {"type": "string", "contentEncoding": "base64"},
+            "next_offset": {"type": ["integer", "null"]},
+            "sha256": sha,
+        },
+    }
+
     def media(schema):
         return {"application/json": {"schema": schema}}
 
@@ -55,6 +104,9 @@ def definition():
 
     paths = {
         "/v1/catalog": {"get": {"operationId": "catalogList", "responses": responses(media(obj))}}
+    }
+    paths["/v2/model"] = {
+        "get": {"operationId": "designSchema", "responses": responses(media(obj))}
     }
     paths["/v1/artifacts/{run}/{name}"] = {
         "get": {
@@ -70,10 +122,15 @@ def definition():
         }
     }
     for name, op, req, res in (
-        ("screen", "studyScreen", "Request", "ScreenResult"),
-        ("build", "candidateBuild", "Build", "Manifest"),
+        ("/v1/screen", "studyScreen", "Request", "ScreenResult"),
+        ("/v1/build", "candidateBuild", "Build", "Manifest"),
+        ("/v2/revisions", "revisionWrite", "Write", "Revision"),
+        ("/v2/read", "revisionRead", "Read", "Revision"),
+        ("/v2/sweep", "enclosureSweep", "Sweep", "SweepResult"),
+        ("/v2/build", "revisionBuild", "Materialize", "Package"),
+        ("/v2/artifact", "readChunk", "Artifact", "Chunk"),
     ):
-        paths["/v1/" + name] = {
+        paths[name] = {
             "post": {
                 "operationId": op,
                 "requestBody": {
@@ -82,6 +139,8 @@ def definition():
                 },
                 "responses": {
                     **responses(media({"$ref": "#/components/schemas/" + res})),
+                    "404": {"description": "Unknown revision or artifact"},
+                    "409": {"description": "Stale base or idempotency key conflict"},
                     "413": {"description": "Request exceeds 64 KiB"},
                     "422": {"description": "Invalid input or no eligible build"},
                     "503": {"description": "Unavailable worker or failed check"},
@@ -90,7 +149,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.1.0"},
+        "info": {"title": "McCAD local study API", "version": "0.2.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

@@ -1,6 +1,6 @@
 # The system McCAD should become
 
-**Design premise.** An agent says what must fit, survive and cost what. It can propose competing structures, request evidence, patch a design and retrieve manufacturing files without operating a viewport. Embed the algorithms in deterministic services. Let agents choose strategies and interrogate failures. The [local implementation](demo.md) proves one narrow path. Everything below is a target contract.
+**Design premise.** An agent says what must fit, survive and cost what. It can propose competing structures, request evidence, patch a design and retrieve manufacturing files without operating a viewport. Embed the algorithms in deterministic services. Let agents choose strategies and interrogate failures. The [implemented revision service](revisions.md) and [carrier study](demo.md) cover a subset. Everything below is a target contract. Use the [OpenAPI file](openapi.json) for current routes.
 
 ```mermaid
 flowchart TD

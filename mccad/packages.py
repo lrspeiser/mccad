@@ -1,0 +1,139 @@
+"""Build and retrieve signed, immutable local result bundles."""
+
+import base64
+import hashlib
+import hmac
+import json
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from pydantic import Field
+
+from .api import outputs, worker
+from .electronics import verify_nominal
+from .enclosure import Enclosure, Strict, estimates, model
+from .panel import emit
+from .revisions import ROOT, Materialize, Missing, compile_model, load, sign
+from .study import digest
+
+
+class Artifact(Strict):
+    handle: str = Field(pattern=r"^[0-9a-f]{32}[.][0-9a-f]{64}$")
+    name: str = Field(pattern="^[a-z][a-z0-9_.-]{0,80}$")
+    offset: int = Field(ge=0, default=0)
+    limit: int = Field(ge=1, le=65536, default=32768)
+
+
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def save(root, name, data):
+    (root / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+
+
+def materialize(request: Materialize):
+    record = load(request)
+    source = record["source"]
+    s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
+    if request.verify_spice and not s:
+        raise ValueError("SPICE requires an enclosure circuit")
+    if s and digest(compile_model(model(s))["model"]) != record["model_sha256"]:
+        raise RuntimeError("enclosure generator changed, recompile as a new revision")
+    run = uuid4().hex
+    directory = outputs() / "v2"
+    with TemporaryDirectory(dir=directory) as temp:
+        root = Path(temp)
+        save(root, "source.json", source)
+        save(root, "plan.json", record["plan"])
+        worker("solids", root)
+        prop = json.loads((root / "properties.json").read_text())
+        conflicts = prop["interferences"]
+        thermal = None
+        spice = None
+        warnings = []
+        if conflicts:
+            warnings.append("SOLID_INTERFERENCE")
+        if s:
+            emit(root, s)
+            thermal = estimates(s)
+            save(root, "screen.json", thermal)
+            if not thermal["within_surface_limit"]:
+                warnings.append("SURFACE_TEMPERATURE")
+            if request.verify_spice:
+                spice = verify_nominal(root, s, surface_c=thermal["surface_c"])
+                save(root, "spice.json", spice)
+        provenance = {
+            "revision": request.revision,
+            "parent": record["parent"],
+            "project": record["project"],
+            "model_sha256": record["model_sha256"],
+            "compiler": record["plan"]["compiler"],
+            "cadquery": prop["cadquery"],
+            "ocp": prop["ocp"],
+            "python": sys.version.split()[0],
+            "sources": {
+                str(path.relative_to(ROOT)): sha(path)
+                for path in [
+                    ROOT / "uv.lock",
+                    ROOT / "Cargo.lock",
+                    *sorted((ROOT / "mccad").glob("*.py")),
+                    *sorted((ROOT / "crates/model/src").glob("*.rs")),
+                ]
+            },
+        }
+        save(root, "provenance.json", provenance)
+        manifest = {
+            "run": run,
+            "revision": request.revision,
+            "status": "exploratory",
+            "warnings": warnings,
+            "interference_count": len(conflicts),
+            "mass_g": prop["mass_g"],
+            "center_mm": prop["center_mm"],
+            "spice": spice,
+            "surface_c": thermal["surface_c"] if thermal else None,
+            "solids": prop["step_verified_solids"],
+            "sha256": {path.name: sha(path) for path in sorted(root.iterdir())},
+        }
+        save(root, "manifest.json", manifest)
+        handle = run + "." + sign(run + ":" + sha(root / "manifest.json"))
+        root.rename(directory / run)
+    return {**manifest, "handle": handle}
+
+
+def artifact(request: Artifact):
+    """The signature binds the complete file map and run. No client-supplied paths."""
+    run, signature = request.handle.split(".")
+    root = outputs() / "v2" / run
+    index = root / "manifest.json"
+    if not index.is_file() or not hmac.compare_digest(signature, sign(run + ":" + sha(index))):
+        raise Missing("unknown or modified bundle")
+    files = json.loads(index.read_text())["sha256"]
+    if request.name != "manifest.json" and request.name not in files:
+        raise Missing("unknown file")
+    path = root / request.name
+    signature = sha(path)
+    if request.name in files and not hmac.compare_digest(signature, files[request.name]):
+        raise ConflictFile("artifact digest mismatch")
+    size = path.stat().st_size
+    if request.offset > size:
+        raise ValueError("offset exceeds file size")
+    with path.open("rb") as f:
+        f.seek(request.offset)
+        content = f.read(request.limit)
+        end = f.tell()
+    return {
+        "sha256": signature,
+        "size": size,
+        "offset": request.offset,
+        "base64": base64.b64encode(content).decode("ascii"),
+        "next_offset": end if end < size else None,
+    }
+
+
+class ConflictFile(RuntimeError):
+    """Result bytes changed after publication."""

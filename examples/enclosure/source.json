@@ -1,0 +1,15 @@
+{
+  "kind": "enclosure.v1",
+  "width_mm": 96.0,
+  "depth_mm": 58.0,
+  "height_mm": 32.0,
+  "wall_mm": 1.5,
+  "port_x_mm": 32.0,
+  "clearance_mm": 0.5,
+  "material": "polymer",
+  "divider": "pair-4k7",
+  "ambient_c": 35.0,
+  "auxiliary_heat_w": 2.0,
+  "film_w_m2k": 6.75,
+  "max_surface_c": 49.0
+}

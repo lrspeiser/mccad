@@ -86,7 +86,7 @@ def write_electronics(root: Path, part):
             out.writerow([ref, 1, part.divider, f"{r} ohm 1%, illustrative 1206 land pattern"])
 
 
-def verify_nominal(root, part):
+def verify_nominal(root, part, *, surface_c=None):
     """Run our own generated divider deck only. Never execute an uploaded netlist."""
     try:
         run = subprocess.run(
@@ -107,4 +107,10 @@ def verify_nominal(root, part):
     expected = VIN / (2 + DIVIDERS[part.divider] / LOAD_OHM)
     if abs(measured - expected) > 1e-5:
         raise ArithmeticError("ngspice disagrees with loaded divider")
-    return {"sense_v": measured, "expected_v": expected, "source_v": VIN, "case": "nominal DC"}
+    result = {"sense_v": measured, "expected_v": expected, "source_v": VIN, "case": "nominal DC"}
+    if surface_c is not None:
+        node = re.search(r"^\s*surface\s+([-+.0-9eE]+)\s*$", run.stdout, re.MULTILINE)
+        if not node or abs(float(node.group(1)) - surface_c) > 1e-4:
+            raise ArithmeticError("ngspice disagrees with uniform convection model")
+        result["surface_c"] = float(node.group(1))
+    return result

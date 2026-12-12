@@ -1,0 +1,18 @@
+{
+  "part_mm3": {
+    "base": 25167.86696154796,
+    "lid": 11392.651332235384,
+    "pcb": 3794.7610657883074,
+    "connector": 1008,
+    "chip": 1.5,
+    "screw": 48.25486315913923
+  },
+  "mass_g": 53.7482074706895,
+  "surface_c": 48.72028961415861,
+  "within_surface_limit": true,
+  "outer_area_m2": 0.021608,
+  "resistors_w": 0.0011591213834898184,
+  "sense_v": 1.612115290669272,
+  "registration_margin_mm": 0.25,
+  "lid_gap_over_connector_mm": 17.9
+}
