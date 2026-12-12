@@ -99,6 +99,8 @@ def test_stdio(tmp_path):
             await client.initialize()
             assert {tool.name for tool in (await client.list_tools()).tools} == {
                 "catalog_list",
+                "equipment_catalog",
+                "design_synthesize",
                 "study_screen",
                 "candidate_build",
                 "revision_write",

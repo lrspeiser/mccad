@@ -5,11 +5,12 @@ import json
 from .api import Build, Request
 from .packages import Artifact
 from .revisions import ROOT, Materialize, Read, Sweep, Write
+from .synthesis import Synthesize
 
 
 def definition():
     schemas = {}
-    for cls in (Request, Build, Write, Read, Sweep, Materialize, Artifact):
+    for cls in (Request, Build, Write, Read, Sweep, Materialize, Artifact, Synthesize):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
         schemas[cls.__name__] = schema
@@ -81,6 +82,37 @@ def definition():
             "warnings": {"type": "array", "items": {"type": "string"}},
         },
     }
+    schemas["Decision"] = {
+        **obj,
+        "required": [
+            "outcome",
+            "brief_sha256",
+            "kind",
+            "screen",
+            "attempts",
+            "limitations",
+            "selected",
+            "bundle",
+        ],
+        "properties": {
+            "outcome": {
+                "enum": [
+                    "selected",
+                    "screen_only",
+                    "no_screen_match",
+                    "budget_exhausted",
+                    "all_trials_rejected",
+                ]
+            },
+            "brief_sha256": sha,
+            "kind": {"type": "string"},
+            "screen": obj,
+            "attempts": {"type": "array", "items": obj, "maxItems": 12},
+            "limitations": {"type": "array", "items": {"type": "string"}},
+            "selected": {"type": ["string", "null"]},
+            "bundle": {"oneOf": [{"$ref": "#/components/schemas/Package"}, {"type": "null"}]},
+        },
+    }
     schemas["Chunk"] = {
         **obj,
         "required": ["offset", "size", "base64", "next_offset", "sha256"],
@@ -105,6 +137,9 @@ def definition():
     paths = {
         "/v1/catalog": {"get": {"operationId": "catalogList", "responses": responses(media(obj))}}
     }
+    paths["/v2/catalog"] = {
+        "get": {"operationId": "equipmentCatalog", "responses": responses(media(obj))}
+    }
     paths["/v2/model"] = {
         "get": {"operationId": "designSchema", "responses": responses(media(obj))}
     }
@@ -124,6 +159,7 @@ def definition():
     for name, op, req, res in (
         ("/v1/screen", "studyScreen", "Request", "ScreenResult"),
         ("/v1/build", "candidateBuild", "Build", "Manifest"),
+        ("/v2/synthesize", "designSynthesize", "Synthesize", "Decision"),
         ("/v2/revisions", "revisionWrite", "Write", "Revision"),
         ("/v2/read", "revisionRead", "Read", "Revision"),
         ("/v2/sweep", "enclosureSweep", "Sweep", "SweepResult"),
@@ -149,7 +185,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.2.0"},
+        "info": {"title": "McCAD local study API", "version": "0.3.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

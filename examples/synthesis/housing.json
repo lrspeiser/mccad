@@ -1,0 +1,16 @@
+{
+  "project": "sensor",
+  "requirement": {
+    "kind": "house_reference_board.v1",
+    "max_mass_g": 60,
+    "min_nominal_sense_v": 1.60,
+    "max_nominal_sense_v": 1.62,
+    "ambient_c": 35,
+    "min_film_w_m2k": 6.75,
+    "heat_w": 2,
+    "max_surface_c": 49,
+    "max_width_mm": 96,
+    "max_depth_mm": 60,
+    "max_height_mm": 38
+  }
+}

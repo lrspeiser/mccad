@@ -1,0 +1,27 @@
+{
+  "project": "compute-pair",
+  "requirement": {
+    "kind": "mount_equipment.v1",
+    "max_width_mm": 230,
+    "max_depth_mm": 160,
+    "max_mass_g": 180,
+    "material": "either",
+    "min_thickness_mm": 2.9,
+    "max_stock_usd_cents": 5000,
+    "quantity": 1,
+    "gap_mm": 8,
+    "devices": [
+      {
+        "id": "primary",
+        "sku": "4296",
+        "supply": "buy"
+      },
+      {
+        "id": "backup",
+        "sku": "4296",
+        "supply": "buy"
+      }
+    ],
+    "max_purchase_usd_cents": 28000
+  }
+}

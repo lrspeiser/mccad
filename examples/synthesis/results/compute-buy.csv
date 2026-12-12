@@ -1,0 +1,3 @@
+vendor,sku,description,unit,quantity,price_usd_cents,subtotal_usd_cents,observed,url,status
+AndyMark,am-0980,clear_pc 0.118 in,sheet,1,3200,3200,2026-12-12,https://andymark.com/products/24-in-x-24-in-polycarbonate-sheets?variant=44495446081708,"reference price only, recheck price, availability, dimensions and tolerances"
+Adafruit,4296,Raspberry Pi 4 Model B 4GB,each,2,12000,24000,2026-12-12,https://www.adafruit.com/product/4296,"reference only, confirm hardware revision and quote"

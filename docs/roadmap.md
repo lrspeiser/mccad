@@ -6,6 +6,8 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
+Release 0.3 adds [functional synthesis](synthesis.md) with parallel verification, rejection and retry for structural, thermal, circuit and equipment-placement problems. A shared mounting solver handles both robotics and general equipment. It includes nominal interfaces for three devices and four sheet products. The next integration test is to pass the mounting interface and actual geometry of a generated housing into a supporting assembly, then update both when constraints change.
+
 Release 0.2 completes the first local revision workflow. The [Rust compiler](../crates/model/src/lib.rs) normalizes units, validates a bounded graph and tracks dependency changes. A Python service owns SQLite history, atomic edits, idempotency and signed artifact handles. The [revision guide](revisions.md) describes the supported operations. The [second benchmark](enclosure.md) covers assembly geometry, coupled board placement, simple thermal screening and replay. Synthetic stock and proxy hardware remain in use.
 
 This covers the local core of stage 1 and selected work from stages 2 through 4. The carrier solid migrates to the new graph. Full typed interfaces and physical cases, multi-user authorization, general constraint solving, topology history, independent format testing and release checks remain open. The table below defines the intended exit conditions.

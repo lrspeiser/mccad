@@ -1,0 +1,149 @@
+"""Bounded requirement -> search -> trial -> independent checks -> editable revision."""
+
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from math import isfinite
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Annotated
+
+from pydantic import Field
+
+from .api import outputs
+from .housing import Housing
+from .mounting import MountingPlate
+from .packages import generate, publish, save, sha
+from .requirements import Check, Requirement
+from .revisions import Materialize, Project, Sha, Write, commit, load, prepare
+from .study import digest
+from .support import Support
+from .validation import Strict
+
+
+class Synthesize(Strict):
+    project: Project
+    base: Sha | None = None
+    requirement: Annotated[Support | Housing | MountingPlate, Field(discriminator="kind")]
+    max_attempts: int = Field(default=6, ge=1, le=12)
+    parallel_trials: int = Field(
+        default=1, ge=1, le=3, description="Run complete batches, then select in score order"
+    )
+    screen_only: bool = False
+
+
+def rank(requirement: Requirement):
+    failures = Counter()
+    choices = []
+    count = 0
+    nearest = None
+    for candidate in requirement.candidates():
+        count += 1
+        if len(candidate.score) != len(requirement.objectives) or not all(
+            isfinite(x) for x in candidate.score
+        ):
+            raise ArithmeticError("invalid objective values")
+        failed = [e for check in candidate.checks if not (e := check.evidence())["passed"]]
+        if failed:
+            failures.update({f["metric"] for f in failed})
+            if nearest is None or len(failed) < len(nearest["failed"]):
+                nearest = {"parameters": candidate.parameters, "failed": failed}
+        else:
+            choices.append(candidate)
+    choices.sort(key=lambda c: (c.score, c.id))
+    return choices, {
+        "evaluated": count,
+        "screen_passed": len(choices),
+        "rejected_by": dict(sorted(failures.items())),
+        "objectives_minimize_in_order": list(requirement.objectives),
+        "shortlist": [
+            {"id": c.id, "parameters": c.parameters, "score": list(c.score)} for c in choices[:5]
+        ],
+        "fewest_violations_example": None if choices else nearest,
+    }
+
+
+def verify_trial(task, trial, root):
+    source, plan = prepare(task.source(trial))
+    built = generate(root, source.model_dump(), plan, task.requires_spice)
+    checks = [
+        Check("interferences", built["interference_count"], 0),
+        Check("build_warnings", len(built["warnings"]), 0),
+        Check("solid_mass_g", built["mass_g"], task.max_mass_g),
+        *task.verify(root, trial, built),
+    ]
+    verified = [c.evidence() for c in checks]
+    failures = [c["metric"] for c in verified if not c["passed"]]
+    attempt = {
+        "id": trial.id,
+        "parameters": trial.parameters,
+        "screen_checks": [c.evidence() for c in trial.checks],
+        "verification": verified,
+        "failed": failures,
+        "assembly_step_sha256": sha(root / "assembly.step"),
+    }
+    return attempt, root, source, built
+
+
+def synthesize(request: Synthesize):
+    task = request.requirement
+    choices, summary = rank(task)
+    brief = request.model_dump()
+    report = {
+        "brief_sha256": digest(brief),
+        "kind": task.kind,
+        "screen": summary,
+        "attempts": [],
+        "limitations": list(task.limitations),
+        "selected": None,
+        "bundle": None,
+    }
+    if not choices:
+        return report | {"outcome": "no_screen_match"}
+    if request.screen_only:
+        return report | {"outcome": "screen_only"}
+
+    directory = outputs() / "v2"
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    limit = request.parallel_trials
+    eligible = choices[: request.max_attempts]
+    for start in range(0, len(eligible), limit):
+        batch = eligible[start : start + limit]
+        with ExitStack() as stack:
+            with ThreadPoolExecutor(max_workers=limit) as pool:
+                pending = [
+                    pool.submit(
+                        verify_trial,
+                        task,
+                        candidate,
+                        Path(stack.enter_context(TemporaryDirectory(dir=directory))),
+                    )
+                    for candidate in batch
+                ]
+                # Completion time never decides which candidate is selected.
+                results = [future.result() for future in pending]
+            report["attempts"].extend(r[0] for r in results)
+            winner = next((r for r in results if not r[0]["failed"]), None)
+            if winner is None:
+                continue
+            attempt, root, source, built = winner
+            report.update(outcome="selected", selected=attempt["id"])
+            save(root, "brief.json", brief)
+            save(root, "decision.json", {k: v for k, v in report.items() if k != "bundle"})
+            # Only the accepted design may advance history. The ledger checks base and replay.
+            rev = commit(
+                Write(
+                    project=request.project,
+                    base=request.base,
+                    key="synthesis." + report["brief_sha256"],
+                    source=source,
+                )
+            )
+            record = load(Materialize(project=request.project, revision=rev["revision"]))
+            report["bundle"] = publish(root, record, built)
+            return report
+    return report | {
+        "outcome": "budget_exhausted"
+        if len(choices) > request.max_attempts
+        else "all_trials_rejected"
+    }

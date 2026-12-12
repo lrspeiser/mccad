@@ -1,0 +1,46 @@
+{
+  "project": "lab-fixture",
+  "requirement": {
+    "kind": "mount_equipment.v1",
+    "max_width_mm": 275,
+    "max_depth_mm": 175,
+    "max_mass_g": 400,
+    "material": "6061_t6",
+    "min_thickness_mm": 3,
+    "max_stock_usd_cents": 20000,
+    "quantity": 12,
+    "gap_mm": 12,
+    "devices": [
+      {
+        "id": "pump",
+        "width_mm": 112,
+        "depth_mm": 82,
+        "allow_quarter_turn": false,
+        "mounts": [
+          {"x_mm": 12, "y_mm": 12, "shank_mm": 5},
+          {"x_mm": 100, "y_mm": 12, "shank_mm": 5},
+          {"x_mm": 56, "y_mm": 72, "shank_mm": 5}
+        ]
+      },
+      {
+        "id": "sensor",
+        "width_mm": 45,
+        "depth_mm": 74,
+        "mounts": [
+          {"x_mm": 8, "y_mm": 10, "shank_mm": 3},
+          {"x_mm": 32, "y_mm": 66, "shank_mm": 3}
+        ]
+      },
+      {
+        "id": "logger",
+        "width_mm": 55,
+        "depth_mm": 78,
+        "mounts": [
+          {"x_mm": 8, "y_mm": 5, "shank_mm": 3},
+          {"x_mm": 8, "y_mm": 73, "shank_mm": 3},
+          {"x_mm": 45, "y_mm": 43, "shank_mm": 3}
+        ]
+      }
+    ]
+  }
+}

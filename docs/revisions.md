@@ -1,6 +1,6 @@
 # Design, edit and build through agents
 
-McCAD 0.2 adds a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
+McCAD 0.3 adds [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
 
 ## Install
 
@@ -69,6 +69,8 @@ For loopback HTTP set a fresh `MCCAD_TOKEN` and run `uv run --locked python -m m
 
 | HTTP | MCP tool | Python call | Result |
 |---|---|---|---|
+| GET `/v2/catalog` | `equipment_catalog` | `parts_catalog()` | Reference footprints, stock and supplier links |
+| POST `/v2/synthesize` | `design_synthesize` | `synthesize(Synthesize(...))` | Search results, decision, optional signed bundle |
 | GET `/v2/model` | `design_schema` | `model_schema()` | Machine-readable graph schema |
 | POST `/v2/revisions` | `revision_write` | `commit(Write(...))` | New revision or original response to an identical retry |
 | POST `/v2/read` | `revision_read` | `read(Read(...))` | Pinned revision, or head if omitted |

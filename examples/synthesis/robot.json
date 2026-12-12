@@ -1,0 +1,27 @@
+{
+  "project": "robot-control-plate",
+  "requirement": {
+    "kind": "mount_equipment.v1",
+    "max_width_mm": 300,
+    "max_depth_mm": 245,
+    "max_mass_g": 230,
+    "material": "clear_pc",
+    "min_thickness_mm": 2.9,
+    "max_stock_usd_cents": 6500,
+    "quantity": 5,
+    "gap_mm": 8,
+    "devices": [
+      {
+        "id": "power",
+        "sku": "REV-11-1850",
+        "supply": "buy"
+      },
+      {
+        "id": "air",
+        "sku": "REV-11-1852",
+        "supply": "buy"
+      }
+    ],
+    "max_purchase_usd_cents": 180000
+  }
+}

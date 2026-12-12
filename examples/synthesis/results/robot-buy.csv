@@ -1,0 +1,4 @@
+vendor,sku,description,unit,quantity,price_usd_cents,subtotal_usd_cents,observed,url,status
+AndyMark,am-0980,clear_pc 0.118 in,sheet,2,3200,6400,2026-12-12,https://andymark.com/products/24-in-x-24-in-polycarbonate-sheets?variant=44495446081708,"reference price only, recheck price, availability, dimensions and tolerances"
+REV Robotics,REV-11-1850,Power Distribution Hub,each,5,25000,125000,2026-12-12,https://www.revrobotics.com/rev-11-1850/,"reference only, confirm hardware revision and quote"
+REV Robotics,REV-11-1852,Pneumatic Hub,each,5,9000,45000,2026-12-12,https://www.revrobotics.com/rev-11-1852/,"reference only, confirm hardware revision and quote"

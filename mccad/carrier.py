@@ -1,9 +1,9 @@
 """Compile legacy carrier parameters into editable model.v1 primitives."""
 
-from .study import STOCK, Part
+from .study import STOCK, Section
 
 
-def carrier_model(part: Part, span_mm: float):
+def carrier_model(part: Section, span_mm: float):
     """Migrate the bare carrier. The populated-board load stays in the carrier case."""
     features = {}
     body = None

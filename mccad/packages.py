@@ -13,10 +13,11 @@ from pydantic import Field
 
 from .api import outputs, worker
 from .electronics import verify_nominal
-from .enclosure import Enclosure, Strict, estimates, model
+from .enclosure import Enclosure, estimates, model
 from .panel import emit
 from .revisions import ROOT, Materialize, Missing, compile_model, load, sign
 from .study import digest
+from .validation import Strict
 
 
 class Artifact(Strict):
@@ -35,74 +36,92 @@ def save(root, name, data):
     (root / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
 
 
+def generate(root, source, plan, verify_spice):
+    """Build in a private directory so a caller can check the result before publishing."""
+    s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
+    if verify_spice and not s:
+        raise ValueError("SPICE requires an enclosure circuit")
+    save(root, "source.json", source)
+    save(root, "plan.json", plan)
+    worker("solids", root)
+    prop = json.loads((root / "properties.json").read_text())
+    conflicts = prop["interferences"]
+    thermal = None
+    spice = None
+    warnings = []
+    if conflicts:
+        warnings.append("SOLID_INTERFERENCE")
+    if s:
+        emit(root, s)
+        thermal = estimates(s)
+        save(root, "screen.json", thermal)
+        if not thermal["within_surface_limit"]:
+            warnings.append("SURFACE_TEMPERATURE")
+        if verify_spice:
+            spice = verify_nominal(root, s, surface_c=thermal["surface_c"])
+            save(root, "spice.json", spice)
+    return {
+        "warnings": warnings,
+        "interference_count": len(conflicts),
+        "mass_g": prop["mass_g"],
+        "center_mm": prop["center_mm"],
+        "spice": spice,
+        "surface_c": thermal["surface_c"] if thermal else None,
+        "solids": prop["step_verified_solids"],
+    }
+
+
+def publish(root, record, built):
+    """Bind the actual verified files to their immutable revision, then publish atomically."""
+    plan = json.loads((root / "plan.json").read_text())
+    if plan != record["plan"] or json.loads((root / "source.json").read_text()) != record["source"]:
+        raise RuntimeError("source or plan changed since trial")
+    run = uuid4().hex
+    directory = outputs() / "v2"
+    prop = json.loads((root / "properties.json").read_text())
+    provenance = {
+        "revision": record["revision"],
+        "parent": record["parent"],
+        "project": record["project"],
+        "model_sha256": record["model_sha256"],
+        "compiler": record["plan"]["compiler"],
+        "cadquery": prop["cadquery"],
+        "ocp": prop["ocp"],
+        "python": sys.version.split()[0],
+        "sources": {
+            str(path.relative_to(ROOT)): sha(path)
+            for path in [
+                ROOT / "uv.lock",
+                ROOT / "Cargo.lock",
+                *sorted((ROOT / "mccad").glob("*.py")),
+                *sorted((ROOT / "crates/model/src").glob("*.rs")),
+            ]
+        },
+    }
+    save(root, "provenance.json", provenance)
+    manifest = {
+        "run": run,
+        "revision": record["revision"],
+        "status": "exploratory",
+        **built,
+        "sha256": {path.name: sha(path) for path in sorted(root.iterdir())},
+    }
+    save(root, "manifest.json", manifest)
+    handle = run + "." + sign(run + ":" + sha(root / "manifest.json"))
+    root.rename(directory / run)
+    return {**manifest, "handle": handle}
+
+
 def materialize(request: Materialize):
     record = load(request)
     source = record["source"]
     s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
-    if request.verify_spice and not s:
-        raise ValueError("SPICE requires an enclosure circuit")
     if s and digest(compile_model(model(s))["model"]) != record["model_sha256"]:
         raise RuntimeError("enclosure generator changed, recompile as a new revision")
-    run = uuid4().hex
-    directory = outputs() / "v2"
-    with TemporaryDirectory(dir=directory) as temp:
+    with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
-        save(root, "source.json", source)
-        save(root, "plan.json", record["plan"])
-        worker("solids", root)
-        prop = json.loads((root / "properties.json").read_text())
-        conflicts = prop["interferences"]
-        thermal = None
-        spice = None
-        warnings = []
-        if conflicts:
-            warnings.append("SOLID_INTERFERENCE")
-        if s:
-            emit(root, s)
-            thermal = estimates(s)
-            save(root, "screen.json", thermal)
-            if not thermal["within_surface_limit"]:
-                warnings.append("SURFACE_TEMPERATURE")
-            if request.verify_spice:
-                spice = verify_nominal(root, s, surface_c=thermal["surface_c"])
-                save(root, "spice.json", spice)
-        provenance = {
-            "revision": request.revision,
-            "parent": record["parent"],
-            "project": record["project"],
-            "model_sha256": record["model_sha256"],
-            "compiler": record["plan"]["compiler"],
-            "cadquery": prop["cadquery"],
-            "ocp": prop["ocp"],
-            "python": sys.version.split()[0],
-            "sources": {
-                str(path.relative_to(ROOT)): sha(path)
-                for path in [
-                    ROOT / "uv.lock",
-                    ROOT / "Cargo.lock",
-                    *sorted((ROOT / "mccad").glob("*.py")),
-                    *sorted((ROOT / "crates/model/src").glob("*.rs")),
-                ]
-            },
-        }
-        save(root, "provenance.json", provenance)
-        manifest = {
-            "run": run,
-            "revision": request.revision,
-            "status": "exploratory",
-            "warnings": warnings,
-            "interference_count": len(conflicts),
-            "mass_g": prop["mass_g"],
-            "center_mm": prop["center_mm"],
-            "spice": spice,
-            "surface_c": thermal["surface_c"] if thermal else None,
-            "solids": prop["step_verified_solids"],
-            "sha256": {path.name: sha(path) for path in sorted(root.iterdir())},
-        }
-        save(root, "manifest.json", manifest)
-        handle = run + "." + sign(run + ":" + sha(root / "manifest.json"))
-        root.rename(directory / run)
-    return {**manifest, "handle": handle}
+        built = generate(root, source, record["plan"], request.verify_spice)
+        return publish(root, record, built)
 
 
 def artifact(request: Artifact):

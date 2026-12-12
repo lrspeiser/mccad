@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "servers": [
     {
@@ -18,6 +18,26 @@
     "/v1/catalog": {
       "get": {
         "operationId": "catalogList",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    },
+    "/v2/catalog": {
+      "get": {
+        "operationId": "equipmentCatalog",
         "responses": {
           "200": {
             "description": "Success",
@@ -163,6 +183,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Manifest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/synthesize": {
+      "post": {
+        "operationId": "designSynthesize",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Synthesize"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decision"
                 }
               }
             }
@@ -1167,6 +1232,500 @@
         "title": "Artifact",
         "type": "object"
       },
+      "CatalogDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "sku": {
+            "enum": [
+              "REV-11-1850",
+              "REV-11-1852",
+              "4296"
+            ],
+            "title": "Sku",
+            "type": "string"
+          },
+          "service_margin_mm": {
+            "default": 10,
+            "maximum": 150,
+            "minimum": 5,
+            "multipleOf": 0.001,
+            "title": "Service Margin Mm",
+            "type": "number"
+          },
+          "allow_quarter_turn": {
+            "default": true,
+            "title": "Allow Quarter Turn",
+            "type": "boolean"
+          },
+          "supply": {
+            "enum": [
+              "buy",
+              "on_hand"
+            ],
+            "title": "Supply",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sku",
+          "supply"
+        ],
+        "title": "CatalogDevice",
+        "type": "object"
+      },
+      "Footprint": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "width_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "depth_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Depth Mm",
+            "type": "number"
+          },
+          "mounts": {
+            "items": {
+              "$ref": "#/components/schemas/Mount"
+            },
+            "maxItems": 8,
+            "minItems": 2,
+            "title": "Mounts",
+            "type": "array"
+          },
+          "allow_quarter_turn": {
+            "default": true,
+            "title": "Allow Quarter Turn",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "width_mm",
+          "depth_mm",
+          "mounts"
+        ],
+        "title": "Footprint",
+        "type": "object"
+      },
+      "Housing": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "house_reference_board.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "ambient_c": {
+            "maximum": 60,
+            "minimum": -20,
+            "title": "Ambient C",
+            "type": "number"
+          },
+          "heat_w": {
+            "description": "Heat in addition to divider dissipation",
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Heat W",
+            "type": "number"
+          },
+          "min_film_w_m2k": {
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Min Film W M2K",
+            "type": "number"
+          },
+          "max_surface_c": {
+            "maximum": 120,
+            "minimum": 0,
+            "title": "Max Surface C",
+            "type": "number"
+          },
+          "min_nominal_sense_v": {
+            "maximum": 3.3,
+            "minimum": 0,
+            "title": "Min Nominal Sense V",
+            "type": "number"
+          },
+          "max_nominal_sense_v": {
+            "maximum": 3.3,
+            "minimum": 0,
+            "title": "Max Nominal Sense V",
+            "type": "number"
+          },
+          "max_width_mm": {
+            "default": 120,
+            "exclusiveMinimum": 0,
+            "title": "Max Width Mm",
+            "type": "number"
+          },
+          "max_depth_mm": {
+            "default": 82,
+            "exclusiveMinimum": 0,
+            "title": "Max Depth Mm",
+            "type": "number"
+          },
+          "max_height_mm": {
+            "default": 40,
+            "exclusiveMinimum": 0,
+            "title": "Max Height Mm",
+            "type": "number"
+          },
+          "material": {
+            "default": "polymer",
+            "enum": [
+              "polymer",
+              "aluminum"
+            ],
+            "title": "Material",
+            "type": "string"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "ambient_c",
+          "heat_w",
+          "min_film_w_m2k",
+          "max_surface_c",
+          "min_nominal_sense_v",
+          "max_nominal_sense_v"
+        ],
+        "title": "Housing",
+        "type": "object"
+      },
+      "Mount": {
+        "additionalProperties": false,
+        "properties": {
+          "x_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Y Mm",
+            "type": "number"
+          },
+          "shank_mm": {
+            "description": "Maximum shank diameter",
+            "maximum": 8,
+            "minimum": 1,
+            "title": "Shank Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_mm",
+          "y_mm",
+          "shank_mm"
+        ],
+        "title": "Mount",
+        "type": "object"
+      },
+      "MountingPlate": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "mount_equipment.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "devices": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Footprint"
+                },
+                {
+                  "$ref": "#/components/schemas/CatalogDevice"
+                }
+              ]
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Devices",
+            "type": "array"
+          },
+          "max_width_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Max Width Mm",
+            "type": "number"
+          },
+          "max_depth_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Max Depth Mm",
+            "type": "number"
+          },
+          "min_thickness_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Min Thickness Mm",
+            "type": "number"
+          },
+          "max_thickness_mm": {
+            "default": 8,
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Max Thickness Mm",
+            "type": "number"
+          },
+          "gap_mm": {
+            "default": 6,
+            "maximum": 100,
+            "minimum": 1,
+            "multipleOf": 0.001,
+            "title": "Gap Mm",
+            "type": "number"
+          },
+          "min_web_mm": {
+            "default": 1.5,
+            "maximum": 10,
+            "minimum": 0.5,
+            "title": "Min Web Mm",
+            "type": "number"
+          },
+          "radial_allowance_mm": {
+            "default": 0.15,
+            "maximum": 0.8,
+            "minimum": 0.05,
+            "multipleOf": 0.001,
+            "title": "Radial Allowance Mm",
+            "type": "number"
+          },
+          "material": {
+            "enum": [
+              "clear_pc",
+              "6061_t6",
+              "either"
+            ],
+            "title": "Material",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "max_stock_usd_cents": {
+            "maximum": 1000000000,
+            "minimum": 1,
+            "title": "Max Stock Usd Cents",
+            "type": "integer"
+          },
+          "max_purchase_usd_cents": {
+            "anyOf": [
+              {
+                "maximum": 1000000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Purchase Usd Cents"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "devices",
+          "max_width_mm",
+          "max_depth_mm",
+          "min_thickness_mm",
+          "material",
+          "max_stock_usd_cents"
+        ],
+        "title": "MountingPlate",
+        "type": "object"
+      },
+      "Support": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "support_load.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "span_mm": {
+            "maximum": 400,
+            "minimum": 60,
+            "title": "Span Mm",
+            "type": "number"
+          },
+          "end_load_n": {
+            "description": "Total end load including payload inertia",
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "End Load N",
+            "type": "number"
+          },
+          "acceleration_g": {
+            "default": 1,
+            "description": "Downward acceleration on beam mass",
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Acceleration G",
+            "type": "number"
+          },
+          "max_tip_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Max Tip Mm",
+            "type": "number"
+          },
+          "min_yield_ratio": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Min Yield Ratio",
+            "type": "number"
+          },
+          "max_width_mm": {
+            "default": 30,
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Max Width Mm",
+            "type": "number"
+          },
+          "max_depth_mm": {
+            "default": 12,
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Max Depth Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "span_mm",
+          "end_load_n",
+          "max_tip_mm"
+        ],
+        "title": "Support",
+        "type": "object"
+      },
+      "Synthesize": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "requirement": {
+            "discriminator": {
+              "mapping": {
+                "house_reference_board.v1": "#/components/schemas/Housing",
+                "mount_equipment.v1": "#/components/schemas/MountingPlate",
+                "support_load.v1": "#/components/schemas/Support"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Support"
+              },
+              {
+                "$ref": "#/components/schemas/Housing"
+              },
+              {
+                "$ref": "#/components/schemas/MountingPlate"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "max_attempts": {
+            "default": 6,
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "parallel_trials": {
+            "default": 1,
+            "description": "Run complete batches, then select in score order",
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Parallel Trials",
+            "type": "integer"
+          },
+          "screen_only": {
+            "default": false,
+            "title": "Screen Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "requirement"
+        ],
+        "title": "Synthesize",
+        "type": "object"
+      },
       "ScreenResult": {
         "type": "object",
         "required": [
@@ -1546,6 +2105,69 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "Decision": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "brief_sha256",
+          "kind",
+          "screen",
+          "attempts",
+          "limitations",
+          "selected",
+          "bundle"
+        ],
+        "properties": {
+          "outcome": {
+            "enum": [
+              "selected",
+              "screen_only",
+              "no_screen_match",
+              "budget_exhausted",
+              "all_trials_rejected"
+            ]
+          },
+          "brief_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "object"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 12
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selected": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bundle": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Package"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

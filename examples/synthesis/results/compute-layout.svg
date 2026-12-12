@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 640" width="1080" height="640">
+<title>Mounting plate · top view and equipment positions in millimetres</title>
+<rect width="1080" height="640" fill="#f7f9fb"/>
+<path d="M0 70H1080 M0 574H1080 M720 70V574" stroke="#becad4" fill="none"/>
+<text x="31" y="43" font-family="Arial, sans-serif" font-size="26" fill="#172e41" text-anchor="start" font-weight="700">Mounting plate</text>
+<text x="1046" y="42" font-family="Arial, sans-serif" font-size="14" fill="#536a80" text-anchor="end" font-weight="700">TOP VIEW   /   MILLIMETRES   /   DESIGN REVIEW</text>
+<rect x="68.59689922480624" y="116.0" width="584.8062015503875" height="410.0" fill="white" stroke="#172e41" stroke-width="2"/>
+<path d="M68.59689922480624 103.0 L653.4031007751937 103.0" stroke="#7990a3"/>
+<path d="M68.59689922480624 98.0 L68.59689922480624 110.0" stroke="#7990a3"/>
+<path d="M653.4031007751937 98.0 L653.4031007751937 110.0" stroke="#7990a3"/>
+<text x="361" y="96.0" font-family="Arial, sans-serif" font-size="14" fill="#536a80" text-anchor="middle" font-weight="600">184 mm</text>
+<path d="M55.596899224806236 116.0 L55.596899224806236 526.0" stroke="#7990a3"/>
+<path d="M50.596899224806236 116.0 L62.596899224806236 116.0" stroke="#7990a3"/>
+<path d="M50.596899224806236 526.0 L62.596899224806236 526.0" stroke="#7990a3"/>
+<g transform="translate(47.596899224806236 321) rotate(-90)">
+<text x="0" y="0" font-family="Arial, sans-serif" font-size="14" fill="#536a80" text-anchor="middle" font-weight="600">129 mm</text>
+</g>
+<text x="68.59689922480624" y="549.0" font-family="Arial, sans-serif" font-size="12" fill="#536a80" text-anchor="start" font-weight="500">(0, 0)</text>
+<text x="749" y="110" font-family="Arial, sans-serif" font-size="14" fill="#536a80" text-anchor="start" font-weight="700">EQUIPMENT ENVELOPES</text>
+<rect x="106.73643410852716" y="154.13953488372096" width="241.5503875968992" height="333.72093023255815" fill="#0b7368" fill-opacity=".08" stroke="#0b7368" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="227.51162790697677" y="328.0" font-family="Arial, sans-serif" font-size="21" fill="#0b7368" text-anchor="middle" font-weight="700">A</text>
+<text x="750" y="149" font-family="Arial, sans-serif" font-size="18" fill="#0b7368" text-anchor="start" font-weight="700">A</text>
+<text x="780" y="149" font-family="Arial, sans-serif" font-size="16" fill="#172e41" text-anchor="start" font-weight="700">primary</text>
+<text x="1045" y="149" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="end" font-weight="600">90°</text>
+<text x="780" y="170" font-family="Arial, sans-serif" font-size="14" fill="#536a80" text-anchor="start" font-weight="500">4296   /   XY  12, 12</text>
+<rect x="373.71317829457365" y="154.13953488372096" width="241.5503875968992" height="333.72093023255815" fill="#275cba" fill-opacity=".08" stroke="#275cba" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="494.48837209302326" y="328.0" font-family="Arial, sans-serif" font-size="21" fill="#275cba" text-anchor="middle" font-weight="700">B</text>
+<text x="750" y="209" font-family="Arial, sans-serif" font-size="18" fill="#275cba" text-anchor="start" font-weight="700">B</text>
+<text x="780" y="209" font-family="Arial, sans-serif" font-size="16" fill="#172e41" text-anchor="start" font-weight="700">backup</text>
+<text x="1045" y="209" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="end" font-weight="600">90°</text>
+<text x="780" y="230" font-family="Arial, sans-serif" font-size="14" fill="#536a80" text-anchor="start" font-weight="500">4296   /   XY  96, 12</text>
+<circle cx="87.6666666666667" cy="506.93023255813955" r="7.151162790697674" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M78.51550387596903 506.93023255813955 L96.81782945736437 506.93023255813955" stroke="#7990a3"/>
+<path d="M87.6666666666667 497.77906976744185 L87.6666666666667 516.0813953488372" stroke="#7990a3"/>
+<circle cx="87.6666666666667" cy="135.0697674418605" r="7.151162790697674" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M78.51550387596903 135.0697674418605 L96.81782945736437 135.0697674418605" stroke="#7990a3"/>
+<path d="M87.6666666666667 125.91860465116284 L87.6666666666667 144.22093023255817" stroke="#7990a3"/>
+<circle cx="634.3333333333333" cy="506.93023255813955" r="7.151162790697674" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M625.1821705426356 506.93023255813955 L643.4844961240309 506.93023255813955" stroke="#7990a3"/>
+<path d="M634.3333333333333 497.77906976744185 L634.3333333333333 516.0813953488372" stroke="#7990a3"/>
+<circle cx="634.3333333333333" cy="135.0697674418605" r="7.151162790697674" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M625.1821705426356 135.0697674418605 L643.4844961240309 135.0697674418605" stroke="#7990a3"/>
+<path d="M634.3333333333333 125.91860465116284 L634.3333333333333 144.22093023255817" stroke="#7990a3"/>
+<circle cx="305.37984496124034" cy="444.95348837209303" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M298.6124031007752 444.95348837209303 L312.14728682170545 444.95348837209303" stroke="#7990a3"/>
+<path d="M305.37984496124034 438.1860465116279 L305.37984496124034 451.72093023255815" stroke="#7990a3"/>
+<circle cx="305.37984496124034" cy="260.6124031007752" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M298.6124031007752 260.6124031007752 L312.14728682170545 260.6124031007752" stroke="#7990a3"/>
+<path d="M305.37984496124034 253.8449612403101 L305.37984496124034 267.37984496124034" stroke="#7990a3"/>
+<circle cx="149.6434108527132" cy="444.95348837209303" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M142.8759689922481 444.95348837209303 L156.41085271317831 444.95348837209303" stroke="#7990a3"/>
+<path d="M149.6434108527132 438.1860465116279 L149.6434108527132 451.72093023255815" stroke="#7990a3"/>
+<circle cx="149.6434108527132" cy="260.6124031007752" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M142.8759689922481 260.6124031007752 L156.41085271317831 260.6124031007752" stroke="#7990a3"/>
+<path d="M149.6434108527132 253.8449612403101 L149.6434108527132 267.37984496124034" stroke="#7990a3"/>
+<circle cx="572.3565891472869" cy="444.95348837209303" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M565.5891472868217 444.95348837209303 L579.124031007752 444.95348837209303" stroke="#7990a3"/>
+<path d="M572.3565891472869 438.1860465116279 L572.3565891472869 451.72093023255815" stroke="#7990a3"/>
+<circle cx="572.3565891472869" cy="260.6124031007752" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M565.5891472868217 260.6124031007752 L579.124031007752 260.6124031007752" stroke="#7990a3"/>
+<path d="M572.3565891472869 253.8449612403101 L572.3565891472869 267.37984496124034" stroke="#7990a3"/>
+<circle cx="416.6201550387597" cy="444.95348837209303" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M409.8527131782946 444.95348837209303 L423.38759689922483 444.95348837209303" stroke="#7990a3"/>
+<path d="M416.6201550387597 438.1860465116279 L416.6201550387597 451.72093023255815" stroke="#7990a3"/>
+<circle cx="416.6201550387597" cy="260.6124031007752" r="4.767441860465116" fill="white" stroke="#172e41" stroke-width="1.3"/>
+<path d="M409.8527131782946 260.6124031007752 L423.38759689922483 260.6124031007752" stroke="#7990a3"/>
+<path d="M416.6201550387597 253.8449612403101 L416.6201550387597 267.37984496124034" stroke="#7990a3"/>
+<path d="M748 375 L1046 375" stroke="#7990a3"/>
+<text x="749" y="409" font-family="Arial, sans-serif" font-size="14" fill="#536a80" text-anchor="start" font-weight="700">PLATE AND STOCK</text>
+<text x="749" y="439" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Sheet</text>
+<text x="1045" y="439" font-family="Arial, sans-serif" font-size="15" fill="#172e41" text-anchor="end" font-weight="600">AndyMark am-0980</text>
+<text x="749" y="465" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Nominal model</text>
+<text x="1045" y="465" font-family="Arial, sans-serif" font-size="15" fill="#172e41" text-anchor="end" font-weight="600">2.997 mm</text>
+<text x="749" y="491" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Plate mass</text>
+<text x="1045" y="491" font-family="Arial, sans-serif" font-size="15" fill="#172e41" text-anchor="end" font-weight="600">84.93 g</text>
+<text x="749" y="517" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Through holes</text>
+<text x="1045" y="517" font-family="Arial, sans-serif" font-size="15" fill="#172e41" text-anchor="end" font-weight="600">12</text>
+<text x="749" y="543" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Batch</text>
+<text x="1045" y="543" font-family="Arial, sans-serif" font-size="15" fill="#172e41" text-anchor="end" font-weight="600">1 plate / 1 sheet</text>
+<text x="31" y="612" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Dashed outlines include clearance. XY locates the lower left after rotation. See drill.csv for hole centres.</text>
+<text x="1046" y="612" font-family="Arial, sans-serif" font-size="18" fill="#172e41" text-anchor="end" font-weight="700">McCAD</text>
+</svg>

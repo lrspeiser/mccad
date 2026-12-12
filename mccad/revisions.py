@@ -15,8 +15,9 @@ from typing import Annotated, Literal
 from pydantic import Field, JsonValue, model_validator
 
 from .api import outputs
-from .enclosure import Enclosure, Grid, Strict, estimates, model, sweep
+from .enclosure import Enclosure, Grid, estimates, model, sweep
 from .study import digest
+from .validation import Strict
 
 Project = Annotated[str, Field(pattern="^[a-z][a-z0-9_-]{0,47}$")]
 Sha = Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
@@ -221,6 +222,19 @@ def edited(request, parent):
     return (Custom if data["kind"] == "custom.v1" else Enclosure).model_validate(data)
 
 
+def prepare(source: Custom | Enclosure):
+    """Compile a trial with exactly the same normalization used for accepted revisions."""
+    plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
+    if isinstance(source, Custom):
+        source = Custom(kind="custom.v1", graph=plan["model"])
+    else:
+        marks = plan["fingerprints"]
+        marks["electronics.pcb"] = digest([source.port_x_mm, source.divider])
+        marks["electronics.dc"] = digest(source.divider)
+        marks["analysis.thermal"] = digest(estimates(source))
+    return source, plan
+
+
 def commit(request: Write):
     """A writer holds the SQLite lock through validation, never through CAD or simulation."""
     request_sha = digest(request.model_dump())
@@ -240,14 +254,7 @@ def commit(request: Write):
         if current != request.base:
             raise Conflict(f"STALE_BASE: head is {current}")
         source = edited(request, parent)
-        plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
-        if isinstance(source, Custom):
-            source = Custom(kind="custom.v1", graph=plan["model"])
-        else:
-            marks = plan["fingerprints"]
-            marks["electronics.pcb"] = digest([source.port_x_mm, source.divider])
-            marks["electronics.dc"] = digest(source.divider)
-            marks["analysis.thermal"] = digest(estimates(source))
+        source, plan = prepare(source)
         old = parent["plan"]["fingerprints"] if parent else {}
         new = plan["fingerprints"]
         changed = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))

@@ -2,7 +2,21 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.2** is a local prototype with versioned projects, editable solid geometry, two electromechanical studies and signed file retrieval. A Rust compiler validates the model and resolves dependencies. Python workers build solids with Open CASCADE, produce circuit files and run engineering checks.
+**McCAD 0.3** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+**[Start with the synthesis API](docs/synthesis.md)** · [Sample briefs](examples/synthesis/) · [Results](examples/synthesis/results/results.json)
+
+| Design | Downloadable CAD and evidence | Procurement |
+|---|---|---|
+| FRC control plate | [REV hub plate, STEP and DXF](examples/synthesis/results/robot.zip) | [Five-plate order estimate](examples/synthesis/results/robot-buy.csv) |
+| Lab fixture | [Pump, logger and sensor plate](examples/synthesis/results/lab.zip) | [Aluminum stock](examples/synthesis/results/lab-buy.csv) |
+| Computing | [Dual Raspberry Pi mount](examples/synthesis/results/compute.zip) | [Plate stock and boards](examples/synthesis/results/compute-buy.csv) |
+| Load support | [STEP, load case and two mesh solves](examples/synthesis/results/support.zip) | Synthetic sections |
+| Passive enclosure | [14-solid STEP assembly, PCB and SPICE](examples/synthesis/results/housing.zip) | Reference hardware |
+
+The plate files include the custom part, a diagram of device positions, drilled hole coordinates and sheet calculations. The purchase lists cover stock and specifically requested catalog devices. Installation hardware, cables, manufacturing costs and live availability require separate review.
+
+![Generic laboratory mounting plate synthesized from three user-defined interfaces](examples/synthesis/results/lab-layout.svg)
 
 ## Start here
 
@@ -17,6 +31,10 @@
 | How do we integrate McMaster-Carr, DigiKey, Mouser and private inventory? | [Catalog adapters, access constraints, substitutes and cost](docs/catalogs.md) |
 | What should we implement first? | [Milestones, first ten tickets and acceptance criteria](docs/roadmap.md) |
 | How do I run it? | [Runbook and simulation replay](docs/demo.md) · [OpenAPI 3.1](docs/openapi.json) |
+
+## A simulation can change the decision
+
+For the [support brief](examples/synthesis/support.json), ten of 416 candidates passed the fast calculation. McCAD verified three in parallel from their exported geometry. The lighter two exceeded the 0.075 mm deflection limit in finite element analysis. The 39.69 g section passed at 0.06659 mm. [See all three decisions](docs/synthesis.md#structural-support).
 
 ## Instrument enclosure
 
@@ -50,16 +68,18 @@ Run these commands from the repository root with [uv](https://docs.astral.sh/uv/
 uv sync --locked --python 3.11
 cargo build --locked --release
 uv run --locked python - <<'PY'
-from mccad.revisions import Write, Materialize, commit
-from mccad.packages import materialize
+from pathlib import Path
+from mccad.synthesis import Synthesize, synthesize
 
-rev = commit(Write(project="instrument", key="first", source={"kind":"enclosure.v1"}))
-bundle = materialize(Materialize(project="instrument", revision=rev["revision"]))
-print(bundle["warnings"], "out/v2/" + bundle["run"])
+brief = Synthesize.model_validate_json(Path("examples/synthesis/lab.json").read_bytes())
+result = synthesize(brief)
+print(result["outcome"], result["screen"]["screen_passed"])
+if result["bundle"]:
+    print("out/v2/" + result["bundle"]["run"])
 PY
 ```
 
-The initial example deliberately reports a temperature warning. See [edit, optimize and retrieve](docs/revisions.md) to improve it. Launch the [MCP stdio server](mccad/mcp.py) with `uv run --locked python -m mccad.mcp`. For loopback HTTP, set `MCCAD_TOKEN` and run `uv run --locked python -m mccad.http`. See the [carrier runbook](docs/demo.md) for the original study, optional FEA dependencies and replay commands.
+Use `design_synthesize` in MCP or `POST /v2/synthesize` in HTTP. See [edit, optimize and retrieve](docs/revisions.md). Launch the [MCP stdio server](mccad/mcp.py) with `uv run --locked python -m mccad.mcp`. For loopback HTTP, set `MCCAD_TOKEN` and run `uv run --locked python -m mccad.http`. See the [carrier runbook](docs/demo.md) for the original study, optional FEA dependencies and replay commands.
 
 ## Recommended production architecture
 

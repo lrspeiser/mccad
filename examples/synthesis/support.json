@@ -1,0 +1,12 @@
+{
+  "parallel_trials": 3,
+  "project": "cantilever",
+  "requirement": {
+    "kind": "support_load.v1",
+    "span_mm": 140,
+    "end_load_n": 10.16,
+    "acceleration_g": 8,
+    "max_tip_mm": 0.075,
+    "max_mass_g": 60
+  }
+}

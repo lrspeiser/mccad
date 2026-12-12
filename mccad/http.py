@@ -27,8 +27,11 @@ from .revisions import (
     model_schema,
     read,
 )
+from .stock import parts_catalog
+from .synthesis import Synthesize, synthesize
 
 COMMANDS = {
+    "/v2/synthesize": (Synthesize, synthesize),
     "/v1/screen": (Request, explore),
     "/v1/build": (Build, build),
     "/v2/revisions": (Write, commit),
@@ -46,6 +49,8 @@ async def dispatch(req: HTTPRequest):
     ):
         return JSONResponse({"error": "unauthorized"}, 401)
     if req.method in ("GET", "HEAD"):
+        if req.url.path == "/v2/catalog":
+            return JSONResponse(parts_catalog())
         if req.url.path == "/v2/model":
             return JSONResponse(model_schema())
         if req.url.path == "/v1/catalog":
@@ -82,6 +87,7 @@ async def dispatch(req: HTTPRequest):
 
 app = Starlette(
     routes=[
+        Route("/v2/catalog", dispatch, methods=["GET"]),
         Route("/v2/model", dispatch, methods=["GET"]),
         Route("/v1/catalog", dispatch, methods=["GET"]),
         *(Route(path, dispatch, methods=["POST"]) for path in COMMANDS),

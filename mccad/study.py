@@ -72,13 +72,12 @@ def digest(obj):
 
 
 @dataclass(frozen=True)
-class Part:
+class Section:
     family: Family
     width_mm: float
     depth_mm: float
     gauge_mm: float
     material: str
-    divider: str
 
     def rectangles(self):
         """Disjoint section rectangles (center y, center z, width, height), top z=0."""
@@ -101,11 +100,22 @@ class Part:
         return area, z0, inertia
 
 
+@dataclass(frozen=True)
+class Part(Section):
+    divider: str
+
+
+def sections(families, widths, depths, gauges, materials):
+    for f in families:
+        for w, t in product(widths, gauges):
+            for h, m in product([t] if f == "plate" else depths, materials):
+                yield Section(f, w, h, t, m)
+
+
 def enumerate_parts(s):
-    for f in s.families:
-        for w, t in product(s.widths_mm, s.gauges_mm):
-            for h, m, r in product([t] if f == "plate" else s.depths_mm, s.materials, s.dividers):
-                yield Part(f, w, h, t, m, r)
+    for shape in sections(s.families, s.widths_mm, s.depths_mm, s.gauges_mm, s.materials):
+        for r in s.dividers:
+            yield Part(**asdict(shape), divider=r)
 
 
 def inputs(p):
@@ -122,17 +132,23 @@ def inputs(p):
     ]
 
 
+def bending(a, c, i, rho, e, length, accel, end_n):
+    """Euler-Bernoulli cantilever, dimensions in mm, acceleration in N/g."""
+    beam_g = a * length * rho * 1e-6
+    body_n = accel * beam_g
+    tip = (end_n / 3 + body_n / 8) * length**3 / (e * i)
+    stress = (end_n + body_n / 2) * length * c / i
+    return beam_g, tip, stress
+
+
 def evaluate(xp, data, s, *, load_g=None):
     """One array lane per complete design. Units are N, mm, MPa, g, V and mW."""
     a, c, i, rho, e, sy, r = (data[:, j] for j in range(7))
-    length = s.span_mm
-    beam_g = a * length * rho * 1e-6
     board_g = BOARD["populated_mass_g"]
-    total = beam_g + board_g
     accel = (s.upset_g if load_g is None else load_g) * G / 1000
-    end_n, body_n = s.end_force_n + accel * board_g, accel * beam_g
-    tip = (end_n / 3 + body_n / 8) * length**3 / (e * i)
-    stress = (end_n + body_n / 2) * length * c / i
+    end_n = s.end_force_n + accel * board_g
+    beam_g, tip, stress = bending(a, c, i, rho, e, s.span_mm, accel, end_n)
+    total = beam_g + board_g
     # R1 above R2; 100k receiver in parallel with R2. Worst cases at tolerance corners.
     low, high = r * (1 - TOL), r * (1 + TOL)
     bottom = low * LOAD_OHM / (low + LOAD_OHM)

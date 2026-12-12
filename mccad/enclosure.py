@@ -4,9 +4,10 @@ from itertools import product
 from math import pi
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
 from .study import DIVIDERS, LOAD_OHM, VIN
+from .validation import Strict
 
 DENSITY = {"polymer": 1150, "aluminum": 2700}
 PCB_DENSITY, CONNECTOR_DENSITY, CHIP_DENSITY, SCREW_DENSITY = 1850, 1650, 3000, 7800
@@ -15,12 +16,6 @@ PCB_HOLES = list(product((4, 56), (4, 36)))
 # Locations are measured from the board's left edge and front edge. +Y points inward.
 RESISTORS = (("r1", -2, "vin", "sense"), ("r2", 2, "sense", "0"))
 NETS = ("vin", "sense", "0")
-
-
-class Strict(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid", strict=True, allow_inf_nan=False, validate_default=True
-    )
 
 
 class Enclosure(Strict):

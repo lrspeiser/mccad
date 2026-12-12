@@ -14,8 +14,26 @@ from .revisions import (
     model_schema,
     read,
 )
+from .stock import parts_catalog
+from .synthesis import Synthesize, synthesize
 
 server = FastMCP("mccad")
+
+
+@server.tool()
+def equipment_catalog() -> dict[str, object]:
+    """List reference equipment footprints, sheet stock, price observations and source links."""
+    return parts_catalog()
+
+
+@server.tool()
+def design_synthesize(request: Synthesize) -> dict[str, object]:
+    """Size a support, house the reference board or arrange equipment on a plate.
+    Supply engineering limits. Use screen_only for a dry run. A selected trial creates
+    an editable revision and a signed bundle. Use artifact_read to retrieve its files.
+    Set base to the current revision when changing an existing project.
+    """
+    return synthesize(request)
 
 
 @server.tool()

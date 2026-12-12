@@ -1,0 +1,56 @@
+{
+  "brief_sha256": "9532d1f187bcb88f6cdf8d5d1785588ca2c4d450b69a3c3acded31ab069b4f3a",
+  "kind": "house_reference_board.v1",
+  "screen": {
+    "evaluated": 5040,
+    "screen_passed": 0,
+    "rejected_by": {
+      "depth_including_connector_mm": 2160,
+      "height_including_heads_mm": 1512,
+      "mass_g": 2967,
+      "sense_v": 3360,
+      "surface_c": 2608,
+      "width_mm": 1680
+    },
+    "objectives_minimize_in_order": [
+      "mass_g",
+      "surface_c"
+    ],
+    "shortlist": [],
+    "fewest_violations_example": {
+      "parameters": {
+        "kind": "enclosure.v1",
+        "width_mm": 84.0,
+        "depth_mm": 52.0,
+        "height_mm": 18.0,
+        "wall_mm": 1.5,
+        "port_x_mm": 30.0,
+        "clearance_mm": 0.5,
+        "material": "polymer",
+        "divider": "pair-4k7",
+        "ambient_c": 35.0,
+        "auxiliary_heat_w": 2.0,
+        "film_w_m2k": 6.75,
+        "max_surface_c": 49.0
+      },
+      "failed": [
+        {
+          "metric": "surface_c",
+          "actual": 55.91337598636704,
+          "operator": "<=",
+          "limit": 49.0,
+          "passed": false
+        }
+      ]
+    }
+  },
+  "attempts": [],
+  "limitations": [
+    "Fixed 60 x 40 mm reference board, proxy components and unthreaded screws.",
+    "Uniform external convection and nominal DC only. No hot spot or tolerance prediction.",
+    "Board layout requires electrical and manufacturing review. No watertightness rating."
+  ],
+  "selected": null,
+  "bundle": null,
+  "outcome": "no_screen_match"
+}
