@@ -1,0 +1,582 @@
+[
+  {
+    "id": "c3bcfef0bcc1b640609aa71a",
+    "family": "tee",
+    "mass_g": 12.962,
+    "beam_tip_mm": 0.38780470999359484,
+    "step_sha256": "b76c36cc5de11a9399cb6df22f004801a6b7754166eae564b1589ab389b11f9f",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 980,
+      "dofs": 6384,
+      "tip_mm": 0.3923428427333747,
+      "vertical_imbalance": 9.984715847361927e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 2276,
+      "dofs": 14208,
+      "tip_mm": 0.39328101487104294,
+      "vertical_imbalance": 5.152615088857678e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0023855007035512577,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.014121295426088531
+  },
+  {
+    "id": "98f54ee54901021f72cc405f",
+    "family": "tee",
+    "mass_g": 14.474,
+    "beam_tip_mm": 0.3702856109131583,
+    "step_sha256": "c431e4cbb68c1368ea67da51ea598834acff529dbe863f5a2e9c2ade8dbf438f",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1008,
+      "dofs": 6552,
+      "tip_mm": 0.3761709365193182,
+      "vertical_imbalance": 8.793719056781086e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 2360,
+      "dofs": 14718,
+      "tip_mm": 0.37711673543782065,
+      "vertical_imbalance": 1.0317915198750187e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0025079738702245002,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.018448258110316917
+  },
+  {
+    "id": "03e12caf4a575d8b9588360a",
+    "family": "tee",
+    "mass_g": 15.985999999999999,
+    "beam_tip_mm": 0.3579749119894834,
+    "step_sha256": "b85572ac5c1c23bdc4fa91b0dcfd6e55ec0313440ab21a4789674ad374e3c1d3",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1252,
+      "dofs": 8013,
+      "tip_mm": 0.36560065547378096,
+      "vertical_imbalance": 1.341975642744481e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 2697,
+      "dofs": 16938,
+      "tip_mm": 0.3667860989601492,
+      "vertical_imbalance": 3.8399454930044197e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.003231974956872663,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.02461397901237472
+  },
+  {
+    "id": "ac19a17c6d8e36c9650c6012",
+    "family": "channel",
+    "mass_g": 17.119999999999997,
+    "beam_tip_mm": 0.24241666753943178,
+    "step_sha256": "3013c38fd23bb8d70e516c928b852263461af85a6cc5197af88adc9a278df567",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1183,
+      "dofs": 7671,
+      "tip_mm": 0.24469777301308968,
+      "vertical_imbalance": 2.906323007078815e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 2858,
+      "dofs": 17862,
+      "tip_mm": 0.2453294247581591,
+      "vertical_imbalance": 2.3994582100014656e-12,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0025747084586046354,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.012015498968335425
+  },
+  {
+    "id": "6e2e79d303117af65cf46e8f",
+    "family": "channel",
+    "mass_g": 18.631999999999998,
+    "beam_tip_mm": 0.22774613871451532,
+    "step_sha256": "f8db4641053b9a90ecbba83d4e23e198bd75a2c2eb711be60090d17d3a188130",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1230,
+      "dofs": 7965,
+      "tip_mm": 0.23147953847690622,
+      "vertical_imbalance": 2.6205964691575113e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 3007,
+      "dofs": 18768,
+      "tip_mm": 0.23220784455401883,
+      "vertical_imbalance": 1.407505686033001e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0031364404527822742,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.019590698067098122
+  },
+  {
+    "id": "a817004fd6e1c3dee4ab7e46",
+    "family": "channel",
+    "mass_g": 20.144,
+    "beam_tip_mm": 0.21702351993669647,
+    "step_sha256": "13cbf69d2556e453fedca67f633a72f6f8a12c238e7497ac169c1293de553371",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1391,
+      "dofs": 8925,
+      "tip_mm": 0.22237511513109803,
+      "vertical_imbalance": 6.53777096203301e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 3335,
+      "dofs": 20679,
+      "tip_mm": 0.22366301882156284,
+      "vertical_imbalance": 3.743199377631095e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.005758232618206294,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.030593453128043624
+  },
+  {
+    "id": "95a06af154e2d8cf21b64a9a",
+    "family": "box",
+    "mass_g": 21.656,
+    "beam_tip_mm": 0.17411014650966264,
+    "step_sha256": "6f5e8c6280d6da199265f2c2d5be2a9721dafa6b29c2458aa39014e6c22eda2e",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1742,
+      "dofs": 10644,
+      "tip_mm": 0.1768819215321381,
+      "vertical_imbalance": 9.405640569525855e-12,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 3424,
+      "dofs": 20667,
+      "tip_mm": 0.17748415385285676,
+      "vertical_imbalance": 2.62668588813208e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0033931610661870337,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.019378579656797124
+  },
+  {
+    "id": "53bbda8a63ca7e1480fd753b",
+    "family": "box",
+    "mass_g": 23.168,
+    "beam_tip_mm": 0.11352941814814542,
+    "step_sha256": "6c141d908a7f27d32cd876dd197efdc64aa97cf2c802a70eee075296000f9ffb",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1751,
+      "dofs": 10689,
+      "tip_mm": 0.11596396753240187,
+      "vertical_imbalance": 5.123348449470186e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 3854,
+      "dofs": 23235,
+      "tip_mm": 0.11646857019642143,
+      "vertical_imbalance": 3.426576167888488e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0043325221831825855,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.025888902596511887
+  },
+  {
+    "id": "c158ae95513fb8dee7002344",
+    "family": "box",
+    "mass_g": 26.192,
+    "beam_tip_mm": 0.09596471809476148,
+    "step_sha256": "b339de1c1aff0d525dd941593cccb87b4ac386b642d606676a1a6de37bed2fcb",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1848,
+      "dofs": 11286,
+      "tip_mm": 0.09916166446531319,
+      "vertical_imbalance": 1.5509907602911686e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4121,
+      "dofs": 24999,
+      "tip_mm": 0.0997349253649133,
+      "vertical_imbalance": 3.4251411277113947e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.00574784507535997,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.03928743130812795
+  },
+  {
+    "id": "0f9b3cb3ad541a467192cf06",
+    "family": "box",
+    "mass_g": 29.215999999999998,
+    "beam_tip_mm": 0.08328805383605017,
+    "step_sha256": "f11449400fefd40a3de840aeb42e5b82b1ad40b56a1458be7ed399e236a881b0",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2180,
+      "dofs": 13281,
+      "tip_mm": 0.0871733760217457,
+      "vertical_imbalance": 8.453385936919481e-12,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4828,
+      "dofs": 29046,
+      "tip_mm": 0.08809166096627724,
+      "vertical_imbalance": 3.7363645024089254e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.010424198323188305,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.057674623298112015
+  },
+  {
+    "id": "ccde4502fbb8270c868857fb",
+    "family": "box",
+    "mass_g": 32.239999999999995,
+    "beam_tip_mm": 0.07370823910094348,
+    "step_sha256": "f45278ac3599176e1313d1d3bff4a26bd7faf8e4a3df7cbdfcedb80cd90db7e8",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2407,
+      "dofs": 14673,
+      "tip_mm": 0.07876919598757534,
+      "vertical_imbalance": 1.9505524332285454e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 5293,
+      "dofs": 31845,
+      "tip_mm": 0.07970821137777238,
+      "vertical_imbalance": 2.432417428068531e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.01178066066175587,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.08140164993783028
+  },
+  {
+    "id": "ad5f4535d43a25e8e0c187af",
+    "family": "box",
+    "mass_g": 37.153999999999996,
+    "beam_tip_mm": 0.0736685896164142,
+    "step_sha256": "c8bc76a4f4265625a2defb7c6f43b71a6f140d3b8502d96a61c3f8fe05f0a4c8",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1836,
+      "dofs": 11214,
+      "tip_mm": 0.07555145223815674,
+      "vertical_imbalance": 1.4623224399778153e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4161,
+      "dofs": 25119,
+      "tip_mm": 0.07579207873450562,
+      "vertical_imbalance": 5.157422724220904e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.003174823812284955,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.028824891709590794
+  },
+  {
+    "id": "9970fee67c87084a1f596758",
+    "family": "box",
+    "mass_g": 41.69,
+    "beam_tip_mm": 0.0639689468523526,
+    "step_sha256": "25ae304f17e4ed924e472557f3a64f9bbdf3968c67f8a4100b8e46a7602eb869",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2169,
+      "dofs": 13167,
+      "tip_mm": 0.06630774405099868,
+      "vertical_imbalance": 1.2279011786487751e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4799,
+      "dofs": 28896,
+      "tip_mm": 0.0665767246416738,
+      "vertical_imbalance": 2.531502945368311e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.004040159562111456,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.040766307992223805
+  },
+  {
+    "id": "d2ab5dd0280e5fe53d31ee3e",
+    "family": "box",
+    "mass_g": 46.226,
+    "beam_tip_mm": 0.05667996257541293,
+    "step_sha256": "0e835e1a70287fcb1256f37bb6f1e484d6e8da5154d35721ea9fd7b9e4387ae1",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2387,
+      "dofs": 14523,
+      "tip_mm": 0.059541408490098716,
+      "vertical_imbalance": 7.193223260978983e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 5186,
+      "dofs": 31353,
+      "tip_mm": 0.05984463760525384,
+      "vertical_imbalance": 8.473512140074718e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.005066938781637886,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.055834105847022864
+  },
+  {
+    "id": "bfbb41c3da768251ddf23ae4",
+    "family": "box",
+    "mass_g": 53.407999999999994,
+    "beam_tip_mm": 0.05514105948686837,
+    "step_sha256": "33cbbe6c0c9665a6fc1b8e10e86022a30cb8ac30bf1c004e487ffa8b359e0233",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2044,
+      "dofs": 12468,
+      "tip_mm": 0.056763087810301704,
+      "vertical_imbalance": 1.1029163395743454e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4347,
+      "dofs": 26379,
+      "tip_mm": 0.05688277189528722,
+      "vertical_imbalance": 1.4600897823321677e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0021040480447372945,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.031586487902605986
+  },
+  {
+    "id": "4f71734d3f4dfba5bc61f711",
+    "family": "box",
+    "mass_g": 59.455999999999996,
+    "beam_tip_mm": 0.04891436579986518,
+    "step_sha256": "7798a9ce582d6adf1080703727276695c3f675c90f8dd8e251067c14af5b0864",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2327,
+      "dofs": 14154,
+      "tip_mm": 0.05087945999691865,
+      "vertical_imbalance": 4.105331380225833e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4963,
+      "dofs": 30045,
+      "tip_mm": 0.05101361274208483,
+      "vertical_imbalance": 2.3141252626156804e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.002629744061539707,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.04291677726761889
+  },
+  {
+    "id": "f8f07b0ce6b8c53d3badde38",
+    "family": "box",
+    "mass_g": 63.151999999999994,
+    "beam_tip_mm": 0.04344180452927119,
+    "step_sha256": "4816a033fa6f9a6a468edf6c659391a73ba010dccb9886fb69d3dac04fa9fa88",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1751,
+      "dofs": 10689,
+      "tip_mm": 0.044452118605314186,
+      "vertical_imbalance": 1.4739407748299034e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 3854,
+      "dofs": 23235,
+      "tip_mm": 0.04462481888599882,
+      "vertical_imbalance": 3.4095794466788256e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.0038700500079523747,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.02723216426082198
+  },
+  {
+    "id": "70bcb416a357253430a4136f",
+    "family": "box",
+    "mass_g": 71.88799999999999,
+    "beam_tip_mm": 0.03720303461723624,
+    "step_sha256": "8bbdbe955959bfd9a322476c83f7ec4e1726557a853171957cd420d20295c3eb",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 1848,
+      "dofs": 11286,
+      "tip_mm": 0.03850648669950042,
+      "vertical_imbalance": 2.1175066686813616e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4121,
+      "dofs": 24999,
+      "tip_mm": 0.03870546667452717,
+      "vertical_imbalance": 2.35167463780267e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.005140875233464182,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.040384664120782565
+  },
+  {
+    "id": "275121748bfdfe2c6791749b",
+    "family": "box",
+    "mass_g": 80.624,
+    "beam_tip_mm": 0.032700436148611615,
+    "step_sha256": "32a4d81dca6bb63666a1218d6bd6c6f73a6831ee8adf05291a01c19f250b13a1",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2180,
+      "dofs": 13281,
+      "tip_mm": 0.03428074760389596,
+      "vertical_imbalance": 1.689796790510137e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 4828,
+      "dofs": 29046,
+      "tip_mm": 0.034600132967434895,
+      "vertical_imbalance": 7.837413680036584e-12,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.00923075538003093,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.05809392908980926
+  },
+  {
+    "id": "54b1037cad1ba34d5b8dd1c6",
+    "family": "box",
+    "mass_g": 89.36,
+    "beam_tip_mm": 0.029297801332724832,
+    "step_sha256": "57873f635ddb6dbad14544cd8a6098ec00a4d58e09555644a5a0f2d92539e3a1",
+    "coarse": {
+      "size_mm": 6.0,
+      "elements": 2407,
+      "dofs": 14673,
+      "tip_mm": 0.03132974526296621,
+      "vertical_imbalance": 3.0281939085981446e-10,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "fine": {
+      "size_mm": 4.0,
+      "elements": 5293,
+      "dofs": 31845,
+      "tip_mm": 0.03165909978830601,
+      "vertical_imbalance": 9.291294182802951e-11,
+      "gmsh": "4.15.2",
+      "skfem": "12.0.2"
+    },
+    "relative_mesh_change": 0.010403155097336358,
+    "within_2pct_mesh_target": true,
+    "fine_within_tip_limit": true,
+    "relative_to_beam": 0.0805964389192464
+  }
+]

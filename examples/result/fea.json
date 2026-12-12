@@ -1,0 +1,24 @@
+{
+  "coarse": {
+    "size_mm": 6.0,
+    "elements": 980,
+    "dofs": 6384,
+    "tip_mm": 0.3923428427333747,
+    "vertical_imbalance": 9.984715847361927e-11,
+    "gmsh": "4.15.2",
+    "skfem": "12.0.2"
+  },
+  "fine": {
+    "size_mm": 4.0,
+    "elements": 2276,
+    "dofs": 14208,
+    "tip_mm": 0.39328101487104294,
+    "vertical_imbalance": 5.152615088857678e-10,
+    "gmsh": "4.15.2",
+    "skfem": "12.0.2"
+  },
+  "relative_mesh_change": 0.0023855007035512577,
+  "within_2pct_mesh_target": true,
+  "fine_within_tip_limit": true,
+  "relative_to_beam": 0.014121295426088531
+}

@@ -1,0 +1,31 @@
+[project]
+name = "mccad"
+version = "0.1.0"
+description = "Local, agent-driven electromechanical design study"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "cadquery==2.8.0",
+    "httpx>=0.28,<1",
+    "mcp>=1.26,<2",
+    "numpy>=2.2,<3",
+    "pydantic>=2.12,<3",
+    "starlette>=0.49,<2",
+    "uvicorn>=0.35,<1",
+]
+
+[project.optional-dependencies]
+metal = ["mlx>=0.30,<0.33; platform_system == 'Darwin' and platform_machine == 'arm64'"]
+fea = ["gmsh==4.15.2", "scikit-fem==12.0.2", "scipy>=1.15,<2"]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.12", "kiutils==1.4.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = ["fea: optional independent tetrahedral analysis", "metal: optional Apple GPU checks"]
+
+[tool.ruff]
+line-length = 100

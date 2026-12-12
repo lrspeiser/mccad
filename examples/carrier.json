@@ -1,0 +1,44 @@
+{
+  "schema_version": "carrier.v1",
+  "span_mm": 140.0,
+  "end_force_n": 10.0,
+  "upset_g": 8.0,
+  "min_yield_ratio": 2.0,
+  "max_tip_mm": 0.5,
+  "max_mass_g": 100.0,
+  "min_output_v": 1.55,
+  "max_supply_mw": 6.0,
+  "families": [
+    "plate",
+    "tee",
+    "channel",
+    "box"
+  ],
+  "widths_mm": [
+    18.0,
+    22.0,
+    26.0,
+    30.0
+  ],
+  "depths_mm": [
+    6.0,
+    8.0,
+    10.0,
+    12.0
+  ],
+  "gauges_mm": [
+    1.0,
+    1.5,
+    2.0,
+    2.5
+  ],
+  "materials": [
+    "demo-light",
+    "demo-dense"
+  ],
+  "dividers": [
+    "pair-1k",
+    "pair-4k7",
+    "pair-22k"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "study_sha256": "102071bee636aebdda77c88e226d65855ce19d96eced93e69158a4decfd271f6",
+  "evaluated": 1248,
+  "feasible": 504,
+  "front_count": 20,
+  "objectives": [
+    "mass_g",
+    "tip_mm",
+    "supply_max_mw"
+  ],
+  "selected": {
+    "id": "c3bcfef0bcc1b640609aa71a",
+    "part": {
+      "family": "tee",
+      "width_mm": 18.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 12.962,
+      "weight_n": 0.1271137973,
+      "tip_mm": 0.38780470999359484,
+      "stress_mpa": 38.166782692560226,
+      "yield_ratio": 5.764174616763916,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  "selection_rule": "lowest mass, then tip deflection, then supply power, then ID",
+  "rejected_by": {
+    "mass": 159,
+    "tip": 333,
+    "yield": 75,
+    "voltage": 416,
+    "power": 0
+  },
+  "metal_max_relative_error": 1.9781112703398662e-07,
+  "decision_backend": "cpu-float64",
+  "fidelity": "beam + loaded divider bounds only"
+}

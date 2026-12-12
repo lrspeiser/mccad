@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 438" width="960" height="438">
+<title>Carrier study, 20 non-dominated designs</title>
+<rect width="960" height="438" fill="#f6f8fb" rx="12"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#102b45">
+<text x="30" y="40" font-size="25" font-weight="700" text-anchor="start" fill="#102b45">How much stiffness does extra mass buy?</text>
+<text x="31" y="66" font-size="16" font-weight="400" text-anchor="start" fill="#102b45">20 tradeoffs from 1,248 carrier and circuit combinations</text>
+<text x="66" y="96" font-size="14" font-weight="700" text-anchor="start" fill="#102b45">Beam estimate of tip deflection (mm)</text>
+<path d="M66 349H624" stroke="#c7d1db"/>
+<text x="54" y="354" font-size="14" font-weight="400" text-anchor="end" fill="#102b45">0.0</text>
+<path d="M66 294H624" stroke="#c7d1db"/>
+<text x="54" y="299" font-size="14" font-weight="400" text-anchor="end" fill="#102b45">0.1</text>
+<path d="M66 239H624" stroke="#c7d1db"/>
+<text x="54" y="244" font-size="14" font-weight="400" text-anchor="end" fill="#102b45">0.2</text>
+<path d="M66 184H624" stroke="#c7d1db"/>
+<text x="54" y="189" font-size="14" font-weight="400" text-anchor="end" fill="#102b45">0.3</text>
+<path d="M66 129H624" stroke="#c7d1db"/>
+<text x="54" y="134" font-size="14" font-weight="400" text-anchor="end" fill="#102b45">0.4</text>
+<text x="66.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">10</text>
+<text x="128.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">20</text>
+<text x="190.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">30</text>
+<text x="252.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">40</text>
+<text x="314.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">50</text>
+<text x="376.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">60</text>
+<text x="438.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">70</text>
+<text x="500.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">80</text>
+<text x="562.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">90</text>
+<text x="624.0" y="373" font-size="14" font-weight="400" text-anchor="middle" fill="#102b45">100</text>
+<text x="345" y="403" font-size="15" font-weight="700" text-anchor="middle" fill="#102b45">Total mass (g)</text>
+<circle cx="84.36" cy="135.71" r="8" fill="none" stroke="#a84615" stroke-width="1.5"/>
+<circle cx="84.36" cy="135.71" r="4.4" fill="#a84615" stroke="#fff"/>
+<circle cx="93.74" cy="145.34" r="4.4" fill="#a84615" stroke="#fff"/>
+<circle cx="103.11" cy="152.11" r="4.4" fill="#a84615" stroke="#fff"/>
+<circle cx="110.14" cy="215.67" r="4.4" fill="#007967" stroke="#fff"/>
+<circle cx="119.52" cy="223.74" r="8" fill="none" stroke="#007967" stroke-width="1.5"/>
+<circle cx="119.52" cy="223.74" r="4.4" fill="#007967" stroke="#fff"/>
+<circle cx="128.89" cy="229.64" r="4.4" fill="#007967" stroke="#fff"/>
+<circle cx="138.27" cy="253.24" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="147.64" cy="286.56" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="166.39" cy="296.22" r="8" fill="none" stroke="#3055b0" stroke-width="1.5"/>
+<circle cx="166.39" cy="296.22" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="185.14" cy="303.19" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="203.89" cy="308.46" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="234.35" cy="308.48" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="262.48" cy="313.82" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="290.60" cy="317.83" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="335.13" cy="318.67" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="372.63" cy="322.10" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="395.54" cy="325.11" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="449.71" cy="328.54" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="503.87" cy="331.01" r="4.4" fill="#3055b0" stroke="#fff"/>
+<circle cx="558.03" cy="332.89" r="4.4" fill="#3055b0" stroke="#fff"/>
+<path d="M659 84V399" stroke="#c7d1db"/>
+<text x="685" y="99" font-size="16" font-weight="700" text-anchor="start" fill="#102b45">Selected cross sections</text>
+<rect x="691.0" y="139.0" width="54.0" height="3.0" fill="#a84615"/>
+<rect x="716.5" y="142.0" width="3.0" height="33.0" fill="#a84615"/>
+<text x="773" y="154" font-size="18" font-weight="700" text-anchor="start" fill="#a84615">Tee</text>
+<text x="773" y="176" font-size="15" font-weight="400" text-anchor="start" fill="#102b45">12.96 g · 0.388 mm</text>
+<rect x="685.0" y="230.0" width="66.0" height="3.0" fill="#007967"/>
+<rect x="685.0" y="233.0" width="3.0" height="33.0" fill="#007967"/>
+<rect x="748.0" y="233.0" width="3.0" height="33.0" fill="#007967"/>
+<text x="773" y="245" font-size="18" font-weight="700" text-anchor="start" fill="#007967">Channel</text>
+<text x="773" y="267" font-size="15" font-weight="400" text-anchor="start" fill="#102b45">18.63 g · 0.228 mm</text>
+<rect x="685.0" y="321.0" width="66.0" height="3.0" fill="#3055b0"/>
+<rect x="685.0" y="324.0" width="3.0" height="30.0" fill="#3055b0"/>
+<rect x="748.0" y="324.0" width="3.0" height="30.0" fill="#3055b0"/>
+<rect x="685.0" y="354.0" width="66.0" height="3.0" fill="#3055b0"/>
+<text x="773" y="336" font-size="18" font-weight="700" text-anchor="start" fill="#3055b0">Box</text>
+<text x="773" y="358" font-size="15" font-weight="400" text-anchor="start" fill="#102b45">26.19 g · 0.096 mm</text>
+</g></svg>

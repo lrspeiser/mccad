@@ -1,0 +1,505 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "McCAD local study API",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8765"
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "paths": {
+    "/v1/catalog": {
+      "get": {
+        "operationId": "catalogList",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          }
+        }
+      }
+    },
+    "/v1/artifacts/{run}/{name}": {
+      "get": {
+        "operationId": "artifactRead",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "run",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown run or artifact"
+          }
+        }
+      }
+    },
+    "/v1/screen": {
+      "post": {
+        "operationId": "studyScreen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScreenResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v1/build": {
+      "post": {
+        "operationId": "candidateBuild",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Build"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Manifest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Study": {
+        "additionalProperties": false,
+        "properties": {
+          "schema_version": {
+            "const": "carrier.v1",
+            "default": "carrier.v1",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "span_mm": {
+            "default": 140,
+            "maximum": 400,
+            "minimum": 60,
+            "title": "Span Mm",
+            "type": "number"
+          },
+          "end_force_n": {
+            "default": 10,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "End Force N",
+            "type": "number"
+          },
+          "upset_g": {
+            "default": 8,
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Upset G",
+            "type": "number"
+          },
+          "min_yield_ratio": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Min Yield Ratio",
+            "type": "number"
+          },
+          "max_tip_mm": {
+            "default": 0.5,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Max Tip Mm",
+            "type": "number"
+          },
+          "max_mass_g": {
+            "default": 100,
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "min_output_v": {
+            "default": 1.55,
+            "exclusiveMaximum": 3.3,
+            "exclusiveMinimum": 0,
+            "title": "Min Output V",
+            "type": "number"
+          },
+          "max_supply_mw": {
+            "default": 6,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Max Supply Mw",
+            "type": "number"
+          },
+          "families": {
+            "default": [
+              "plate",
+              "tee",
+              "channel",
+              "box"
+            ],
+            "items": {
+              "enum": [
+                "plate",
+                "tee",
+                "channel",
+                "box"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Families",
+            "type": "array"
+          },
+          "widths_mm": {
+            "default": [
+              18,
+              22,
+              26,
+              30
+            ],
+            "items": {
+              "maximum": 60,
+              "minimum": 16,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Widths Mm",
+            "type": "array"
+          },
+          "depths_mm": {
+            "default": [
+              6,
+              8,
+              10,
+              12
+            ],
+            "items": {
+              "maximum": 20,
+              "minimum": 3,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Depths Mm",
+            "type": "array"
+          },
+          "gauges_mm": {
+            "default": [
+              1,
+              1.5,
+              2,
+              2.5
+            ],
+            "items": {
+              "maximum": 6,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Gauges Mm",
+            "type": "array"
+          },
+          "materials": {
+            "default": [
+              "demo-light",
+              "demo-dense"
+            ],
+            "items": {
+              "enum": [
+                "demo-light",
+                "demo-dense"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Materials",
+            "type": "array"
+          },
+          "dividers": {
+            "default": [
+              "pair-1k",
+              "pair-4k7",
+              "pair-22k"
+            ],
+            "items": {
+              "enum": [
+                "pair-1k",
+                "pair-4k7",
+                "pair-22k"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Dividers",
+            "type": "array"
+          }
+        },
+        "title": "Study",
+        "type": "object"
+      },
+      "Request": {
+        "additionalProperties": false,
+        "properties": {
+          "study": {
+            "$ref": "#/components/schemas/Study"
+          },
+          "backend": {
+            "default": "cpu",
+            "enum": [
+              "cpu",
+              "metal"
+            ],
+            "title": "Backend",
+            "type": "string"
+          }
+        },
+        "required": [
+          "study"
+        ],
+        "title": "Request",
+        "type": "object"
+      },
+      "Build": {
+        "additionalProperties": false,
+        "properties": {
+          "study": {
+            "$ref": "#/components/schemas/Study"
+          },
+          "backend": {
+            "default": "cpu",
+            "enum": [
+              "cpu",
+              "metal"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "candidate_id": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Candidate Id"
+          },
+          "verify_fea": {
+            "default": false,
+            "title": "Verify Fea",
+            "type": "boolean"
+          },
+          "verify_spice": {
+            "default": false,
+            "title": "Verify Spice",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "study"
+        ],
+        "title": "Build",
+        "type": "object"
+      },
+      "ScreenResult": {
+        "type": "object",
+        "required": [
+          "summary",
+          "front",
+          "truncated"
+        ],
+        "properties": {
+          "summary": {
+            "type": "object",
+            "required": [
+              "selected",
+              "evaluated",
+              "feasible",
+              "front_count"
+            ],
+            "properties": {
+              "selected": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "evaluated": {
+                "type": "integer"
+              },
+              "feasible": {
+                "type": "integer"
+              },
+              "front_count": {
+                "type": "integer"
+              }
+            }
+          },
+          "front": {
+            "type": "array",
+            "maxItems": 25,
+            "items": {
+              "type": "object"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Manifest": {
+        "type": "object",
+        "required": [
+          "status",
+          "run",
+          "candidate_id",
+          "study_sha256",
+          "sha256",
+          "fea",
+          "spice"
+        ],
+        "properties": {
+          "run": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "candidate_id": {
+            "type": "string"
+          },
+          "study_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "status": {
+            "const": "exploratory"
+          },
+          "sha256": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "fea": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "spice": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

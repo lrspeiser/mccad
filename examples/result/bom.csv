@@ -1,0 +1,5 @@
+ref,quantity,item,note
+M1,1,demo-light,"custom carrier, synthetic stock"
+PCB1,1,bare PCB,assembly mass includes R1 and R2
+R1,1,pair-4k7,"4700 ohm 1%, illustrative 1206 land pattern"
+R2,1,pair-4k7,"4700 ohm 1%, illustrative 1206 land pattern"

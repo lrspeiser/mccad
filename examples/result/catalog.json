@@ -1,0 +1,28 @@
+{
+  "source": "demo only",
+  "materials": {
+    "demo-light": {
+      "density_kg_m3": 2700,
+      "young_mpa": 69000,
+      "nu": 0.33,
+      "yield_mpa": 220
+    },
+    "demo-dense": {
+      "density_kg_m3": 7800,
+      "young_mpa": 200000,
+      "nu": 0.3,
+      "yield_mpa": 300
+    }
+  },
+  "resistor_pairs_ohm": {
+    "pair-1k": 1000,
+    "pair-4k7": 4700,
+    "pair-22k": 22000
+  },
+  "board": {
+    "length_mm": 24,
+    "width_mm": 16,
+    "height_mm": 1.6,
+    "populated_mass_g": 2.0
+  }
+}

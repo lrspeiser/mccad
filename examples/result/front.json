@@ -1,0 +1,422 @@
+[
+  {
+    "id": "c3bcfef0bcc1b640609aa71a",
+    "part": {
+      "family": "tee",
+      "width_mm": 18.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 12.962,
+      "weight_n": 0.1271137973,
+      "tip_mm": 0.38780470999359484,
+      "stress_mpa": 38.166782692560226,
+      "yield_ratio": 5.764174616763916,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "98f54ee54901021f72cc405f",
+    "part": {
+      "family": "tee",
+      "width_mm": 22.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 14.474,
+      "weight_n": 0.1419414521,
+      "tip_mm": 0.3702856109131583,
+      "stress_mpa": 37.583201808021236,
+      "yield_ratio": 5.853679021914686,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "03e12caf4a575d8b9588360a",
+    "part": {
+      "family": "tee",
+      "width_mm": 26.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 15.985999999999999,
+      "weight_n": 0.15676910689999995,
+      "tip_mm": 0.3579749119894834,
+      "stress_mpa": 37.21037329369246,
+      "yield_ratio": 5.912329829738425,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "ac19a17c6d8e36c9650c6012",
+    "part": {
+      "family": "channel",
+      "width_mm": 18.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 17.119999999999997,
+      "weight_n": 0.16788984799999998,
+      "tip_mm": 0.24241666753943178,
+      "stress_mpa": 21.287398439999997,
+      "yield_ratio": 10.334752770287322,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "6e2e79d303117af65cf46e8f",
+    "part": {
+      "family": "channel",
+      "width_mm": 22.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 18.631999999999998,
+      "weight_n": 0.1827175028,
+      "tip_mm": 0.22774613871451532,
+      "stress_mpa": 20.758087070459386,
+      "yield_ratio": 10.598279082906425,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "a817004fd6e1c3dee4ab7e46",
+    "part": {
+      "family": "channel",
+      "width_mm": 26.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 20.144,
+      "weight_n": 0.1975451576,
+      "tip_mm": 0.21702351993669647,
+      "stress_mpa": 20.389091029464012,
+      "yield_ratio": 10.790083760089198,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "95a06af154e2d8cf21b64a9a",
+    "part": {
+      "family": "box",
+      "width_mm": 18.0,
+      "depth_mm": 10.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 21.656,
+      "weight_n": 0.2123728124,
+      "tip_mm": 0.17411014650966264,
+      "stress_mpa": 9.35916938995106,
+      "yield_ratio": 23.50635946777649,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "53bbda8a63ca7e1480fd753b",
+    "part": {
+      "family": "box",
+      "width_mm": 18.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 23.168,
+      "weight_n": 0.22720046719999998,
+      "tip_mm": 0.11352941814814542,
+      "stress_mpa": 7.332596073457627,
+      "yield_ratio": 30.0030163663796,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "c158ae95513fb8dee7002344",
+    "part": {
+      "family": "box",
+      "width_mm": 22.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 26.192,
+      "weight_n": 0.2568557768,
+      "tip_mm": 0.09596471809476148,
+      "stress_mpa": 6.213767383246891,
+      "yield_ratio": 35.40525198821379,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "0f9b3cb3ad541a467192cf06",
+    "part": {
+      "family": "box",
+      "width_mm": 26.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 29.215999999999998,
+      "weight_n": 0.28651108639999995,
+      "tip_mm": 0.08328805383605017,
+      "stress_mpa": 5.406294689394496,
+      "yield_ratio": 40.69330523760997,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "ccde4502fbb8270c868857fb",
+    "part": {
+      "family": "box",
+      "width_mm": 30.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 32.239999999999995,
+      "weight_n": 0.3161663959999999,
+      "tip_mm": 0.07370823910094348,
+      "stress_mpa": 4.796083781154362,
+      "yield_ratio": 45.87075831837294,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "ad5f4535d43a25e8e0c187af",
+    "part": {
+      "family": "box",
+      "width_mm": 22.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.5,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 37.153999999999996,
+      "weight_n": 0.36435627409999993,
+      "tip_mm": 0.0736685896164142,
+      "stress_mpa": 4.811986477455493,
+      "yield_ratio": 45.71916422265857,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "9970fee67c87084a1f596758",
+    "part": {
+      "family": "box",
+      "width_mm": 26.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.5,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 41.69,
+      "weight_n": 0.4088392385,
+      "tip_mm": 0.0639689468523526,
+      "stress_mpa": 4.192862694944072,
+      "yield_ratio": 52.47011791377885,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "d2ab5dd0280e5fe53d31ee3e",
+    "part": {
+      "family": "box",
+      "width_mm": 30.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.5,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 46.226,
+      "weight_n": 0.45332220289999997,
+      "tip_mm": 0.05667996257541293,
+      "stress_mpa": 3.727610146373356,
+      "yield_ratio": 59.01904742212409,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "bfbb41c3da768251ddf23ae4",
+    "part": {
+      "family": "box",
+      "width_mm": 26.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 2.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 53.407999999999994,
+      "weight_n": 0.5237535631999999,
+      "tip_mm": 0.05514105948686837,
+      "stress_mpa": 3.645097193566541,
+      "yield_ratio": 60.35504358794375,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "4f71734d3f4dfba5bc61f711",
+    "part": {
+      "family": "box",
+      "width_mm": 30.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 2.0,
+      "material": "demo-light",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 59.455999999999996,
+      "weight_n": 0.5830641823999999,
+      "tip_mm": 0.04891436579986518,
+      "stress_mpa": 3.2469880629767442,
+      "yield_ratio": 67.75509972103512,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "f8f07b0ce6b8c53d3badde38",
+    "part": {
+      "family": "box",
+      "width_mm": 18.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-dense",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 63.151999999999994,
+      "weight_n": 0.6193095607999999,
+      "tip_mm": 0.04344180452927119,
+      "stress_mpa": 8.379327975864406,
+      "yield_ratio": 35.80239380343054,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "70bcb416a357253430a4136f",
+    "part": {
+      "family": "box",
+      "width_mm": 22.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-dense",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 71.88799999999999,
+      "weight_n": 0.7049804551999999,
+      "tip_mm": 0.03720303461723624,
+      "stress_mpa": 7.216675189257548,
+      "yield_ratio": 41.57038970613059,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "275121748bfdfe2c6791749b",
+    "part": {
+      "family": "box",
+      "width_mm": 26.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-dense",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 80.624,
+      "weight_n": 0.7906513495999999,
+      "tip_mm": 0.032700436148611615,
+      "stress_mpa": 6.377574095559633,
+      "yield_ratio": 47.03982980125219,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  },
+  {
+    "id": "54b1037cad1ba34d5b8dd1c6",
+    "part": {
+      "family": "box",
+      "width_mm": 30.0,
+      "depth_mm": 12.0,
+      "gauge_mm": 1.0,
+      "material": "demo-dense",
+      "divider": "pair-4k7"
+    },
+    "metrics": {
+      "mass_g": 89.36,
+      "weight_n": 0.8763222439999999,
+      "tip_mm": 0.029297801332724832,
+      "stress_mpa": 5.743461456966443,
+      "yield_ratio": 52.23330952036243,
+      "output_min_v": 1.5959978022421448,
+      "supply_max_mw": 1.1968187771080283
+    },
+    "failed": []
+  }
+]

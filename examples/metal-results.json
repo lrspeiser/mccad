@@ -1,0 +1,41 @@
+{
+  "device": "Apple M5 Max",
+  "numpy": "2.4.6",
+  "mlx": "0.32.5",
+  "trials": 15,
+  "batches": [
+    {
+      "designs": 1248,
+      "loads": 1,
+      "rows": 1248,
+      "median_ms": {
+        "cpu64": 0.093417,
+        "cpu32": 0.049583,
+        "metal": 0.518
+      },
+      "metal_max_relative_error": 1.9781112703398662e-07
+    },
+    {
+      "designs": 1248,
+      "loads": 16,
+      "rows": 19968,
+      "median_ms": {
+        "cpu64": 0.937334,
+        "cpu32": 0.450459,
+        "metal": 1.0325
+      },
+      "metal_max_relative_error": 2.6213088721860345e-07
+    },
+    {
+      "designs": 1248,
+      "loads": 256,
+      "rows": 319488,
+      "median_ms": {
+        "cpu64": 20.04275,
+        "cpu32": 8.174541,
+        "metal": 2.195625
+      },
+      "metal_max_relative_error": 2.7111707323612677e-07
+    }
+  ]
+}

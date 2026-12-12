@@ -1,0 +1,10 @@
+{
+  "cadquery": "2.8.0",
+  "ocp": "7.9.3.1",
+  "step_volume_mm3": 4059.9999999999995,
+  "area_mm2": 29.0,
+  "neutral_axis_z_mm": -2.7758620689655173,
+  "iy_mm4": 358.20977011494256,
+  "assembly_solids": 2,
+  "pcb_to_assembly": "x=span_mm-24+pcb_x, y=8-pcb_y, top copper at z=1.6 mm"
+}
