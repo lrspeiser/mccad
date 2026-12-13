@@ -57,3 +57,8 @@ uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/
 ```
 
 The current pilot targets Apple silicon and macOS 14 or later. Apple notarization and multi-Mac validation are separate release steps for broad distribution. [Apple notarization workflow](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+
+
+## Review native motion
+
+Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the mate travel in degrees or millimetres, the times and the required clearance. A connected MCP client can also call `motion_case_plan` and `motion_run`. Select the resulting Motion bundle and scrub the solved poses. Use **Show clearance violation** or **Show tightest sample** to jump to the relevant pose and highlight the two parts. **Sample STEP** and **End STEP** reveal the checked files in Finder. [Native motion examples and proof scope](native-motion.md)

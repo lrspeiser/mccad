@@ -25,6 +25,8 @@ final class ReviewState: ObservableObject {
     @Published private(set) var active: ReviewItem?
     @Published private(set) var model: ReviewScene?
     @Published private(set) var evidence = ReviewEvidence()
+    @Published private(set) var motion: MotionReview?
+    @Published private(set) var motionIndex = 0
     @Published private(set) var part: String?
     @Published private(set) var hidden: Set<String> = []
     @Published private(set) var candidates: [String] = []
@@ -75,7 +77,14 @@ final class ReviewState: ObservableObject {
         }
         do {
             let scene = try ReviewScene(data: item.checkedViewer())
+            let motionReview = try MotionReview.load(item, names: scene.names)
             model = scene
+            motion = motionReview
+            motionIndex = 0
+            if let first = motionReview?.frames.first {
+                scene.applyMotion(first)
+                scene.resetCamera()
+            }
             active = item
             let report = ReviewEvidence(item)
             evidence = report
@@ -95,8 +104,10 @@ final class ReviewState: ObservableObject {
         if let item = options.first(where: { $0.id == run }) { choose(item) }
     }
 
-    func showSTEP() {
-        guard let active, let file = active.step, operation == nil else { return }
+    func showSTEP(_ name: String? = nil) {
+        guard let active, operation == nil,
+              let file = name.map({ active.folder.appendingPathComponent($0) }) ?? active.step
+        else { return }
         operation = "Checking STEP"
         DispatchQueue.global(qos: .userInitiated).async {
             var failure: String?
@@ -109,6 +120,15 @@ final class ReviewState: ObservableObject {
                 if result == nil { NSWorkspace.shared.activateFileViewerSelecting([file]) }
             }
         }
+    }
+
+    func setMotionIndex(_ index: Int) {
+        guard let motion, motion.frames.indices.contains(index) else { return }
+        motionIndex = index
+        delta = [0, 0, 0]
+        requested = index == motion.sampleIndex ? Set(motion.sample.occurrences) : []
+        model?.applyMotion(motion.frames[index])
+        redraw()
     }
 
     func select(_ key: String?) {
@@ -165,6 +185,7 @@ final class ReviewState: ObservableObject {
             "updated": Date().timeIntervalSince1970
         ]
         if let part { state["part"] = part }
+        if let motion { state["motion_time_s"] = motion.frames[motionIndex].at_s }
         if !active.sample { state["run"] = active.id }
         if let revision = active.revision { state["revision"] = revision }
         if let bytes = try? JSONSerialization.data(withJSONObject: state) {

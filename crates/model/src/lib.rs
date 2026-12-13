@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod mates;
+pub use mates::motion_poses;
 pub mod sketch;
 mod stack;
 use mates::{Connector, Kinematics, Mate};
@@ -546,7 +547,7 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
         None
     } else {
         mates::normalize(&mut model.mates, factor)?;
-        let report = mates::solve(&model, &mut placements, &frame_poses)?;
+        let report = mates::solve(&model, &model.mates, &mut placements, &frame_poses)?;
         for name in &report.drivers {
             let mate = &model.mates[name];
             let child = format!("occurrence.{}", mate.child.occurrence);

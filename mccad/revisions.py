@@ -229,10 +229,15 @@ def compile_model(graph):
     return model_process(graph)
 
 
-def model_process(payload, *arguments):
+def model_binary():
     binary = ROOT / "target" / "release" / ("mccad-model.exe" if os.name == "nt" else "mccad-model")
     if not binary.is_file():
         raise RuntimeError("compile the local engine with cargo build --locked --release")
+    return binary
+
+
+def model_process(payload, *arguments):
+    binary = model_binary()
     body = json.dumps(payload, separators=(",", ":"), allow_nan=False)
     if len(body.encode()) > 262144:
         raise ValueError("model exceeds 256 KiB")

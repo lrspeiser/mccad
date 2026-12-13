@@ -183,15 +183,8 @@ final class ReviewScene {
                 guard indexed[key] == nil else { throw invalid() }
                 node.name = key
                 indexed[key] = node
-                let (a, b) = node.boundingBox
-                let local = Bounds(lo: SIMD3(Float(a.x), Float(a.y), Float(a.z)),
-                                   hi: SIMD3(Float(b.x), Float(b.y), Float(b.z)))
-                var world = Bounds()
-                for corner in local.corners {
-                    let v = node.simdWorldTransform * SIMD4(corner.x, corner.y, corner.z, 1)
-                    let point = SIMD3(v.x, v.y, v.z)
-                    world.include(point); total.include(point)
-                }
+                let world = worldBounds(node)
+                for corner in world.corners { total.include(corner) }
                 bounds[key] = world
                 homes[key] = node.simdWorldPosition
             }
@@ -217,6 +210,40 @@ final class ReviewScene {
         sun.eulerAngles = SCNVector3(-0.85, 0.54, 0.12)
         scene.rootNode.addChildNode(sun)
         resetCamera()
+    }
+
+    private func worldBounds(_ node: SCNNode) -> Bounds {
+        let (a, b) = node.boundingBox
+        let local = Bounds(lo: SIMD3(Float(a.x), Float(a.y), Float(a.z)),
+                           hi: SIMD3(Float(b.x), Float(b.y), Float(b.z)))
+        var result = Bounds()
+        for corner in local.corners {
+            let point = node.simdWorldTransform * SIMD4(corner.x, corner.y, corner.z, 1)
+            result.include(SIMD3(point.x, point.y, point.z))
+        }
+        return result
+    }
+
+    func applyMotion(_ frame: MotionReview.Frame) {
+        previous = nil
+        total = Bounds()
+        SCNTransaction.begin()
+        SCNTransaction.disableActions = true
+        for (name, pose) in frame.poses {
+            guard let node = indexed[name] else { continue }
+            let r = pose.rotation
+            let t = pose.origin
+            node.simdTransform = simd_float4x4(
+                SIMD4(r[0][0], r[1][0], r[2][0], 0),
+                SIMD4(r[0][1], r[1][1], r[2][1], 0),
+                SIMD4(r[0][2], r[1][2], r[2][2], 0),
+                SIMD4(t[0], t[1], t[2], 1))
+            homes[name] = node.simdWorldPosition
+            let world = worldBounds(node)
+            bounds[name] = world
+            for corner in world.corners { total.include(corner) }
+        }
+        SCNTransaction.commit()
     }
 
     func resetCamera() {

@@ -30,7 +30,7 @@ impl Connector {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Endpoint {
     pub occurrence: String,
@@ -71,7 +71,7 @@ impl Coordinate {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Joint {
     Fixed,
@@ -125,6 +125,29 @@ impl Joint {
         }
     }
 
+    fn set_coordinate(&mut self, axis: &str, value: f64) -> Result<(), String> {
+        let coordinate = match (self, axis) {
+            (
+                Self::Hinge { angle } | Self::Concentric { angle, .. } | Self::Planar { angle, .. },
+                "angle",
+            ) => angle,
+            (Self::Slider { axial } | Self::Concentric { axial, .. }, "axial") => axial,
+            (Self::Planar { x, .. }, "x") => x,
+            (Self::Planar { y, .. }, "y") => y,
+            _ => return Err(format!("MOTION_AXIS: {axis}")),
+        };
+        let limit = if axis == "angle" { 360. } else { 5000. };
+        let [lo, hi] = coordinate.limits.unwrap_or([-limit, limit]);
+        if !(lo..=hi).contains(&value) {
+            return Err(format!(
+                "JOINT_LIMIT: {axis} at {value} outside [{lo}, {hi}]"
+            ));
+        }
+        // Interpolated positions must stay continuous at sub-micron increments.
+        coordinate.value = value;
+        Ok(())
+    }
+
     fn pose(&self) -> Pose {
         let (origin, angle) = match self {
             Self::Fixed => ([0.; 3], 0.),
@@ -151,7 +174,7 @@ impl Joint {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Mate {
     pub parent: Endpoint,
@@ -250,6 +273,7 @@ fn local(world: Pose, frame: Pose) -> Pose {
 
 struct Solver<'a> {
     model: &'a Model,
+    mates: &'a Map<Mate>,
     poses: &'a mut Map<Pose>,
     drivers: Map<&'a str>,
     active: BTreeSet<String>,
@@ -266,7 +290,7 @@ impl Solver<'_> {
         if !self.active.insert(target.into()) {
             return Err(format!("MATE_CYCLE: {key} returns to {target}"));
         }
-        let mate = &self.model.mates[key];
+        let mate = &self.mates[key];
         let parent = self.visit(&mate.parent.occurrence)?;
         let input = connector(self.model, &mate.parent, key)?;
         let relative = mate.joint.pose();
@@ -285,11 +309,12 @@ impl Solver<'_> {
 
 pub fn solve(
     model: &Model,
+    mates: &Map<Mate>,
     poses: &mut Map<Pose>,
     frames: &Map<Pose>,
 ) -> Result<Kinematics, String> {
     let mut drivers = Map::new();
-    for (key, mate) in &model.mates {
+    for (key, mate) in mates {
         connector(model, &mate.parent, key)?;
         connector(model, &mate.child, key)?;
         if !mate.check_only
@@ -303,6 +328,7 @@ pub fn solve(
     }
     let mut solver = Solver {
         model,
+        mates,
         poses,
         drivers,
         active: BTreeSet::new(),
@@ -322,7 +348,7 @@ pub fn solve(
     }
     let mut degrees_of_freedom = 0;
     let mut joints = Map::new();
-    for (name, mate) in &model.mates {
+    for (name, mate) in mates {
         let datum = connector(model, &mate.parent, name)?;
         let pivot = solver.poses[&mate.parent.occurrence].place(datum.origin, datum.rotation)?;
         if mate.check_only {
@@ -374,4 +400,27 @@ pub fn solve(
         joints,
         drivers: solver.applied,
     })
+}
+
+/// Return native world poses for a continuous coordinate sample on a compiled assembly.
+pub fn motion_poses(
+    compiled: &crate::Compiled,
+    coordinates: Map<Map<f64>>,
+) -> Result<Map<Pose>, String> {
+    let mut mates = compiled.model.mates.clone();
+    for (name, axes) in coordinates {
+        let mate = mates
+            .get_mut(&name)
+            .ok_or_else(|| format!("MOTION_MATE: {name}"))?;
+        for (axis, value) in axes {
+            mate.joint
+                .set_coordinate(&axis, value)
+                .map_err(|error| format!("{name}: {error}"))?;
+        }
+    }
+    // Only anchored poses are consumed from the original placements. Driven poses
+    // undergo the same traversal as ordinary compilation.
+    let mut poses = compiled.placements.clone();
+    solve(&compiled.model, &mates, &mut poses, &compiled.frame_poses)?;
+    Ok(poses)
 }

@@ -29,6 +29,8 @@ from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Fit, Tree, check_fit
 from .native_assembly import solve as solve_mates
 from .native_assembly import tree as native_tree
+from .native_motion import MotionCase, plan_case
+from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
 from .project_archive import (
     CloneProject,
@@ -139,6 +141,18 @@ def assembly_mate_plan(request: Write) -> dict[str, object]:
 def assembly_check_fit(request: Fit) -> dict[str, object]:
     """Measure exact distances and common volume between specified pairs at one native revision."""
     return check_fit(request)
+
+
+@server.tool()
+def motion_case_plan(request: MotionCase) -> dict[str, object]:
+    """Resolve named native mate trajectories, positive gaps and checked pairs without building CAD."""
+    return plan_case(request)
+
+
+@server.tool()
+def motion_run(request: MotionCase) -> dict[str, object]:
+    """Bound clearance between keyframes and publish a signed report, viewer trace and posed STEP."""
+    return run_native_motion(request)
 
 
 @server.tool()

@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -44,7 +44,10 @@ struct ReviewWindow: View {
         .onReceive(tick) { _ in state.refresh() }
         .onAppear(perform: state.refresh)
         .onChange(of: state.active?.id) { _, _ in
-            if inspector == .mates && state.evidence.mates.isEmpty { inspector = .issues }
+            if state.motion != nil { inspector = .motion }
+            else if inspector == .motion || (inspector == .mates && state.evidence.mates.isEmpty) {
+                inspector = .issues
+            }
         }
         .sheet(isPresented: $connection) { connectionSheet }
         .sheet(item: $dimensionEdit) { edit in
@@ -249,7 +252,10 @@ struct ReviewWindow: View {
                         .foregroundStyle(.secondary).font(.subheadline)
                 }
                 Picker("Inspector view", selection: $inspector) {
-                    ForEach(Inspector.allCases.filter { $0 != .mates || !state.evidence.mates.isEmpty }) { tab in
+                    ForEach(Inspector.allCases.filter {
+                        ($0 != .mates || !state.evidence.mates.isEmpty) &&
+                            ($0 != .motion || state.motion != nil)
+                    }) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
                 }.pickerStyle(.segmented).labelsHidden()
@@ -261,6 +267,7 @@ struct ReviewWindow: View {
                     case .issues: checks
                     case .features: features
                     case .mates: mates
+                    case .motion: motionPanel
                     case .order: order
                     }
                 }.padding(13)
@@ -302,6 +309,44 @@ struct ReviewWindow: View {
             Spacer(minLength: 4)
             Text(item.detail).monospacedDigit().foregroundStyle(.secondary)
         }.font(.caption)
+    }
+
+    @ViewBuilder private var motionPanel: some View {
+        if let motion = state.motion {
+            let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...4))
+            let title = motion.status == "clear" ? "Clear over full path" :
+                motion.status == "blocked" ? "Clearance violation" : "Path unresolved"
+            Label(title, systemImage: motion.status == "clear" ? "checkmark.circle" : "exclamationmark.triangle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(motion.status == "clear" ? accent : .orange)
+            Text("\(motion.pairCount) pairs · \(motion.queryCount) exact distance checks")
+                .font(.caption).foregroundStyle(.secondary)
+            if let lower = motion.lowerGap {
+                Text("Certified gap ≥ \((lower * 10_000).rounded(.down) / 10_000, format: format) mm").font(.caption).monospacedDigit()
+            }
+            Slider(value: Binding(get: { Double(state.motionIndex) },
+                                  set: { state.setMotionIndex(Int($0)) }),
+                   in: 0...Double(motion.frames.count - 1), step: 1) {
+                Text("Solved poses")
+            }
+            Text("\(motion.frames[state.motionIndex].at_s, format: format) s · Pose \(state.motionIndex + 1) of \(motion.frames.count)")
+                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Divider()
+            Button(motion.status == "blocked" ? "Show clearance violation" : "Show tightest sample") {
+                state.setMotionIndex(motion.sampleIndex)
+            }.buttonStyle(.link)
+            Text(motion.sample.occurrences.joined(separator: " · "))
+                .font(.caption).fontWeight(.medium)
+            Text("Gap \(motion.sample.distance_mm, format: format) mm · Required \(motion.sample.minimum_mm, format: format) mm")
+                .font(.caption).monospacedDigit()
+            if let overlap = motion.sample.common_volume_mm3, overlap > 0 {
+                Text("Common volume \(overlap, format: format) mm³").font(.caption).foregroundStyle(.orange)
+            }
+            HStack {
+                Button("Sample STEP") { state.showSTEP("motion-witness.step") }
+                Button("End STEP") { state.showSTEP("motion-end.step") }
+            }.controlSize(.small)
+        }
     }
 
     private var mates: some View {

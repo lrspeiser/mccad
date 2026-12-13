@@ -10,11 +10,14 @@ from pydantic import Field
 
 from .api import outputs
 from .change import preview
+from .desktop_bridge import Present, desktop_present
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Tree
 from .native_assembly import solve as solve_mates
 from .native_assembly import tree as native_tree
+from .native_motion import MotionCase, plan_case
+from .native_motion import run as run_native_motion
 from .packages import save
 from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
@@ -155,6 +158,28 @@ def profile(path: Path):
         ):
             raise ValueError("Use the project and base attached to this turn and keep its branch")
         return solve_mates(request)
+
+    def check_motion_context(request):
+        if not context.base or (request.project, request.branch, request.revision) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Use the accepted project revision and branch attached to this turn")
+
+    @server.tool()
+    def motion_case_plan(request: MotionCase) -> dict[str, object]:
+        """Resolve a native clearance study on the accepted revision attached to this turn."""
+        check_motion_context(request)
+        return plan_case(request)
+
+    @server.tool()
+    def motion_run(request: MotionCase) -> dict[str, object]:
+        """Check mate travel on the attached revision and open signed evidence in McCAD."""
+        check_motion_context(request)
+        result = run_native_motion(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "revision", "native_motion")}
 
     def stage(request, label):
         if (request.project, request.branch, request.base) != (

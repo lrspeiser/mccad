@@ -250,3 +250,9 @@ Two workspaces edit the same fixture. One widens the plates and the other moves 
 [Watch the sensor guard replay](../examples/milestones/25-native-mates.mp4) · [Download the editable project and STEP files](../examples/mated-sensor-guard.zip) · [Read the mate workflow](native-mates.md)
 
 A hinge and a nested slider position a guard arm and its sensor. The fixture exposes a contradictory fixed connector and a 45° stop interference. Moving the stop's datum resolves the same pose. The accepted 90° position has four verified STEP solids and two measured clearances.
+
+## 26 · Continuous clearance and native motion playback
+
+[Watch the 22-second replay](../examples/milestones/26-native-motion.mp4) · [Download STEP and evidence](../examples/sensor-guard-motion.zip) · [Run the same motion case](native-motion.md)
+
+Both end poses pass, but the original stop and arm share 217.2 mm³ halfway through the hinge and slider path. Moving the stop datum and rerunning the same trajectory proves at least 0.300 mm of clearance across the five checked pairs. The film uses the actual part meshes and solved poses. The Mac inspector jumps to the exact witness and reveals its verified STEP.

@@ -6,6 +6,8 @@ LABELS = {
     "feature_plan": "Checking feature dependencies",
     "assembly_tree": "Reading the attached assembly mates",
     "assembly_solve": "Solving assembly mates",
+    "motion_case_plan": "Resolving the attached assembly's motion case",
+    "motion_run": "Checking continuous clearance on the attached assembly",
     "sketch_solve": "Solving the sketch",
     "revision_read": "Reading the attached revision",
     "plate_preview": "Building and checking a plate option",
@@ -24,7 +26,8 @@ def instructions(request):
         "For a feature_stack use model_tree to inspect stable step IDs and feature_plan to "
         "validate changes before asking change_preview for exact solids. "
         "For native assembly mates, inspect assembly_tree, solve with assembly_solve and preview "
-        "the exact position and clearance in change_preview. "
+        "the exact position and clearance in change_preview. Use motion_case_plan and motion_run "
+        "for continuous travel on an accepted native revision. Report unresolved motion as unresolved. "
         "The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"

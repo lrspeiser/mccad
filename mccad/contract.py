@@ -2,55 +2,14 @@
 
 import json
 
-from .api import Build, Request
-from .assembly_edit import AssemblyEdit, AssemblyRevision, ExportCAD, ValidateExchange
-from .assembly_jobs import Job, SubmitJob
-from .assembly_layout import AssemblyLayout
-from .assembly_match import AssemblyMatch
-from .cad_ingest import ImportCAD, RegisterCAD
-from .change import Accept
-from .imports import AssemblyReview
-from .inspection import Inspect
-from .joint_sweep import ContinuousSweep
-from .packages import Artifact
-from .qualification import GateRequest
-from .qualification_replay import Replay
-from .revisions import ROOT, Materialize, Read, Sweep, Write
-from .sketch import SketchSolve
-from .synthesis import Synthesize
-from .travel import Travel
+from .cad_ingest import UploadSource
+from .http import COMMANDS
+from .revisions import ROOT
 
 
 def definition():
     schemas = {}
-    for cls in (
-        Request,
-        Build,
-        Write,
-        Read,
-        Sweep,
-        Materialize,
-        Artifact,
-        Synthesize,
-        Travel,
-        AssemblyReview,
-        AssemblyEdit,
-        AssemblyRevision,
-        AssemblyMatch,
-        AssemblyLayout,
-        ContinuousSweep,
-        SubmitJob,
-        Job,
-        GateRequest,
-        Replay,
-        Inspect,
-        Accept,
-        SketchSolve,
-        RegisterCAD,
-        ImportCAD,
-        ExportCAD,
-        ValidateExchange,
-    ):
+    for cls in dict.fromkeys(cls for cls, _ in COMMANDS.values()):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
         schemas[cls.__name__] = schema
@@ -151,6 +110,36 @@ def definition():
     schemas["Package"]["properties"].update(
         motion=obj, stress=obj, joints=obj, splice=obj, service=obj
     )
+    schemas["NativeMotionPackage"] = {
+        "allOf": [
+            {"$ref": "#/components/schemas/Package"},
+            {
+                **obj,
+                "required": ["native_motion"],
+                "properties": {
+                    "native_motion": {
+                        **obj,
+                        "required": [
+                            "status",
+                            "query_count",
+                            "pair_count",
+                            "witness",
+                            "tightest_sample",
+                            "certified_lower_gap_mm",
+                        ],
+                        "properties": {
+                            "status": {"enum": ["clear", "blocked", "unresolved"]},
+                            "query_count": {"type": "integer"},
+                            "pair_count": {"type": "integer"},
+                            "witness": {"type": ["object", "null"]},
+                            "tightest_sample": obj,
+                            "certified_lower_gap_mm": {"type": ["number", "null"]},
+                        },
+                    }
+                },
+            },
+        ]
+    }
     schemas["ChangePreview"] = {
         **obj,
         "required": ["handle", "revision", "status", "can_commit", "issues", "sha256"],
@@ -288,7 +277,7 @@ def definition():
                     "in": "path",
                     "name": "format",
                     "required": True,
-                    "schema": {"enum": ["step", "iges", "brep"]},
+                    "schema": UploadSource.model_json_schema()["properties"]["format"],
                 },
                 {"in": "path", "name": "sha256", "required": True, "schema": sha},
                 {
@@ -314,36 +303,56 @@ def definition():
             },
         }
     }
-    for name, op, req, res in (
-        ("/v1/screen", "studyScreen", "Request", "ScreenResult"),
-        ("/v1/build", "candidateBuild", "Build", "Manifest"),
-        ("/v2/synthesize", "designSynthesize", "Synthesize", "Decision"),
-        ("/v2/inspect", "designInspect", "Inspect", "InspectionReport"),
-        ("/v2/assembly", "assemblyReview", "AssemblyReview", "AssemblyResult"),
-        ("/v2/artifacts/register", "artifactRegister", "RegisterCAD", "OperationResult"),
-        ("/v2/cad/import", "cadImport", "ImportCAD", "AssemblyResult"),
-        ("/v2/cad/export", "cadExport", "ExportCAD", "OperationResult"),
-        ("/v2/cad/validate", "cadValidateExchange", "ValidateExchange", "OperationResult"),
-        ("/v2/assembly/edit", "assemblyEdit", "AssemblyEdit", "AssemblyEditResult"),
-        ("/v2/assembly/revision", "assemblyRevision", "AssemblyRevision", "AssemblyEditResult"),
-        ("/v2/assembly/match", "assemblyMatch", "AssemblyMatch", "OperationResult"),
-        ("/v2/assembly/layout", "assemblyLayout", "AssemblyLayout", "OperationResult"),
-        ("/v2/assembly/sweep", "assemblySweep", "ContinuousSweep", "OperationResult"),
-        ("/v2/assembly/jobs/start", "assemblyJobStart", "SubmitJob", "OperationResult"),
-        ("/v2/assembly/jobs/status", "assemblyJobStatus", "Job", "OperationResult"),
-        ("/v2/assembly/jobs/cancel", "assemblyJobCancel", "Job", "OperationResult"),
-        ("/v2/qualification", "qualificationGate", "GateRequest", "OperationResult"),
-        ("/v2/qualification/replay", "qualificationReplay", "Replay", "OperationResult"),
-        ("/v2/motion", "designMotion", "Travel", "MotionPackage"),
-        ("/v2/revisions", "revisionWrite", "Write", "Revision"),
-        ("/v2/changes/preview", "changePreview", "Write", "ChangePreview"),
-        ("/v2/changes/commit", "changeCommit", "Accept", "Revision"),
-        ("/v2/sketch/solve", "sketchSolve", "SketchSolve", "OperationResult"),
-        ("/v2/read", "revisionRead", "Read", "Revision"),
-        ("/v2/sweep", "enclosureSweep", "Sweep", "SweepResult"),
-        ("/v2/build", "revisionBuild", "Materialize", "Package"),
-        ("/v2/artifact", "readChunk", "Artifact", "Chunk"),
+    for name, op, res in (
+        ("/v1/screen", "studyScreen", "ScreenResult"),
+        ("/v1/build", "candidateBuild", "Manifest"),
+        ("/v2/synthesize", "designSynthesize", "Decision"),
+        ("/v2/inspect", "designInspect", "InspectionReport"),
+        ("/v2/assembly", "assemblyReview", "AssemblyResult"),
+        ("/v2/artifacts/register", "artifactRegister", "OperationResult"),
+        ("/v2/cad/import", "cadImport", "AssemblyResult"),
+        ("/v2/cad/export", "cadExport", "OperationResult"),
+        ("/v2/cad/validate", "cadValidateExchange", "OperationResult"),
+        ("/v2/assembly/edit", "assemblyEdit", "AssemblyEditResult"),
+        ("/v2/assembly/revision", "assemblyRevision", "AssemblyEditResult"),
+        ("/v2/assembly/match", "assemblyMatch", "OperationResult"),
+        ("/v2/assembly/layout", "assemblyLayout", "OperationResult"),
+        ("/v2/assembly/tree", "assemblyTree", "OperationResult"),
+        ("/v2/assembly/mates/solve", "assemblySolve", "OperationResult"),
+        ("/v2/assembly/mates/preview", "assemblyMatePlan", "ChangePreview"),
+        ("/v2/assembly/fit", "assemblyCheckFit", "Package"),
+        ("/v2/motion/plan", "motionCasePlan", "OperationResult"),
+        ("/v2/motion/run", "motionRun", "NativeMotionPackage"),
+        ("/v2/assembly/sweep", "assemblySweep", "OperationResult"),
+        ("/v2/assembly/jobs/start", "assemblyJobStart", "OperationResult"),
+        ("/v2/assembly/jobs/status", "assemblyJobStatus", "OperationResult"),
+        ("/v2/assembly/jobs/cancel", "assemblyJobCancel", "OperationResult"),
+        ("/v2/qualification", "qualificationGate", "OperationResult"),
+        ("/v2/qualification/replay", "qualificationReplay", "OperationResult"),
+        ("/v2/motion", "designMotion", "MotionPackage"),
+        ("/v2/revisions", "revisionWrite", "Revision"),
+        ("/v2/changes/preview", "changePreview", "ChangePreview"),
+        ("/v2/changes/commit", "changeCommit", "Revision"),
+        ("/v2/sketch/solve", "sketchSolve", "OperationResult"),
+        ("/v2/projects/list", "projectList", "OperationResult"),
+        ("/v2/projects/open", "projectOpen", "OperationResult"),
+        ("/v2/projects/bundle", "projectBundle", "OperationResult"),
+        ("/v2/projects/import", "projectImport", "OperationResult"),
+        ("/v2/projects/clone", "projectClone", "OperationResult"),
+        ("/v2/revisions/list", "revisionList", "OperationResult"),
+        ("/v2/revisions/diff", "revisionDiff", "OperationResult"),
+        ("/v2/revisions/branches", "revisionBranchList", "OperationResult"),
+        ("/v2/revisions/branch", "revisionBranch", "OperationResult"),
+        ("/v2/revisions/merge/preview", "revisionMergePreview", "ChangePreview"),
+        ("/v2/revisions/restore", "revisionRestore", "ChangePreview"),
+        ("/v2/model/tree", "modelTree", "OperationResult"),
+        ("/v2/features/plan", "featurePlan", "OperationResult"),
+        ("/v2/read", "revisionRead", "Revision"),
+        ("/v2/sweep", "enclosureSweep", "SweepResult"),
+        ("/v2/build", "revisionBuild", "Package"),
+        ("/v2/artifact", "readChunk", "Chunk"),
     ):
+        req = COMMANDS[name][0].__name__
         paths[name] = {
             "post": {
                 "operationId": op,

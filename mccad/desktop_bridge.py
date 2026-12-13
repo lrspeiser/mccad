@@ -29,6 +29,7 @@ class Selection(Strict):
     part: Instance | None = None
     offset_mm: list[float] = Field(default_factory=list, max_length=3)
     candidate_clashes: list[Instance] = Field(default_factory=list, max_length=40)
+    motion_time_s: float | None = Field(default=None, ge=0, le=600)
     updated: float
 
 
@@ -40,7 +41,8 @@ def desktop_context() -> dict[str, object]:
     state = Selection.model_validate_json(path.read_bytes())
     return {
         "viewer_open": time.time() - state.updated < 20,
-        **state.model_dump(exclude={"updated"}),
+        **state.model_dump(exclude={"updated", "motion_time_s"}),
+        **({"motion_time_s": state.motion_time_s} if state.motion_time_s is not None else {}),
         "preview_scope": "CAD-axis translation and bounding-box candidates. Confirm intersections with the CAD kernel before issuing an edit.",
     }
 

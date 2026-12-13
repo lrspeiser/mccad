@@ -85,7 +85,10 @@ struct ReviewItem: Identifiable, Equatable {
                 files[$0] != nil &&
                 FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
             }).map { folder.appendingPathComponent($0) }
-        let subtitle = demo["subtitle"] as? String ?? rev.map { state + " " + $0.prefix(8) } ?? "Imported model"
+        let study = (manifest["native_motion"] as? JSONObject)?["status"] as? String
+        let revisionLabel = rev.map { state + " " + String($0.prefix(8)) }
+        let runLabel = study.map { "Motion " + $0 + " · " + String((rev ?? "").prefix(8)) }
+        let subtitle = demo["subtitle"] as? String ?? runLabel ?? revisionLabel ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
@@ -111,6 +114,74 @@ struct ReviewItem: Identifiable, Equatable {
         let actual = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         guard actual == expected else { throw ReviewError.invalid("The file no longer matches the bundle checksum.") }
         return bytes
+    }
+}
+
+struct MotionReview {
+    struct Pose: Decodable {
+        let origin: [Float]
+        let rotation: [[Float]]
+
+        var valid: Bool {
+            origin.count == 3 && origin.allSatisfy(\.isFinite) && rotation.count == 3 &&
+                rotation.allSatisfy { $0.count == 3 && $0.allSatisfy(\.isFinite) }
+        }
+    }
+
+    struct Frame: Decodable {
+        let at_s: Double
+        let poses: [String: Pose]
+    }
+
+    struct Sample: Decodable {
+        let occurrences: [String]
+        let at_s: Double
+        let distance_mm: Double
+        let minimum_mm: Double
+        let common_volume_mm3: Double?
+    }
+
+    private struct Trace: Decodable {
+        let frames: [Frame]
+    }
+
+    private struct Report: Decodable {
+        let revision: String
+        let status: String
+        let pair_count: Int
+        let query_count: Int
+        let witness: Sample?
+        let tightest_sample: Sample
+        let certified_lower_gap_mm: Double?
+    }
+
+    let frames: [Frame]
+    private let report: Report
+    var status: String { report.status }
+    var pairCount: Int { report.pair_count }
+    var queryCount: Int { report.query_count }
+    var sample: Sample { report.witness ?? report.tightest_sample }
+    var lowerGap: Double? { report.certified_lower_gap_mm }
+    var sampleIndex: Int { frames.firstIndex(where: { $0.at_s == sample.at_s }) ?? 0 }
+
+    static func load(_ item: ReviewItem, names: [String]) throws -> MotionReview? {
+        let file = item.folder.appendingPathComponent("motion-frames.json")
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["native_motion"] != nil else { return nil }
+        let decoder = JSONDecoder()
+        let trace = try decoder.decode(Trace.self, from: item.checkedFile(file))
+        let report = try decoder.decode(Report.self,
+            from: item.checkedFile(item.folder.appendingPathComponent("motion.json")))
+        let expected = Set(names)
+        guard report.revision == item.revision, (2...242).contains(trace.frames.count),
+              trace.frames.allSatisfy({ frame in
+                  frame.at_s.isFinite && Set(frame.poses.keys) == expected &&
+                      frame.poses.values.allSatisfy(\.valid)
+              }),
+              zip(trace.frames, trace.frames.dropFirst()).allSatisfy({ $0.0.at_s < $0.1.at_s }),
+              trace.frames.contains(where: { $0.at_s == (report.witness ?? report.tightest_sample).at_s })
+        else { throw ReviewError.invalid("The motion trace does not match the CAD revision.") }
+        return MotionReview(frames: trace.frames, report: report)
     }
 }
 

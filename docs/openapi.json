@@ -130,8 +130,11 @@
               "enum": [
                 "step",
                 "iges",
-                "brep"
-              ]
+                "brep",
+                "mccad"
+              ],
+              "title": "Format",
+              "type": "string"
             }
           },
           {
@@ -781,6 +784,276 @@
         }
       }
     },
+    "/v2/assembly/tree": {
+      "post": {
+        "operationId": "assemblyTree",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/mates/solve": {
+      "post": {
+        "operationId": "assemblySolve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Write"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/mates/preview": {
+      "post": {
+        "operationId": "assemblyMatePlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Write"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/fit": {
+      "post": {
+        "operationId": "assemblyCheckFit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Fit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Package"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/motion/plan": {
+      "post": {
+        "operationId": "motionCasePlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotionCase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/motion/run": {
+      "post": {
+        "operationId": "motionRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotionCase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NativeMotionPackage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/assembly/sweep": {
       "post": {
         "operationId": "assemblySweep",
@@ -1276,6 +1549,591 @@
         }
       }
     },
+    "/v2/projects/list": {
+      "post": {
+        "operationId": "projectList",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectList"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/projects/open": {
+      "post": {
+        "operationId": "projectOpen",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Read"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/projects/bundle": {
+      "post": {
+        "operationId": "projectBundle",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Read"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/projects/import": {
+      "post": {
+        "operationId": "projectImport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/projects/clone": {
+      "post": {
+        "operationId": "projectClone",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloneProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/revisions/list": {
+      "post": {
+        "operationId": "revisionList",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionList"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/revisions/diff": {
+      "post": {
+        "operationId": "revisionDiff",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevisionDiff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/revisions/branches": {
+      "post": {
+        "operationId": "revisionBranchList",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchList"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/revisions/branch": {
+      "post": {
+        "operationId": "revisionBranch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBranch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/revisions/merge/preview": {
+      "post": {
+        "operationId": "revisionMergePreview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Merge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/revisions/restore": {
+      "post": {
+        "operationId": "revisionRestore",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restore"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/model/tree": {
+      "post": {
+        "operationId": "modelTree",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelTree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/features/plan": {
+      "post": {
+        "operationId": "featurePlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Write"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/read": {
       "post": {
         "operationId": "revisionRead",
@@ -1465,222 +2323,40 @@
       }
     },
     "schemas": {
-      "Study": {
+      "RegisterCAD": {
         "additionalProperties": false,
         "properties": {
-          "schema_version": {
-            "const": "carrier.v1",
-            "default": "carrier.v1",
-            "title": "Schema Version",
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256",
             "type": "string"
           },
-          "span_mm": {
-            "default": 140,
-            "maximum": 400,
-            "minimum": 60,
-            "title": "Span Mm",
-            "type": "number"
-          },
-          "end_force_n": {
-            "default": 10,
-            "exclusiveMinimum": 0,
-            "maximum": 100,
-            "title": "End Force N",
-            "type": "number"
-          },
-          "upset_g": {
-            "default": 8,
-            "maximum": 30,
-            "minimum": 1,
-            "title": "Upset G",
-            "type": "number"
-          },
-          "min_yield_ratio": {
-            "default": 2,
-            "maximum": 20,
-            "minimum": 1,
-            "title": "Min Yield Ratio",
-            "type": "number"
-          },
-          "max_tip_mm": {
-            "default": 0.5,
-            "exclusiveMinimum": 0,
-            "maximum": 10,
-            "title": "Max Tip Mm",
-            "type": "number"
-          },
-          "max_mass_g": {
-            "default": 100,
-            "exclusiveMinimum": 0,
-            "maximum": 5000,
-            "title": "Max Mass G",
-            "type": "number"
-          },
-          "min_output_v": {
-            "default": 1.55,
-            "exclusiveMaximum": 3.3,
-            "exclusiveMinimum": 0,
-            "title": "Min Output V",
-            "type": "number"
-          },
-          "max_supply_mw": {
-            "default": 6,
-            "exclusiveMinimum": 0,
-            "maximum": 100,
-            "title": "Max Supply Mw",
-            "type": "number"
-          },
-          "families": {
-            "default": [
-              "plate",
-              "tee",
-              "channel",
-              "box"
-            ],
-            "items": {
-              "enum": [
-                "plate",
-                "tee",
-                "channel",
-                "box"
-              ],
-              "type": "string"
-            },
-            "maxItems": 4,
-            "minItems": 1,
-            "title": "Families",
-            "type": "array"
-          },
-          "widths_mm": {
-            "default": [
-              18,
-              22,
-              26,
-              30
-            ],
-            "items": {
-              "maximum": 60,
-              "minimum": 16,
-              "type": "number"
-            },
-            "maxItems": 12,
-            "minItems": 1,
-            "title": "Widths Mm",
-            "type": "array"
-          },
-          "depths_mm": {
-            "default": [
-              6,
-              8,
-              10,
-              12
-            ],
-            "items": {
-              "maximum": 20,
-              "minimum": 3,
-              "type": "number"
-            },
-            "maxItems": 12,
-            "minItems": 1,
-            "title": "Depths Mm",
-            "type": "array"
-          },
-          "gauges_mm": {
-            "default": [
-              1,
-              1.5,
-              2,
-              2.5
-            ],
-            "items": {
-              "maximum": 6,
-              "minimum": 0.5,
-              "type": "number"
-            },
-            "maxItems": 12,
-            "minItems": 1,
-            "title": "Gauges Mm",
-            "type": "array"
-          },
-          "materials": {
-            "default": [
-              "demo-light",
-              "demo-dense"
-            ],
-            "items": {
-              "enum": [
-                "demo-light",
-                "demo-dense"
-              ],
-              "type": "string"
-            },
-            "minItems": 1,
-            "title": "Materials",
-            "type": "array"
-          },
-          "dividers": {
-            "default": [
-              "pair-1k",
-              "pair-4k7",
-              "pair-22k"
-            ],
-            "items": {
-              "enum": [
-                "pair-1k",
-                "pair-4k7",
-                "pair-22k"
-              ],
-              "type": "string"
-            },
-            "minItems": 1,
-            "title": "Dividers",
-            "type": "array"
-          }
-        },
-        "title": "Study",
-        "type": "object"
-      },
-      "Request": {
-        "additionalProperties": false,
-        "properties": {
-          "study": {
-            "$ref": "#/components/schemas/Study"
-          },
-          "backend": {
-            "default": "cpu",
+          "format": {
             "enum": [
-              "cpu",
-              "metal"
+              "step",
+              "iges",
+              "brep",
+              "mccad"
             ],
-            "title": "Backend",
-            "type": "string"
-          }
-        },
-        "required": [
-          "study"
-        ],
-        "title": "Request",
-        "type": "object"
-      },
-      "Build": {
-        "additionalProperties": false,
-        "properties": {
-          "study": {
-            "$ref": "#/components/schemas/Study"
-          },
-          "backend": {
-            "default": "cpu",
-            "enum": [
-              "cpu",
-              "metal"
-            ],
-            "title": "Backend",
+            "title": "Format",
             "type": "string"
           },
-          "candidate_id": {
+          "size": {
+            "exclusiveMinimum": 0,
+            "title": "Size",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "data_base64": {
             "anyOf": [
               {
-                "pattern": "^[a-f0-9]{24}$",
+                "maxLength": 61440,
+                "minLength": 4,
                 "type": "string"
               },
               {
@@ -1688,24 +2364,819 @@
               }
             ],
             "default": null,
-            "title": "Candidate Id"
+            "title": "Data Base64"
+          }
+        },
+        "required": [
+          "sha256",
+          "format",
+          "size"
+        ],
+        "title": "RegisterCAD",
+        "type": "object"
+      },
+      "ImportCAD": {
+        "additionalProperties": false,
+        "properties": {
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256",
+            "type": "string"
           },
-          "verify_fea": {
-            "default": false,
-            "title": "Verify Fea",
-            "type": "boolean"
+          "format": {
+            "enum": [
+              "step",
+              "iges",
+              "brep"
+            ],
+            "title": "Format",
+            "type": "string"
           },
-          "verify_spice": {
-            "default": false,
-            "title": "Verify Spice",
+          "size": {
+            "exclusiveMinimum": 0,
+            "title": "Size",
+            "type": "integer"
+          },
+          "expected_unit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mm",
+                  "cm",
+                  "m",
+                  "um",
+                  "in",
+                  "ft"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Unit"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha256",
+          "format",
+          "size"
+        ],
+        "title": "ImportCAD",
+        "type": "object"
+      },
+      "ExportCAD": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "profile": {
+            "default": "ap242",
+            "enum": [
+              "ap242",
+              "ap214"
+            ],
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "title": "ExportCAD",
+        "type": "object"
+      },
+      "ValidateExchange": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ValidateExchange",
+        "type": "object"
+      },
+      "AssemblyReview": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "SHA-256 of an installed STEP, IGES or OpenCascade BREP source.",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "variant": {
+            "default": "source",
+            "enum": [
+              "source",
+              "mixtape-single"
+            ],
+            "title": "Variant",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "pattern": "^[a-zA-Z0-9.:_-]{0,70}$",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "AssemblyReview",
+        "type": "object"
+      },
+      "Insert": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "insert",
+            "title": "Op",
+            "type": "string"
+          },
+          "donor": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Donor",
+            "type": "string"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Select"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pose": {
+            "$ref": "#/components/schemas/Pose"
+          }
+        },
+        "required": [
+          "op",
+          "donor",
+          "name"
+        ],
+        "title": "Insert",
+        "type": "object"
+      },
+      "Move": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "move",
+            "title": "Op",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Target",
+            "type": "string"
+          },
+          "pose": {
+            "$ref": "#/components/schemas/Pose"
+          }
+        },
+        "required": [
+          "op",
+          "target",
+          "pose"
+        ],
+        "title": "Move",
+        "type": "object"
+      },
+      "Pose": {
+        "additionalProperties": false,
+        "properties": {
+          "translation_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Translation Mm",
+            "type": "array"
+          },
+          "axis": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "angle_deg": {
+            "default": 0,
+            "maximum": 360,
+            "minimum": -360,
+            "title": "Angle Deg",
+            "type": "number"
+          },
+          "pivot_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Pivot Mm",
+            "type": "array"
+          }
+        },
+        "title": "Pose",
+        "type": "object"
+      },
+      "Replace": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "replace",
+            "title": "Op",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Target",
+            "type": "string"
+          },
+          "donor": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Donor",
+            "type": "string"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Select"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Feature"
+          }
+        },
+        "required": [
+          "op",
+          "target",
+          "donor",
+          "name"
+        ],
+        "title": "Replace",
+        "type": "object"
+      },
+      "Suppress": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "suppress",
+            "title": "Op",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "target"
+        ],
+        "title": "Suppress",
+        "type": "object"
+      },
+      "AssemblyEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "insert": "#/components/schemas/Insert",
+                  "move": "#/components/schemas/Move",
+                  "replace": "#/components/schemas/Replace",
+                  "suppress": "#/components/schemas/Suppress"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Suppress"
+                },
+                {
+                  "$ref": "#/components/schemas/Move"
+                },
+                {
+                  "$ref": "#/components/schemas/Insert"
+                },
+                {
+                  "$ref": "#/components/schemas/Replace"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "require_retained": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Require Retained",
+            "type": "array"
+          },
+          "preview": {
+            "default": true,
+            "title": "Preview",
             "type": "boolean"
           }
         },
         "required": [
-          "study"
+          "operations"
         ],
-        "title": "Build",
+        "title": "AssemblyEdit",
         "type": "object"
+      },
+      "AssemblyRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "AssemblyRevision",
+        "type": "object"
+      },
+      "AssemblyMatch": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Before",
+            "type": "string"
+          },
+          "after": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "After",
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "AssemblyMatch",
+        "type": "object"
+      },
+      "Joint": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "fixed"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "angle": {
+                "$ref": "#/components/schemas/Coordinate"
+              },
+              "kind": {
+                "type": "string",
+                "const": "hinge"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "angle"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "axial": {
+                "$ref": "#/components/schemas/Coordinate"
+              },
+              "kind": {
+                "type": "string",
+                "const": "slider"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "axial"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "angle": {
+                "$ref": "#/components/schemas/Coordinate"
+              },
+              "axial": {
+                "$ref": "#/components/schemas/Coordinate"
+              },
+              "kind": {
+                "type": "string",
+                "const": "concentric"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "angle",
+              "axial"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "angle": {
+                "$ref": "#/components/schemas/Coordinate"
+              },
+              "kind": {
+                "type": "string",
+                "const": "planar"
+              },
+              "x": {
+                "$ref": "#/components/schemas/Coordinate"
+              },
+              "y": {
+                "$ref": "#/components/schemas/Coordinate"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "x",
+              "y",
+              "angle"
+            ]
+          }
+        ]
+      },
+      "Keepout": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "minimum_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Minimum Mm",
+            "type": "array"
+          },
+          "maximum_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Maximum Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "minimum_mm",
+          "maximum_mm"
+        ],
+        "title": "Keepout",
+        "type": "object"
+      },
+      "AssemblyLayout": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "joints": {
+            "items": {
+              "$ref": "#/components/schemas/Joint"
+            },
+            "maxItems": 30,
+            "title": "Joints",
+            "type": "array"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/Keepout"
+            },
+            "maxItems": 30,
+            "title": "Keepouts",
+            "type": "array"
+          },
+          "samples": {
+            "default": 5,
+            "maximum": 12,
+            "minimum": 2,
+            "title": "Samples",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "joints",
+          "keepouts"
+        ],
+        "title": "AssemblyLayout",
+        "type": "object"
+      },
+      "Tree": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "cursor": {
+            "default": 0,
+            "maximum": 288,
+            "minimum": 0,
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 24,
+            "maximum": 64,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "Tree",
+        "type": "object"
+      },
+      "Concentric": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "concentric",
+            "title": "Kind",
+            "type": "string"
+          },
+          "angle": {
+            "$ref": "#/components/schemas/Coordinate"
+          },
+          "axial": {
+            "$ref": "#/components/schemas/Coordinate"
+          }
+        },
+        "required": [
+          "kind",
+          "angle",
+          "axial"
+        ],
+        "title": "Concentric",
+        "type": "object"
+      },
+      "Connector": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "rotation": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "maxItems": 3,
+            "minItems": 3
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "origin"
+        ]
+      },
+      "Coordinate": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "description": "Optional inclusive bounds in the same units as value.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 2,
+            "minItems": 2
+          },
+          "value": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "value"
+        ]
       },
       "Custom": {
         "additionalProperties": false,
@@ -1763,13 +3234,7 @@
             "type": "string"
           },
           "dimension": {
-            "enum": [
-              "x",
-              "y",
-              "width",
-              "depth",
-              "radius"
-            ],
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
             "title": "Dimension",
             "type": "string"
           },
@@ -1784,6 +3249,45 @@
           "value"
         ],
         "title": "Dimension",
+        "type": "object"
+      },
+      "DriveMate": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "assembly.mate.drive",
+            "title": "Op",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 3,
+            "minProperties": 1,
+            "propertyNames": {
+              "enum": [
+                "x",
+                "y",
+                "angle",
+                "axial"
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "values"
+        ],
+        "title": "DriveMate",
         "type": "object"
       },
       "Enclosure": {
@@ -1890,6 +3394,84 @@
         "title": "Enclosure",
         "type": "object"
       },
+      "Endpoint": {
+        "type": "object",
+        "properties": {
+          "connector": {
+            "type": "string"
+          },
+          "occurrence": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "occurrence",
+          "connector"
+        ]
+      },
+      "Fixed": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "fixed",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Fixed",
+        "type": "object"
+      },
+      "Hinge": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "description": "Unit vector in the assembly coordinate system",
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "kind": {
+            "const": "hinge",
+            "title": "Kind",
+            "type": "string"
+          },
+          "pivot_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Pivot Mm",
+            "type": "array"
+          },
+          "travel_deg": {
+            "maximum": 360,
+            "minimum": -360,
+            "title": "Travel Deg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "axis",
+          "kind",
+          "pivot_mm",
+          "travel_deg"
+        ],
+        "title": "Hinge",
+        "type": "object"
+      },
       "Instrument": {
         "additionalProperties": false,
         "properties": {
@@ -1960,6 +3542,47 @@
         "title": "Instrument",
         "type": "object"
       },
+      "Interface": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Frame"
+          },
+          "point_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Point Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "description",
+          "point_mm"
+        ],
+        "title": "Interface",
+        "type": "object"
+      },
       "JsonValue": {},
       "Length": {
         "additionalProperties": false,
@@ -1986,6 +3609,31 @@
         ],
         "title": "Length",
         "type": "object"
+      },
+      "Mate": {
+        "type": "object",
+        "properties": {
+          "check_only": {
+            "description": "Verify a fixed mate at the current configuration without driving a pose.",
+            "type": "boolean",
+            "default": false
+          },
+          "child": {
+            "$ref": "#/components/schemas/Endpoint"
+          },
+          "joint": {
+            "$ref": "#/components/schemas/Joint"
+          },
+          "parent": {
+            "$ref": "#/components/schemas/Endpoint"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "parent",
+          "child",
+          "joint"
+        ]
       },
       "Payload": {
         "additionalProperties": false,
@@ -2085,28 +3733,41 @@
         "title": "Place",
         "type": "object"
       },
-      "Replace": {
+      "Planar": {
         "additionalProperties": false,
         "properties": {
-          "op": {
-            "const": "replace",
-            "title": "Op",
+          "kind": {
+            "const": "planar",
+            "title": "Kind",
             "type": "string"
           },
-          "target": {
-            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-            "title": "Target",
-            "type": "string"
+          "x": {
+            "$ref": "#/components/schemas/Coordinate"
           },
-          "donor": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Donor",
-            "type": "string"
+          "y": {
+            "$ref": "#/components/schemas/Coordinate"
           },
-          "select": {
+          "angle": {
+            "$ref": "#/components/schemas/Coordinate"
+          }
+        },
+        "required": [
+          "kind",
+          "x",
+          "y",
+          "angle"
+        ],
+        "title": "Planar",
+        "type": "object"
+      },
+      "ProjectIntent": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
             "anyOf": [
               {
-                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "maxLength": 120,
+                "minLength": 1,
                 "type": "string"
               },
               {
@@ -2114,25 +3775,264 @@
               }
             ],
             "default": null,
-            "title": "Select"
+            "title": "Title"
           },
-          "name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name",
+          "intent": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Intent"
+          },
+          "display_unit": {
+            "default": "mm",
+            "enum": [
+              "mm",
+              "in"
+            ],
+            "title": "Display Unit",
             "type": "string"
           },
+          "requirements": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Requirement"
+              }
+            },
+            "title": "Requirements",
+            "type": "object"
+          },
+          "interfaces": {
+            "maxProperties": 32,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Interface"
+              }
+            },
+            "title": "Interfaces",
+            "type": "object"
+          },
+          "properties": {
+            "type": "object",
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "maxProperties": 64,
+            "title": "Properties"
+          }
+        },
+        "title": "ProjectIntent",
+        "type": "object"
+      },
+      "Quantity": {
+        "additionalProperties": false,
+        "properties": {
           "value": {
-            "$ref": "#/components/schemas/Feature"
+            "maximum": 1000000000000.0,
+            "minimum": -1000000000000.0,
+            "title": "Value",
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "mm",
+              "in",
+              "m",
+              "g",
+              "kg",
+              "N",
+              "MPa",
+              "deg",
+              "W",
+              "V",
+              "A",
+              "s",
+              "count"
+            ],
+            "title": "Unit",
+            "type": "string"
           }
         },
         "required": [
-          "op",
-          "target",
-          "donor",
-          "name"
+          "value",
+          "unit"
         ],
-        "title": "Replace",
+        "title": "Quantity",
+        "type": "object"
+      },
+      "RemoveMate": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "assembly.mate.remove",
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "op"
+        ],
+        "title": "RemoveMate",
+        "type": "object"
+      },
+      "ReorderSteps": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "feature.reorder",
+            "title": "Op",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "steps"
+        ],
+        "title": "ReorderSteps",
+        "type": "object"
+      },
+      "ReplaceStep": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "feature.step.replace",
+            "title": "Op",
+            "type": "string"
+          },
+          "step": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Step",
+            "type": "string"
+          },
+          "value": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "title": "Value",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "step",
+          "value"
+        ],
+        "title": "ReplaceStep",
+        "type": "object"
+      },
+      "Requirement": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "comparison": {
+            "anyOf": [
+              {
+                "enum": [
+                  "at_least",
+                  "at_most",
+                  "equal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Comparison"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quantity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "Requirement",
+        "type": "object"
+      },
+      "SetConnector": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "assembly.connector.set",
+            "title": "Op",
+            "type": "string"
+          },
+          "part": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Part",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Connector"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "part",
+          "value"
+        ],
+        "title": "SetConnector",
         "type": "object"
       },
       "SetDivider": {
@@ -2190,6 +4090,31 @@
           "value"
         ],
         "title": "SetLength",
+        "type": "object"
+      },
+      "SetMate": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "assembly.mate.set",
+            "title": "Op",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Mate"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "value"
+        ],
+        "title": "SetMate",
         "type": "object"
       },
       "Site": {
@@ -2266,6 +4191,57 @@
           "max_below_mm"
         ],
         "title": "Site",
+        "type": "object"
+      },
+      "Slider": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "slider",
+            "title": "Kind",
+            "type": "string"
+          },
+          "axial": {
+            "$ref": "#/components/schemas/Coordinate"
+          }
+        },
+        "required": [
+          "kind",
+          "axial"
+        ],
+        "title": "Slider",
+        "type": "object"
+      },
+      "SuppressStep": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "feature.suppress",
+            "title": "Op",
+            "type": "string"
+          },
+          "step": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Step",
+            "type": "string"
+          },
+          "suppressed": {
+            "title": "Suppressed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "step",
+          "suppressed"
+        ],
+        "title": "SuppressStep",
         "type": "object"
       },
       "SwerveInputs": {
@@ -2420,6 +4396,12 @@
             "title": "Key",
             "type": "string"
           },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
           "base": {
             "anyOf": [
               {
@@ -2463,12 +4445,30 @@
             "default": null,
             "title": "Source"
           },
+          "metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectIntent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "operations": {
             "items": {
               "discriminator": {
                 "mapping": {
+                  "assembly.connector.set": "#/components/schemas/SetConnector",
+                  "assembly.mate.drive": "#/components/schemas/DriveMate",
+                  "assembly.mate.remove": "#/components/schemas/RemoveMate",
+                  "assembly.mate.set": "#/components/schemas/SetMate",
                   "divider.set": "#/components/schemas/SetDivider",
+                  "feature.reorder": "#/components/schemas/ReorderSteps",
                   "feature.replace": "#/components/schemas/Replace",
+                  "feature.step.replace": "#/components/schemas/ReplaceStep",
+                  "feature.suppress": "#/components/schemas/SuppressStep",
                   "occurrence.place": "#/components/schemas/Place",
                   "parameter.set": "#/components/schemas/SetLength",
                   "sketch.dimension": "#/components/schemas/Dimension"
@@ -2490,6 +4490,27 @@
                 },
                 {
                   "$ref": "#/components/schemas/Dimension"
+                },
+                {
+                  "$ref": "#/components/schemas/SuppressStep"
+                },
+                {
+                  "$ref": "#/components/schemas/ReorderSteps"
+                },
+                {
+                  "$ref": "#/components/schemas/ReplaceStep"
+                },
+                {
+                  "$ref": "#/components/schemas/SetConnector"
+                },
+                {
+                  "$ref": "#/components/schemas/SetMate"
+                },
+                {
+                  "$ref": "#/components/schemas/DriveMate"
+                },
+                {
+                  "$ref": "#/components/schemas/RemoveMate"
                 }
               ]
             },
@@ -2505,7 +4526,35 @@
         "title": "Write",
         "type": "object"
       },
-      "Read": {
+      "Pair": {
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "minimum_mm": {
+            "default": 0,
+            "maximum": 5000,
+            "minimum": 0,
+            "title": "Minimum Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "first",
+          "second"
+        ],
+        "title": "Pair",
+        "type": "object"
+      },
+      "Fit": {
         "additionalProperties": false,
         "properties": {
           "project": {
@@ -2513,130 +4562,10 @@
             "title": "Project",
             "type": "string"
           },
-          "revision": {
-            "anyOf": [
-              {
-                "pattern": "^[a-f0-9]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Revision"
-          }
-        },
-        "required": [
-          "project"
-        ],
-        "title": "Read",
-        "type": "object"
-      },
-      "Grid": {
-        "additionalProperties": false,
-        "properties": {
-          "widths_mm": {
-            "default": [
-              84,
-              88,
-              92,
-              96
-            ],
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 16,
-            "minItems": 1,
-            "title": "Widths Mm",
-            "type": "array"
-          },
-          "depths_mm": {
-            "default": [
-              52,
-              54,
-              56,
-              58
-            ],
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 16,
-            "minItems": 1,
-            "title": "Depths Mm",
-            "type": "array"
-          },
-          "heights_mm": {
-            "default": [
-              18,
-              20,
-              22,
-              24
-            ],
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 16,
-            "minItems": 1,
-            "title": "Heights Mm",
-            "type": "array"
-          },
-          "walls_mm": {
-            "default": [
-              1.5,
-              2,
-              2.5,
-              3
-            ],
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 16,
-            "minItems": 1,
-            "title": "Walls Mm",
-            "type": "array"
-          }
-        },
-        "title": "Grid",
-        "type": "object"
-      },
-      "Sweep": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {
+          "branch": {
+            "default": "main",
             "pattern": "^[a-z][a-z0-9_-]{0,47}$",
-            "title": "Project",
-            "type": "string"
-          },
-          "revision": {
-            "anyOf": [
-              {
-                "pattern": "^[a-f0-9]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Revision"
-          },
-          "grid": {
-            "$ref": "#/components/schemas/Grid"
-          }
-        },
-        "required": [
-          "project"
-        ],
-        "title": "Sweep",
-        "type": "object"
-      },
-      "Materialize": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {
-            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
-            "title": "Project",
+            "title": "Branch",
             "type": "string"
           },
           "revision": {
@@ -2648,16 +4577,406 @@
             "default": false,
             "title": "Verify Spice",
             "type": "boolean"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Pairs",
+            "type": "array"
           }
         },
         "required": [
           "project",
-          "revision"
+          "revision",
+          "pairs"
         ],
-        "title": "Materialize",
+        "title": "Fit",
         "type": "object"
       },
-      "Artifact": {
+      "Track": {
+        "additionalProperties": false,
+        "properties": {
+          "mate": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Mate",
+            "type": "string"
+          },
+          "axis": {
+            "enum": [
+              "angle",
+              "axial",
+              "x",
+              "y"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mate",
+          "axis",
+          "values"
+        ],
+        "title": "Track",
+        "type": "object"
+      },
+      "MotionCase": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "verify_spice": {
+            "default": false,
+            "title": "Verify Spice",
+            "type": "boolean"
+          },
+          "times_s": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Times S",
+            "type": "array"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Tracks",
+            "type": "array"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            },
+            "maxItems": 256,
+            "title": "Pairs",
+            "type": "array"
+          },
+          "clearance_mm": {
+            "default": 0.25,
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "query_budget": {
+            "default": 4096,
+            "maximum": 8192,
+            "minimum": 1,
+            "title": "Query Budget",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "revision",
+          "times_s",
+          "tracks"
+        ],
+        "title": "MotionCase",
+        "type": "object"
+      },
+      "ContinuousSweep": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "joints": {
+            "items": {
+              "$ref": "#/components/schemas/Joint"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Joints",
+            "type": "array"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/Keepout"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Keepouts",
+            "type": "array"
+          },
+          "intervals": {
+            "default": 12,
+            "maximum": 80,
+            "minimum": 1,
+            "title": "Intervals",
+            "type": "integer"
+          },
+          "requirement": {
+            "const": "screen",
+            "default": "screen",
+            "title": "Requirement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "joints",
+          "keepouts"
+        ],
+        "title": "ContinuousSweep",
+        "type": "object"
+      },
+      "SubmitJob": {
+        "additionalProperties": false,
+        "properties": {
+          "edit": {
+            "$ref": "#/components/schemas/AssemblyEdit"
+          },
+          "attempt": {
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Attempt",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "edit"
+        ],
+        "title": "SubmitJob",
+        "type": "object"
+      },
+      "Job": {
+        "additionalProperties": false,
+        "properties": {
+          "job": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Job",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "GateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "design": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Design",
+            "type": "string"
+          },
+          "protocol": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Protocol",
+            "type": "string"
+          },
+          "rollback": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Rollback",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "design",
+          "protocol",
+          "rollback"
+        ],
+        "title": "GateRequest",
+        "type": "object"
+      },
+      "TransportTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "design": {
+            "default": "stock",
+            "enum": [
+              "stock",
+              "cassette"
+            ],
+            "title": "Design",
+            "type": "string"
+          },
+          "seed": {
+            "default": 971,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "load": {
+            "default": "pair",
+            "enum": [
+              "single",
+              "pair",
+              "crowded",
+              "tray"
+            ],
+            "title": "Load",
+            "type": "string"
+          },
+          "scenario": {
+            "default": "nominal",
+            "enum": [
+              "nominal",
+              "rim_stop",
+              "reverse"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          },
+          "friction": {
+            "default": 0.65,
+            "maximum": 1.3,
+            "minimum": 0.1,
+            "title": "Friction",
+            "type": "number"
+          },
+          "roller_surface_m_s": {
+            "default": 0.65,
+            "maximum": 2,
+            "minimum": 0.1,
+            "title": "Roller Surface M S",
+            "type": "number"
+          },
+          "belt_surface_m_s": {
+            "default": 0.6,
+            "maximum": 2,
+            "minimum": 0.1,
+            "title": "Belt Surface M S",
+            "type": "number"
+          },
+          "compliance_s": {
+            "default": 0.012,
+            "maximum": 0.03,
+            "minimum": 0.008,
+            "title": "Compliance S",
+            "type": "number"
+          }
+        },
+        "title": "TransportTrial",
+        "type": "object"
+      },
+      "Replay": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "case": {
+            "default": "abrupt_stop",
+            "enum": [
+              "discharge",
+              "abrupt_stop",
+              "retention",
+              "transport"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "sliding": {
+            "default": 0.55,
+            "maximum": 1.3,
+            "minimum": 0.05,
+            "title": "Sliding",
+            "type": "number"
+          },
+          "rolling_m": {
+            "default": 0.004,
+            "maximum": 0.02,
+            "minimum": 0,
+            "title": "Rolling M",
+            "type": "number"
+          },
+          "transport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransportTrial"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "source",
+          "seed"
+        ],
+        "title": "Replay",
+        "type": "object"
+      },
+      "Reading": {
+        "additionalProperties": false,
+        "properties": {
+          "mm": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Mm",
+            "type": "number"
+          },
+          "uncertainty_mm": {
+            "description": "Absolute bound about this reading, not a standard deviation",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Uncertainty Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mm",
+          "uncertainty_mm"
+        ],
+        "title": "Reading",
+        "type": "object"
+      },
+      "Inspect": {
         "additionalProperties": false,
         "properties": {
           "handle": {
@@ -2665,30 +4984,219 @@
             "title": "Handle",
             "type": "string"
           },
-          "name": {
-            "pattern": "^[a-z][a-z0-9_.-]{0,80}$",
-            "title": "Name",
+          "basis": {
+            "enum": [
+              "simulated",
+              "physical"
+            ],
+            "title": "Basis",
             "type": "string"
           },
-          "offset": {
-            "default": 0,
-            "minimum": 0,
-            "title": "Offset",
-            "type": "integer"
+          "sample": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "title": "Sample",
+            "type": "string"
           },
-          "limit": {
-            "default": 32768,
-            "maximum": 65536,
-            "minimum": 1,
-            "title": "Limit",
-            "type": "integer"
+          "readings": {
+            "maxProperties": 256,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "$ref": "#/components/schemas/Reading"
+              }
+            },
+            "title": "Readings",
+            "type": "object"
           }
         },
         "required": [
           "handle",
-          "name"
+          "basis",
+          "sample",
+          "readings"
         ],
-        "title": "Artifact",
+        "title": "Inspect",
+        "type": "object"
+      },
+      "ForbiddenBox": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "origin_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "size_mm": {
+            "items": {
+              "exclusiveMinimum": 0.01,
+              "maximum": 5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Size Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "origin_mm",
+          "size_mm"
+        ],
+        "title": "ForbiddenBox",
+        "type": "object"
+      },
+      "Motion": {
+        "additionalProperties": false,
+        "properties": {
+          "joint": {
+            "discriminator": {
+              "mapping": {
+                "hinge": "#/components/schemas/Hinge",
+                "slide": "#/components/schemas/Slide"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Hinge"
+              },
+              {
+                "$ref": "#/components/schemas/Slide"
+              }
+            ],
+            "title": "Joint"
+          },
+          "moving": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Moving",
+            "type": "array"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Frame"
+          },
+          "clearance_mm": {
+            "default": 0.5,
+            "maximum": 100,
+            "minimum": 0.01,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "duration_s": {
+            "default": 1,
+            "maximum": 60,
+            "minimum": 0.05,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/ForbiddenBox"
+            },
+            "maxItems": 12,
+            "title": "Keepouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "joint"
+        ],
+        "title": "Motion",
+        "type": "object"
+      },
+      "Slide": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "description": "Unit vector in the assembly coordinate system",
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "kind": {
+            "const": "slide",
+            "title": "Kind",
+            "type": "string"
+          },
+          "travel_mm": {
+            "maximum": 3000,
+            "minimum": -3000,
+            "title": "Travel Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "axis",
+          "kind",
+          "travel_mm"
+        ],
+        "title": "Slide",
+        "type": "object"
+      },
+      "Travel": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "verify_spice": {
+            "default": false,
+            "title": "Verify Spice",
+            "type": "boolean"
+          },
+          "motion": {
+            "$ref": "#/components/schemas/Motion"
+          }
+        },
+        "required": [
+          "project",
+          "revision",
+          "motion"
+        ],
+        "title": "Travel",
         "type": "object"
       },
       "Access": {
@@ -4837,126 +7345,222 @@
         "title": "Synthesize",
         "type": "object"
       },
-      "ForbiddenBox": {
+      "Study": {
         "additionalProperties": false,
         "properties": {
-          "name": {
-            "pattern": "^[a-z][a-z0-9_]{0,47}$",
-            "title": "Name",
+          "schema_version": {
+            "const": "carrier.v1",
+            "default": "carrier.v1",
+            "title": "Schema Version",
             "type": "string"
           },
-          "origin_mm": {
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Origin Mm",
-            "type": "array"
-          },
-          "size_mm": {
-            "items": {
-              "exclusiveMinimum": 0.01,
-              "maximum": 5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Size Mm",
-            "type": "array"
-          }
-        },
-        "required": [
-          "name",
-          "origin_mm",
-          "size_mm"
-        ],
-        "title": "ForbiddenBox",
-        "type": "object"
-      },
-      "Hinge": {
-        "additionalProperties": false,
-        "properties": {
-          "axis": {
-            "description": "Unit vector in the assembly coordinate system",
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Axis",
-            "type": "array"
-          },
-          "kind": {
-            "const": "hinge",
-            "title": "Kind",
-            "type": "string"
-          },
-          "pivot_mm": {
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Pivot Mm",
-            "type": "array"
-          },
-          "travel_deg": {
-            "maximum": 360,
-            "minimum": -360,
-            "title": "Travel Deg",
+          "span_mm": {
+            "default": 140,
+            "maximum": 400,
+            "minimum": 60,
+            "title": "Span Mm",
             "type": "number"
-          }
-        },
-        "required": [
-          "axis",
-          "kind",
-          "pivot_mm",
-          "travel_deg"
-        ],
-        "title": "Hinge",
-        "type": "object"
-      },
-      "Motion": {
-        "additionalProperties": false,
-        "properties": {
-          "joint": {
-            "discriminator": {
-              "mapping": {
-                "hinge": "#/components/schemas/Hinge",
-                "slide": "#/components/schemas/Slide"
-              },
-              "propertyName": "kind"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Hinge"
-              },
-              {
-                "$ref": "#/components/schemas/Slide"
-              }
-            ],
-            "title": "Joint"
           },
-          "moving": {
+          "end_force_n": {
+            "default": 10,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "End Force N",
+            "type": "number"
+          },
+          "upset_g": {
+            "default": 8,
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Upset G",
+            "type": "number"
+          },
+          "min_yield_ratio": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Min Yield Ratio",
+            "type": "number"
+          },
+          "max_tip_mm": {
+            "default": 0.5,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Max Tip Mm",
+            "type": "number"
+          },
+          "max_mass_g": {
+            "default": 100,
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "min_output_v": {
+            "default": 1.55,
+            "exclusiveMaximum": 3.3,
+            "exclusiveMinimum": 0,
+            "title": "Min Output V",
+            "type": "number"
+          },
+          "max_supply_mw": {
+            "default": 6,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Max Supply Mw",
+            "type": "number"
+          },
+          "families": {
+            "default": [
+              "plate",
+              "tee",
+              "channel",
+              "box"
+            ],
             "items": {
-              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "enum": [
+                "plate",
+                "tee",
+                "channel",
+                "box"
+              ],
               "type": "string"
             },
-            "maxItems": 64,
-            "title": "Moving",
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Families",
             "type": "array"
           },
-          "frame": {
+          "widths_mm": {
+            "default": [
+              18,
+              22,
+              26,
+              30
+            ],
+            "items": {
+              "maximum": 60,
+              "minimum": 16,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Widths Mm",
+            "type": "array"
+          },
+          "depths_mm": {
+            "default": [
+              6,
+              8,
+              10,
+              12
+            ],
+            "items": {
+              "maximum": 20,
+              "minimum": 3,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Depths Mm",
+            "type": "array"
+          },
+          "gauges_mm": {
+            "default": [
+              1,
+              1.5,
+              2,
+              2.5
+            ],
+            "items": {
+              "maximum": 6,
+              "minimum": 0.5,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Gauges Mm",
+            "type": "array"
+          },
+          "materials": {
+            "default": [
+              "demo-light",
+              "demo-dense"
+            ],
+            "items": {
+              "enum": [
+                "demo-light",
+                "demo-dense"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Materials",
+            "type": "array"
+          },
+          "dividers": {
+            "default": [
+              "pair-1k",
+              "pair-4k7",
+              "pair-22k"
+            ],
+            "items": {
+              "enum": [
+                "pair-1k",
+                "pair-4k7",
+                "pair-22k"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Dividers",
+            "type": "array"
+          }
+        },
+        "title": "Study",
+        "type": "object"
+      },
+      "Request": {
+        "additionalProperties": false,
+        "properties": {
+          "study": {
+            "$ref": "#/components/schemas/Study"
+          },
+          "backend": {
+            "default": "cpu",
+            "enum": [
+              "cpu",
+              "metal"
+            ],
+            "title": "Backend",
+            "type": "string"
+          }
+        },
+        "required": [
+          "study"
+        ],
+        "title": "Request",
+        "type": "object"
+      },
+      "Build": {
+        "additionalProperties": false,
+        "properties": {
+          "study": {
+            "$ref": "#/components/schemas/Study"
+          },
+          "backend": {
+            "default": "cpu",
+            "enum": [
+              "cpu",
+              "metal"
+            ],
+            "title": "Backend",
+            "type": "string"
+          },
+          "candidate_id": {
             "anyOf": [
               {
-                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "pattern": "^[a-f0-9]{24}$",
                 "type": "string"
               },
               {
@@ -4964,887 +7568,23 @@
               }
             ],
             "default": null,
-            "title": "Frame"
+            "title": "Candidate Id"
           },
-          "clearance_mm": {
-            "default": 0.5,
-            "maximum": 100,
-            "minimum": 0.01,
-            "title": "Clearance Mm",
-            "type": "number"
-          },
-          "duration_s": {
-            "default": 1,
-            "maximum": 60,
-            "minimum": 0.05,
-            "title": "Duration S",
-            "type": "number"
-          },
-          "keepouts": {
-            "items": {
-              "$ref": "#/components/schemas/ForbiddenBox"
-            },
-            "maxItems": 12,
-            "title": "Keepouts",
-            "type": "array"
-          }
-        },
-        "required": [
-          "joint"
-        ],
-        "title": "Motion",
-        "type": "object"
-      },
-      "Slide": {
-        "additionalProperties": false,
-        "properties": {
-          "axis": {
-            "description": "Unit vector in the assembly coordinate system",
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Axis",
-            "type": "array"
-          },
-          "kind": {
-            "const": "slide",
-            "title": "Kind",
-            "type": "string"
-          },
-          "travel_mm": {
-            "maximum": 3000,
-            "minimum": -3000,
-            "title": "Travel Mm",
-            "type": "number"
-          }
-        },
-        "required": [
-          "axis",
-          "kind",
-          "travel_mm"
-        ],
-        "title": "Slide",
-        "type": "object"
-      },
-      "Travel": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {
-            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
-            "title": "Project",
-            "type": "string"
-          },
-          "revision": {
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Revision",
-            "type": "string"
+          "verify_fea": {
+            "default": false,
+            "title": "Verify Fea",
+            "type": "boolean"
           },
           "verify_spice": {
             "default": false,
             "title": "Verify Spice",
             "type": "boolean"
-          },
-          "motion": {
-            "$ref": "#/components/schemas/Motion"
           }
         },
         "required": [
-          "project",
-          "revision",
-          "motion"
+          "study"
         ],
-        "title": "Travel",
-        "type": "object"
-      },
-      "AssemblyReview": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "description": "SHA-256 of an installed STEP, IGES or OpenCascade BREP source.",
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Source",
-            "type": "string"
-          },
-          "variant": {
-            "default": "source",
-            "enum": [
-              "source",
-              "mixtape-single"
-            ],
-            "title": "Variant",
-            "type": "string"
-          },
-          "prefix": {
-            "default": "",
-            "pattern": "^[a-zA-Z0-9.:_-]{0,70}$",
-            "title": "Prefix",
-            "type": "string"
-          },
-          "offset": {
-            "default": 0,
-            "minimum": 0,
-            "title": "Offset",
-            "type": "integer"
-          },
-          "limit": {
-            "default": 25,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Limit",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "source"
-        ],
-        "title": "AssemblyReview",
-        "type": "object"
-      },
-      "Insert": {
-        "additionalProperties": false,
-        "properties": {
-          "op": {
-            "const": "insert",
-            "title": "Op",
-            "type": "string"
-          },
-          "donor": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Donor",
-            "type": "string"
-          },
-          "select": {
-            "anyOf": [
-              {
-                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Select"
-          },
-          "parent": {
-            "anyOf": [
-              {
-                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Parent"
-          },
-          "name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "pose": {
-            "$ref": "#/components/schemas/Pose"
-          }
-        },
-        "required": [
-          "op",
-          "donor",
-          "name"
-        ],
-        "title": "Insert",
-        "type": "object"
-      },
-      "Move": {
-        "additionalProperties": false,
-        "properties": {
-          "op": {
-            "const": "move",
-            "title": "Op",
-            "type": "string"
-          },
-          "target": {
-            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-            "title": "Target",
-            "type": "string"
-          },
-          "pose": {
-            "$ref": "#/components/schemas/Pose"
-          }
-        },
-        "required": [
-          "op",
-          "target",
-          "pose"
-        ],
-        "title": "Move",
-        "type": "object"
-      },
-      "Pose": {
-        "additionalProperties": false,
-        "properties": {
-          "translation_mm": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Translation Mm",
-            "type": "array"
-          },
-          "axis": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Axis",
-            "type": "array"
-          },
-          "angle_deg": {
-            "default": 0,
-            "maximum": 360,
-            "minimum": -360,
-            "title": "Angle Deg",
-            "type": "number"
-          },
-          "pivot_mm": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Pivot Mm",
-            "type": "array"
-          }
-        },
-        "title": "Pose",
-        "type": "object"
-      },
-      "Suppress": {
-        "additionalProperties": false,
-        "properties": {
-          "op": {
-            "const": "suppress",
-            "title": "Op",
-            "type": "string"
-          },
-          "target": {
-            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-            "title": "Target",
-            "type": "string"
-          }
-        },
-        "required": [
-          "op",
-          "target"
-        ],
-        "title": "Suppress",
-        "type": "object"
-      },
-      "AssemblyEdit": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9a-f]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Source"
-          },
-          "base": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Base"
-          },
-          "operations": {
-            "items": {
-              "discriminator": {
-                "mapping": {
-                  "insert": "#/components/schemas/Insert",
-                  "move": "#/components/schemas/Move",
-                  "replace": "#/components/schemas/Replace",
-                  "suppress": "#/components/schemas/Suppress"
-                },
-                "propertyName": "op"
-              },
-              "oneOf": [
-                {
-                  "$ref": "#/components/schemas/Suppress"
-                },
-                {
-                  "$ref": "#/components/schemas/Move"
-                },
-                {
-                  "$ref": "#/components/schemas/Insert"
-                },
-                {
-                  "$ref": "#/components/schemas/Replace"
-                }
-              ]
-            },
-            "maxItems": 100,
-            "minItems": 1,
-            "title": "Operations",
-            "type": "array"
-          },
-          "require_retained": {
-            "items": {
-              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-              "type": "string"
-            },
-            "maxItems": 100,
-            "title": "Require Retained",
-            "type": "array"
-          },
-          "preview": {
-            "default": true,
-            "title": "Preview",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "operations"
-        ],
-        "title": "AssemblyEdit",
-        "type": "object"
-      },
-      "AssemblyRevision": {
-        "additionalProperties": false,
-        "properties": {
-          "handle": {
-            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
-            "title": "Handle",
-            "type": "string"
-          },
-          "target": {
-            "anyOf": [
-              {
-                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Target"
-          },
-          "offset": {
-            "default": 0,
-            "minimum": 0,
-            "title": "Offset",
-            "type": "integer"
-          },
-          "limit": {
-            "default": 25,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Limit",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "handle"
-        ],
-        "title": "AssemblyRevision",
-        "type": "object"
-      },
-      "AssemblyMatch": {
-        "additionalProperties": false,
-        "properties": {
-          "before": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Before",
-            "type": "string"
-          },
-          "after": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "After",
-            "type": "string"
-          }
-        },
-        "required": [
-          "before",
-          "after"
-        ],
-        "title": "AssemblyMatch",
-        "type": "object"
-      },
-      "Joint": {
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-            "title": "Name",
-            "type": "string"
-          },
-          "moving": {
-            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-            "title": "Moving",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "revolute",
-              "slider"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "axis": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Axis",
-            "type": "array"
-          },
-          "origin_mm": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Origin Mm",
-            "type": "array"
-          },
-          "minimum": {
-            "title": "Minimum",
-            "type": "number"
-          },
-          "maximum": {
-            "title": "Maximum",
-            "type": "number"
-          },
-          "evidence": {
-            "enum": [
-              "measured",
-              "documented",
-              "assumed"
-            ],
-            "title": "Evidence",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "moving",
-          "kind",
-          "axis",
-          "origin_mm",
-          "minimum",
-          "maximum",
-          "evidence"
-        ],
-        "title": "Joint",
-        "type": "object"
-      },
-      "Keepout": {
-        "additionalProperties": false,
-        "properties": {
-          "name": {
-            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-            "title": "Name",
-            "type": "string"
-          },
-          "minimum_mm": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Minimum Mm",
-            "type": "array"
-          },
-          "maximum_mm": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Maximum Mm",
-            "type": "array"
-          }
-        },
-        "required": [
-          "name",
-          "minimum_mm",
-          "maximum_mm"
-        ],
-        "title": "Keepout",
-        "type": "object"
-      },
-      "AssemblyLayout": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Source",
-            "type": "string"
-          },
-          "joints": {
-            "items": {
-              "$ref": "#/components/schemas/Joint"
-            },
-            "maxItems": 30,
-            "title": "Joints",
-            "type": "array"
-          },
-          "keepouts": {
-            "items": {
-              "$ref": "#/components/schemas/Keepout"
-            },
-            "maxItems": 30,
-            "title": "Keepouts",
-            "type": "array"
-          },
-          "samples": {
-            "default": 5,
-            "maximum": 12,
-            "minimum": 2,
-            "title": "Samples",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "source",
-          "joints",
-          "keepouts"
-        ],
-        "title": "AssemblyLayout",
-        "type": "object"
-      },
-      "ContinuousSweep": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Source",
-            "type": "string"
-          },
-          "joints": {
-            "items": {
-              "$ref": "#/components/schemas/Joint"
-            },
-            "maxItems": 20,
-            "minItems": 1,
-            "title": "Joints",
-            "type": "array"
-          },
-          "keepouts": {
-            "items": {
-              "$ref": "#/components/schemas/Keepout"
-            },
-            "maxItems": 60,
-            "minItems": 1,
-            "title": "Keepouts",
-            "type": "array"
-          },
-          "intervals": {
-            "default": 12,
-            "maximum": 80,
-            "minimum": 1,
-            "title": "Intervals",
-            "type": "integer"
-          },
-          "requirement": {
-            "const": "screen",
-            "default": "screen",
-            "title": "Requirement",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source",
-          "joints",
-          "keepouts"
-        ],
-        "title": "ContinuousSweep",
-        "type": "object"
-      },
-      "SubmitJob": {
-        "additionalProperties": false,
-        "properties": {
-          "edit": {
-            "$ref": "#/components/schemas/AssemblyEdit"
-          },
-          "attempt": {
-            "default": 0,
-            "maximum": 10000,
-            "minimum": 0,
-            "title": "Attempt",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "edit"
-        ],
-        "title": "SubmitJob",
-        "type": "object"
-      },
-      "Job": {
-        "additionalProperties": false,
-        "properties": {
-          "job": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Job",
-            "type": "string"
-          }
-        },
-        "required": [
-          "job"
-        ],
-        "title": "Job",
-        "type": "object"
-      },
-      "GateRequest": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Source",
-            "type": "string"
-          },
-          "design": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Design",
-            "type": "string"
-          },
-          "protocol": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Protocol",
-            "type": "string"
-          },
-          "rollback": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Rollback",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source",
-          "design",
-          "protocol",
-          "rollback"
-        ],
-        "title": "GateRequest",
-        "type": "object"
-      },
-      "TransportTrial": {
-        "additionalProperties": false,
-        "properties": {
-          "design": {
-            "default": "stock",
-            "enum": [
-              "stock",
-              "cassette"
-            ],
-            "title": "Design",
-            "type": "string"
-          },
-          "seed": {
-            "default": 971,
-            "maximum": 2147483647,
-            "minimum": 0,
-            "title": "Seed",
-            "type": "integer"
-          },
-          "load": {
-            "default": "pair",
-            "enum": [
-              "single",
-              "pair",
-              "crowded",
-              "tray"
-            ],
-            "title": "Load",
-            "type": "string"
-          },
-          "scenario": {
-            "default": "nominal",
-            "enum": [
-              "nominal",
-              "rim_stop",
-              "reverse"
-            ],
-            "title": "Scenario",
-            "type": "string"
-          },
-          "friction": {
-            "default": 0.65,
-            "maximum": 1.3,
-            "minimum": 0.1,
-            "title": "Friction",
-            "type": "number"
-          },
-          "roller_surface_m_s": {
-            "default": 0.65,
-            "maximum": 2,
-            "minimum": 0.1,
-            "title": "Roller Surface M S",
-            "type": "number"
-          },
-          "belt_surface_m_s": {
-            "default": 0.6,
-            "maximum": 2,
-            "minimum": 0.1,
-            "title": "Belt Surface M S",
-            "type": "number"
-          },
-          "compliance_s": {
-            "default": 0.012,
-            "maximum": 0.03,
-            "minimum": 0.008,
-            "title": "Compliance S",
-            "type": "number"
-          }
-        },
-        "title": "TransportTrial",
-        "type": "object"
-      },
-      "Replay": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Source",
-            "type": "string"
-          },
-          "seed": {
-            "maximum": 2147483647,
-            "minimum": 0,
-            "title": "Seed",
-            "type": "integer"
-          },
-          "case": {
-            "default": "abrupt_stop",
-            "enum": [
-              "discharge",
-              "abrupt_stop",
-              "retention",
-              "transport"
-            ],
-            "title": "Case",
-            "type": "string"
-          },
-          "sliding": {
-            "default": 0.55,
-            "maximum": 1.3,
-            "minimum": 0.05,
-            "title": "Sliding",
-            "type": "number"
-          },
-          "rolling_m": {
-            "default": 0.004,
-            "maximum": 0.02,
-            "minimum": 0,
-            "title": "Rolling M",
-            "type": "number"
-          },
-          "transport": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TransportTrial"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null
-          }
-        },
-        "required": [
-          "source",
-          "seed"
-        ],
-        "title": "Replay",
-        "type": "object"
-      },
-      "Reading": {
-        "additionalProperties": false,
-        "properties": {
-          "mm": {
-            "maximum": 5000,
-            "minimum": -5000,
-            "title": "Mm",
-            "type": "number"
-          },
-          "uncertainty_mm": {
-            "description": "Absolute bound about this reading, not a standard deviation",
-            "maximum": 100,
-            "minimum": 0,
-            "title": "Uncertainty Mm",
-            "type": "number"
-          }
-        },
-        "required": [
-          "mm",
-          "uncertainty_mm"
-        ],
-        "title": "Reading",
-        "type": "object"
-      },
-      "Inspect": {
-        "additionalProperties": false,
-        "properties": {
-          "handle": {
-            "pattern": "^[0-9a-f]{32}[.][0-9a-f]{64}$",
-            "title": "Handle",
-            "type": "string"
-          },
-          "basis": {
-            "enum": [
-              "simulated",
-              "physical"
-            ],
-            "title": "Basis",
-            "type": "string"
-          },
-          "sample": {
-            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
-            "title": "Sample",
-            "type": "string"
-          },
-          "readings": {
-            "maxProperties": 256,
-            "patternProperties": {
-              "^[a-z][a-z0-9_]{0,63}$": {
-                "$ref": "#/components/schemas/Reading"
-              }
-            },
-            "title": "Readings",
-            "type": "object"
-          }
-        },
-        "required": [
-          "handle",
-          "basis",
-          "sample",
-          "readings"
-        ],
-        "title": "Inspect",
+        "title": "Build",
         "type": "object"
       },
       "Accept": {
@@ -5874,29 +7614,404 @@
         "title": "Accept",
         "type": "object"
       },
-      "Constraint": {
+      "Alignment": {
         "additionalProperties": false,
         "properties": {
-          "dimension": {
+          "kind": {
             "enum": [
-              "x",
-              "y",
-              "width",
-              "depth",
-              "radius"
+              "horizontal",
+              "vertical",
+              "coincident"
             ],
-            "title": "Dimension",
+            "title": "Kind",
             "type": "string"
           },
-          "value": {
-            "$ref": "#/components/schemas/Length"
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
           }
         },
         "required": [
-          "dimension",
+          "kind",
+          "first",
+          "second"
+        ],
+        "title": "Alignment",
+        "type": "object"
+      },
+      "Anchor": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "x",
+              "y"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "point": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Point",
+            "type": "string"
+          },
+          "value": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "point",
           "value"
         ],
-        "title": "Constraint",
+        "title": "Anchor",
+        "type": "object"
+      },
+      "Arc": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "arc",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Start",
+            "type": "string"
+          },
+          "via": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Via",
+            "type": "string"
+          },
+          "end": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "via",
+          "end"
+        ],
+        "title": "Arc",
+        "type": "object"
+      },
+      "Constraint": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "x"
+              },
+              "point": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "point",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "y"
+              },
+              "point": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "point",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "dx"
+              },
+              "second": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "first",
+              "second",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "dy"
+              },
+              "second": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "first",
+              "second",
+              "value"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "horizontal"
+              },
+              "second": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "first",
+              "second"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "vertical"
+              },
+              "second": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "first",
+              "second"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "first": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "coincident"
+              },
+              "second": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "first",
+              "second"
+            ]
+          }
+        ]
+      },
+      "Line": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "line",
+            "title": "Kind",
+            "type": "string"
+          },
+          "start": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Start",
+            "type": "string"
+          },
+          "end": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "End",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "start",
+          "end"
+        ],
+        "title": "Line",
+        "type": "object"
+      },
+      "Offset": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "dx",
+              "dy"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "value": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "first",
+          "second",
+          "value"
+        ],
+        "title": "Offset",
+        "type": "object"
+      },
+      "PathSketch": {
+        "additionalProperties": false,
+        "properties": {
+          "points": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 2,
+            "title": "Points",
+            "type": "array"
+          },
+          "segments": {
+            "description": "One closed ordered loop with shared point IDs",
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "arc": "#/components/schemas/Arc",
+                  "line": "#/components/schemas/Line"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Line"
+                },
+                {
+                  "$ref": "#/components/schemas/Arc"
+                }
+              ]
+            },
+            "maxItems": 64,
+            "minItems": 2,
+            "title": "Segments",
+            "type": "array"
+          },
+          "constraints": {
+            "description": "Named constraints in mm",
+            "maxProperties": 256,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "discriminator": {
+                  "mapping": {
+                    "coincident": "#/components/schemas/Alignment",
+                    "dx": "#/components/schemas/Offset",
+                    "dy": "#/components/schemas/Offset",
+                    "horizontal": "#/components/schemas/Alignment",
+                    "vertical": "#/components/schemas/Alignment",
+                    "x": "#/components/schemas/Anchor",
+                    "y": "#/components/schemas/Anchor"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Anchor"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Offset"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Alignment"
+                  }
+                ]
+              }
+            },
+            "title": "Constraints",
+            "type": "object"
+          }
+        },
+        "required": [
+          "points",
+          "segments"
+        ],
+        "title": "PathSketch",
         "type": "object"
       },
       "SketchSolve": {
@@ -5905,7 +8020,8 @@
           "profile": {
             "enum": [
               "rectangle",
-              "circle"
+              "circle",
+              "path"
             ],
             "title": "Profile",
             "type": "string"
@@ -5923,6 +8039,17 @@
           },
           "height": {
             "$ref": "#/components/schemas/Length"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PathSketch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -5933,7 +8060,68 @@
         "title": "SketchSolve",
         "type": "object"
       },
-      "RegisterCAD": {
+      "ProjectList": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After"
+          },
+          "limit": {
+            "default": 24,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ProjectList",
+        "type": "object"
+      },
+      "Read": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "Read",
+        "type": "object"
+      },
+      "ImportProject": {
         "additionalProperties": false,
         "properties": {
           "sha256": {
@@ -5942,11 +8130,8 @@
             "type": "string"
           },
           "format": {
-            "enum": [
-              "step",
-              "iges",
-              "brep"
-            ],
+            "const": "mccad",
+            "default": "mccad",
             "title": "Format",
             "type": "string"
           },
@@ -5955,17 +8140,10 @@
             "title": "Size",
             "type": "integer"
           },
-          "offset": {
-            "default": 0,
-            "minimum": 0,
-            "title": "Offset",
-            "type": "integer"
-          },
-          "data_base64": {
+          "project": {
             "anyOf": [
               {
-                "maxLength": 61440,
-                "minLength": 4,
+                "pattern": "^[a-z][a-z0-9_-]{0,47}$",
                 "type": "string"
               },
               {
@@ -5973,50 +8151,40 @@
               }
             ],
             "default": null,
-            "title": "Data Base64"
+            "title": "Project"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
           }
         },
         "required": [
           "sha256",
-          "format",
           "size"
         ],
-        "title": "RegisterCAD",
+        "title": "ImportProject",
         "type": "object"
       },
-      "ImportCAD": {
+      "CloneProject": {
         "additionalProperties": false,
         "properties": {
-          "sha256": {
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Sha256",
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
             "type": "string"
           },
-          "format": {
-            "enum": [
-              "step",
-              "iges",
-              "brep"
-            ],
-            "title": "Format",
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
             "type": "string"
           },
-          "size": {
-            "exclusiveMinimum": 0,
-            "title": "Size",
-            "type": "integer"
-          },
-          "expected_unit": {
+          "revision": {
             "anyOf": [
               {
-                "enum": [
-                  "mm",
-                  "cm",
-                  "m",
-                  "um",
-                  "in",
-                  "ft"
-                ],
+                "pattern": "^[a-f0-9]{64}$",
                 "type": "string"
               },
               {
@@ -6024,7 +8192,454 @@
               }
             ],
             "default": null,
-            "title": "Expected Unit"
+            "title": "Revision"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "target"
+        ],
+        "title": "CloneProject",
+        "type": "object"
+      },
+      "RevisionList": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before"
+          },
+          "limit": {
+            "default": 24,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "RevisionList",
+        "type": "object"
+      },
+      "RevisionDiff": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Second",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "first",
+          "second"
+        ],
+        "title": "RevisionDiff",
+        "type": "object"
+      },
+      "BranchList": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "BranchList",
+        "type": "object"
+      },
+      "CreateBranch": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "name",
+          "revision"
+        ],
+        "title": "CreateBranch",
+        "type": "object"
+      },
+      "Merge": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "merge",
+            "default": "merge",
+            "title": "Action",
+            "type": "string"
+          },
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "source_branch": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Source Branch",
+            "type": "string"
+          },
+          "source_head": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Head",
+            "type": "string"
+          },
+          "resolutions": {
+            "maxProperties": 128,
+            "patternProperties": {
+              "^/": {
+                "enum": [
+                  "base",
+                  "target",
+                  "source"
+                ],
+                "type": "string"
+              }
+            },
+            "propertyNames": {
+              "maxLength": 768
+            },
+            "title": "Resolutions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "project",
+          "key",
+          "base",
+          "source_branch",
+          "source_head"
+        ],
+        "title": "Merge",
+        "type": "object"
+      },
+      "Restore": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "restore",
+            "default": "restore",
+            "title": "Action",
+            "type": "string"
+          },
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "key",
+          "base",
+          "revision"
+        ],
+        "title": "Restore",
+        "type": "object"
+      },
+      "ModelTree": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "cursor": {
+            "default": 0,
+            "maximum": 18000,
+            "minimum": 0,
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 32,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "ModelTree",
+        "type": "object"
+      },
+      "Grid": {
+        "additionalProperties": false,
+        "properties": {
+          "widths_mm": {
+            "default": [
+              84,
+              88,
+              92,
+              96
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Widths Mm",
+            "type": "array"
+          },
+          "depths_mm": {
+            "default": [
+              52,
+              54,
+              56,
+              58
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Depths Mm",
+            "type": "array"
+          },
+          "heights_mm": {
+            "default": [
+              18,
+              20,
+              22,
+              24
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Heights Mm",
+            "type": "array"
+          },
+          "walls_mm": {
+            "default": [
+              1.5,
+              2,
+              2.5,
+              3
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Walls Mm",
+            "type": "array"
+          }
+        },
+        "title": "Grid",
+        "type": "object"
+      },
+      "Sweep": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/Grid"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "Sweep",
+        "type": "object"
+      },
+      "Materialize": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "verify_spice": {
+            "default": false,
+            "title": "Verify Spice",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "revision"
+        ],
+        "title": "Materialize",
+        "type": "object"
+      },
+      "Artifact": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}[.][0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_.-]{0,80}$",
+            "title": "Name",
+            "type": "string"
           },
           "offset": {
             "default": 0,
@@ -6033,76 +8648,18 @@
             "type": "integer"
           },
           "limit": {
-            "default": 25,
-            "maximum": 100,
+            "default": 32768,
+            "maximum": 65536,
             "minimum": 1,
             "title": "Limit",
             "type": "integer"
           }
         },
         "required": [
-          "sha256",
-          "format",
-          "size"
+          "handle",
+          "name"
         ],
-        "title": "ImportCAD",
-        "type": "object"
-      },
-      "ExportCAD": {
-        "additionalProperties": false,
-        "properties": {
-          "source": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9a-f]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Source"
-          },
-          "base": {
-            "anyOf": [
-              {
-                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Base"
-          },
-          "profile": {
-            "default": "ap242",
-            "enum": [
-              "ap242",
-              "ap214"
-            ],
-            "title": "Profile",
-            "type": "string"
-          }
-        },
-        "title": "ExportCAD",
-        "type": "object"
-      },
-      "ValidateExchange": {
-        "additionalProperties": false,
-        "properties": {
-          "handle": {
-            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
-            "title": "Handle",
-            "type": "string"
-          }
-        },
-        "required": [
-          "handle"
-        ],
-        "title": "ValidateExchange",
+        "title": "Artifact",
         "type": "object"
       },
       "OperationResult": {
@@ -6275,6 +8832,24 @@
             ]
           }
         }
+      },
+      "Counterbore": {
+        "type": "object",
+        "properties": {
+          "depth": {
+            "type": "number",
+            "format": "double"
+          },
+          "diameter": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "diameter",
+          "depth"
+        ]
       },
       "Feature": {
         "oneOf": [
@@ -6459,6 +9034,34 @@
             ]
           },
           {
+            "description": "Ordered line and circular-arc profile rebuilt from named constraints.",
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "sketch_extrude"
+              },
+              "path": {
+                "$ref": "#/components/schemas/Sketch"
+              },
+              "z": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "path",
+              "z",
+              "height"
+            ]
+          },
+          {
             "description": "Regular polygon centred on the bottom face. Flat normal along +X.",
             "type": "object",
             "properties": {
@@ -6497,6 +9100,62 @@
               "sides",
               "across_flats",
               "height"
+            ]
+          },
+          {
+            "description": "A named sequence of editable operations on a solid.",
+            "type": "object",
+            "properties": {
+              "base": {
+                "description": "Feature supplying the initial solid.",
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "const": "feature_stack"
+              },
+              "steps": {
+                "description": "Operations applied in order to the current solid.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Step"
+                },
+                "maxItems": 32,
+                "minItems": 1
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "base",
+              "steps"
+            ]
+          },
+          {
+            "description": "Reflect a solid about an offset global plane.",
+            "type": "object",
+            "properties": {
+              "offset": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "mirror"
+              },
+              "plane": {
+                "$ref": "#/components/schemas/MirrorPlane"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "source",
+              "plane",
+              "offset"
             ]
           },
           {
@@ -6582,6 +9241,14 @@
           "origin"
         ]
       },
+      "MirrorPlane": {
+        "type": "string",
+        "enum": [
+          "xy",
+          "xz",
+          "yz"
+        ]
+      },
       "Occurrence": {
         "type": "object",
         "properties": {
@@ -6624,11 +9291,154 @@
           "origin"
         ]
       },
+      "Operation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "cut"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "tool"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "fuse"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "tool"
+            ]
+          },
+          {
+            "description": "Drill along -Z from a guarded top plane. An omitted depth means through.",
+            "type": "object",
+            "properties": {
+              "center": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "counterbore": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Counterbore"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "datum": {
+                "description": "\"base\" or the ID of an earlier enabled step.",
+                "type": "string"
+              },
+              "depth": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "diameter": {
+                "type": "number",
+                "format": "double"
+              },
+              "kind": {
+                "type": "string",
+                "const": "drill"
+              },
+              "pattern": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Pattern"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "datum",
+              "center",
+              "diameter"
+            ]
+          },
+          {
+            "description": "Round the straight vertical edges at the four XY bounding corners.",
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "fillet"
+              },
+              "radius": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "radius"
+            ]
+          },
+          {
+            "description": "Bevel the straight vertical edges at the four XY bounding corners.",
+            "type": "object",
+            "properties": {
+              "distance": {
+                "type": "number",
+                "format": "double"
+              },
+              "kind": {
+                "type": "string",
+                "const": "chamfer"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "distance"
+            ]
+          }
+        ]
+      },
       "Part": {
         "type": "object",
         "properties": {
           "body": {
             "type": "string"
+          },
+          "connectors": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Connector"
+            }
           },
           "density_kg_m3": {
             "type": "number",
@@ -6639,6 +9449,145 @@
         "required": [
           "body",
           "density_kg_m3"
+        ]
+      },
+      "Pattern": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "description": "Counts along X and Y, including the first hole. Up to 32 holes total.",
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0
+            },
+            "maxItems": 2,
+            "minItems": 2
+          },
+          "pitch": {
+            "description": "Positive spacing along repeated axes. Zero along an axis with count one.",
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 2,
+            "minItems": 2
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "count",
+          "pitch"
+        ]
+      },
+      "Segment": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "end": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "line"
+              },
+              "start": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "start",
+              "end"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "end": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "arc"
+              },
+              "start": {
+                "type": "string"
+              },
+              "via": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "start",
+              "via",
+              "end"
+            ]
+          }
+        ]
+      },
+      "Sketch": {
+        "type": "object",
+        "properties": {
+          "constraints": {
+            "description": "Named signed offsets and geometric equalities. Axes are in the sketch plane.",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Constraint"
+            }
+          },
+          "points": {
+            "description": "Include endpoint, arc control and optional construction point IDs.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 2
+          },
+          "segments": {
+            "description": "One ordered closed loop. An arc goes from start to end through via.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Segment"
+            },
+            "maxItems": 64,
+            "minItems": 2
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "points",
+          "segments",
+          "constraints"
+        ]
+      },
+      "Step": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "Stable within the stack. Base is a reserved name.",
+            "type": "string"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/Operation"
+          },
+          "suppressed": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "operation"
         ]
       },
       "Unit": {
@@ -6669,6 +9618,12 @@
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/Frame"
+            }
+          },
+          "mates": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Mate"
             }
           },
           "occurrences": {
@@ -6797,6 +9752,62 @@
             "type": "object"
           }
         }
+      },
+      "NativeMotionPackage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Package"
+          },
+          {
+            "type": "object",
+            "required": [
+              "native_motion"
+            ],
+            "properties": {
+              "native_motion": {
+                "type": "object",
+                "required": [
+                  "status",
+                  "query_count",
+                  "pair_count",
+                  "witness",
+                  "tightest_sample",
+                  "certified_lower_gap_mm"
+                ],
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "clear",
+                      "blocked",
+                      "unresolved"
+                    ]
+                  },
+                  "query_count": {
+                    "type": "integer"
+                  },
+                  "pair_count": {
+                    "type": "integer"
+                  },
+                  "witness": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "tightest_sample": {
+                    "type": "object"
+                  },
+                  "certified_lower_gap_mm": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
       },
       "ChangePreview": {
         "type": "object",
