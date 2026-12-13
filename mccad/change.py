@@ -6,10 +6,13 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from pydantic import TypeAdapter
+
 from .api import outputs
 from .assembly_edit import Handle
 from .packages import build_record, publish, save, verified_manifest
-from .revisions import Conflict, Project, Sha, Write, commit, trial_record
+from .revision_merge import MergeConflict
+from .revisions import Command, Conflict, Merge, Project, Sha, commit, trial_record
 from .study import digest
 from .validation import Strict
 
@@ -20,7 +23,7 @@ class Accept(Strict):
     revision: Sha
 
 
-def preview(request: Write):
+def preview(request: Command):
     record = trial_record(request)
     revision = digest(record)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
@@ -36,6 +39,7 @@ def preview(request: Write):
             for clash in props["interferences"][:40]
         ]
         save(root, "command.json", request.model_dump())
+        lineage = {key: record[key] for key in ("merge_parent", "restored_from") if key in record}
         return publish(
             root,
             record | {"revision": revision},
@@ -44,6 +48,8 @@ def preview(request: Write):
                 "status": "preview",
                 "project": request.project,
                 "base": request.base,
+                **({"branch": request.branch} if request.branch != "main" else {}),
+                **lineage,
                 "changed": record["changed"],
                 "issues": issues,
                 "can_commit": not result["interference_count"],
@@ -64,4 +70,16 @@ def accept(request: Accept):
         hashlib.sha256(command).hexdigest(), manifest["sha256"]["command.json"]
     ):
         raise Conflict("PREVIEW_CHANGED: command digest does not match the approved preview")
-    return commit(Write.model_validate_json(command), reviewed_revision=request.revision)
+    return commit(TypeAdapter(Command).validate_json(command), reviewed_revision=request.revision)
+
+
+def preview_merge(request: Merge):
+    try:
+        return preview(request)
+    except MergeConflict as exc:
+        return exc.details | {
+            "project": request.project,
+            "branch": request.branch,
+            "base": request.base,
+            "source_head": request.source_head,
+        }

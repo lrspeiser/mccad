@@ -238,3 +238,9 @@ Two mirrored stock blanks are thickened, drilled and finished. The drill depends
 [Watch the 22-second handoff](../examples/milestones/23-portable-project.mp4) · [Open the McCAD project](../examples/sensor-fixture.mccad) · [Download the STEP evidence](../examples/sensor-fixture-deliverables.zip)
 
 Two sensor plates go from a brief to two accepted revisions, then travel as editable native source to a separate workspace. The recipient recovers the requirement and ancestry, widens the plates, and exports the new assembly. Gmsh verifies the same 21 mm gap before and after transfer and a 15 mm gap after the edit.
+
+## 24 · Checked merge of independent edits
+
+[Watch the 23-second merge replay](../examples/milestones/24-branch-merge.mp4) · [Download the merged McCAD project and STEP](../examples/merged-fixture.zip) · [Branch and merge guide](branch-merge.md)
+
+Two workspaces edit the same fixture. One widens the plates and the other moves the rear plate. McCAD identifies a separate same-field conflict and catches 576 mm³ of overlap when combining the independent edits. The repaired merge preserves both parents. Gmsh reopens its two solids with an 8 mm gap.

@@ -23,6 +23,7 @@ struct CADChatOption: Codable, Identifiable {
 struct CADChatHistory: Codable {
     var project = "plate-" + UUID().uuidString.prefix(8).lowercased()
     var revision: String?
+    var branch: String?
     var selection: String?
     var turn: String?
     var messages: [CADChatMessage] = []
@@ -92,10 +93,10 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
-    func attach(project: String, revision: String, selected: String?) {
+    func attach(project: String, revision: String, branch: String = "main", selected: String?) {
         guard !running else { return }
-        if history.project != project {
-            history = CADChatHistory(project: project, revision: revision)
+        if history.project != project || (history.branch ?? "main") != branch {
+            history = CADChatHistory(project: project, revision: revision, branch: branch)
         } else if history.revision != revision {
             history.revision = revision
             history.options = []
@@ -114,7 +115,7 @@ final class CADChatState: ObservableObject {
         }
         guard text.utf8.count <= 4_000 else { error = "Use a shorter design request."; return }
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
-        var context: JSONObject = ["project": history.project]
+        var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         if let base = history.revision { context["base"] = base }
         if let part = history.selection { context["selection"] = part }
         history.turn = turn
@@ -132,20 +133,20 @@ final class CADChatState: ObservableObject {
         launch(packet, stoppable: true)
     }
 
-    func previewDimension(project: String, revision: String, feature: String,
+    func previewDimension(project: String, revision: String, branch: String, feature: String,
                           dimension: SketchDimensionRow, value: Double) {
         let edit: JSONObject = ["op": "sketch.dimension", "id": feature, "dimension": dimension.id,
                                 "value": ["value": value, "unit": "mm"]]
-        previewEdit(project: project, revision: revision, feature: feature, edit: edit, label: nil)
+        previewEdit(project: project, revision: revision, branch: branch, feature: feature, edit: edit, label: nil)
     }
 
-    func previewFeature(project: String, revision: String, feature: String, edit: JSONObject, label: String) {
-        previewEdit(project: project, revision: revision, feature: feature, edit: edit, label: label)
+    func previewFeature(project: String, revision: String, branch: String, feature: String, edit: JSONObject, label: String) {
+        previewEdit(project: project, revision: revision, branch: branch, feature: feature, edit: edit, label: label)
     }
 
-    private func previewEdit(project: String, revision: String, feature: String, edit: JSONObject, label: String?) {
+    private func previewEdit(project: String, revision: String, branch: String, feature: String, edit: JSONObject, label: String?) {
         guard !running else { return }
-        attach(project: project, revision: revision, selected: feature)
+        attach(project: project, revision: revision, branch: branch, selected: feature)
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         history.turn = turn
         history.options = []
@@ -154,7 +155,7 @@ final class CADChatState: ObservableObject {
         persist()
         var packet: JSONObject = [
             "action": label == nil ? "dimension" : "feature", "turn": turn,
-            "context": ["project": project, "base": revision, "selection": feature],
+            "context": ["project": project, "branch": branch, "base": revision, "selection": feature],
             "edit": edit,
         ]
         if let label { packet["label"] = label }

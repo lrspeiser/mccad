@@ -145,6 +145,7 @@ async def preview_edit(request, session, label):
     arguments = {
         "request": {
             "project": request.context.project,
+            "branch": request.context.branch,
             "base": request.context.base,
             "key": request.turn,
             "operations": [request.edit.model_dump()],
@@ -202,7 +203,9 @@ def apply(request: Apply):
     )
     emit("accepted", project=context.project, revision=chosen["revision"], option=request.option)
     emit("status", text="Building STEP and viewer files")
-    bundle = materialize(Materialize(project=context.project, revision=chosen["revision"]))
+    bundle = materialize(
+        Materialize(project=context.project, branch=context.branch, revision=chosen["revision"])
+    )
     desktop_present(Present(handle=bundle["handle"]))
     emit("published", run=bundle["run"])
 

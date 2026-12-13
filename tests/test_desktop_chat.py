@@ -88,7 +88,7 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
             }
             opened = await session.call_tool("revision_read", {})
             assert opened.structuredContent["context"]["project"] == "optical-plate"
-            for field in ({"project": "different-plate"}, {"base": "b" * 64}):
+            for field in ({"project": "different-plate"}, {"base": "b" * 64}, {"branch": "other"}):
                 result = await session.call_tool(
                     "change_preview",
                     {

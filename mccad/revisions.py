@@ -23,6 +23,8 @@ from .swerve_brief import SwerveInputs
 from .validation import Strict
 
 Project = Annotated[str, Field(pattern="^[a-z][a-z0-9_-]{0,47}$")]
+Branch = Project
+Key = Annotated[str, Field(pattern=r"^[A-Za-z0-9._-]{1,80}$")]
 FeatureID = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")]
 Sha = Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +32,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class Conflict(ValueError):
     """The command's base or idempotency key conflicts with prior history."""
+
+
+class StaleHead(Conflict):
+    def __init__(self, project, branch, expected, actual):
+        self.details = {
+            "code": "STALE_BASE",
+            "project": project,
+            "branch": branch,
+            "expected": expected,
+            "actual": actual,
+        }
+        super().__init__(f"STALE_BASE: {project}/{branch} head is {actual}")
 
 
 class Missing(ValueError):
@@ -114,7 +128,8 @@ Source = Annotated[Enclosure | Custom | Instrument, Field(discriminator="kind")]
 
 class Write(Strict):
     project: Project
-    key: str = Field(pattern="^[A-Za-z0-9._-]{1,80}$")
+    key: Key
+    branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
     base: Sha | None = None
     source: Source | None = None
     metadata: ProjectIntent | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -144,8 +159,40 @@ class Write(Strict):
         return self
 
 
+class Merge(Strict):
+    action: Literal["merge"] = "merge"
+    project: Project
+    key: Key
+    branch: Branch = "main"
+    base: Sha
+    source_branch: Branch
+    source_head: Sha
+    resolutions: dict[
+        Annotated[str, Field(pattern=r"^/", max_length=768)], Literal["base", "target", "source"]
+    ] = Field(default_factory=dict, max_length=128)
+
+    @model_validator(mode="after")
+    def distinct(self):
+        if self.branch == self.source_branch:
+            raise ValueError("Merge two distinct branches")
+        return self
+
+
+class Restore(Strict):
+    action: Literal["restore"] = "restore"
+    project: Project
+    key: Key
+    branch: Branch = "main"
+    base: Sha
+    revision: Sha
+
+
+Command = Write | Merge | Restore
+
+
 class Read(Strict):
     project: Project
+    branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
     revision: Sha | None = None
 
 
@@ -155,6 +202,7 @@ class Sweep(Read):
 
 class Materialize(Strict):
     project: Project
+    branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
     revision: Sha
     verify_spice: bool = False
 
@@ -207,6 +255,15 @@ def ledger():
                 command_key TEXT NOT NULL, request_sha TEXT NOT NULL, record TEXT NOT NULL,
                 UNIQUE(project,command_key));
             CREATE INDEX IF NOT EXISTS history ON revisions(project,seq);
+            CREATE TABLE IF NOT EXISTS revision_branches(
+                project TEXT NOT NULL, name TEXT NOT NULL, revision TEXT NOT NULL,
+                start TEXT NOT NULL, PRIMARY KEY(project,name));
+            CREATE TABLE IF NOT EXISTS revision_commands(
+                project TEXT NOT NULL, command_key TEXT NOT NULL, request_sha TEXT NOT NULL,
+                revision TEXT NOT NULL, PRIMARY KEY(project,command_key));
+            CREATE TABLE IF NOT EXISTS branch_imports(
+                project TEXT NOT NULL, branch TEXT NOT NULL, archive_sha TEXT NOT NULL,
+                receipt TEXT NOT NULL, PRIMARY KEY(project,branch,archive_sha));
             CREATE TABLE IF NOT EXISTS project_imports(
                 project TEXT NOT NULL, archive_sha TEXT NOT NULL, receipt TEXT NOT NULL,
                 PRIMARY KEY(project,archive_sha));
@@ -232,24 +289,58 @@ def checked(row):
     return record | {"revision": row["revision"]}
 
 
-def head(db, project):
+def row_at(db, project, revision):
+    return db.execute(
+        "SELECT * FROM revisions WHERE project=? AND revision=?", (project, revision)
+    ).fetchone()
+
+
+def head(db, project, branch="main"):
+    pointer = db.execute(
+        "SELECT revision FROM revision_branches WHERE project=? AND name=?", (project, branch)
+    ).fetchone()
+    if pointer:
+        record = row_at(db, project, pointer["revision"])
+        if record is None:
+            raise RuntimeError("branch head is missing from the revision ledger")
+        return record
+    if branch != "main":
+        raise Missing(f"unknown branch {branch}")
+    # Older workspaces used the last row as main. Pin main before inserting side history.
     return db.execute(
         "SELECT * FROM revisions WHERE project=? ORDER BY seq DESC LIMIT 1", (project,)
     ).fetchone()
 
 
+def set_head(db, project, branch, revision):
+    db.execute(
+        """
+        INSERT INTO revision_branches(project,name,revision,start) VALUES(?,?,?,?)
+        ON CONFLICT(project,name) DO UPDATE SET revision=excluded.revision
+        """,
+        (project, branch, revision, revision),
+    )
+
+
 def load(request: Read | Materialize):
     with ledger() as db:
-        if request.revision:
-            row = db.execute(
-                "SELECT * FROM revisions WHERE project=? AND revision=?",
-                (request.project, request.revision),
-            ).fetchone()
-        else:
-            row = head(db, request.project)
+        row = (
+            row_at(db, request.project, request.revision)
+            if request.revision
+            else head(db, request.project, request.branch)
+        )
         if row is None:
             raise Missing("unknown project or revision")
         return checked(row)
+
+
+def require_head(db, project, branch, revision):
+    row = head(db, project, branch)
+    current = checked(row) if row is not None else None
+    actual = current["revision"] if current else None
+    if actual != revision:
+        raise StaleHead(project, branch, revision, actual)
+    return current
 
 
 def public(record):
@@ -378,7 +469,7 @@ def proposed_record(request: Write, parent):
     """Compute the same record for preview and commit on the supplied parent."""
     current = parent["revision"] if parent else None
     if current != request.base:
-        raise Conflict(f"STALE_BASE: head is {current}")
+        raise StaleHead(request.project, request.branch, request.base, current)
     source, plan = prepare(edited(request, parent))
     intent = (
         request.metadata.model_dump()
@@ -413,41 +504,88 @@ def compose_record(project, parent, source, plan, metadata):
     return record
 
 
-def trial_record(request: Write):
+def planned_command(db, request: Command):
+    parent = require_head(db, request.project, request.branch, request.base)
+    if isinstance(request, Write):
+        return proposed_record(request, parent)
+    if isinstance(request, Restore):
+        row = row_at(db, request.project, request.revision)
+        if row is None:
+            raise Missing("unknown revision to restore")
+        original = checked(row)
+        source, plan = prepare(
+            Write(project=request.project, key=request.key, source=original["source"]).source
+        )
+        if digest(plan["model"]) != original["model_sha256"]:
+            raise ValueError(
+                "RESTORE_MODEL_CHANGED: the original native model cannot be reproduced"
+            )
+        return compose_record(request.project, parent, source, plan, original.get("metadata")) | {
+            "restored_from": request.revision,
+        }
+
+    from .revision_merge import merge_records
+
+    theirs = require_head(db, request.project, request.source_branch, request.source_head)
+    return merge_records(db, request, parent, theirs)
+
+
+def trial_record(request: Command):
     with ledger() as db:
-        parent = head(db, request.project)
-        return proposed_record(request, checked(parent) if parent else None)
+        db.execute("BEGIN")
+        return planned_command(db, request)
 
 
-def commit(request: Write, *, reviewed_revision: str | None = None):
-    """A writer holds the SQLite lock through validation, never through CAD or simulation."""
+def write_record(db, record, key, request_sha):
+    """Append immutable content, reusing its hash if another branch reached the same state."""
+    revision = digest(record)
+    existing = row_at(db, record["project"], revision)
+    if existing is None:
+        db.execute(
+            """
+            INSERT INTO revisions(project,revision,command_key,request_sha,record)
+            VALUES(?,?,?,?,?)
+            """,
+            (record["project"], revision, key, request_sha, json.dumps(record, allow_nan=False)),
+        )
+    elif checked(existing) != record | {"revision": revision}:
+        raise RuntimeError("revision address does not match its existing record")
+    return record | {"revision": revision}
+
+
+def commit(request: Command, *, reviewed_revision: str | None = None):
+    """Update a branch using a CAS transaction. Geometry was checked before this transaction."""
+    if not isinstance(request, Write) and reviewed_revision is None:
+        raise Conflict("PREVIEW_REQUIRED: review an exact merge or restore first")
     request_sha = digest(request.model_dump())
     with ledger() as db:
         db.execute("BEGIN IMMEDIATE")
+        key = (request.project, request.key)
         prior = db.execute(
-            "SELECT * FROM revisions WHERE project=? AND command_key=?",
-            (request.project, request.key),
+            """
+            SELECT c.request_sha, r.project, r.record, r.revision FROM revision_commands c
+            JOIN revisions r ON r.project=c.project AND r.revision=c.revision
+            WHERE c.project=? AND c.command_key=?
+            """,
+            key,
         ).fetchone()
+        if prior is None:
+            prior = db.execute(
+                "SELECT * FROM revisions WHERE project=? AND command_key=?", key
+            ).fetchone()
         if prior is not None:
             if prior["request_sha"] != request_sha:
                 raise Conflict("KEY_REUSED: choose a new key for a different request")
             if reviewed_revision is not None and prior["revision"] != reviewed_revision:
                 raise Conflict("PREVIEW_CHANGED: the command was committed with a different model")
             return public(checked(prior))
-        parent_row = head(db, request.project)
-        record = proposed_record(request, checked(parent_row) if parent_row else None)
-        revision = digest(record)
-        if reviewed_revision is not None and revision != reviewed_revision:
+        record = planned_command(db, request)
+        if reviewed_revision is not None and digest(record) != reviewed_revision:
             raise Conflict("PREVIEW_CHANGED: regenerate the preview before committing")
+        accepted = write_record(db, record, request.key, request_sha)
         db.execute(
-            """INSERT INTO revisions(project,revision,command_key,request_sha,record)
-                     VALUES(?,?,?,?,?)""",
-            (
-                request.project,
-                revision,
-                request.key,
-                request_sha,
-                json.dumps(record, allow_nan=False),
-            ),
+            "INSERT INTO revision_commands VALUES(?,?,?,?)",
+            (*key, request_sha, accepted["revision"]),
         )
-        return public(record | {"revision": revision})
+        set_head(db, request.project, request.branch, accepted["revision"])
+        return public(accepted)

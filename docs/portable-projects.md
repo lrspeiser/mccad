@@ -10,7 +10,7 @@ The sensor fixture started in one workspace with two 48 mm plates, recorded a ch
 
 Open a native revision in McCAD and choose **Save project…**. Send the resulting file to someone with McCAD. They can use **Open CAD** to rebuild it locally. The Open CAD and Save Project menus also accept an absolute file path. If the same project name is already in use by different content, choose a new project name in the **Open as a project copy** dialog. A copy has its own revision IDs and retains a map to the originals. Import retries preserve any later local edits.
 
-The portable file contains native source and revision records. Viewer and STEP files regenerate locally. Suppliers and imported assemblies with separate source dependencies still use their own exchange flow. Shared branches, synchronization, merges and release evidence remain separate roadmap work.
+The portable file contains native source and revision records. Viewer and STEP files regenerate locally. Suppliers and imported assemblies with separate source dependencies still use their own exchange flow. Use [branches and merge review](branch-merge.md) to combine offline versions of a common project. Live synchronization and shared release evidence remain roadmap work.
 
 ## Use MCP or HTTP
 
@@ -25,7 +25,7 @@ The portable file contains native source and revision records. Viewer and STEP f
 
 Supply `metadata` on the initial native write or on a later edit pinned to the expected base. A metadata-only edit leaves the model hash unchanged. Later edits inherit metadata until the user supplies a replacement. Use `project_open` to inspect the recorded requirements. They are inputs to the design and can be compared with separately generated checks.
 
-The v1 file limit is 32 MiB compressed, 64 MiB for the revision stream and 256 revisions. The archive excludes signing keys, transcripts and workspace credentials. Import validates each revision hash and the parent chain. For newer compilers, the geometry hash must match. When compiler details change the revision IDs, the restore receipt maps source IDs to imported IDs.
+The portable file limit is 32 MiB compressed, 64 MiB for the revision stream and 256 revisions. The archive excludes signing keys, transcripts and workspace credentials. Import validates each revision hash and the parent chain. For newer compilers, the geometry hash must match. When compiler details change the revision IDs, the restore receipt maps source IDs to imported IDs.
 
 ## Reproduce the handoff
 

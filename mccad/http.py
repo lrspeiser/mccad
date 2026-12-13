@@ -39,7 +39,7 @@ from .cad_ingest import (
     register,
     upload_path,
 )
-from .change import Accept, accept, preview
+from .change import Accept, accept, preview, preview_merge
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
@@ -64,11 +64,15 @@ from .project_history import (
 )
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
     Conflict,
     Materialize,
+    Merge,
     Missing,
     Read,
+    Restore,
+    StaleHead,
     Sweep,
     Write,
     commit,
@@ -113,6 +117,10 @@ COMMANDS = {
     "/v2/projects/clone": (CloneProject, project_clone),
     "/v2/revisions/list": (RevisionList, history),
     "/v2/revisions/diff": (RevisionDiff, difference),
+    "/v2/revisions/branches": (BranchList, branches),
+    "/v2/revisions/branch": (CreateBranch, create_branch),
+    "/v2/revisions/merge/preview": (Merge, preview_merge),
+    "/v2/revisions/restore": (Restore, preview),
     "/v2/model/tree": (ModelTree, page_tree),
     "/v2/features/plan": (Write, feature_plan),
     "/v2/read": (Read, read),
@@ -195,6 +203,8 @@ async def project_dispatch(req):
         result = await run_in_threadpool(action, cls.model_validate_json(raw))
     except ValidationError as e:
         return JSONResponse({"error": e.errors(include_input=False, include_context=False)}, 422)
+    except StaleHead as e:
+        return JSONResponse({"error": str(e), "conflict": e.details}, 409)
     except Conflict as e:
         return JSONResponse({"error": str(e)}, 409)
     except Missing as e:

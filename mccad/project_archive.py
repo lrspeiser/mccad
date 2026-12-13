@@ -1,4 +1,4 @@
-"""Portable native projects with verified linear history and atomic restore."""
+"""Portable native projects with verified revision ancestry and atomic restore."""
 
 import hashlib
 import json
@@ -15,7 +15,9 @@ from .cad_ingest import PROJECT_UPLOAD_BYTES, UploadSource, upload_path
 from .packages import publish_files, sha
 from .project_history import pinned_row
 from .project_intent import ProjectIntent
+from .revision_graph import dependencies, ordered_ancestry
 from .revisions import (
+    Branch,
     Conflict,
     Missing,
     Project,
@@ -27,6 +29,9 @@ from .revisions import (
     head,
     ledger,
     prepare,
+    row_at,
+    set_head,
+    write_record,
 )
 from .study import digest
 from .validation import Strict
@@ -41,7 +46,7 @@ FILE = "project.mccad"
 
 
 class ArchiveIndex(Strict):
-    format: Literal["mccad.project.v1"]
+    format: Literal["mccad.project.v1", "mccad.project.v2"]
     project: Project
     head: Sha
     count: int = Field(ge=1, le=MAX_RECORDS)
@@ -51,6 +56,8 @@ class ArchiveIndex(Strict):
 class ArchiveRecord(Strict):
     project: Project
     parent: Sha | None
+    merge_parent: Sha | None = None
+    restored_from: Sha | None = None
     model_sha256: Sha
     source: Source
     plan: dict[str, JsonValue]
@@ -66,6 +73,7 @@ class ArchiveRow(Strict):
 class ImportProject(UploadSource):
     format: Literal["mccad"] = "mccad"
     project: Project | None = None
+    branch: Branch = "main"
 
 
 class CloneProject(Read):
@@ -79,24 +87,20 @@ def encode(value):
 def write_archive(request: Read, destination):
     """Export a stable ledger snapshot. Only revision content is serialized."""
     with ledger() as db, ZipFile(destination, "w") as package:
-        pinned = pinned_row(db, request.project, request.revision)
-        rows = db.execute(
-            """
-            SELECT * FROM revisions WHERE project=? AND seq<=? ORDER BY seq LIMIT ?
-            """,
-            (request.project, pinned["seq"], MAX_RECORDS + 1),
-        )
+        db.execute("BEGIN")
+        pinned = pinned_row(db, request.project, request.revision, request.branch)
+        rows = ordered_ancestry(db, request.project, pinned["revision"], MAX_RECORDS)
+        version = "mccad.project.v1"
         checksum = hashlib.sha256()
         member = ZipInfo(HISTORY)
         member.compress_type = ZIP_DEFLATED
         count = size = 0
         previous = None
         with package.open(member, "w") as stream:
-            for row in rows:
-                record = checked(row)
+            for record in rows:
                 revision = record.pop("revision")
-                if previous != record["parent"]:
-                    raise RuntimeError("native revision history is not linear")
+                if "merge_parent" in record or "restored_from" in record:
+                    version = "mccad.project.v2"
                 line = encode({"revision": revision, "record": record}) + b"\n"
                 count += 1
                 size += len(line)
@@ -106,7 +110,7 @@ def write_archive(request: Read, destination):
                 stream.write(line)
                 previous = revision
         index = ArchiveIndex(
-            format="mccad.project.v1",
+            format=version,
             project=request.project,
             head=pinned["revision"],
             count=count,
@@ -132,6 +136,7 @@ def project_bundle(request: Read):
                 "status": "native_project",
                 "project": index.project,
                 "revision": index.head,
+                **({"branch": request.branch} if request.branch != "main" else {}),
                 "revision_count": index.count,
                 "name": FILE,
                 "size": (root / FILE).stat().st_size,
@@ -151,28 +156,39 @@ def validate_members(package):
             raise ValueError("PROJECT_SIZE: archive entry exceeds its size limit")
 
 
-def rebuild(exported, index, target, parent, origin_parent):
+def rebuild(exported, index, target, restored, previous):
     raw = exported.record
     if digest(raw) != exported.revision:
         raise ValueError("PROJECT_REVISION_DIGEST: archive revision does not match its content")
     record = ArchiveRecord.model_validate(raw)
-    if record.project != index.project or record.parent != origin_parent:
-        raise ValueError("PROJECT_HISTORY: records must belong to the project and form a chain")
-    # Compiled input from another machine is evidence only. Recompile typed source locally.
+    edges = dependencies(raw, provenance=True)
+    if record.project != index.project or (record.parent is None) != (previous is None):
+        raise ValueError("PROJECT_HISTORY: records must belong to the project and have one root")
+    if any(key not in restored for key in edges):
+        raise ValueError(
+            "PROJECT_HISTORY: a parent or restore reference is missing or out of order"
+        )
+    if index.format == "mccad.project.v1" and (
+        record.parent != previous or record.merge_parent or record.restored_from
+    ):
+        raise ValueError("PROJECT_HISTORY: v1 records must form a linear chain")
     source, plan = prepare(record.source)
     if digest(plan["model"]) != record.model_sha256:
         raise ValueError(f"PROJECT_REBUILD: normalized model changed at {exported.revision[:12]}")
     metadata = record.metadata.model_dump() if record.metadata is not None else None
-    restored = compose_record(target, parent, source, plan, metadata)
-    return restored | {"revision": digest(restored)}
+    revised = compose_record(target, restored.get(record.parent), source, plan, metadata)
+    for field in ("merge_parent", "restored_from"):
+        if key := getattr(record, field):
+            revised[field] = restored[key]["revision"]
+    return revised | {"revision": digest(revised)}, edges
 
 
 def read_archive(package, destination):
     validate_members(package)
     index = ArchiveIndex.model_validate_json(package.read(MANIFEST))
     target = destination or index.project
-    restored = []
-    mapping = {}
+    restored = {}
+    graph = {}
     checksum = hashlib.sha256()
     size = 0
     previous = None
@@ -184,18 +200,34 @@ def read_archive(package, destination):
                 raise ValueError("PROJECT_SIZE: missing revision or record exceeds its size limit")
             checksum.update(line)
             exported = ArchiveRow.model_validate_json(line)
-            if exported.revision in mapping:
+            if exported.revision in restored:
                 raise ValueError("PROJECT_HISTORY: duplicate revision")
-            revised = rebuild(exported, index, target, restored[-1] if restored else None, previous)
+            revised, edges = rebuild(exported, index, target, restored, previous)
             previous = exported.revision
-            mapping[previous] = revised["revision"]
-            restored.append(revised)
+            restored[previous] = revised
+            graph[previous] = edges
         if stream.read(1) or checksum.hexdigest() != index.history_sha256 or previous != index.head:
             raise ValueError("PROJECT_HISTORY_DIGEST: revision stream or project head differs")
-    return index, target, restored, mapping
+    reachable = set()
+    pending = [index.head]
+    while pending:
+        key = pending.pop()
+        if key not in reachable:
+            reachable.add(key)
+            pending.extend(graph[key])
+    if reachable != graph.keys():
+        raise ValueError(
+            "PROJECT_HISTORY: archive contains revisions outside the selected ancestry"
+        )
+    return (
+        index,
+        target,
+        list(restored.values()),
+        {original: row["revision"] for original, row in restored.items()},
+    )
 
 
-def save_import(index, target, restored, mapping, checksum):
+def save_import(index, target, branch, restored, mapping, checksum):
     imported = restored[-1]["revision"]
     receipt = {
         "project": target,
@@ -205,48 +237,62 @@ def save_import(index, target, restored, mapping, checksum):
         "archive_sha256": checksum,
         "revision_count": len(restored),
         "revision_map": mapping,
+        **({"branch": branch} if branch != "main" else {}),
     }
     with ledger() as db:
         db.execute("BEGIN IMMEDIATE")
-        current = head(db, target)
-        prior = db.execute(
-            "SELECT receipt FROM project_imports WHERE project=? AND archive_sha=?",
-            (target, checksum),
-        ).fetchone()
+        if branch == "main":
+            current = head(db, target)
+            prior = db.execute(
+                "SELECT receipt FROM project_imports WHERE project=? AND archive_sha=?",
+                (target, checksum),
+            ).fetchone()
+        else:
+            main = head(db, target)
+            if main is None or row_at(db, target, restored[0]["revision"]) is None:
+                raise Conflict(
+                    "PROJECT_UNRELATED: restore the common native project before adding a branch"
+                )
+            pointer = db.execute(
+                "SELECT revision FROM revision_branches WHERE project=? AND name=?",
+                (target, branch),
+            ).fetchone()
+            current = row_at(db, target, pointer["revision"]) if pointer else None
+            prior = db.execute(
+                """
+                SELECT receipt FROM branch_imports WHERE project=? AND branch=? AND archive_sha=?
+                """,
+                (target, branch, checksum),
+            ).fetchone()
+            # Legacy projects only had an implicit main pointer.
+            set_head(db, target, "main", checked(main)["revision"])
         if prior and current is not None:
             return json.loads(prior["receipt"]) | {
                 "head": checked(current)["revision"],
                 "reused": True,
             }
         if current is not None and checked(current)["revision"] != imported:
-            raise Conflict(
-                f"PROJECT_EXISTS: {target} already has a different head; choose a new project"
-            )
+            raise Conflict(f"PROJECT_EXISTS: {target}/{branch} already has a different head")
         if current is None:
             for item in restored:
                 record = item.copy()
                 revision = record.pop("revision")
-                db.execute(
-                    """
-                    INSERT INTO revisions(project,revision,command_key,request_sha,record)
-                    VALUES(?,?,?,?,?)
-                    """,
-                    (
-                        target,
-                        revision,
-                        f"archive.{revision}",
-                        digest([checksum, revision]),
-                        encode(record).decode(),
-                    ),
-                )
-        db.execute(
-            "INSERT INTO project_imports(project,archive_sha,receipt) VALUES(?,?,?)",
-            (target, checksum, encode(receipt).decode()),
-        )
+                write_record(db, record, f"archive.{revision}", digest([checksum, revision]))
+            set_head(db, target, branch, imported)
+        if branch == "main":
+            db.execute(
+                "INSERT INTO project_imports VALUES(?,?,?)",
+                (target, checksum, encode(receipt).decode()),
+            )
+        else:
+            db.execute(
+                "INSERT INTO branch_imports VALUES(?,?,?,?)",
+                (target, branch, checksum, encode(receipt).decode()),
+            )
     return receipt | {"head": imported, "reused": current is not None}
 
 
-def restore_file(path, project=None, expected_sha=None, expected_size=None):
+def restore_file(path, project=None, expected_sha=None, expected_size=None, *, branch="main"):
     # Snapshot the selected bytes once. Reopening a changing file cannot swap the parsed contents.
     with NamedTemporaryFile() as spool, path.open("rb") as source:
         checksum = hashlib.sha256()
@@ -268,14 +314,14 @@ def restore_file(path, project=None, expected_sha=None, expected_size=None):
                 index, target, restored, mapping = read_archive(package, project)
         except (BadZipFile, ZipError, EOFError) as exc:
             raise ValueError("PROJECT_ARCHIVE: invalid or incomplete portable project") from exc
-    return save_import(index, target, restored, mapping, checksum.hexdigest())
+    return save_import(index, target, branch, restored, mapping, checksum.hexdigest())
 
 
 def import_project(request: ImportProject):
     path = upload_path(request) / "source.mccad"
     if not path.is_file():
         raise Missing("Project upload has not been completed in this workspace")
-    return restore_file(path, request.project, request.sha256, request.size)
+    return restore_file(path, request.project, request.sha256, request.size, branch=request.branch)
 
 
 def project_clone(request: CloneProject):

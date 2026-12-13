@@ -19,7 +19,7 @@ from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
 from .cad_ingest import ImportCAD, RegisterCAD, import_cad, register
-from .change import Accept, accept, preview
+from .change import Accept, accept, preview, preview_merge
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
@@ -45,9 +45,12 @@ from .project_history import (
 from .project_history import project_open as open_native_project
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
     Materialize,
+    Merge,
     Read,
+    Restore,
     Sweep,
     Write,
     commit,
@@ -241,7 +244,7 @@ def project_bundle(request: Read) -> dict[str, object]:
 
 @server.tool()
 def project_import(request: ImportProject) -> dict[str, object]:
-    """Restore a complete registered .mccad upload. Supply a new project name to import a copy."""
+    """Restore a registered .mccad upload. Use a new project name to copy it or a new branch on the common project to combine offline edits."""
     return import_project(request)
 
 
@@ -261,6 +264,30 @@ def revision_list(request: RevisionList) -> dict[str, object]:
 def revision_diff(request: RevisionDiff) -> dict[str, object]:
     """Compare design intent and dependency fingerprints for two exact native revisions."""
     return difference(request)
+
+
+@server.tool()
+def revision_branch_list(request: BranchList) -> dict[str, object]:
+    """List the main head and named branch heads in this native project."""
+    return branches(request)
+
+
+@server.tool()
+def revision_branch(request: CreateBranch) -> dict[str, object]:
+    """Start a branch from an exact native revision without changing another branch."""
+    return create_branch(request)
+
+
+@server.tool()
+def revision_merge_preview(request: Merge) -> dict[str, object]:
+    """Combine two pinned branch heads, returning field conflicts or a signed exact CAD preview."""
+    return preview_merge(request)
+
+
+@server.tool()
+def revision_restore(request: Restore) -> dict[str, object]:
+    """Preview older source and metadata as a new revision. Apply the approved preview with change_commit."""
+    return preview(request)
 
 
 @server.tool()

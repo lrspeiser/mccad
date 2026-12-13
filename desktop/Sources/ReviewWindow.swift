@@ -45,7 +45,7 @@ struct ReviewWindow: View {
         .sheet(isPresented: $connection) { connectionSheet }
         .sheet(item: $dimensionEdit) { edit in
             SketchDimensionEditor(edit: edit) { value in
-                chat.previewDimension(project: edit.project, revision: edit.revision,
+                chat.previewDimension(project: edit.project, revision: edit.revision, branch: edit.branch,
                                       feature: edit.feature, dimension: edit.dimension, value: value)
                 showChat = true
             }
@@ -301,9 +301,9 @@ struct ReviewWindow: View {
                 Text(dimension.title)
                 Spacer()
                 let length = dimension.value.formatted(.number.precision(.fractionLength(0...3))) + " mm"
-                if let project = state.active?.editableProject, let revision = state.active?.revision {
+                if let active = state.active, let project = active.editableProject, let revision = active.revision {
                     Button(length) {
-                        dimensionEdit = SketchDimensionEdit(project: project, revision: revision,
+                        dimensionEdit = SketchDimensionEdit(project: project, revision: revision, branch: active.branch,
                                                             feature: feature.id, dimension: dimension)
                     }.buttonStyle(.link).disabled(chat.running)
                     .accessibilityLabel("Edit \(dimension.title), \(length)")
@@ -322,21 +322,21 @@ struct ReviewWindow: View {
                     Spacer()
                     Text(step.suppressed ? "Suppressed" : step.operation).foregroundStyle(.secondary)
                 }
-                if let project = state.active?.editableProject, let revision = state.active?.revision {
+                if let active = state.active, let project = active.editableProject, let revision = active.revision {
                     HStack(spacing: 9) {
                         Button(step.suppressed ? "Preview restore" : "Preview suppress") {
                             let edit: JSONObject = ["op": "feature.suppress", "id": feature.id,
                                                    "step": step.id, "suppressed": !step.suppressed]
                             let label = (step.suppressed ? "Restore " : "Suppress ") + step.title
-                            showStepPreview(project, revision, feature.id, edit, label)
+                            showStepPreview(project, revision, active.branch, feature.id, edit, label)
                         }.buttonStyle(.link)
                         Spacer()
                         Button {
-                            moveStep(feature, index, to: index - 1, project: project, revision: revision)
+                            moveStep(feature, index, to: index - 1, project: project, revision: revision, branch: active.branch)
                         } label: { Image(systemName: "arrow.up") }
                             .disabled(index == 0).accessibilityLabel("Move \(step.title) up")
                         Button {
-                            moveStep(feature, index, to: index + 1, project: project, revision: revision)
+                            moveStep(feature, index, to: index + 1, project: project, revision: revision, branch: active.branch)
                         } label: { Image(systemName: "arrow.down") }
                             .disabled(index + 1 == feature.steps.count).accessibilityLabel("Move \(step.title) down")
                     }.controlSize(.small).disabled(chat.running)
@@ -345,18 +345,18 @@ struct ReviewWindow: View {
         }
     }
 
-    private func moveStep(_ feature: FeatureRow, _ from: Int, to: Int, project: String, revision: String) {
+    private func moveStep(_ feature: FeatureRow, _ from: Int, to: Int, project: String, revision: String, branch: String) {
         var order = feature.steps.map(\.id)
         guard order.indices.contains(from), order.indices.contains(to) else { return }
         order.swapAt(from, to)
         let edit: JSONObject = ["op": "feature.reorder", "id": feature.id, "steps": order]
         let direction = to < from ? " up" : " down"
-        showStepPreview(project, revision, feature.id, edit, "Move " + feature.steps[from].title + direction)
+        showStepPreview(project, revision, branch, feature.id, edit, "Move " + feature.steps[from].title + direction)
     }
 
-    private func showStepPreview(_ project: String, _ revision: String, _ feature: String,
+    private func showStepPreview(_ project: String, _ revision: String, _ branch: String, _ feature: String,
                                  _ edit: JSONObject, _ label: String) {
-        chat.previewFeature(project: project, revision: revision, feature: feature, edit: edit, label: label)
+        chat.previewFeature(project: project, revision: revision, branch: branch, feature: feature, edit: edit, label: label)
         showChat = true
     }
 
@@ -437,6 +437,7 @@ private struct SketchDimensionEdit: Identifiable {
     let id = UUID()
     let project: String
     let revision: String
+    let branch: String
     let feature: String
     let dimension: SketchDimensionRow
 }

@@ -127,6 +127,7 @@ def publish(root, record, built):
     provenance = {
         "revision": record["revision"],
         "parent": record["parent"],
+        **{key: record[key] for key in ("merge_parent", "restored_from") if key in record},
         "project": record["project"],
         "model_sha256": record["model_sha256"],
         "compiler": record["plan"]["compiler"],
@@ -213,7 +214,10 @@ def materialize(request: Materialize):
     record = verified_record(request)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
-        return publish(root, record, build_record(root, record, request.verify_spice))
+        built = build_record(root, record, request.verify_spice)
+        if request.branch != "main":
+            built["branch"] = request.branch
+        return publish(root, record, built)
 
 
 def verified_manifest(handle):

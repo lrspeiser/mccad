@@ -16,6 +16,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Portable projects** carry editable source, design intent and revision history in a .mccad file. Save one from the Mac viewer or MCP and continue editing after opening it in another workspace. [Watch the handoff](examples/milestones/23-portable-project.mp4) · [Open the example project](examples/sensor-fixture.mccad)
 
+**Branch and merge** combines independent edits from separate workspaces. Review field conflicts and exact fit before applying the merge. [Watch the merge replay](examples/milestones/24-branch-merge.mp4) · [Branch and merge guide](docs/branch-merge.md)
+
 ## Roadmap to primary CAD use
 
 Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)

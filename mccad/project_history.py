@@ -22,13 +22,13 @@ class RevisionDiff(Strict):
     second: Sha
 
 
-def pinned_row(db, project, revision):
+def pinned_row(db, project, revision, branch="main"):
     row = (
         db.execute(
             "SELECT * FROM revisions WHERE project=? AND revision=?", (project, revision)
         ).fetchone()
         if revision
-        else head(db, project)
+        else head(db, project, branch)
     )
     if row is None:
         raise Missing("unknown project or revision")
@@ -40,6 +40,7 @@ def summary(record):
         "project": record["project"],
         "revision": record["revision"],
         "parent": record["parent"],
+        **{key: record[key] for key in ("merge_parent", "restored_from") if key in record},
         "model_sha256": record["model_sha256"],
         "kind": record["source"]["kind"],
         "title": record.get("metadata", {}).get("title"),
@@ -48,52 +49,53 @@ def summary(record):
 
 def project_open(request: Read):
     record = load(request)
-    return summary(record) | {"metadata": record.get("metadata")}
+    result = summary(record) | {"metadata": record.get("metadata")}
+    if request.branch != "main":
+        result["branch"] = request.branch
+    return result
 
 
 def projects(request: ProjectList):
     with ledger() as db:
-        rows = db.execute(
+        names = db.execute(
             """
-            SELECT * FROM revisions WHERE seq IN (
-                SELECT max(seq) FROM revisions WHERE project > ?
-                GROUP BY project ORDER BY project LIMIT ?
-            ) ORDER BY project
+            SELECT DISTINCT project FROM revisions WHERE project > ? ORDER BY project LIMIT ?
             """,
             (request.after or "", request.limit + 1),
         ).fetchall()
+        selected = names[: request.limit]
+        records = [summary(checked(head(db, row["project"]))) for row in selected]
     return {
-        "projects": [summary(checked(row)) for row in rows[: request.limit]],
-        "next_after": rows[request.limit - 1]["project"] if len(rows) > request.limit else None,
+        "projects": records,
+        "next_after": selected[-1]["project"] if len(names) > request.limit else None,
     }
 
 
 def history(request: RevisionList):
     with ledger() as db:
-        pinned = pinned_row(db, request.project, request.revision)
+        pinned = pinned_row(db, request.project, request.revision, request.branch)
         if request.before and not request.revision:
             raise ValueError("Pin the returned revision when requesting another history page")
-        before = pinned_row(db, request.project, request.before) if request.before else None
-        if before and before["seq"] > pinned["seq"]:
-            raise ValueError("History cursor falls outside the pinned revision")
-        rows = db.execute(
-            """
-            SELECT * FROM revisions
-            WHERE project=? AND seq<=? AND seq<?
-            ORDER BY seq DESC LIMIT ?
-            """,
-            (
-                request.project,
-                pinned["seq"],
-                before["seq"] if before else pinned["seq"] + 1,
-                request.limit + 1,
-            ),
-        ).fetchall()
+        records = []
+        key = pinned["revision"]
+        collecting = request.before is None
+        while key and len(records) <= request.limit:
+            record = checked(pinned_row(db, request.project, key))
+            if collecting:
+                records.append(summary(record))
+            elif key == request.before:
+                collecting = True
+            key = record["parent"]
+        if not collecting:
+            raise ValueError("History cursor is outside the pinned first-parent chain")
     return {
         "project": request.project,
         "revision": pinned["revision"],
-        "history": [summary(checked(row)) for row in rows[: request.limit]],
-        "next_before": rows[request.limit - 1]["revision"] if len(rows) > request.limit else None,
+        **({"branch": request.branch} if request.branch != "main" else {}),
+        "history": records[: request.limit],
+        "next_before": records[request.limit - 1]["revision"]
+        if len(records) > request.limit
+        else None,
     }
 
 

@@ -12,7 +12,7 @@ from pydantic import TypeAdapter
 from .desktop_bridge import Present, desktop_present
 from .packages import materialize
 from .project_archive import restore_file, write_archive
-from .revisions import Materialize, Project, Read
+from .revisions import Branch, Materialize, Project, Read
 
 
 def save(request, destination, replace=False):
@@ -31,11 +31,13 @@ def save(request, destination, replace=False):
     return {"project": index.project, "revision": index.head, "revision_count": index.count}
 
 
-def open_file(path, project):
-    outcome = restore_file(path, project)
+def open_file(path, project, branch="main"):
+    outcome = restore_file(path, project, branch=branch)
     try:
         built = materialize(
-            Materialize(project=outcome["project"], revision=outcome["imported_head"])
+            Materialize(
+                project=outcome["project"], branch=branch, revision=outcome["imported_head"]
+            )
         )
         desktop_present(Present(handle=built["handle"]))
     except (ValueError, RuntimeError) as exc:
@@ -56,6 +58,7 @@ def main():
     importing = commands.add_parser("open")
     importing.add_argument("path", type=Path)
     importing.add_argument("--as", dest="project")
+    importing.add_argument("--branch", default="main")
     request = parser.parse_args()
     try:
         if request.action == "save":
@@ -68,7 +71,8 @@ def main():
             target = (
                 TypeAdapter(Project).validate_python(request.project) if request.project else None
             )
-            result = open_file(request.path, target)
+            branch = TypeAdapter(Branch).validate_python(request.branch)
+            result = open_file(request.path, target, branch)
     except (ValueError, RuntimeError, OSError) as exc:
         print(str(exc)[:1200], file=sys.stderr)
         return 1

@@ -55,6 +55,7 @@ struct ReviewItem: Identifiable, Equatable {
     let step: URL?
     let revision: String?
     let editableProject: String?
+    let branch: String
     let sample: Bool
     let date: Date
 
@@ -77,7 +78,8 @@ struct ReviewItem: Identifiable, Equatable {
             .replacingOccurrences(of: "-", with: " ")
             .capitalized ?? "CAD assembly"
         let isPreview = (manifest["status"] as? String) == "preview"
-        let state = isPreview ? "Preview" : "Revision"
+        let branch = manifest["branch"] as? String ?? "main"
+        let state = (branch == "main" ? "" : branch + " · ") + (isPreview ? "Preview" : "Revision")
         let step = isPreview ? nil : ["drivetrain.step", "assembly.step", "original.step"]
             .first(where: {
                 files[$0] != nil &&
@@ -90,7 +92,7 @@ struct ReviewItem: Identifiable, Equatable {
             .resourceValues(forKeys: [.contentModificationDateKey])
         return .init(id: sample ? "sample-" + run : run, title: title, subtitle: subtitle,
              folder: folder, viewer: folder.appendingPathComponent(name), step: step,
-             revision: rev, editableProject: project,
+             revision: rev, editableProject: project, branch: branch,
              sample: sample, date: values?.contentModificationDate ?? .distantPast)
     }
 

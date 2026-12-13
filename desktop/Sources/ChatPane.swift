@@ -80,13 +80,16 @@ struct CADChatPane: View {
             }
             if provider == .chatgpt { planSettings }
             HStack(spacing: 7) {
-                Text(chat.history.project).lineLimit(1)
+                Text(chat.history.branch.map { $0 == "main" ? chat.history.project : chat.history.project + "/" + $0 }
+                     ?? chat.history.project).lineLimit(1)
                 if let revision = chat.history.revision { Text("· " + revision.prefix(8)) }
                 Spacer()
-                if let project = active?.editableProject, let revision = active?.revision,
+                if let active, let project = active.editableProject, let revision = active.revision,
                    chat.history.project != project || chat.history.revision != revision ||
-                   chat.history.selection != part {
-                    Button("Attach opened design") { chat.attach(project: project, revision: revision, selected: part) }
+                   (chat.history.branch ?? "main") != active.branch || chat.history.selection != part {
+                    Button("Attach opened design") {
+                        chat.attach(project: project, revision: revision, branch: active.branch, selected: part)
+                    }
                         .buttonStyle(.link).disabled(chat.running)
                 }
             }.font(.caption).foregroundStyle(.secondary)
