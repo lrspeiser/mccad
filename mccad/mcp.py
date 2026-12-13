@@ -5,10 +5,20 @@ import os
 from mcp.server.fastmcp import FastMCP
 
 from .api import Build, Request, build, catalog, explore
-from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
+from .assembly_edit import (
+    AssemblyEdit,
+    AssemblyRevision,
+    ExportCAD,
+    ValidateExchange,
+    edit,
+    export_cad,
+    read_revision,
+    validate_exchange,
+)
 from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
+from .cad_ingest import ImportCAD, RegisterCAD, import_cad, register
 from .change import Accept, accept, preview
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
@@ -33,6 +43,30 @@ from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
 
 server = FastMCP("mccad")
+
+
+@server.tool()
+def artifact_register(request: RegisterCAD) -> dict[str, object]:
+    """Upload STEP, IGES or BREP in base64 chunks of up to 46080 bytes. Provide size and SHA-256. Omit data to query the next offset."""
+    return register(request)
+
+
+@server.tool()
+def cad_import(request: ImportCAD) -> dict[str, object]:
+    """Install a complete registered CAD upload by format, byte count and SHA-256. Report units and paged assembly data and return a signed source bundle."""
+    return import_cad(request)
+
+
+@server.tool()
+def cad_export(request: ExportCAD) -> dict[str, object]:
+    """Export an installed source or signed assembly edit as checked STEP AP242 by default or AP214. Returns a signed assembly and GLB bundle."""
+    return export_cad(request)
+
+
+@server.tool()
+def cad_validate_exchange(request: ValidateExchange) -> dict[str, object]:
+    """Reopen a signed McCAD assembly STEP in a fresh worker. Check digest, named hierarchy, exact placement, validity and shape measurements."""
+    return validate_exchange(request)
 
 
 @server.tool()

@@ -4,20 +4,41 @@ import hmac
 import json
 import os
 import re
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import uvicorn
 from pydantic import ValidationError
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
 from starlette.requests import Request as HTTPRequest
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
 from .api import PROJECT_ROOT, Build, Request, build, catalog, explore, outputs
-from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
+from .assembly_edit import (
+    AssemblyEdit,
+    AssemblyRevision,
+    ExportCAD,
+    ValidateExchange,
+    edit,
+    export_cad,
+    read_revision,
+    validate_exchange,
+)
 from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
+from .cad_ingest import (
+    CadSource,
+    ImportCAD,
+    RegisterCAD,
+    finish_stream,
+    import_cad,
+    register,
+    upload_path,
+)
 from .change import Accept, accept, preview
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
@@ -44,6 +65,10 @@ from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
 
 COMMANDS = {
+    "/v2/artifacts/register": (RegisterCAD, register),
+    "/v2/cad/import": (ImportCAD, import_cad),
+    "/v2/cad/export": (ExportCAD, export_cad),
+    "/v2/cad/validate": (ValidateExchange, validate_exchange),
     "/v2/assembly": (AssemblyReview, review),
     "/v2/assembly/edit": (AssemblyEdit, edit),
     "/v2/assembly/revision": (AssemblyRevision, read_revision),
@@ -116,6 +141,8 @@ async def dispatch(req: HTTPRequest):
 
 
 async def project_dispatch(req):
+    if req.method == "PUT":
+        return await upload(req)
     if req.method in ("GET", "HEAD"):
         if req.url.path == "/v2/catalog":
             return JSONResponse(parts_catalog())
@@ -153,11 +180,45 @@ async def project_dispatch(req):
     return JSONResponse(result)
 
 
+async def upload(req):
+    """Stream a large binary with bounded disk usage rather than buffering a JSON body."""
+    length = req.headers.get("content-length", "")
+    if not re.fullmatch("[1-9][0-9]{0,18}", length):
+        return JSONResponse({"error": "A positive Content-Length is required"}, 411)
+    try:
+        source = CadSource(**req.path_params, size=int(length))
+    except ValidationError as exc:
+        return JSONResponse({"error": exc.errors(include_input=False, include_context=False)}, 422)
+    try:
+        parent = upload_path(source).parent
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, 413)
+    parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".incoming-", dir=parent) as temp:
+        spool = Path(temp) / "source.part"
+        received = 0
+        try:
+            with spool.open("wb") as output:
+                async for chunk in req.stream():
+                    received += len(chunk)
+                    if received > source.size:
+                        return JSONResponse({"error": "Body exceeds Content-Length"}, 413)
+                    await run_in_threadpool(output.write, chunk)
+            if received != source.size:
+                return JSONResponse({"error": "Body is shorter than Content-Length"}, 422)
+            return JSONResponse(await run_in_threadpool(finish_stream, source, spool))
+        except ClientDisconnect:
+            return JSONResponse({"error": "CAD upload was interrupted"}, 400)
+        except Conflict as exc:
+            return JSONResponse({"error": str(exc)}, 409)
+
+
 app = Starlette(
     routes=[
         Route("/v2/catalog", dispatch, methods=["GET"]),
         Route("/v2/model", dispatch, methods=["GET"]),
         Route("/v1/catalog", dispatch, methods=["GET"]),
+        Route("/v2/uploads/{format}/{sha256}", dispatch, methods=["PUT"]),
         *(Route(path, dispatch, methods=["POST"]) for path in COMMANDS),
         Route("/v1/artifacts/{run}/{name}", dispatch, methods=["GET"]),
     ]

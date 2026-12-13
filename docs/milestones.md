@@ -202,3 +202,15 @@ The film builds the cassette from real STEP-derived geometry, compares the three
 [Watch the 24-second assembly](../examples/milestones/17-robot-trial.mp4) · [Try it through MCP](robot-trial.md)
 
 The film uses the model meshes and assembly positions from the two signed robot revisions. It builds up the chassis and controls, then seats the cargo platform and payload. The final comparison shows the thicker deck selected when the agent reduced the allowed sag. The offline assembly film shows the X2 mounting interfaces. The detailed vendor modules can be added using the pinned local STEP.
+
+## 18 · From sketch to checked STEP
+
+[Watch the 19-second replay](../examples/milestones/18-first-part.mp4) · [Fixture and checks](first-part.md)
+
+McCAD solves the outline and bore, builds solids, reports exact overlap after a dimension change and commits a repaired layout.
+
+## 19 · From a CAD upload to checked AP242
+
+[Watch the 15-second replay](../examples/milestones/19-cad-exchange.mp4) · [STEP, source files and readback](../examples/cad-exchange.zip)
+
+The nested fixture arrives as an inch-based STEP. McCAD checks the upload, normalizes to millimetres, applies the same assembly edit commands as the earlier fixture demo and reopens an AP242 export. The final caption uses the fresh readback report. The staged movement illustrates the sequence of edits. [Reproduce the exchange](assembly-edit.md#reproduce-the-non-robot-fixture)

@@ -3,10 +3,11 @@
 import json
 
 from .api import Build, Request
-from .assembly_edit import AssemblyEdit, AssemblyRevision
+from .assembly_edit import AssemblyEdit, AssemblyRevision, ExportCAD, ValidateExchange
 from .assembly_jobs import Job, SubmitJob
 from .assembly_layout import AssemblyLayout
 from .assembly_match import AssemblyMatch
+from .cad_ingest import ImportCAD, RegisterCAD
 from .change import Accept
 from .imports import AssemblyReview
 from .inspection import Inspect
@@ -45,6 +46,10 @@ def definition():
         Inspect,
         Accept,
         SketchSolve,
+        RegisterCAD,
+        ImportCAD,
+        ExportCAD,
+        ValidateExchange,
     ):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
@@ -275,12 +280,50 @@ def definition():
             },
         }
     }
+    paths["/v2/uploads/{format}/{sha256}"] = {
+        "put": {
+            "operationId": "uploadCad",
+            "parameters": [
+                {
+                    "in": "path",
+                    "name": "format",
+                    "required": True,
+                    "schema": {"enum": ["step", "iges", "brep"]},
+                },
+                {"in": "path", "name": "sha256", "required": True, "schema": sha},
+                {
+                    "in": "header",
+                    "name": "Content-Length",
+                    "required": True,
+                    "schema": {"type": "integer", "minimum": 1},
+                },
+            ],
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+                },
+            },
+            "responses": {
+                **responses(media(obj)),
+                "400": {"description": "Upload interrupted"},
+                "409": {"description": "Upload digest mismatch"},
+                "411": {"description": "Content-Length required"},
+                "413": {"description": "Upload exceeds configured size limit"},
+                "422": {"description": "Invalid format, digest or size"},
+            },
+        }
+    }
     for name, op, req, res in (
         ("/v1/screen", "studyScreen", "Request", "ScreenResult"),
         ("/v1/build", "candidateBuild", "Build", "Manifest"),
         ("/v2/synthesize", "designSynthesize", "Synthesize", "Decision"),
         ("/v2/inspect", "designInspect", "Inspect", "InspectionReport"),
         ("/v2/assembly", "assemblyReview", "AssemblyReview", "AssemblyResult"),
+        ("/v2/artifacts/register", "artifactRegister", "RegisterCAD", "OperationResult"),
+        ("/v2/cad/import", "cadImport", "ImportCAD", "AssemblyResult"),
+        ("/v2/cad/export", "cadExport", "ExportCAD", "OperationResult"),
+        ("/v2/cad/validate", "cadValidateExchange", "ValidateExchange", "OperationResult"),
         ("/v2/assembly/edit", "assemblyEdit", "AssemblyEdit", "AssemblyEditResult"),
         ("/v2/assembly/revision", "assemblyRevision", "AssemblyRevision", "AssemblyEditResult"),
         ("/v2/assembly/match", "assemblyMatch", "AssemblyMatch", "OperationResult"),

@@ -1,5 +1,6 @@
 """Immutable assembly revisions for installed STEP, IGES and BREP geometry."""
 
+import hashlib
 import json
 import os
 import subprocess
@@ -15,7 +16,7 @@ from pydantic import Field, model_validator
 
 from .api import outputs, worker_env
 from .imports import home, source_file
-from .packages import Artifact, artifact, index_large_files, save, sha
+from .packages import index_large_files, save, sha, verified_manifest
 from .revisions import Missing, sign
 from .validation import Strict
 
@@ -82,12 +83,9 @@ class Replace(Strict):
 Operation = Annotated[Suppress | Move | Insert | Replace, Field(discriminator="op")]
 
 
-class AssemblyEdit(Strict):
+class AssemblyBase(Strict):
     source: Digest | None = None
     base: Handle | None = None
-    operations: list[Operation] = Field(min_length=1, max_length=100)
-    require_retained: list[Instance] = Field(default_factory=list, max_length=100)
-    preview: bool = True
 
     @model_validator(mode="after")
     def one_base(self):
@@ -96,11 +94,36 @@ class AssemblyEdit(Strict):
         return self
 
 
+class AssemblyEdit(AssemblyBase):
+    operations: list[Operation] = Field(min_length=1, max_length=100)
+    require_retained: list[Instance] = Field(default_factory=list, max_length=100)
+    preview: bool = True
+
+
+class ExportCAD(AssemblyBase):
+    profile: Literal["ap242", "ap214"] = "ap242"
+
+
+class ValidateExchange(Strict):
+    handle: Handle
+
+
 class AssemblyRevision(Strict):
     handle: Handle
     target: Instance | None = None
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=25, ge=1, le=100)
+
+
+def signed_tree(handle, name):
+    root, manifest, _, _ = verified_manifest(handle)
+    expected = manifest["sha256"].get(name)
+    if not expected:
+        raise ValueError("bundle does not contain the requested assembly tree")
+    raw = (root / name).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise ValueError("signed assembly tree changed")
+    return manifest, json.loads(raw)
 
 
 def installed(source):
@@ -112,9 +135,7 @@ def installed(source):
     if sha(source_file(base)) != source:
         raise ValueError("installed CAD bytes changed")
     handle = (base / "source.handle").read_text()
-    artifact(Artifact(handle=handle, name="tree.json", limit=1))
-    path = outputs() / "v2" / handle.split(".", 1)[0] / "tree.json"
-    tree = json.loads(path.read_text())
+    _, tree = signed_tree(handle, "tree.json")
     if tree["source"] != source:
         raise ValueError("installed tree belongs to a different source")
     definitions = {
@@ -134,12 +155,10 @@ def installed(source):
 
 
 def revision(handle):
-    artifact(Artifact(handle=handle, name="edit-tree.json", limit=1))
-    root = outputs() / "v2" / handle.split(".", 1)[0]
-    manifest = json.loads((root / "manifest.json").read_text())
+    manifest, tree = signed_tree(handle, "edit-tree.json")
     if manifest.get("variant") != "assembly-edit":
         raise ValueError("bundle is not an assembly revision")
-    return manifest, json.loads((root / "edit-tree.json").read_text())
+    return manifest, tree
 
 
 def under(path, group):
@@ -367,21 +386,10 @@ def progress(phase, percent):
         temp.replace(path)
 
 
-def build_revision(request):
+def shape_library(definitions):
     import cadquery as cq
 
-    from .assembly_assets import glb
-    from .exchange import placement
-    from .solids import extents
-    from .step_instances import verify_instances, write_instances
-
-    tree = installed(request.source) if request.source else revision(request.base)[1]
-    records = apply(tree, request.operations)
-    for key in request.require_retained:
-        selected(tree, key)
-    definitions = tree["definitions"]
     libraries = {meta["source"]: home(meta["source"]) / "library" for meta in definitions.values()}
-    rows = tree["instances"]
     shapes = {}
 
     def shape(ref):
@@ -392,9 +400,29 @@ def build_revision(request):
             )
         return shapes[ref]
 
+    return libraries, shapes, shape
+
+
+def build_revision(request):
+    from .assembly_assets import glb
+    from .exchange import placement
+    from .solids import extents
+    from .step_instances import verify_instances, write_instances
+
+    tree = installed(request.source) if request.source else revision(request.base)[1]
+    is_edit = isinstance(request, AssemblyEdit)
+    operations = request.operations if is_edit else []
+    records = apply(tree, operations)
+    for key in request.require_retained if is_edit else ():
+        selected(tree, key)
+    definitions = tree["definitions"]
+    rows = tree["instances"]
+    libraries, shapes, shape = shape_library(definitions)
+    preview = is_edit and request.preview
+
     for row in rows:
         ref = row["ref"]
-        if not request.preview:
+        if not preview:
             shape(ref)
         if "bounds" not in row:
             row["bounds"] = list(extents(shape(ref).moved(placement(row["matrix"]))))
@@ -411,7 +439,7 @@ def build_revision(request):
             for row in records
         ],
     }
-    if request.preview:
+    if preview:
         return {
             "status": "preview",
             "source": tree["source"],
@@ -430,11 +458,12 @@ def build_revision(request):
         save(
             root,
             "edit-log.json",
-            {"operations": request.model_dump(mode="json")["operations"], "effects": records},
+            {"operations": [op.model_dump(mode="json") for op in operations], "effects": records},
         )
         step = root / "assembly.step"
         progress("write STEP", 45)
-        write_instances(step, rows, definitions, shapes, tree["groups"])
+        profile = None if is_edit else request.profile
+        write_instances(step, rows, definitions, shapes, tree["groups"], profile=profile)
         progress("verify STEP", 65)
         report = verify_instances(step, rows, shapes, tree["groups"])
         if report["new_invalid_ids"]:
@@ -442,6 +471,9 @@ def build_revision(request):
                 f"STEP introduced invalid geometry at {report['new_invalid_ids'][:20]}"
             )
         save(root, "reopened.json", report)
+        summary["file_schema"] = report["file_schema"]
+        if profile:
+            summary["step_profile"] = profile
         progress("publish artifacts", 85)
         glb(None, tree, root / "assembly.glb", libraries=libraries)
         manifest = {
@@ -460,13 +492,31 @@ def build_revision(request):
     return read_revision(AssemblyRevision(handle=handle))
 
 
-def edit(request):
+def validate_export(request):
+    from .step_instances import verify_instances
+
+    manifest, tree = revision(request.handle)
+    root = outputs() / "v2" / manifest["run"]
+    step = root / "assembly.step"
+    expected = manifest["sha256"].get(step.name)
+    if not step.is_file() or sha(step) != expected:
+        raise ValueError("signed STEP artifact is missing or changed")
+    _, shapes, shape = shape_library(tree["definitions"])
+    for row in tree["instances"]:
+        shape(row["ref"])
+    report = verify_instances(step, tree["instances"], shapes, tree["groups"])
+    if report["sha256"] != expected:
+        raise ValueError("STEP artifact changed during verification")
+    return report | {"source": tree["source"], "handle": request.handle}
+
+
+def run_exchange(request, action):
     """Keep CAD kernels and their process-wide state out of the serving process."""
     with WORKERS, TemporaryDirectory() as directory:
         response = Path(directory) / "response.json"
         try:
             completed = subprocess.run(
-                [sys.executable, "-m", "mccad.assembly_edit", str(response)],
+                [sys.executable, "-m", "mccad.assembly_edit", str(response), action],
                 input=request.model_dump_json(),
                 text=True,
                 check=False,
@@ -487,9 +537,27 @@ def edit(request):
         return result["result"]
 
 
+def edit(request):
+    return run_exchange(request, "edit")
+
+
+def export_cad(request):
+    return run_exchange(request, "export")
+
+
+def validate_exchange(request):
+    return run_exchange(request, "validate")
+
+
 if __name__ == "__main__":
+    action = sys.argv[2] if len(sys.argv) > 2 else "edit"
+    schema, worker = {
+        "edit": (AssemblyEdit, build_revision),
+        "export": (ExportCAD, build_revision),
+        "validate": (ValidateExchange, validate_export),
+    }[action]
     try:
-        result = {"result": build_revision(AssemblyEdit.model_validate_json(sys.stdin.read()))}
+        result = {"result": worker(schema.model_validate_json(sys.stdin.read()))}
     except Missing as exc:
         result = {"missing": str(exc)}
     except ValueError as exc:

@@ -16,7 +16,7 @@ from uuid import uuid4
 from pydantic import Field
 
 from .api import outputs, worker_env
-from .packages import index_large_files, save, sha
+from .packages import index_large_files, save, sha, verified_manifest
 from .revisions import Missing, sign
 from .validation import Strict
 
@@ -24,7 +24,7 @@ from .validation import Strict
 class AssemblyReview(Strict):
     source: str = Field(
         pattern=r"^[a-f0-9]{64}$",
-        description="SHA-256 of a STEP file installed by the server operator.",
+        description="SHA-256 of an installed STEP, IGES or OpenCascade BREP source.",
     )
     variant: Literal["source", "mixtape-single"] = "source"
     prefix: str = Field(default="", pattern=r"^[a-zA-Z0-9.:_-]{0,70}$")
@@ -37,21 +37,25 @@ def home(source):
 
 
 def prepare(path, cache):
-    from .exchange import audit, collect, collect_brep, read
+    from .exchange import audit, collect, collect_brep, read, source_info
 
     cache.mkdir(exist_ok=True)
     groups = {}
+    info = {}
     if path.suffix == ".brep":
+        info = source_info(path)
         defs, items = collect_brep(path, cache)
     else:
-        doc = read(path)
+        doc = read(path, info)
         defs, items = collect(doc, cache, groups)
     audit(cache, defs, items)
+    source = sha(path)
+    save(cache, "source-info.json", info | {"sha256": source, "size": path.stat().st_size})
     save(
         cache,
         "tree.json",
         {
-            "source": sha(path),
+            "source": source,
             "definitions": defs,
             "instances": items,
             "groups": groups,
@@ -59,19 +63,27 @@ def prepare(path, cache):
     )
 
 
-def prepare_isolated(path, cache):
+def import_worker(*args):
     """Give each source parser a fresh kernel, including its XDE driver state."""
     try:
-        subprocess.run(
-            [sys.executable, "-m", "mccad.imports", "--prepare", str(path), str(cache)],
+        return subprocess.run(
+            [sys.executable, "-m", "mccad.imports", *map(str, args)],
             check=True,
             timeout=1800,
             env=worker_env(),
-        )
+            capture_output=True,
+            text=True,
+        ).stdout
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("CAD import exceeded the worker time limit") from exc
     except subprocess.CalledProcessError as exc:
-        raise ValueError(f"CAD import worker failed with code {exc.returncode}") from exc
+        lines = exc.stderr.strip().splitlines()
+        message = lines[-1][:500] if lines else f"worker exited with code {exc.returncode}"
+        raise ValueError(f"CAD import failed: {message}") from exc
+
+
+def prepare_isolated(path, cache):
+    import_worker("--prepare", path, cache)
 
 
 def source_file(base):
@@ -99,6 +111,9 @@ def commit_assets(source, variant, stage):
         names = ["source-check.json"]
         if variant == "source":
             names += ["original.glb", "tree.json"]
+            provenance = home(source) / "library" / "source-info.json"
+            if provenance.is_file():
+                shutil.copyfile(provenance, root / provenance.name)
         else:
             names += [
                 "single.glb",
@@ -127,6 +142,8 @@ def commit_assets(source, variant, stage):
         status = json.loads((root / "source-check.json").read_text())
         if status["source"] != source:
             raise ValueError("different source")
+        if variant == "source" and (root / "source-info.json").is_file():
+            status["input"] = json.loads((root / "source-info.json").read_text())
         if variant != "source":
             r = json.loads((root / "reopened.json").read_text())
             if sha(root / "single.step") != r["sha256"]:
@@ -181,7 +198,6 @@ def build(source, variant):
 
 
 def review(req: AssemblyReview):
-    from .packages import Artifact, artifact
     from .step_instances import groups_for
 
     base = home(req.source)
@@ -193,9 +209,8 @@ def review(req: AssemblyReview):
         if not ptr.is_file():
             return None, None
         handle = ptr.read_text()
-        artifact(Artifact(handle=handle, name="manifest.json", limit=1))
-        root = outputs() / "v2" / handle.split(".")[0]
-        return handle, json.loads((root / "manifest.json").read_text())
+        _, manifest, _, _ = verified_manifest(handle)
+        return handle, manifest
 
     def current(manifest):
         return (
@@ -248,16 +263,43 @@ def review(req: AssemblyReview):
     }
 
 
-def install(path):
+def max_import_bytes():
+    return int(os.getenv("MCCAD_MAX_IMPORT_BYTES", str(512 * 1024 * 1024)))
+
+
+def import_info(base):
+    record = base / "library" / "source-info.json"
+    if record.is_file():
+        return json.loads(record.read_text())
+    # Historical imports can predate unit metadata. Inspect their retained bytes.
+    path = source_file(base)
+    return json.loads(import_worker("--info", path)) | {
+        "sha256": sha(path),
+        "size": path.stat().st_size,
+    }
+
+
+def check_unit(info, unit):
+    if unit is None:
+        return
+    actual = ["mm"] if info["unit_basis"] == "assumed_mm" else info["source_units"]
+    if actual != [unit]:
+        raise ValueError(
+            f"CAD_UNIT_MISMATCH: expected {unit}, source units are {actual or 'unknown'}"
+        )
+
+
+def install(path, *, expected_sha=None, expected_unit=None):
     suffix = {".stp": ".step", ".igs": ".iges", ".brp": ".brep"}.get(
         path.suffix.lower(), path.suffix.lower()
     )
     if suffix not in {".step", ".iges", ".brep"}:
         raise ValueError("Install a STEP, IGES or OpenCascade BREP file")
-    limit = int(os.getenv("MCCAD_MAX_IMPORT_BYTES", str(512 * 1024 * 1024)))
-    if not 0 < path.stat().st_size <= limit:
+    if not 0 < path.stat().st_size <= max_import_bytes():
         raise ValueError("CAD input is empty or exceeds the configured import size limit")
     source = sha(path)
+    if expected_sha is not None and source != expected_sha:
+        raise ValueError("CAD source digest differs from the registered upload")
     base = home(source)
     base.parent.mkdir(exist_ok=True, parents=True)
     with install_lock(base):
@@ -269,7 +311,13 @@ def install(path):
                 if sha(local) != source:
                     raise ValueError("source changed")
                 prepare_isolated(local, temp / "library")
+                check_unit(import_info(temp), expected_unit)
                 temp.rename(base)
+        else:
+            if source_file(base).suffix != suffix:
+                raise ValueError("CAD source is already installed under a different format")
+            if expected_unit is not None:
+                check_unit(import_info(base), expected_unit)
         if not (base / "source.handle").exists():
             build(source, "source")
     return source
@@ -281,11 +329,16 @@ if __name__ == "__main__":
     choice.add_argument("--install", type=Path)
     choice.add_argument("--derive")
     choice.add_argument("--prepare", nargs=2, type=Path, help=argparse.SUPPRESS)
+    choice.add_argument("--info", type=Path, help=argparse.SUPPRESS)
     args = p.parse_args()
     if args.install:
         print(install(args.install))
     elif args.prepare:
         prepare(*args.prepare)
+    elif args.info:
+        from .exchange import source_info
+
+        print(json.dumps(source_info(args.info)))
     else:
         req = AssemblyReview(source=args.derive, variant="mixtape-single")
         print(build(req.source, req.variant))

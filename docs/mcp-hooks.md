@@ -1,11 +1,11 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 27 headless hooks, two desktop-only hooks and 84 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 31 headless hooks, two desktop-only hooks and 80 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
 | Workspace, model and revisions | `design_schema`, `sketch_solve`, `change_preview`, `change_commit`, `revision_read`, `revision_write`, `revision_build` | Project and requirements discovery, general sketch constraints, feature plans, branch and merge. |
-| Exchange and delivery | `assembly_review`, `assembly_match`, `artifact_read` | Controlled upload/import, healing, artifact manifests, general CAD export/readback, drawings and shop packets. Local Open CAD install already works through the app. |
+| Exchange and delivery | `artifact_register`, `cad_import`, `cad_export`, `cad_validate_exchange`, `assembly_review`, `assembly_match`, `artifact_read` | Geometry healing, artifact manifest discovery, more CAD formats, drawings and shop packets. |
 | Assembly and motion | `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_sweep`, `design_motion` | Mate solve, exact fit and tolerance analysis, service access and richer motion cases. |
 | Design studies and jobs | `design_synthesize`, `study_screen`, `candidate_build`, `enclosure_sweep`, `assembly_job_start`, `assembly_job_query`, `assembly_job_cancel` | Durable per-stage status, common job controls and budgeted architecture search. |
 | Catalog and procurement | `catalog_list`, `equipment_catalog` | Part/offer search and lock, make/buy BOM and itemized supplier order lists. |

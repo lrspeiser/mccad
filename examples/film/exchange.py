@@ -1,6 +1,7 @@
 """Milestone videos rendered from McCAD's STEP and BREP meshes."""
 
 import argparse
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -125,7 +126,7 @@ def assembly(root):
         still(scene, root / f"edit-{i:02d}.png")
 
 
-def compose(root, output, stem, pages, *, wrap=None):
+def compose(root, output, stem, pages, *, wrap=None, heading="McCAD    /    0.13"):
     bg = studio(1280, 720)
     with subprocess.Popen(
         [
@@ -170,7 +171,7 @@ def compose(root, output, stem, pages, *, wrap=None):
                         model, ((750 - model.width) // 2, (665 - model.height) // 2 + 34), model
                     )
                 draw = ImageDraw.Draw(canvas)
-                draw.text((40, 34), "McCAD    /    0.13", fill=TEAL, font=font(22, True))
+                draw.text((40, 34), heading, fill=TEAL, font=font(22, True))
                 draw.text(
                     (746, 192),
                     f"{page + 1:02d}    /    {stem.upper()}",
@@ -239,6 +240,8 @@ if __name__ == "__main__":
         compose(a.root, a.output, "motors", facts, wrap=a.robot)
     else:
         assembly(a.root)
+        receipt = a.root / "roundtrip.json"
+        recorded = json.loads(receipt.read_text()) if receipt.is_file() else None
         facts = [
             (
                 "Import the test stand",
@@ -275,6 +278,35 @@ if __name__ == "__main__":
                 "Readback",
             ),
         ]
+        if recorded:
+            source = json.loads((a.root / "source-info.json").read_text())
+            if not (
+                hashlib.sha256((a.root / "fixture.step").read_bytes()).hexdigest()
+                == source["sha256"]
+                and hashlib.sha256((a.root / "assembly.step").read_bytes()).hexdigest()
+                == recorded["sha256"]
+                and source["source_units"] == ["in"]
+                and "AP242" in recorded["file_schema"]
+            ):
+                raise ValueError("exchange evidence and rendered fixtures differ")
+            facts[0] = (
+                "Upload the inch-based STEP",
+                [
+                    "Check the source checksum",
+                    "Normalize the geometry to mm",
+                    "Preserve both carriage groups",
+                ],
+                "Construction",
+            )
+            facts[-1] = (
+                "Reopen the AP242 export",
+                [
+                    f"{recorded['solids']} solids in the exported STEP",
+                    f"{len(recorded['new_invalid_ids'])} new validity failures",
+                    "Names, poses and dimensions checked",
+                ],
+                "Readback",
+            )
         compose(
             a.root,
             a.output,
@@ -283,4 +315,5 @@ if __name__ == "__main__":
                 (title, copy, list(range(i * 8, (i + 1) * 8)), 30)
                 for i, (title, copy, _) in enumerate(facts)
             ],
+            heading="McCAD    /    CAD file exchange" if recorded else "McCAD    /    0.13",
         )

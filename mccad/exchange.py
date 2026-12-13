@@ -36,15 +36,93 @@ def color(colors, shape):
     return None
 
 
-def read(path):
-    doc = TDocStd_Document(Str("BinXCAF"))
+UNIT_NAMES = {
+    "millimetre": "mm",
+    "millimeter": "mm",
+    "mm": "mm",
+    "centimetre": "cm",
+    "centimeter": "cm",
+    "cm": "cm",
+    "metre": "m",
+    "meter": "m",
+    "m": "m",
+    "micrometre": "um",
+    "micrometer": "um",
+    "micron": "um",
+    "um": "um",
+    "inch": "in",
+    "in": "in",
+    "foot": "ft",
+    "ft": "ft",
+}
+
+
+def reader_for(path):
     if path.suffix.lower() == ".iges":
         from OCP.IGESCAFControl import IGESCAFControl_Reader
 
         reader = IGESCAFControl_Reader()
     else:
         reader = STEPCAFControl_Reader()
-    if reader.ReadFile(str(path)) != IFSelect_RetDone or not reader.Transfer(doc):
+    if reader.ReadFile(str(path)) != IFSelect_RetDone:
+        raise ValueError(f"CAD reader could not load {path.suffix}")
+    return reader
+
+
+def declared_units(path, reader):
+    if path.suffix == ".iges":
+        name = reader.IGESModel().GlobalSection().UnitName()
+        return [name.ToCString()] if name is not None else []
+    from OCP.TColStd import TColStd_SequenceOfAsciiString
+
+    lengths = TColStd_SequenceOfAsciiString()
+    reader.Reader().FileUnits(
+        lengths, TColStd_SequenceOfAsciiString(), TColStd_SequenceOfAsciiString()
+    )
+    return [lengths.Value(i).ToCString() for i in range(1, lengths.Length() + 1)]
+
+
+def source_info(path, reader=None):
+    kind = path.suffix[1:]
+    if kind == "brep":
+        return {
+            "format": kind,
+            "geometry_unit": "mm",
+            "source_units": [],
+            "unit_basis": "assumed_mm",
+        }
+    raw = declared_units(path, reader if reader is not None else reader_for(path))
+    units = sorted({UNIT_NAMES.get(unit.strip().lower(), unit) for unit in raw})
+    return {
+        "format": kind,
+        "geometry_unit": "mm",
+        "source_units": units,
+        "unit_labels": sorted(set(raw)),
+        "unit_basis": "embedded" if units else "unknown",
+    }
+
+
+def read(path, info=None):
+    doc = TDocStd_Document(Str("BinXCAF"))
+    reader = reader_for(path)
+    if info is not None:
+        if path.suffix == ".iges":
+            model = reader.IGESModel()
+            if any(model.Entity(i).TypeNumber() == 416 for i in range(1, model.NbEntities() + 1)):
+                raise ValueError(
+                    "This IGES references external documents. Export a self-contained IGES file."
+                )
+        else:
+            from OCP.STEPConstruct import STEPConstruct_ExternRefs
+
+            external = STEPConstruct_ExternRefs(reader.Reader().WS())
+            if external.LoadExternRefs() and external.NbExternRefs():
+                raise ValueError(
+                    "This STEP references external documents. Export a self-contained STEP assembly."
+                )
+        info.update(source_info(path, reader))
+    D.SetLengthUnit_s(doc, 0.001)
+    if not reader.Transfer(doc):
         raise ValueError(f"CAD transfer failed for {path.suffix}")
     return doc
 

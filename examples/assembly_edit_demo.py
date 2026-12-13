@@ -1,7 +1,9 @@
 """Build and edit a nested non-FRC positioning fixture through MCP stdio."""
 
+import argparse
 import asyncio
 import base64
+import hashlib
 import json
 import os
 import sys
@@ -11,7 +13,7 @@ import cadquery as cq
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from mccad.imports import install
+from mccad.cad_ingest import CHUNK_BYTES
 
 
 def fixture(root):
@@ -50,7 +52,7 @@ def fixture(root):
             )
         deck.add(carriage, loc=cq.Location((x, 0, 19)))
     deck.add(box(-25, -23, 48, 49, 46, 7), name="Shipping guard", color=cq.Color(0.75, 0.16, 0.06))
-    deck.export(str(root / "fixture.step"))
+    deck.export(str(root / "fixture.step"), unit="MM", outputUnit="INCH")
     (drilled(58, 74, 17)).exportBrep(str(root / "wide-adapter.brep"))
     pad = cq.Assembly(name="Probe stop")
     stop = box(-10, -19, 0, 20, 38, 19).cut(cq.Solid.makeCylinder(4, 26, (0, 0, -1)))
@@ -79,14 +81,13 @@ def arguments(rows, wider, pad):
     ]
 
 
-async def demo(root):
+async def demo(root, executable=None):
     root.mkdir(parents=True, exist_ok=True)
     fixture(root)
-    source = install(root / "fixture.step")
-    wider = install(root / "wide-adapter.brep")
-    pad = install(root / "stop.step")
     config = StdioServerParameters(
-        command=sys.executable, args=["-m", "mccad.mcp"], env=dict(os.environ)
+        command=str(executable or sys.executable),
+        args=["--mcp"] if executable else ["-m", "mccad.mcp"],
+        env=dict(os.environ),
     )
     async with stdio_client(config) as streams, ClientSession(*streams) as client:
         await client.initialize()
@@ -108,7 +109,33 @@ async def demo(root):
                     dst.write(base64.b64decode(chunk["base64"]))
                     offset = chunk["next_offset"]
 
-        original = await call("assembly_review", {"source": source, "limit": 100})
+        async def upload(path, unit):
+            data = path.read_bytes()
+            ref = {
+                "format": path.suffix[1:],
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "size": len(data),
+            }
+            result = await call("artifact_register", ref)
+            offset = result["next_offset"]
+            while offset is not None:
+                result = await call(
+                    "artifact_register",
+                    ref
+                    | {
+                        "offset": offset,
+                        "data_base64": base64.b64encode(
+                            data[offset : offset + CHUNK_BYTES]
+                        ).decode(),
+                    },
+                )
+                offset = result["next_offset"]
+            return await call("cad_import", ref | {"expected_unit": unit, "limit": 100})
+
+        original = await upload(root / "fixture.step", "in")
+        source = original["source"]
+        wider = (await upload(root / "wide-adapter.brep", "mm"))["source"]
+        pad = (await upload(root / "stop.step", "mm"))["source"]
         operations = arguments(original["items"], wider, pad)
         initial = {"source": source, "operations": operations}
         preview = await call("assembly_edit", initial | {"preview": True})
@@ -116,7 +143,10 @@ async def demo(root):
         assert preview["summary"]["occurrences"] == original["matches"]
         result = await call("assembly_edit", initial | {"preview": False})
         handle = result["handle"]
-        revision = await call("assembly_revision", {"handle": handle, "limit": 100})
+        exported = await call("cad_export", {"base": handle})
+        checked = await call("cad_validate_exchange", {"handle": exported["handle"]})
+        checked.pop("handle")
+        revision = await call("assembly_revision", {"handle": exported["handle"], "limit": 100})
         assert all(item["properties"]["valid"] for item in revision["items"])
         track = {
             "before": {item["id"]: item for item in original["items"]},
@@ -127,10 +157,17 @@ async def demo(root):
             json.dumps(initial | {"preview": False}, indent=2) + "\n"
         )
         await download(original["handle"], "original.glb", root / "original.glb")
-        for name in ("assembly.step", "assembly.glb", "reopened.json", "edit-log.json"):
-            await download(handle, name, root / name)
-        print(result["source"], handle, result["summary"], flush=True)
+        await download(original["handle"], "source-info.json", root / "source-info.json")
+        await download(handle, "edit-log.json", root / "edit-log.json")
+        for name in ("assembly.step", "assembly.glb", "reopened.json", "edit-tree.json"):
+            await download(exported["handle"], name, root / name)
+        (root / "roundtrip.json").write_text(json.dumps(checked, indent=2) + "\n")
+        print(f"{checked['solids']} solids reopened as AP242 from {source}", flush=True)
 
 
 if __name__ == "__main__":
-    asyncio.run(demo(Path(sys.argv[1])))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--app-executable", type=Path)
+    args = parser.parse_args()
+    asyncio.run(demo(args.output, args.app_executable))

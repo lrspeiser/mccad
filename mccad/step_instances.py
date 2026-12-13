@@ -1,10 +1,12 @@
 """Write instanced XDE and verify geometry by occurrence identity."""
 
+import re
 import time
 
 import cadquery as cq
 import numpy as np
 from OCP.IFSelect import IFSelect_RetDone
+from OCP.Interface import Interface_Static
 from OCP.Quantity import Quantity_ColorRGBA
 from OCP.STEPCAFControl import STEPCAFControl_Writer
 from OCP.TCollection import TCollection_ExtendedString as Str
@@ -44,8 +46,9 @@ def named(label, name):
     TDataStd_Name.Set_s(label, Str(name, True))
 
 
-def write_instances(path, rows, definitions, shapes, groups):
+def write_instances(path, rows, definitions, shapes, groups, *, profile=None):
     doc = TDocStd_Document(Str("BinXCAF"))
+    D.SetLengthUnit_s(doc, 0.001)
     shape_tool = D.ShapeTool_s(doc.Main())
     colors = D.ColorTool_s(doc.Main())
     root = shape_tool.NewShape()
@@ -92,8 +95,29 @@ def write_instances(path, rows, definitions, shapes, groups):
 
     shape_tool.UpdateAssemblies()
     writer = STEPCAFControl_Writer()
-    if not writer.Transfer(doc) or writer.Write(str(path)) != IFSelect_RetDone:
-        raise ValueError("STEP assembly export failed")
+    option = "write.step.schema"
+    previous = Interface_Static.CVal_s(option)
+    if profile and not Interface_Static.SetCVal_s(
+        option, {"ap242": "AP242DIS", "ap214": "AP214IS"}[profile]
+    ):
+        raise ValueError(f"STEP writer cannot select {profile}")
+    try:
+        if not writer.Transfer(doc) or writer.Write(str(path)) != IFSelect_RetDone:
+            raise ValueError("STEP assembly export failed")
+    finally:
+        if profile:
+            Interface_Static.SetCVal_s(option, previous)
+    if profile and profile == "ap242" and "AP242" not in file_schema(path):
+        raise ValueError("STEP writer did not produce an AP242 header")
+
+
+def file_schema(path):
+    with path.open("rb") as stream:
+        header = stream.read(65536)
+    match = re.search(rb"FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'", header, re.IGNORECASE)
+    if not match:
+        raise ValueError("STEP file lacks an identifiable schema header")
+    return match[1].decode("ascii")
 
 
 def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
@@ -211,6 +235,7 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
         "max_relative_curve_length_error": curve_error,
         "time_s": time.perf_counter() - start,
         "sha256": sha(path),
+        "file_schema": file_schema(path),
         "status": "review_only",
     }
     if flat_failures:

@@ -30,6 +30,8 @@ McCAD now reports inherited shape defects, matches imported revisions, queues ca
 
 Install STEP, IGES or BREP geometry. Select parts or groups, move them, suppress them, insert parts from other files and replace parts at their installed poses. Preview changes and check for solid interference. Publish a verified STEP, GLB and an immutable revision.
 
+The exchange demo uploads an inch-based STEP fixture and two donors through MCP, edits the nested assembly, and reopens its AP242 export with ten solids. [Watch the replay](examples/milestones/19-cad-exchange.mp4) · [Download the source and edited CAD](examples/cad-exchange.zip)
+
 ## Import a complete machine and try a redesign
 
 [Watch the 28-second assembly](examples/milestones/12-mixtape.mp4) · [Run the study](docs/mixtape.md) · [32 engineering tasks](docs/mixtape-backlog.md) · [CSV](examples/mixtape/results/backlog.csv)
