@@ -20,7 +20,10 @@ from .solids import extents
 
 def label(node):
     n = TDataStd_Name()
-    return n.Get().ToExtString() if node.FindAttribute(TDataStd_Name.GetID_s(), n) else ""
+    if node.FindAttribute(TDataStd_Name.GetID_s(), n):
+        value = n.Get()
+        return value.ToExtString()
+    return ""
 
 
 def color(colors, shape):
@@ -35,13 +38,18 @@ def color(colors, shape):
 
 def read(path):
     doc = TDocStd_Document(Str("BinXCAF"))
-    reader = STEPCAFControl_Reader()
+    if path.suffix.lower() == ".iges":
+        from OCP.IGESCAFControl import IGESCAFControl_Reader
+
+        reader = IGESCAFControl_Reader()
+    else:
+        reader = STEPCAFControl_Reader()
     if reader.ReadFile(str(path)) != IFSelect_RetDone or not reader.Transfer(doc):
-        raise ValueError("STEP transfer failed")
+        raise ValueError(f"CAD transfer failed for {path.suffix}")
     return doc
 
 
-def components(doc):
+def components(doc, groups=None):
     tool = D.ShapeTool_s(doc.Main())
     roots = TDF_LabelSequence()
     tool.GetFreeShapes(roots)
@@ -58,7 +66,7 @@ def components(doc):
             if not S.GetReferredShape_s(node, ref):
                 raise ValueError("broken reference")
             node = ref
-            if name.startswith("=>[") or not name:
+            if name.startswith("=>[") or not name or (name.isdecimal() and label(node)):
                 name = label(node)
         definition = node.Tag()
         if definition in stack:
@@ -67,6 +75,8 @@ def components(doc):
         seq = TDF_LabelSequence()
         S.GetComponents_s(node, seq)
         if seq.Length():
+            if groups is not None:
+                groups[key] = {"name": names[-1], "matrix": transform(loc)}
             for i in range(1, seq.Length() + 1):
                 yield from visit(seq.Value(i), key + "." + str(i), loc, names, stack + [definition])
         else:
@@ -94,19 +104,43 @@ def bodies(obj):
     solids = obj.Solids()
     if not solids:
         return [obj]
-    return solids
+
+    # Preserve disconnected shells, faces and curves beside the solids. Keep
+    # solid indices stable for cached studies that already refer to them.
+    def free_shapes(part):
+        if part.ShapeType() == "Compound":
+            from OCP.TopoDS import TopoDS_Iterator
+
+            children = TopoDS_Iterator(part.wrapped)
+            while children.More():
+                yield from free_shapes(cq.Shape.cast(children.Value()))
+                children.Next()
+        elif not part.Solids():
+            yield part
+
+    return solids + list(free_shapes(obj))
 
 
-def collect(doc, root):
-    colors = D.ColorTool_s(doc.Main())
+def collect(doc, root, groups=None):
+    return collect_rows(components(doc, groups), root, D.ColorTool_s(doc.Main()))
+
+
+def collect_brep(path, root):
+    obj = cq.Shape.importBrep(str(path))
+    if obj.wrapped.IsNull():
+        raise ValueError("OpenCascade could not read the BREP source")
+    return collect_rows([("1", 1, ["BREP part"], cq.Location(), obj)], root)
+
+
+def collect_rows(rows, root, colors=None):
     occ = []
     defs = {}
-    for key, d, names, loc, obj in components(doc):
+    for key, d, names, loc, obj in rows:
         for i, body in enumerate(bodies(obj)):
             ref = f"{d}_{i}"
             if ref not in defs:
                 kind = body.ShapeType()
-                defs[ref] = {"kind": kind, "rgba": color(colors, body)}
+                defs[ref] = {"kind": kind, "rgba": color(colors, body) if colors else None}
                 body.exportBin(str(root / (ref + ".bin")))
             occ.append(
                 {
@@ -124,6 +158,8 @@ def collect(doc, root):
 
 
 def mesh(root, ref, body):
+    if not body.Faces():
+        return 0
     mesher = BRepMesh_IncrementalMesh(body.wrapped, 0.14, False, 0.27, True)
     if not mesher.IsDone():
         raise ValueError(f"cannot mesh {ref}")
@@ -145,35 +181,6 @@ def audit(root, defs, occ):
         if j % 80 == 0:
             print("body", j, len(defs), flush=True)
     save(root, "tree.json", {"definitions": defs, "instances": occ})
-
-
-def write_step(cache, data, items, created, path):
-    assembly = cq.Assembly(name="McCAD variant")
-    blocks = {}
-    parts = {}
-    for p in items:
-        k = p["ref"]
-        if k not in parts:
-            parts[k] = cq.Shape.importBin(str(cache / (k + ".bin")))
-        loc = placement(p["matrix"])
-        group = p["names"][1] if len(p["names"]) > 1 else p["names"][0]
-        if group not in blocks:
-            blocks[group] = cq.Assembly(name=group)
-        value = data["definitions"][k].get("rgba")
-        blocks[group].add(
-            parts[k],
-            name=p["id"] + " " + p["names"][-1].replace("/", "-"),
-            loc=loc,
-            color=cq.Color(*value) if value else None,
-        )
-    for a in blocks.values():
-        assembly.add(a)
-    if created:
-        custom = cq.Assembly(name="McCAD changes")
-        for name, body in created.items():
-            custom.add(body, name=name, color=cq.Color(*review_color(name)))
-        assembly.add(custom)
-    assembly.export(str(path))
 
 
 def review_color(name):

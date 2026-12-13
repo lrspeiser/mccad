@@ -12,7 +12,9 @@ The double turret identifies Team 971’s 2026 Mixtape. The [team archive](https
 
 I used the visible geometry in **971 Final Championship Robot**, exported as STEP AP242 with Z up and no preprocessing. The exact input is 113,566,915 bytes with SHA-256 `b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51`. The source and full derived CAD stay local. A new export can differ even when the design looks unchanged. Do not change the digest to force a match.
 
-## What the test found
+## What the test found in 0.12
+
+The [0.13 STEP investigation](step-readback.md) checks the same geometry in the same poses on both sides of the round trip. It shows that the six additional flags below were already present before export in the original installed poses.
 
 The earlier small parametric design workflow and fixed vendor import could not ingest this robot as a general assembly. Release 0.12 adds an OpenCascade XDE reader, per-definition cache, instance transforms, tessellation, GLB, validity reports and signed artifact retrieval. The example is a specific edit recipe. There is no general constraint solver for an arbitrary STEP import. The robot’s design history, joint limits and drive behavior do not come along with the solids.
 

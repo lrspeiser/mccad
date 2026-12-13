@@ -1,0 +1,15 @@
+{
+  "placements": 10,
+  "solids": 10,
+  "failed_ids": [],
+  "invalid_retained_source": [],
+  "new_invalid_ids": [],
+  "topology_count_changes": [],
+  "max_difference_mm": 0.0,
+  "max_translation_error_mm": 0.0,
+  "max_rotation_matrix_error": 0.0,
+  "max_relative_volume_error": 9.445718081259479e-15,
+  "time_s": 0.3332655420017545,
+  "sha256": "b85a1df35653b2ce239cef46c4b857f405c0920bed7402671789e8858dbc5e33",
+  "status": "review_only"
+}

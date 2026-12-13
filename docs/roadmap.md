@@ -6,7 +6,9 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.12 adds [STEP assembly review and a single-turret study](mixtape.md). The [engineering backlog](mixtape-backlog.md) prioritizes exchange fidelity, reusable edits, calibrated contact simulation and an equal-input comparison.
+Release 0.13 adds [general assembly revision and STEP readback](assembly-edit.md). Source files can supply donors for cross-assembly operations. The service returns immutable STEP and GLB artifacts after readback.
+
+Release 0.12 added [STEP assembly review and a single-turret study](mixtape.md). The [engineering backlog](mixtape-backlog.md) prioritizes exchange fidelity, reusable edits, calibrated contact simulation and an equal-input comparison.
 
 Release 0.11 added [the fitted base](outfit.md) and general side drilling. The fitted option connects mounting patterns, a wiring list and an estimated assembly mass to the CAD build. Next steps include production device verification, harness routing, bumper impact testing and a measured first article.
 

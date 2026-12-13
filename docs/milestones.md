@@ -172,3 +172,15 @@ uv run --locked python -m examples.check_mixtape "$work/chosen" --meshes
 ```
 
 The original render used tessellations made before STEP export. The replay reconstructs the added meshes from the individual STEP files. Use the published camera and captions only with this version of the study. Verify 336 frames at 12 fps and inspect the before and after views.
+
+## 13 · STEP readback
+
+[Watch the 14-second film](../examples/milestones/13-step-readback.mp4) · [Verification report](step-readback.md)
+
+The film shows the two Kraken X44 definitions and the full reopened robot. The prior flagged poses are reproduced in the source and match the STEP readback.
+
+## 14 · Editing an imported fixture
+
+[Watch the 15-second film](../examples/milestones/14-assembly-edit.mp4) · [MCP and HTTP guide](assembly-edit.md)
+
+The nested fixture assembles, then loses its shipping guard. The carriage and pins move as a group. A replacement adapter and probe stop come from separate files. To reproduce the film, run the fixture example into a fresh directory and pass it to `examples.film.exchange` in the film environment.

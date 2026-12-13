@@ -14,6 +14,7 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
 from .api import Build, Request, build, catalog, explore, outputs
+from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .packages import Artifact, artifact, materialize
@@ -35,6 +36,8 @@ from .travel import Travel, analyze
 
 COMMANDS = {
     "/v2/assembly": (AssemblyReview, review),
+    "/v2/assembly/edit": (AssemblyEdit, edit),
+    "/v2/assembly/revision": (AssemblyRevision, read_revision),
     "/v2/inspect": (Inspect, inspect),
     "/v2/motion": (Travel, analyze),
     "/v2/synthesize": (Synthesize, synthesize),

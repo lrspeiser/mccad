@@ -3,6 +3,7 @@
 from mcp.server.fastmcp import FastMCP
 
 from .api import Build, Request, build, catalog, explore
+from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .packages import Artifact, artifact, materialize
@@ -27,6 +28,18 @@ server = FastMCP("mccad")
 def assembly_review(request: AssemblyReview) -> dict[str, object]:
     """Inspect installed STEP assemblies by SHA. Page instances, transforms and validity. Request mixtape-single for the registered 971 study. Use artifact_read for STEP, GLB and reports."""
     return review(request)
+
+
+@server.tool()
+def assembly_edit(request: AssemblyEdit) -> dict[str, object]:
+    """Preview or publish ordered rigid assembly edits on installed CAD. Select an exact occurrence or a group ID. Publish STEP, GLB and a signed immutable revision."""
+    return edit(request)
+
+
+@server.tool()
+def assembly_revision(request: AssemblyRevision) -> dict[str, object]:
+    """Page an edited assembly by signed revision and optional occurrence or group ID."""
+    return read_revision(request)
 
 
 @server.tool()

@@ -260,7 +260,8 @@ def probe(data, cache, left, new):
 
 
 def produce(data, cache, root):
-    from .exchange import mesh, review_color, transform, verify_step, write_step
+    from .exchange import mesh, review_color, transform
+    from .step_instances import IDENTITY, groups_for, verify_instances, write_instances
 
     if data.get("source") != SOURCE:
         raise ValueError("This edit recipe requires the exact championship STEP digest")
@@ -278,6 +279,7 @@ def produce(data, cache, root):
             {
                 "id": rf,
                 "ref": rf,
+                "parent": "revised",
                 "names": ["Mixtape", "Revised", k],
                 "matrix": transform(cq.Location()),
                 "bounds": list(extents(v)),
@@ -290,7 +292,6 @@ def produce(data, cache, root):
             "rgba": review_color(k),
         }
     save(root, "delta.json", {"definitions": defs, "instances": extra})
-    write_step(cache, data, left, new, out)
     expected = left + extra
     raw = {}
     for i in left:
@@ -300,15 +301,13 @@ def produce(data, cache, root):
         [raw[i["ref"]].moved(placement(i["matrix"])) for i in left] + list(new.values())
     )
     exact.exportBrep(str(root / "single.brep"))
-    if len(cq.Shape.importBrep(str(root / "single.brep")).Solids()) != len(expected):
+    if len(cq.Shape.importBrep(str(root / "single.brep")).Solids()) != len(exact.Solids()):
         raise ValueError("BREP count changed")
-    result = verify_step(out, [p["bounds"] for p in expected])
-    if result["max_difference_mm"] > 0.01:
-        raise ValueError("readback positions differ")
-    result["failed_ids"] = [expected[i]["id"] for i in result.pop("matched_indices")]
-    result["invalid_retained_source"] = [
-        p["id"] for p in left if not data["definitions"][p["ref"]]["valid"]
-    ]
-    result["status"] = "review_only"
+    shapes = raw | {"added-" + key: shape.Solids()[0] for key, shape in new.items()}
+    groups = groups_for(data) | {"revised": {"name": "McCAD changes", "matrix": IDENTITY}}
+    write_instances(out, expected, data["definitions"] | defs, shapes, groups)
+    result = verify_instances(out, expected, shapes, groups, flat_failures=True)
+    if result["new_invalid_ids"]:
+        raise ValueError(f"STEP introduced invalid geometry at {result['new_invalid_ids']}")
     save(root, "reopened.json", result)
     return result

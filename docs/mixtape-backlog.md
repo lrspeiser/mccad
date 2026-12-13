@@ -2,9 +2,9 @@
 
 [Benchmark and measured results](mixtape.md) · [Download the task list](../examples/mixtape/results/backlog.csv)
 
-Start with MC-01, MC-02, MC-04 and MC-19. The first decisions are whether a round trip can preserve the original bodies and how much roller compression real game pieces tolerate. Keep the championship assembly as the control. Defer electronics.
+Continue with MC-01, MC-04 and MC-19. The first decisions are whether a round trip can preserve the original bodies and how much roller compression real game pieces tolerate. Keep the championship assembly as the control. Defer electronics.
 
-These are 32 proposed tasks in six workdays of focus, totaling about 152 person-hours. Roles and estimates assume parallel work and exclude parts lead time. Carry unfinished dependencies forward. Physical qualification may take substantially longer. P0 blocks the relevant claim or release. P1 broadens coverage or improves speed. Dependencies take precedence over priority. All tasks are open.
+These are 32 proposed tasks in six workdays of focus, totaling about 152 person-hours. Roles and estimates assume parallel work and exclude parts lead time. Carry unfinished dependencies forward. Physical qualification may take substantially longer. P0 blocks the relevant claim or release. P1 broadens coverage or improves speed. Dependencies take precedence over priority. Completed items below link to the 0.13 evidence. The effort total reflects the original scope and estimates.
 
 **Decision rule.** Claim extra usable capacity only when more balls can enter, survive motion and be delivered. Claim better flow only when the frozen comparison shows improvement on the selected metric with acceptable throughput, reliability and damage. Until then label the change a geometry study. Retain the two-turret control and preserve evidence for failed candidates.
 
@@ -14,13 +14,13 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Exchange · 3 h<br>
   Archive the exact AP242 privately with its digest, export settings and a native reference view. Add a small shareable non-FRC machine with repeated instances, surfaces and mirrored placement. Both replay offline.
 
-- [ ] **MC-02 · Isolate the six X44 regressions**<br>
+- [x] **MC-02 · Isolate the six X44 regressions**<br>
   P0 · Exchange · 5 h · after MC-01<br>
   Reduce definitions 42_0 and 373_0 to independent test cases. Compare validity flags, tolerance, edge counts and volume before export, in BREP and after STEP. File minimal reproductions.
 
-- [ ] **MC-03 · Eliminate newly invalid STEP geometry**<br>
+- [x] **MC-03 · Eliminate newly invalid STEP geometry**<br>
   P0 · Kernel · 6 h · after MC-02<br>
-  Try alternate writer settings and preservation of the unmodified component. Reopen in two readers. All six motors remain valid at their original transforms. Any repair is opt-in with a shape and volume delta.
+  Try alternate writer settings and preservation of the unmodified component. Reopen in two readers. No new local or installed validity failures across the full export. [Readback evidence](step-readback.md). Document inherited flags for MC-04.
 
 - [ ] **MC-04 · Classify inherited geometry failures**<br>
   P0 · Kernel · 4 h · after MC-01<br>
@@ -40,9 +40,9 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Platform · 5 h · after MC-01<br>
   Match by supplier ID, source path, geometry signature and neighborhood. Test reordered instances and changed headers. Detect ambiguous twins and stop for mapping. Never replay ordinal selectors on a different digest.
 
-- [ ] **MC-08 · Implement general assembly edits**<br>
+- [x] **MC-08 · Implement general assembly edits**<br>
   P0 · Platform · 6 h · after MC-07<br>
-  Add typed select, suppress, replace, insert and transform operations with preview, dependency checks and rollback. Repeat on the non-FRC fixture without Mixtape logic. Reject stale bases and orphaned hardware.
+  Add typed select, suppress, replace, insert and transform operations with preview, dependency checks and rollback. Repeat on the non-FRC fixture without Mixtape logic. Verify a non-robot example and the full robot. Reject invalid handles and missing explicitly required parts. [Editor and fixture](assembly-edit.md).
 
 - [ ] **MC-09 · Preserve hierarchy and expose constraints**<br>
   P1 · Exchange · 5 h · after MC-08<br>

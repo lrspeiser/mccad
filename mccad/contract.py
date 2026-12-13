@@ -3,6 +3,7 @@
 import json
 
 from .api import Build, Request
+from .assembly_edit import AssemblyEdit, AssemblyRevision
 from .imports import AssemblyReview
 from .inspection import Inspect
 from .packages import Artifact
@@ -24,6 +25,8 @@ def definition():
         Synthesize,
         Travel,
         AssemblyReview,
+        AssemblyEdit,
+        AssemblyRevision,
         Inspect,
     ):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
@@ -40,6 +43,19 @@ def definition():
             "items": {"type": "array", "items": obj},
             "matches": {"type": "integer"},
             "sha256": obj,
+            "groups": {"type": "array", "items": obj},
+            "group_count": {"type": "integer"},
+        },
+    }
+    schemas["AssemblyEditResult"] = {
+        **obj,
+        "required": ["source", "status", "summary", "items"],
+        "properties": {
+            "source": {"type": "string"},
+            "status": {"enum": ["preview", "review_only"]},
+            "summary": obj,
+            "items": {"type": "array", "items": obj},
+            "handle": {"type": "string"},
         },
     }
     sha = {"type": "string", "pattern": "^[a-f0-9]{64}$"}
@@ -237,6 +253,8 @@ def definition():
         ("/v2/synthesize", "designSynthesize", "Synthesize", "Decision"),
         ("/v2/inspect", "designInspect", "Inspect", "InspectionReport"),
         ("/v2/assembly", "assemblyReview", "AssemblyReview", "AssemblyResult"),
+        ("/v2/assembly/edit", "assemblyEdit", "AssemblyEdit", "AssemblyEditResult"),
+        ("/v2/assembly/revision", "assemblyRevision", "AssemblyRevision", "AssemblyEditResult"),
         ("/v2/motion", "designMotion", "Travel", "MotionPackage"),
         ("/v2/revisions", "revisionWrite", "Write", "Revision"),
         ("/v2/read", "revisionRead", "Read", "Revision"),
@@ -263,7 +281,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.12.0"},
+        "info": {"title": "McCAD local study API", "version": "0.13.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

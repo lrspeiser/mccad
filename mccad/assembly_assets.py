@@ -15,6 +15,10 @@ def summary(cache, data):
     counts = {}
     for p in data["instances"]:
         k = p["ref"]
+        name = p["names"][1] if len(p["names"]) > 1 else p["names"][0]
+        counts[name] = counts.get(name, 0) + 1
+        if not defs[k]["triangles"]:
+            continue
         if k not in vertices:
             with np.load(cache / (k + ".npz")) as z:
                 vertices[k] = z["v"]
@@ -29,8 +33,6 @@ def summary(cache, data):
         m = np.array(p["matrix"])
         v = vertices[k] @ m[:3, :3].T + m[:3, 3]
         delta[p["id"]] = float(abs(np.r_[v.min(axis=0), v.max(axis=0)] - p["bounds"]).max())
-        name = p["names"][1] if len(p["names"]) > 1 else p["names"][0]
-        counts[name] = counts.get(name, 0) + 1
     rows = data["instances"]
     return {
         "source": data["source"],
@@ -41,13 +43,14 @@ def summary(cache, data):
         "invalid_occurrences": [p["id"] for p in rows if not defs[p["ref"]]["valid"]],
         "non_solids": [p["id"] for p in rows if defs[p["ref"]]["kind"] != "Solid"],
         "default_color_unique": sum(not d["rgba"] for d in defs.values()),
-        "max_mesh_bounds_error_mm": max(delta.values()),
+        "unmeshed_occurrences": [p["id"] for p in rows if p["id"] not in delta],
+        "max_mesh_bounds_error_mm": max(delta.values(), default=None),
         "groups": counts,
         "limits": "Axis bounds check only. Appearance uses one sampled material per body and a fallback finish. Solid validity is independent of display.",
     }
 
 
-def glb(cache, data, out, delta=None):
+def glb(cache, data, out, delta=None, libraries=None):
     """Write shared meshes in mm under a single transform to metres and Y up."""
     binary = bytearray()
     doc = {
@@ -92,10 +95,17 @@ def glb(cache, data, out, delta=None):
     seen = {}
     for p in data["instances"]:
         k = p["ref"]
+        meta = data["definitions"][k]
+        if not meta["triangles"]:
+            continue
         if k not in seen:
             seen[k] = len(seen)
-            folder = delta if k.startswith("added-") else cache
-            with np.load(folder / (k + ".npz")) as f:
+            folder = (
+                libraries[meta["source"]]
+                if libraries is not None
+                else (delta if k.startswith("added-") else cache)
+            )
+            with np.load(folder / (meta.get("library_ref", k) + ".npz")) as f:
                 vertices = accessor(f["v"].astype("<f4"), True)
                 indices = accessor(f["f"].astype("<u4"), False)
             color = data["definitions"][k]["rgba"] or [0.35, 0.42, 0.49, 1]
@@ -147,7 +157,8 @@ def glb(cache, data, out, delta=None):
             magic != b"glTF"
             or version != 2
             or length != out.stat().st_size
-            or len(actual["nodes"]) != len(data["instances"]) + 1
+            or len(actual["nodes"])
+            != 1 + sum(bool(data["definitions"][p["ref"]]["triangles"]) for p in data["instances"])
         ):
             raise ValueError("glTF verification failed")
 
@@ -161,6 +172,7 @@ def export(cache, root, data, variant):
         new = json.loads((root / "delta.json").read_text())
         trimmed = {
             "definitions": data["definitions"] | new["definitions"],
+            "groups": data.get("groups", {}),
             "instances": [i for i in data["instances"] if i["id"] not in removed]
             + new["instances"],
         }

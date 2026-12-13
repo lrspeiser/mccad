@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.12.0"
+    "version": "0.13.0"
   },
   "servers": [
     {
@@ -318,6 +318,96 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssemblyResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/edit": {
+      "post": {
+        "operationId": "assemblyEdit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssemblyEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssemblyEditResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/revision": {
+      "post": {
+        "operationId": "assemblyRevision",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssemblyRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssemblyEditResult"
                 }
               }
             }
@@ -1099,12 +1189,37 @@
         "additionalProperties": false,
         "properties": {
           "op": {
-            "const": "feature.replace",
+            "const": "replace",
             "title": "Op",
             "type": "string"
           },
-          "id": {
-            "title": "Id",
+          "target": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Target",
+            "type": "string"
+          },
+          "donor": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Donor",
+            "type": "string"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Select"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
             "type": "string"
           },
           "value": {
@@ -1113,8 +1228,9 @@
         },
         "required": [
           "op",
-          "id",
-          "value"
+          "target",
+          "donor",
+          "name"
         ],
         "title": "Replace",
         "type": "object"
@@ -3923,6 +4039,272 @@
         "title": "AssemblyReview",
         "type": "object"
       },
+      "Insert": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "insert",
+            "title": "Op",
+            "type": "string"
+          },
+          "donor": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Donor",
+            "type": "string"
+          },
+          "select": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Select"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "pose": {
+            "$ref": "#/components/schemas/Pose"
+          }
+        },
+        "required": [
+          "op",
+          "donor",
+          "name"
+        ],
+        "title": "Insert",
+        "type": "object"
+      },
+      "Move": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "move",
+            "title": "Op",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Target",
+            "type": "string"
+          },
+          "pose": {
+            "$ref": "#/components/schemas/Pose"
+          }
+        },
+        "required": [
+          "op",
+          "target",
+          "pose"
+        ],
+        "title": "Move",
+        "type": "object"
+      },
+      "Pose": {
+        "additionalProperties": false,
+        "properties": {
+          "translation_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Translation Mm",
+            "type": "array"
+          },
+          "axis": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "angle_deg": {
+            "default": 0,
+            "maximum": 360,
+            "minimum": -360,
+            "title": "Angle Deg",
+            "type": "number"
+          },
+          "pivot_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Pivot Mm",
+            "type": "array"
+          }
+        },
+        "title": "Pose",
+        "type": "object"
+      },
+      "Suppress": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "suppress",
+            "title": "Op",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "target"
+        ],
+        "title": "Suppress",
+        "type": "object"
+      },
+      "AssemblyEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "insert": "#/components/schemas/Insert",
+                  "move": "#/components/schemas/Move",
+                  "replace": "#/components/schemas/Replace",
+                  "suppress": "#/components/schemas/Suppress"
+                },
+                "propertyName": "op"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Suppress"
+                },
+                {
+                  "$ref": "#/components/schemas/Move"
+                },
+                {
+                  "$ref": "#/components/schemas/Insert"
+                },
+                {
+                  "$ref": "#/components/schemas/Replace"
+                }
+              ]
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "require_retained": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Require Retained",
+            "type": "array"
+          },
+          "preview": {
+            "default": true,
+            "title": "Preview",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "operations"
+        ],
+        "title": "AssemblyEdit",
+        "type": "object"
+      },
+      "AssemblyRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "AssemblyRevision",
+        "type": "object"
+      },
       "Reading": {
         "additionalProperties": false,
         "properties": {
@@ -4019,6 +4401,47 @@
           },
           "sha256": {
             "type": "object"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "group_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "AssemblyEditResult": {
+        "type": "object",
+        "required": [
+          "source",
+          "status",
+          "summary",
+          "items"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "preview",
+              "review_only"
+            ]
+          },
+          "summary": {
+            "type": "object"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "handle": {
+            "type": "string"
           }
         }
       },
