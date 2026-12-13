@@ -1,0 +1,1 @@
+ball_id,condition,holdout,run_id,surface_id,diameter_x_mm,diameter_y_mm,diameter_z_mm,mass_g,rolling_start_deg,rebound_drop_mm,rebound_peak_mm,compression_curve_file,raw_file_sha256,operator,observed_at_iso

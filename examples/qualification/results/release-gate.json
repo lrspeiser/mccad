@@ -1,0 +1,166 @@
+{
+  "request": {
+    "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+    "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+    "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+    "rollback": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51"
+  },
+  "records": [
+    {
+      "subject": "geometry",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "verified",
+      "verdict": "failed",
+      "detail": "Inherited invalid geometry is still present.",
+      "files": {
+        "mixtape-geometry-audit.json": "44f81098a8bcb09f9fe561f057c696bf1529d98181f0c1228c4fbf09aa21355c"
+      }
+    },
+    {
+      "subject": "joint_travel",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "simulated",
+      "verdict": "inconclusive",
+      "detail": "One turret bounds sweep covers the chosen CAD datum.",
+      "files": {
+        "mixtape-turret-sweep.json": "3634882e02f8fe345ac2fa1aff5d3d6afbebc285aa0ec6914a8d7fcf6ff4f5e7"
+      }
+    },
+    {
+      "subject": "tolerance_stack",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "verified",
+      "verdict": "failed",
+      "detail": "The assumed worst case gives negative clearance.",
+      "files": {
+        "mixtape-tolerance-screen.json": "02a253e36a693e1525788d0093a2e1308ae503d0f38f7cc8096e8e47a4aa74da"
+      }
+    },
+    {
+      "subject": "tray_calibration",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "simulated",
+      "verdict": "inconclusive",
+      "detail": "The numerical tray is awaiting measured calibration.",
+      "files": {
+        "tray-stability-summary.json": "3a560433e43354a7b78f254f3e10fb395dd491950a7652d683ed2a14f7b85ad4"
+      }
+    },
+    {
+      "subject": "baseline",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "simulated",
+      "verdict": "inconclusive",
+      "detail": "The baseline is an exploratory centerline simulation.",
+      "files": {
+        "flow-proxy-summary.json": "e433fc286d9000501d63e16da913a2877edd3ddb4d3a6911e19e616b77580582"
+      }
+    },
+    {
+      "subject": "heldout_comparison",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "simulated",
+      "verdict": "inconclusive",
+      "detail": "No measured comparison is available.",
+      "files": {
+        "flow-proxy-summary.json": "e433fc286d9000501d63e16da913a2877edd3ddb4d3a6911e19e616b77580582"
+      }
+    },
+    {
+      "subject": "structural",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "verified",
+      "verdict": "inconclusive",
+      "detail": "The strip model is a screen with unresolved joints and fatigue.",
+      "files": {
+        "mixtape-structural-screen.json": "8e09be0a5a7271637185910fd8890ec7d48452f4b419e8f76938f0893180df58"
+      }
+    }
+  ],
+  "result": {
+    "decision": "hold",
+    "blockers": [
+      {
+        "subject": "geometry",
+        "reason": "failed"
+      },
+      {
+        "subject": "display_fidelity",
+        "reason": "missing",
+        "required_method": "verified"
+      },
+      {
+        "subject": "joint_travel",
+        "reason": "method_mismatch",
+        "required_method": "measured"
+      },
+      {
+        "subject": "load_paths",
+        "reason": "missing",
+        "required_method": "verified"
+      },
+      {
+        "subject": "tolerance_stack",
+        "reason": "failed"
+      },
+      {
+        "subject": "piece_characterization",
+        "reason": "missing",
+        "required_method": "measured"
+      },
+      {
+        "subject": "pinch_fixture",
+        "reason": "missing",
+        "required_method": "measured"
+      },
+      {
+        "subject": "tray_calibration",
+        "reason": "method_mismatch",
+        "required_method": "measured"
+      },
+      {
+        "subject": "baseline",
+        "reason": "method_mismatch",
+        "required_method": "measured"
+      },
+      {
+        "subject": "heldout_comparison",
+        "reason": "method_mismatch",
+        "required_method": "measured"
+      },
+      {
+        "subject": "structural",
+        "reason": "inconclusive"
+      },
+      {
+        "subject": "manufacturing",
+        "reason": "missing",
+        "required_method": "verified"
+      },
+      {
+        "subject": "prototype",
+        "reason": "missing",
+        "required_method": "measured"
+      }
+    ],
+    "rollback": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+    "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+    "design": "6672e4c62cd31874472d85c2e11dd668dae2eb38302503f71367203daeaec5fd",
+    "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+    "evidence_count": 7
+  }
+}

@@ -1,5 +1,7 @@
 # McCAD work plan for imported machines
 
+See the [current 32-task status](mixtape-status.md) and [acceptance evidence](mixtape-qualification.md). This page preserves the original task definitions.
+
 [Benchmark and measured results](mixtape.md) · [Download the task list](../examples/mixtape/results/backlog.csv)
 
 Continue with MC-01, MC-04 and MC-19. The first decisions are whether a round trip can preserve the original bodies and how much roller compression real game pieces tolerate. Keep the championship assembly as the control. Defer electronics.
@@ -10,7 +12,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
 
 ## Day 1 · Establish geometry we can trust
 
-- [ ] **MC-01 · Freeze two source fixtures**<br>
+- [x] **MC-01 · Freeze two source fixtures**<br>
   P0 · Exchange · 3 h<br>
   Archive the exact AP242 privately with its digest, export settings and a native reference view. Add a small shareable non-FRC machine with repeated instances, surfaces and mirrored placement. Both replay offline.
 
@@ -22,7 +24,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Kernel · 6 h · after MC-02<br>
   Try alternate writer settings and preservation of the unmodified component. Reopen in two readers. No new local or installed validity failures across the full export. [Readback evidence](step-readback.md). Document inherited flags for MC-04.
 
-- [ ] **MC-04 · Classify inherited geometry failures**<br>
+- [x] **MC-04 · Classify inherited geometry failures**<br>
   P0 · Kernel · 4 h · after MC-01<br>
   Report exact OCCT error and affected faces for 17 original definitions, 31 placements and the non-solid. Record repair, replace or explicit exclusion. Block collision and mass sign-off on affected bodies.
 
@@ -30,13 +32,13 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · QA · 4 h · after MC-01<br>
   Compare front, side and top masks against native views with intake and turrets in identical poses. Compare per-part transforms and sampled surface distances. List missing geometry and each fallback material with a review image.
 
-- [ ] **MC-06 · Preserve mixed surfaces and finishes**<br>
+- [x] **MC-06 · Preserve mixed surfaces and finishes**<br>
   P1 · Exchange · 4 h · after MC-01<br>
   Test a compound containing a solid, sheet and wire, a transparent cover and a multi-color face set. Preserve all supported geometry and materials. Emit a warning for every dropped item.
 
 ## Day 2 · Turn the one-off change into a reusable API
 
-- [ ] **MC-07 · Make re-export safe**<br>
+- [x] **MC-07 · Make re-export safe**<br>
   P0 · Platform · 5 h · after MC-01<br>
   Match by supplier ID, source path, geometry signature and neighborhood. Test reordered instances and changed headers. Detect ambiguous twins and stop for mapping. Never replay ordinal selectors on a different digest.
 
@@ -48,11 +50,11 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P1 · Exchange · 5 h · after MC-08<br>
   Reopen nested exports and compare instance names and world transforms. Store explicit joints and keep-outs separately. Flag inferred mates and unsupported source features. Replay moves on both fixtures.
 
-- [ ] **MC-10 · Isolate heavy imports and derivations**<br>
+- [x] **MC-10 · Isolate heavy imports and derivations**<br>
   P0 · Platform · 5 h · after MC-01<br>
   Use bounded worker processes, per-digest locks, timeouts, progress, cancellation and atomic publish. Duplicate concurrent calls build once. Malformed or oversized inputs leave the service responsive and no partial assets.
 
-- [ ] **MC-11 · Harden access and streaming**<br>
+- [x] **MC-11 · Harden access and streaming**<br>
   P1 · Platform · 4 h · after MC-10<br>
   Check project authorization for installed assemblies and signed reads. Test tampering, expiry policy, tenant isolation, interrupted transfer and byte-exact resume. Run through HTTP and stdio.
 
@@ -110,7 +112,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
 
 ## Day 5 · Compare the full robot with both outlets counted
 
-- [ ] **MC-24 · Freeze the comparison protocol**<br>
+- [x] **MC-24 · Freeze the comparison protocol**<br>
   P0 · QA · 3 h · after MC-21, MC-22<br>
   Define usable capacity as balls accepted, retained through a fixed motion and subsequently delivered. Fix fill pattern, duty cycle, orientations, test horizon, stall timeout, recovery rule, scoring thresholds and held-out seeds before optimizing.
 
@@ -118,7 +120,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Simulation · 5 h · after MC-24<br>
   Measure both outlets together and separately. Use identical intake and motion inputs for both designs at low, partial and full load. Save delivered balls/s, latency percentiles, jams per 100 balls, losses and capacity with paired intervals.
 
-- [ ] **MC-26 · Explore competing mechanisms**<br>
+- [x] **MC-26 · Explore competing mechanisms**<br>
   P1 · Optimization · 6 h · after MC-17, MC-25<br>
   Compare the stock separator, a passive guide and active transverse feed. Vary slope, guide radius, belt position and speed. Screen at least 100 variants for interference and mass. Recheck finalists against exact CAD and retain rejected cases.
 

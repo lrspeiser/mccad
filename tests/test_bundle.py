@@ -100,6 +100,13 @@ def test_stdio(tmp_path):
             assert {tool.name for tool in (await client.list_tools()).tools} == {
                 "catalog_list",
                 "assembly_review",
+                "assembly_match",
+                "assembly_layout",
+                "assembly_job_start",
+                "assembly_job_query",
+                "assembly_job_cancel",
+                "qualification_gate",
+                "qualification_replay",
                 "assembly_edit",
                 "assembly_revision",
                 "equipment_catalog",

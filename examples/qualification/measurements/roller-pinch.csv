@@ -1,0 +1,1 @@
+ball_id,run_id,fixture_revision,contact_id,nominal_squeeze_mm,actual_squeeze_mm,surface_speed_m_s,entry_time_s,exit_time_s,peak_force_n,max_slip_m_s,visible_damage,raw_trace_file,raw_file_sha256

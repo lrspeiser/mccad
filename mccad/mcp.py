@@ -4,9 +4,14 @@ from mcp.server.fastmcp import FastMCP
 
 from .api import Build, Request, build, catalog, explore
 from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
+from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
+from .assembly_layout import AssemblyLayout, layout
+from .assembly_match import AssemblyMatch, match
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .packages import Artifact, artifact, materialize
+from .qualification import GateRequest, gate
+from .qualification_replay import Replay, replay
 from .revisions import (
     Materialize,
     Read,
@@ -40,6 +45,48 @@ def assembly_edit(request: AssemblyEdit) -> dict[str, object]:
 def assembly_revision(request: AssemblyRevision) -> dict[str, object]:
     """Page an edited assembly by signed revision and optional occurrence or group ID."""
     return read_revision(request)
+
+
+@server.tool()
+def assembly_match(request: AssemblyMatch) -> dict[str, object]:
+    """Compare installed STEP revisions and propose an occurrence mapping for agent approval."""
+    return match(request)
+
+
+@server.tool()
+def assembly_layout(request: AssemblyLayout) -> dict[str, object]:
+    """Store explicit joints and keep-outs with sampled pose evidence in a signed bundle."""
+    return layout(request)
+
+
+@server.tool()
+def assembly_job_start(request: SubmitJob) -> dict[str, object]:
+    """Queue a deduplicated, cancellable assembly edit with a stable job ID."""
+    return submit(request)
+
+
+@server.tool()
+def assembly_job_query(request: Job) -> dict[str, object]:
+    """Read the job stage and retrieve the resulting immutable assembly handle."""
+    return job_status(request)
+
+
+@server.tool()
+def assembly_job_cancel(request: Job) -> dict[str, object]:
+    """Request cancellation of a queued or running edit."""
+    return cancel(request)
+
+
+@server.tool()
+def qualification_gate(request: GateRequest) -> dict[str, object]:
+    """Return the release decision and missing or invalid evidence for a CAD revision."""
+    return gate(request)
+
+
+@server.tool()
+def qualification_replay(request: Replay) -> dict[str, object]:
+    """Run a Mixtape tray simulation with CAD-linked contact evidence and signed trace artifacts."""
+    return replay(request)
 
 
 @server.tool()

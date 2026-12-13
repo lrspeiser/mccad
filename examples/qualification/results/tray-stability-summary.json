@@ -1,0 +1,57 @@
+{
+  "provenance": "simulated",
+  "coverage": 54,
+  "timestep_agreement": 54,
+  "reported_total_losses": 0,
+  "reported_total_retained": 0,
+  "worst": {
+    "solver": "4.1.0",
+    "provenance": "simulated",
+    "config_sha256": "9f2cee86ba54377ec385548b1e83e62b2de72dbbf6d62724670c19d4bc018963",
+    "trial_sha256": "30432fb5272288bf66c6a3a28e1ac6b1b8fff7eee9bc8c54a36a64ef806afdd7",
+    "model_sha256": "39197f5e7241fbf750f39240fb094a5b37f3e537be00978e3ff417ace4a47921",
+    "trial": {
+      "seed": 1301,
+      "slide_mu": 0.85,
+      "roll_m": 0.01,
+      "stop": false,
+      "gate_opens": true
+    },
+    "timestep_s": 0.001,
+    "gate_exit_times_s": [
+      2.702,
+      2.31
+    ],
+    "losses": [],
+    "retained": 0,
+    "max_solver_penetration_mm": 0.291740254888026,
+    "first_contact": {
+      "time_s": 0.021,
+      "pair": [
+        "fuel_0",
+        "added-floor"
+      ]
+    },
+    "contact_pairs": [
+      [
+        "fuel_0",
+        "added-floor"
+      ],
+      [
+        "fuel_0",
+        "fuel_1"
+      ],
+      [
+        "fuel_1",
+        "added-floor"
+      ],
+      [
+        "fuel_1",
+        "added-gate"
+      ]
+    ],
+    "last_xy_separation_mm": 166.6372893165751,
+    "frames": []
+  },
+  "limits": "Uncalibrated numerical tray trial. Does not qualify present motors, real foam, downstream transfer or field motion."
+}

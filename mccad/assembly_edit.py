@@ -13,7 +13,7 @@ from uuid import uuid4
 
 from pydantic import Field, model_validator
 
-from .api import outputs
+from .api import outputs, worker_env
 from .imports import home, source_file
 from .packages import Artifact, artifact, index_large_files, save, sha
 from .revisions import Missing, sign
@@ -359,6 +359,14 @@ def check_interference(rows, changed, definitions, shape):
     }
 
 
+def progress(phase, percent):
+    if filename := os.getenv("MCCAD_ASSEMBLY_PROGRESS"):
+        path = Path(filename)
+        temp = path.with_suffix(".tmp")
+        temp.write_text(json.dumps({"phase": phase, "progress": percent}))
+        temp.replace(path)
+
+
 def build_revision(request):
     import cadquery as cq
 
@@ -391,6 +399,7 @@ def build_revision(request):
         if "bounds" not in row:
             row["bounds"] = list(extents(shape(ref).moved(placement(row["matrix"]))))
     changed = {target for change in records for target in change["affected"]}
+    progress("check placements", 30)
     summary = {
         "occurrences": len(rows),
         "groups": len(tree["groups"]),
@@ -414,7 +423,8 @@ def build_revision(request):
     directory = outputs() / "v2"
     directory.mkdir(exist_ok=True, parents=True)
     run = uuid4().hex
-    with TemporaryDirectory(dir=directory) as work:
+    stage = os.getenv("MCCAD_ASSEMBLY_STAGING") or directory
+    with TemporaryDirectory(dir=stage) as work:
         root = Path(work)
         save(root, "edit-tree.json", tree)
         save(
@@ -423,13 +433,16 @@ def build_revision(request):
             {"operations": request.model_dump(mode="json")["operations"], "effects": records},
         )
         step = root / "assembly.step"
+        progress("write STEP", 45)
         write_instances(step, rows, definitions, shapes, tree["groups"])
+        progress("verify STEP", 65)
         report = verify_instances(step, rows, shapes, tree["groups"])
         if report["new_invalid_ids"]:
             raise ValueError(
                 f"STEP introduced invalid geometry at {report['new_invalid_ids'][:20]}"
             )
         save(root, "reopened.json", report)
+        progress("publish artifacts", 85)
         glb(None, tree, root / "assembly.glb", libraries=libraries)
         manifest = {
             "run": run,
@@ -460,7 +473,7 @@ def edit(request):
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=1800,
-                env={key: value for key, value in os.environ.items() if key != "MCCAD_TOKEN"},
+                env=worker_env(),
             )
         except subprocess.TimeoutExpired as exc:
             raise RuntimeError("assembly edit exceeded the worker time limit") from exc

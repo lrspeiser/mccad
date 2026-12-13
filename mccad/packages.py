@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import sys
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -205,6 +206,9 @@ def artifact(request: Artifact):
     if not index.is_file() or not hmac.compare_digest(signature, sign(run + ":" + sha(index))):
         raise Missing("unknown or modified bundle")
     manifest = json.loads(index.read_text())
+    expiry = manifest.get("expires_at_unix")
+    if expiry is not None and time.time() >= expiry:
+        raise Missing("artifact access has expired")
     files = manifest["sha256"]
     if request.name != "manifest.json" and request.name not in files:
         raise Missing("unknown file")

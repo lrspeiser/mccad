@@ -13,11 +13,16 @@ from starlette.requests import Request as HTTPRequest
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
-from .api import Build, Request, build, catalog, explore, outputs
+from .api import PROJECT_ROOT, Build, Request, build, catalog, explore, outputs
 from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
+from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
+from .assembly_layout import AssemblyLayout, layout
+from .assembly_match import AssemblyMatch, match
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .packages import Artifact, artifact, materialize
+from .qualification import GateRequest, gate
+from .qualification_replay import Replay, replay
 from .revisions import (
     Conflict,
     Materialize,
@@ -38,6 +43,13 @@ COMMANDS = {
     "/v2/assembly": (AssemblyReview, review),
     "/v2/assembly/edit": (AssemblyEdit, edit),
     "/v2/assembly/revision": (AssemblyRevision, read_revision),
+    "/v2/assembly/match": (AssemblyMatch, match),
+    "/v2/assembly/layout": (AssemblyLayout, layout),
+    "/v2/assembly/jobs/start": (SubmitJob, submit),
+    "/v2/assembly/jobs/status": (Job, job_status),
+    "/v2/assembly/jobs/cancel": (Job, cancel),
+    "/v2/qualification": (GateRequest, gate),
+    "/v2/qualification/replay": (Replay, replay),
     "/v2/inspect": (Inspect, inspect),
     "/v2/motion": (Travel, analyze),
     "/v2/synthesize": (Synthesize, synthesize),
@@ -51,12 +63,51 @@ COMMANDS = {
 }
 
 
-async def dispatch(req: HTTPRequest):
+def authorized_project(header):
+    projects = os.getenv("MCCAD_PROJECTS")
+    if projects is not None:
+        root = outputs() / "projects"
+        configured = json.loads(projects)
+        if (
+            not isinstance(configured, dict)
+            or not all(
+                isinstance(name, str)
+                and re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,63}", name)
+                and isinstance(secret, str)
+                and secret
+                for name, secret in configured.items()
+            )
+            or len(configured.values()) != len(set(configured.values()))
+        ):
+            raise RuntimeError("invalid McCAD project token configuration")
+        match = None
+        for name, secret in configured.items():
+            if hmac.compare_digest(header.encode(), ("Bearer " + secret).encode()):
+                match = root / name
+        return match
     token = os.getenv("MCCAD_TOKEN")
-    if not token or not hmac.compare_digest(
-        req.headers.get("authorization", "").encode(), ("Bearer " + token).encode()
-    ):
+    return (
+        outputs()
+        if token and hmac.compare_digest(header.encode(), ("Bearer " + token).encode())
+        else None
+    )
+
+
+async def dispatch(req: HTTPRequest):
+    try:
+        scope = authorized_project(req.headers.get("authorization", ""))
+    except (ValueError, RuntimeError):
+        return JSONResponse({"error": "invalid project configuration"}, 503)
+    if scope is None:
         return JSONResponse({"error": "unauthorized"}, 401)
+    context = PROJECT_ROOT.set(scope)
+    try:
+        return await project_dispatch(req)
+    finally:
+        PROJECT_ROOT.reset(context)
+
+
+async def project_dispatch(req):
     if req.method in ("GET", "HEAD"):
         if req.url.path == "/v2/catalog":
             return JSONResponse(parts_catalog())
@@ -106,6 +157,6 @@ app = Starlette(
 
 
 if __name__ == "__main__":
-    if not os.getenv("MCCAD_TOKEN"):
-        raise SystemExit("Set MCCAD_TOKEN for this session")
+    if not os.getenv("MCCAD_TOKEN") and not os.getenv("MCCAD_PROJECTS"):
+        raise SystemExit("Set MCCAD_TOKEN or MCCAD_PROJECTS for this session")
     uvicorn.run(app, host="127.0.0.1", port=8765, limit_concurrency=4)

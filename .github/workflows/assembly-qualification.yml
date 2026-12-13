@@ -1,0 +1,16 @@
+name: Assembly qualification
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  exchange-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv run --locked --extra motion python -m pytest -q tests/test_exchange.py tests/test_assembly_edit.py tests/test_qualification.py

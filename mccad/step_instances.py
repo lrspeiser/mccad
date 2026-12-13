@@ -75,6 +75,15 @@ def write_instances(path, rows, definitions, shapes, groups):
                 colors.SetColor(
                     part, Quantity_ColorRGBA(*value), XCAFDoc_ColorType.XCAFDoc_ColorGen
                 )
+            for index, face in enumerate(shapes[ref].Faces()):
+                value = definitions[ref].get("face_rgba", {}).get(str(index))
+                if value:
+                    subshape = shape_tool.AddSubShape(part, face.wrapped)
+                    if subshape.IsNull():
+                        raise ValueError(f"cannot attach finish to face {index} of {ref}")
+                    colors.SetColor(
+                        subshape, Quantity_ColorRGBA(*value), XCAFDoc_ColorType.XCAFDoc_ColorSurf
+                    )
             parts[ref] = part
         parent, frame = container(parent_id(row))
         local = frame.inverse * placement(row["matrix"])
@@ -100,7 +109,7 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
     pose_after = []
     topology_changes = []
     wrapper_changes = []
-    area_error = 0.0
+    area_error = curve_error = 0.0
     bounds_error = volume_error = translation_error = rotation_error = 0.0
     solids = 0
     for _, definition, names, world, body in components(read(path)):
@@ -123,10 +132,15 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
             if not (
                 pair == {"Face", "Shell"}
                 and len(original.Faces()) == len(body.Faces()) == 1
-                or pair == {"Edge", "Wire"}
+                or pair <= {"Edge", "Wire", "Compound"}
+                and not original.Faces()
+                and not body.Faces()
                 and len(original.Edges()) == len(body.Edges()) == 1
+                and len(original.Vertices()) == len(body.Vertices())
             ):
-                raise ValueError(f"STEP shape type changed for {identifier}")
+                raise ValueError(
+                    f"STEP shape type changed for {identifier}: {before_kind} to {after_kind}"
+                )
             wrapper_changes.append({"id": identifier, "before": before_kind, "after": after_kind})
         if row["ref"] not in before_checks:
             before_checks[row["ref"]] = original.isValid()
@@ -162,6 +176,12 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
         elif original.Faces():
             area = original.Area()
             area_error = max(area_error, abs(area - body.Area()) / max(abs(area), 1.0))
+        elif original.Edges():
+            before_length = sum(edge.Length() for edge in original.Edges())
+            after_length = sum(edge.Length() for edge in body.Edges())
+            curve_error = max(
+                curve_error, abs(before_length - after_length) / max(before_length, 1.0)
+            )
         if (len(original.Faces()), len(original.Edges())) != (len(body.Faces()), len(body.Edges())):
             topology_changes.append(identifier)
     if expected:
@@ -172,6 +192,7 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
         or rotation_error > 1e-6
         or volume_error > 1e-3
         or area_error > 1e-3
+        or curve_error > 1e-3
     ):
         raise ValueError("STEP changed assembly placement or shape beyond the readback tolerance")
     result = {
@@ -187,6 +208,7 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
         "max_rotation_matrix_error": rotation_error,
         "max_relative_volume_error": volume_error,
         "max_relative_surface_area_error": area_error,
+        "max_relative_curve_length_error": curve_error,
         "time_s": time.perf_counter() - start,
         "sha256": sha(path),
         "status": "review_only",

@@ -1,0 +1,246 @@
+{
+  "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "pivot_mm": [
+    209.54999999995925,
+    -147.955,
+    280.924
+  ],
+  "bearing": "1.5.53:0",
+  "wheel_ground_datums_mm": {
+    "1.7.96.12:0": -44.2595,
+    "1.7.106.14:0": -44.45,
+    "1.7.113.6:0": -44.2595,
+    "1.7.115.2:0": -44.45
+  },
+  "assumed_ground_plane_z_mm": -44.45,
+  "highest_ball_above_ground_mm": 600.9902308145125,
+  "axis": [
+    0,
+    0,
+    1
+  ],
+  "pitch_poses": "Cad source installed hood position",
+  "coverage": [
+    {
+      "angle_deg": -105,
+      "assembly_box_gap_mm": 180.83519209853588,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -100,
+      "assembly_box_gap_mm": 186.13738121358722,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -95,
+      "assembly_box_gap_mm": 190.00571980049116,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -90,
+      "assembly_box_gap_mm": 194.70989310318924,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -85,
+      "assembly_box_gap_mm": 187.96526258565473,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -80,
+      "assembly_box_gap_mm": 182.30007016019334,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -75,
+      "assembly_box_gap_mm": 177.75930368024078,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -70,
+      "assembly_box_gap_mm": 174.37689542708384,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -65,
+      "assembly_box_gap_mm": 172.17858756988312,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -60,
+      "assembly_box_gap_mm": 171.18111055880647,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -55,
+      "assembly_box_gap_mm": 170.47462458117352,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -50,
+      "assembly_box_gap_mm": 168.62241521150952,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -45,
+      "assembly_box_gap_mm": 167.15494004301306,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -40,
+      "assembly_box_gap_mm": 166.62627369017378,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -35,
+      "assembly_box_gap_mm": 167.3118816379142,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -30,
+      "assembly_box_gap_mm": 169.2065459957707,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -25,
+      "assembly_box_gap_mm": 172.29589946275087,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -20,
+      "assembly_box_gap_mm": 174.85569604864412,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -15,
+      "assembly_box_gap_mm": 176.75312914855058,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -10,
+      "assembly_box_gap_mm": 179.82865990378136,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": -5,
+      "assembly_box_gap_mm": 181.28306984383107,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 0,
+      "assembly_box_gap_mm": 181.47410000000002,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 5,
+      "assembly_box_gap_mm": 182.46145434259847,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 10,
+      "assembly_box_gap_mm": 184.58346253977462,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 15,
+      "assembly_box_gap_mm": 183.78542297494448,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 20,
+      "assembly_box_gap_mm": 183.69199845660944,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 25,
+      "assembly_box_gap_mm": 183.67607452016765,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 30,
+      "assembly_box_gap_mm": 176.29584601646553,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 35,
+      "assembly_box_gap_mm": 170.097195369599,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 40,
+      "assembly_box_gap_mm": 165.12729805383844,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 45,
+      "assembly_box_gap_mm": 161.4239779886627,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 50,
+      "assembly_box_gap_mm": 158.97158954592507,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 55,
+      "assembly_box_gap_mm": 157.83262701243598,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 60,
+      "assembly_box_gap_mm": 158.01575858079957,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 65,
+      "assembly_box_gap_mm": 159.51959050920283,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 70,
+      "assembly_box_gap_mm": 162.33267772863206,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 75,
+      "assembly_box_gap_mm": 166.43361094675888,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 80,
+      "assembly_box_gap_mm": 171.79117958558214,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 85,
+      "assembly_box_gap_mm": 178.19060578601,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 90,
+      "assembly_box_gap_mm": 183.81787235895922,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 95,
+      "assembly_box_gap_mm": 178.1839645184055,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 100,
+      "assembly_box_gap_mm": 171.77794759442978,
+      "result": "disjoint"
+    },
+    {
+      "angle_deg": 105,
+      "assembly_box_gap_mm": 166.41388893550095,
+      "result": "disjoint"
+    }
+  ],
+  "minimum_separation_lower_bound_mm": 157.83262701243598,
+  "limits": [
+    "Centered 210-degree span based on Team 971 report. Actual stop-to-zero indexing requires hardware measurement.",
+    "Bounds check uses the installed hood pitch and fixed chassis. Ground plane assumes nominal undeformed CAD wheel geometry.",
+    "Intake, hopper, gate stops and field fit require measured axes and timing. No motion release."
+  ]
+}

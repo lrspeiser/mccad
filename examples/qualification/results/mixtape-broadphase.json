@@ -1,0 +1,34 @@
+{
+  "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "edits": 100,
+  "solid_placements": 2109,
+  "prepare_s": 0.21980020799674094,
+  "timings": {
+    "cpu": {
+      "first_s": 0.006385749999026302,
+      "warm_s": 0.004418541666624757
+    },
+    "metal": {
+      "first_s": 0.3436352499993518,
+      "warm_s": 0.0012148736001108772
+    }
+  },
+  "exact_s": 11.669087500005844,
+  "decisions": {
+    "cpu": {
+      "candidate_pairs": 419,
+      "interferences": 213,
+      "unresolved": 10
+    },
+    "metal": {
+      "candidate_pairs": 419,
+      "interferences": 213,
+      "unresolved": 10
+    }
+  },
+  "exact_results_match": true,
+  "peak_rss_bytes": 681082880,
+  "cache_bytes": 182718373,
+  "cache_read_reused_definitions": 167,
+  "cache_invalidation_rule": "Different source bytes use a separate cache. Edits reuse the original definitions."
+}

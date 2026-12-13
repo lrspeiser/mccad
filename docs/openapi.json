@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.13.0"
+    "version": "0.14.0"
   },
   "servers": [
     {
@@ -408,6 +408,321 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssemblyEditResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/match": {
+      "post": {
+        "operationId": "assemblyMatch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssemblyMatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/layout": {
+      "post": {
+        "operationId": "assemblyLayout",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssemblyLayout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/jobs/start": {
+      "post": {
+        "operationId": "assemblyJobStart",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitJob"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/jobs/status": {
+      "post": {
+        "operationId": "assemblyJobStatus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Job"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/jobs/cancel": {
+      "post": {
+        "operationId": "assemblyJobCancel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Job"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/qualification": {
+      "post": {
+        "operationId": "qualificationGate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/qualification/replay": {
+      "post": {
+        "operationId": "qualificationReplay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Replay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
                 }
               }
             }
@@ -4305,6 +4620,286 @@
         "title": "AssemblyRevision",
         "type": "object"
       },
+      "AssemblyMatch": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Before",
+            "type": "string"
+          },
+          "after": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "After",
+            "type": "string"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "AssemblyMatch",
+        "type": "object"
+      },
+      "Joint": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "moving": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Moving",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "revolute",
+              "slider"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "axis": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "origin_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "evidence": {
+            "enum": [
+              "measured",
+              "documented",
+              "assumed"
+            ],
+            "title": "Evidence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "moving",
+          "kind",
+          "axis",
+          "origin_mm",
+          "minimum",
+          "maximum",
+          "evidence"
+        ],
+        "title": "Joint",
+        "type": "object"
+      },
+      "Keepout": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "minimum_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Minimum Mm",
+            "type": "array"
+          },
+          "maximum_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Maximum Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "minimum_mm",
+          "maximum_mm"
+        ],
+        "title": "Keepout",
+        "type": "object"
+      },
+      "AssemblyLayout": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "joints": {
+            "items": {
+              "$ref": "#/components/schemas/Joint"
+            },
+            "maxItems": 30,
+            "title": "Joints",
+            "type": "array"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/Keepout"
+            },
+            "maxItems": 30,
+            "title": "Keepouts",
+            "type": "array"
+          },
+          "samples": {
+            "default": 5,
+            "maximum": 12,
+            "minimum": 2,
+            "title": "Samples",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "joints",
+          "keepouts"
+        ],
+        "title": "AssemblyLayout",
+        "type": "object"
+      },
+      "SubmitJob": {
+        "additionalProperties": false,
+        "properties": {
+          "edit": {
+            "$ref": "#/components/schemas/AssemblyEdit"
+          },
+          "attempt": {
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Attempt",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "edit"
+        ],
+        "title": "SubmitJob",
+        "type": "object"
+      },
+      "Job": {
+        "additionalProperties": false,
+        "properties": {
+          "job": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Job",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "title": "Job",
+        "type": "object"
+      },
+      "GateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "design": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Design",
+            "type": "string"
+          },
+          "protocol": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Protocol",
+            "type": "string"
+          },
+          "rollback": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Rollback",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "design",
+          "protocol",
+          "rollback"
+        ],
+        "title": "GateRequest",
+        "type": "object"
+      },
+      "Replay": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "seed": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "case": {
+            "default": "abrupt_stop",
+            "enum": [
+              "discharge",
+              "abrupt_stop",
+              "retention"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "sliding": {
+            "default": 0.55,
+            "maximum": 1.3,
+            "minimum": 0.05,
+            "title": "Sliding",
+            "type": "number"
+          },
+          "rolling_m": {
+            "default": 0.004,
+            "maximum": 0.02,
+            "minimum": 0,
+            "title": "Rolling M",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "seed"
+        ],
+        "title": "Replay",
+        "type": "object"
+      },
       "Reading": {
         "additionalProperties": false,
         "properties": {
@@ -4368,6 +4963,9 @@
           "readings"
         ],
         "title": "Inspect",
+        "type": "object"
+      },
+      "OperationResult": {
         "type": "object"
       },
       "AssemblyResult": {

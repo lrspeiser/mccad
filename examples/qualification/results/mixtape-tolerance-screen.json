@@ -1,0 +1,13 @@
+{
+  "nominal_mm": 0.4464,
+  "assumed_allowances_mm": {
+    "ball_radius_mm": 0.75,
+    "fabrication_stack_mm": 0.5,
+    "bearing_play_mm": 0.15,
+    "belt_wander_mm": 0.55,
+    "support_deflection_mm": 0.35
+  },
+  "worst_case_mm": -1.8535999999999997,
+  "screen": "redesign",
+  "limits": "Early deterministic worst-case screen. Replace every assumed allowance with a measured or sourced tolerance."
+}

@@ -1,0 +1,53 @@
+{
+  "provenance": "analytical_screen",
+  "stock_mass_estimate_kg": 1.5651799999999996,
+  "unknown_buy_mass_count": 12,
+  "sections": {
+    "span_mm": 378,
+    "area_mm2": 330,
+    "bending_inertia_mm4": 990.0
+  },
+  "loads": [
+    {
+      "acceleration_g": 1,
+      "payload_force_n": 6.3743225,
+      "midspan_deflection_mm": 0.10499869684832017,
+      "bend_stress_mpa": 1.8253741704545454,
+      "two_m4_fastener_shear_stress_mpa_nominal_shanks": 0.253626233684222,
+      "plate_bearing_stress_mpa_per_fastener": 0.13279838541666666
+    },
+    {
+      "acceleration_g": 3,
+      "payload_force_n": 19.1229675,
+      "midspan_deflection_mm": 0.3149960905449605,
+      "bend_stress_mpa": 5.476122511363637,
+      "two_m4_fastener_shear_stress_mpa_nominal_shanks": 0.7608787010526661,
+      "plate_bearing_stress_mpa_per_fastener": 0.39839515625000005
+    },
+    {
+      "acceleration_g": 6,
+      "payload_force_n": 38.245935,
+      "midspan_deflection_mm": 0.629992181089921,
+      "bend_stress_mpa": 10.952245022727274,
+      "two_m4_fastener_shear_stress_mpa_nominal_shanks": 1.5217574021053322,
+      "plate_bearing_stress_mpa_per_fastener": 0.7967903125000001
+    }
+  ],
+  "mounting": {
+    "load_transfer": [
+      "bolted cassette plates",
+      "two hangers",
+      "existing tray bridge",
+      "chassis mounting survey"
+    ],
+    "unresolved": [
+      "final hanger joints and grip",
+      "window return retention",
+      "torsional restraint",
+      "pullout limit",
+      "fatigue spectrum",
+      "measured mass and centers of both robots"
+    ]
+  },
+  "limits": "Assumed simply-supported strip and center load. No fastener preload, prying, edge tear-out, deflection from full robot impact, or fatigue qualification."
+}

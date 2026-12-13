@@ -1,0 +1,71 @@
+{
+  "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "selected": {
+    "parameters": {
+      "idler_x": 100,
+      "center_y": -90,
+      "adjustment_mm": 3,
+      "support_width_mm": 10,
+      "speed_m_s": 0.6
+    },
+    "tray_grade": 0.14,
+    "aabb_candidates": 0,
+    "estimated_plate_mass_kg": 0.769824,
+    "unpowered_x_span_mm": 109.55000000000001,
+    "model": "active transverse cassette",
+    "exact": {
+      "tested": 2,
+      "retained_hits": [],
+      "internal_hits": [],
+      "unresolved": []
+    }
+  },
+  "fit_at_takeup_limits": {
+    "-3": {
+      "tested": 2,
+      "retained_hits": [],
+      "internal_hits": [],
+      "unresolved": []
+    },
+    "3": {
+      "tested": 2,
+      "retained_hits": [],
+      "internal_hits": [],
+      "unresolved": []
+    }
+  },
+  "solid_parts": 26,
+  "stock_mass_estimate_kg": 1.5651799999999996,
+  "unknown_buy_mass_count": 12,
+  "belt_length_mm": 897.3716694115407,
+  "review": {
+    "bearing_nominal_mm": [
+      10,
+      19,
+      5
+    ],
+    "pin_diameter_mm": 10,
+    "drum_diameter_mm": 42,
+    "fastener_concept": "M4 clearance holes at two hanger positions. Grip, thread retention and tool access require the chassis attachment survey.",
+    "idler_travel_mm": [
+      -3,
+      3
+    ],
+    "belt_length_variation_mm": 12,
+    "guide_span_mm": [
+      81,
+      209.55
+    ],
+    "guide_nominal_gap_to_ball_bottom_mm": 0.042999999999992156,
+    "tray_fill": "preload only",
+    "drive_speed_m_s": 0.6,
+    "drum_rpm": 272.837045300392,
+    "datum": "Mixtape imported world coordinates in mm",
+    "limitations": "Unqualified collision and manufacturability. Rollers, bearings, motor and belts are geometry envelopes. Loads and vendors require actual measurements and part confirmation."
+  },
+  "acceptance": {
+    "no_interference": true
+  },
+  "variants": 216,
+  "exact_finalists": 18
+}

@@ -46,7 +46,7 @@ def summary(cache, data):
         "unmeshed_occurrences": [p["id"] for p in rows if p["id"] not in delta],
         "max_mesh_bounds_error_mm": max(delta.values(), default=None),
         "groups": counts,
-        "limits": "Axis bounds check only. Appearance uses one sampled material per body and a fallback finish. Solid validity is independent of display.",
+        "limits": "Axis bounds check only. Display uses available body and per-face colors plus a fallback finish. Unmeshed occurrences remain in STEP. Solid validity is independent of display.",
     }
 
 
@@ -92,6 +92,25 @@ def glb(cache, data, out, delta=None, libraries=None):
         binary.extend(a.tobytes())
         return view
 
+    materials = {}
+
+    def material(color):
+        key = tuple(color)
+        if key not in materials:
+            materials[key] = len(doc["materials"])
+            doc["materials"].append(
+                {
+                    "pbrMetallicRoughness": {
+                        "baseColorFactor": color,
+                        "metallicFactor": 0.3,
+                        "roughnessFactor": 0.5,
+                    },
+                    "doubleSided": True,
+                    "alphaMode": "BLEND" if color[3] < 1 else "OPAQUE",
+                }
+            )
+        return materials[key]
+
     seen = {}
     for p in data["instances"]:
         k = p["ref"]
@@ -107,30 +126,26 @@ def glb(cache, data, out, delta=None, libraries=None):
             )
             with np.load(folder / (meta.get("library_ref", k) + ".npz")) as f:
                 vertices = accessor(f["v"].astype("<f4"), True)
-                indices = accessor(f["f"].astype("<u4"), False)
-            color = data["definitions"][k]["rgba"] or [0.35, 0.42, 0.49, 1]
-            doc["materials"].append(
-                {
-                    "pbrMetallicRoughness": {
-                        "baseColorFactor": color,
-                        "metallicFactor": 0.3,
-                        "roughnessFactor": 0.5,
-                    },
-                    "doubleSided": True,
-                    "alphaMode": "BLEND" if color[3] < 1 else "OPAQUE",
-                }
-            )
-            doc["meshes"].append(
-                {
-                    "primitives": [
-                        {
-                            "attributes": {"POSITION": vertices},
-                            "indices": indices,
-                            "material": seen[k],
-                        }
-                    ]
-                }
-            )
+                triangles = f["f"].astype("<u4")
+                fallback = meta["rgba"] or [0.35, 0.42, 0.49, 1]
+                finish = meta.get("face_rgba", {})
+                groups = {}
+                if finish and "face" in f:
+                    face_ids = f["face"]
+                    for face in np.unique(face_ids):
+                        color = finish.get(str(face), fallback)
+                        groups.setdefault(material(color), []).append(triangles[face_ids == face])
+                else:
+                    groups[material(fallback)] = [triangles]
+                primitives = [
+                    {
+                        "attributes": {"POSITION": vertices},
+                        "indices": accessor(np.concatenate(faces), False),
+                        "material": mat,
+                    }
+                    for mat, faces in groups.items()
+                ]
+            doc["meshes"].append({"primitives": primitives})
         doc["nodes"][0]["children"].append(len(doc["nodes"]))
         doc["nodes"].append(
             {

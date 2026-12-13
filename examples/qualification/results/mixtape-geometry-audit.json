@@ -1,0 +1,5126 @@
+{
+  "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "scope": "Local OpenCascade definition checks. Context indices are 1-based topology indices within this BREP.",
+  "definitions": [
+    {
+      "definition": "4_1",
+      "instances": [
+        "1.1.2:1"
+      ],
+      "bin_sha256": "d68618bce0f4a590f9af2519209f4307f1032033030da2313747f57d6f38d81e",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 342,
+      "edges": 531,
+      "faces": 189,
+      "solids": 1,
+      "volume_mm3": 139148.84483072933,
+      "max_tolerance_mm": 0.00043248644062847814,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 1,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 1,
+          "context_kind": "FACE",
+          "context_index": 1,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "context_kind": "FACE",
+          "context_index": 2,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 138,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 138,
+          "context_kind": "FACE",
+          "context_index": 121,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 1,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 2,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 121,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "14_0",
+      "instances": [
+        "1.4.1:0",
+        "1.4.9:0",
+        "1.4.37:0",
+        "1.8.10:0",
+        "1.8.24:0",
+        "1.8.33:0"
+      ],
+      "bin_sha256": "0d8ce49b54fa3ea921925eaa94f92a26ced1c1fcfe931f691a977dc87e546ee6",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 887,
+      "edges": 1367,
+      "faces": 496,
+      "solids": 1,
+      "volume_mm3": 39648.73567937959,
+      "max_tolerance_mm": 0.00022397608707264193,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "context_kind": "FACE",
+          "context_index": 12,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 18,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 18,
+          "context_kind": "FACE",
+          "context_index": 13,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "context_kind": "FACE",
+          "context_index": 15,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 21,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 21,
+          "context_kind": "FACE",
+          "context_index": 16,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 23,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 23,
+          "context_kind": "FACE",
+          "context_index": 18,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 24,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 24,
+          "context_kind": "FACE",
+          "context_index": 19,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 25,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 25,
+          "context_kind": "FACE",
+          "context_index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "context_kind": "FACE",
+          "context_index": 21,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 27,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 27,
+          "context_kind": "FACE",
+          "context_index": 22,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 29,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 29,
+          "context_kind": "FACE",
+          "context_index": 24,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 30,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 30,
+          "context_kind": "FACE",
+          "context_index": 25,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "context_kind": "FACE",
+          "context_index": 27,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 33,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 33,
+          "context_kind": "FACE",
+          "context_index": 28,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 181,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 181,
+          "context_kind": "FACE",
+          "context_index": 175,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 270,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 270,
+          "context_kind": "FACE",
+          "context_index": 257,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 271,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 271,
+          "context_kind": "FACE",
+          "context_index": 258,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 273,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 273,
+          "context_kind": "FACE",
+          "context_index": 260,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 274,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 274,
+          "context_kind": "FACE",
+          "context_index": 261,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 276,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 276,
+          "context_kind": "FACE",
+          "context_index": 263,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 277,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 277,
+          "context_kind": "FACE",
+          "context_index": 264,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 278,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 278,
+          "context_kind": "FACE",
+          "context_index": 265,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 279,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 279,
+          "context_kind": "FACE",
+          "context_index": 266,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 280,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 280,
+          "context_kind": "FACE",
+          "context_index": 267,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 282,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 282,
+          "context_kind": "FACE",
+          "context_index": 269,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 283,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 283,
+          "context_kind": "FACE",
+          "context_index": 270,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 285,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 285,
+          "context_kind": "FACE",
+          "context_index": 272,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 286,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 286,
+          "context_kind": "FACE",
+          "context_index": 273,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 434,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 434,
+          "context_kind": "FACE",
+          "context_index": 420,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 12,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 13,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 15,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 16,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 18,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 19,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 20,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 21,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 22,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 24,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 25,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 27,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 28,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 175,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 257,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 258,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 260,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 261,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 263,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 264,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 265,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 266,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 267,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 269,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 270,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 272,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 273,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 420,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "15_0",
+      "instances": [
+        "1.4.2:0",
+        "1.8.29:0"
+      ],
+      "bin_sha256": "755ba92e10370525a61d0ade58f0112c44cbb118a91db146bf5b66542b266d4e",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 455,
+      "edges": 701,
+      "faces": 257,
+      "solids": 1,
+      "volume_mm3": 43141.960153983804,
+      "max_tolerance_mm": 0.00022397608707264193,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 16,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 16,
+          "context_kind": "FACE",
+          "context_index": 12,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "context_kind": "FACE",
+          "context_index": 13,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 19,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 19,
+          "context_kind": "FACE",
+          "context_index": 15,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "context_kind": "FACE",
+          "context_index": 16,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 22,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 22,
+          "context_kind": "FACE",
+          "context_index": 18,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 23,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 23,
+          "context_kind": "FACE",
+          "context_index": 19,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 24,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 24,
+          "context_kind": "FACE",
+          "context_index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 25,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 25,
+          "context_kind": "FACE",
+          "context_index": 21,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "context_kind": "FACE",
+          "context_index": 22,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 28,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 28,
+          "context_kind": "FACE",
+          "context_index": 24,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 29,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 29,
+          "context_kind": "FACE",
+          "context_index": 25,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 31,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 31,
+          "context_kind": "FACE",
+          "context_index": 27,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "context_kind": "FACE",
+          "context_index": 28,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 180,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 180,
+          "context_kind": "FACE",
+          "context_index": 175,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 12,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 13,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 15,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 16,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 18,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 19,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 20,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 21,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 22,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 24,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 25,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 27,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 28,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 175,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "17_0",
+      "instances": [
+        "1.4.4:0",
+        "1.8.15:0"
+      ],
+      "bin_sha256": "4a8fc9d59339108523004d6f9742b465154be033c10018fabc959241d15b0578",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 553,
+      "edges": 845,
+      "faces": 298,
+      "solids": 1,
+      "volume_mm3": 45271.368149943235,
+      "max_tolerance_mm": 1e-07,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 5,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 5,
+          "context_kind": "FACE",
+          "context_index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 6,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 6,
+          "context_kind": "FACE",
+          "context_index": 4,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 8,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 8,
+          "context_kind": "FACE",
+          "context_index": 6,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 9,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 9,
+          "context_kind": "FACE",
+          "context_index": 7,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 11,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 11,
+          "context_kind": "FACE",
+          "context_index": 9,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 12,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 12,
+          "context_kind": "FACE",
+          "context_index": 10,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 13,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 13,
+          "context_kind": "FACE",
+          "context_index": 11,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 14,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 14,
+          "context_kind": "FACE",
+          "context_index": 12,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 15,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 15,
+          "context_kind": "FACE",
+          "context_index": 13,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "context_kind": "FACE",
+          "context_index": 15,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 18,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 18,
+          "context_kind": "FACE",
+          "context_index": 16,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "context_kind": "FACE",
+          "context_index": 18,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 21,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 21,
+          "context_kind": "FACE",
+          "context_index": 19,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 169,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 169,
+          "context_kind": "FACE",
+          "context_index": 166,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 3,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 4,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 6,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 7,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 9,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 10,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 11,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 12,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 13,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 15,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 16,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 18,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 19,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 166,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "334_0",
+      "instances": [
+        "1.6.120:0",
+        "1.9.142:0"
+      ],
+      "bin_sha256": "40e9d7e61226e2cb142f1e713ca13d6b19b0bfeefb537362e277e1a671e15bdd",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 262,
+      "edges": 396,
+      "faces": 140,
+      "solids": 1,
+      "volume_mm3": 9449.017399704206,
+      "max_tolerance_mm": 0.0004057696787375116,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 1,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 1,
+          "context_kind": "FACE",
+          "context_index": 1,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 2,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 2,
+          "context_kind": "FACE",
+          "context_index": 2,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "context_kind": "FACE",
+          "context_index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 4,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 4,
+          "context_kind": "FACE",
+          "context_index": 4,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 5,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 5,
+          "context_kind": "FACE",
+          "context_index": 5,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 6,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 6,
+          "context_kind": "FACE",
+          "context_index": 6,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 7,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 7,
+          "context_kind": "FACE",
+          "context_index": 7,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 8,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 8,
+          "context_kind": "FACE",
+          "context_index": 8,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 1,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 2,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 3,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 4,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 5,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 6,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 7,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 8,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "363_26",
+      "instances": [
+        "1.7.95.7:26"
+      ],
+      "bin_sha256": "e43d967550aeafd02addaaab211e1d196697b143aca9e3e611455bc0a1971619",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 906,
+      "edges": 1381,
+      "faces": 485,
+      "solids": 1,
+      "volume_mm3": 7612.1412935331655,
+      "max_tolerance_mm": 0.00048291522131405985,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 185,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 185,
+          "context_kind": "FACE",
+          "context_index": 182,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 189,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 189,
+          "context_kind": "FACE",
+          "context_index": 186,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 394,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 394,
+          "context_kind": "FACE",
+          "context_index": 387,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 395,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 395,
+          "context_kind": "FACE",
+          "context_index": 388,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 182,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 186,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 387,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 388,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "368_0",
+      "instances": [
+        "1.7.96.5:0",
+        "1.7.106.12:0"
+      ],
+      "bin_sha256": "75d85bd8ea8f87ae252130235cbceefa198d0a8625590c6747c8a24e34c365cc",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 1406,
+      "edges": 2227,
+      "faces": 923,
+      "solids": 1,
+      "volume_mm3": 708853.1206921254,
+      "max_tolerance_mm": 0.0009652769040606763,
+      "defects": [
+        {
+          "kind": "SOLID",
+          "index": 1,
+          "status": [
+            "SubshapeNotInShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "390_82",
+      "instances": [
+        "1.7.121.17:82"
+      ],
+      "bin_sha256": "3add3d50042bc2e33f485bcd680592a6cb9d8bb11edc1747bd1a7674df37f1c8",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 4,
+      "edges": 5,
+      "faces": 3,
+      "solids": 1,
+      "volume_mm3": 0.00073154328497829,
+      "max_tolerance_mm": 0.01000010000005287,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "context_kind": "FACE",
+          "context_index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 3,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "390_119",
+      "instances": [
+        "1.7.121.17:119"
+      ],
+      "bin_sha256": "472cea37c182ad3caa77d0cdf47483a12b9df3031007b7f9d037243049eb2f54",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 3702,
+      "edges": 5776,
+      "faces": 1981,
+      "solids": 1,
+      "volume_mm3": 585.2658091167644,
+      "max_tolerance_mm": 0.05656979342517664,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 723,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 723,
+          "context_kind": "FACE",
+          "context_index": 661,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 931,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 931,
+          "context_kind": "FACE",
+          "context_index": 866,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 1137,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 1137,
+          "context_kind": "FACE",
+          "context_index": 1069,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 661,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 866,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 1069,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "390_149",
+      "instances": [
+        "1.7.121.17:149"
+      ],
+      "bin_sha256": "08b44d1303ef8fd13e03895000334027d2cbfb6c879e32d95548255b6719d527",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 4,
+      "edges": 5,
+      "faces": 3,
+      "solids": 1,
+      "volume_mm3": 0.000731543284186926,
+      "max_tolerance_mm": 0.010000100000048872,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "context_kind": "FACE",
+          "context_index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 3,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "448_0",
+      "instances": [
+        "1.10.105:0"
+      ],
+      "bin_sha256": "ff56742730b2f75a24a49e64f050b2550d3adb6124dec1a245f22808dd9b6211",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 676,
+      "edges": 1048,
+      "faces": 384,
+      "solids": 1,
+      "volume_mm3": 103077.83409792978,
+      "max_tolerance_mm": 1.7650676236253638e-05,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "context_kind": "FACE",
+          "context_index": 13,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 30,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 30,
+          "context_kind": "FACE",
+          "context_index": 17,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "context_kind": "FACE",
+          "context_index": 19,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 33,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 33,
+          "context_kind": "FACE",
+          "context_index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 35,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 35,
+          "context_kind": "FACE",
+          "context_index": 22,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 39,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 39,
+          "context_kind": "FACE",
+          "context_index": 26,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 13,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 17,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 19,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 20,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 22,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 26,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "449_5",
+      "instances": [
+        "1.10.128:5"
+      ],
+      "bin_sha256": "28b28fbda810429eae198393cba0c01fec47f0a6026e81e14573bb9ff8118853",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 572,
+      "edges": 880,
+      "faces": 320,
+      "solids": 1,
+      "volume_mm3": 90734.07935138678,
+      "max_tolerance_mm": 1.7650676165198653e-05,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 47,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 47,
+          "context_kind": "FACE",
+          "context_index": 21,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 48,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 48,
+          "context_kind": "FACE",
+          "context_index": 22,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 49,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 49,
+          "context_kind": "FACE",
+          "context_index": 23,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 50,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 50,
+          "context_kind": "FACE",
+          "context_index": 24,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 51,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 51,
+          "context_kind": "FACE",
+          "context_index": 25,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 52,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 52,
+          "context_kind": "FACE",
+          "context_index": 26,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 53,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 53,
+          "context_kind": "FACE",
+          "context_index": 27,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 54,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 54,
+          "context_kind": "FACE",
+          "context_index": 28,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 55,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 55,
+          "context_kind": "FACE",
+          "context_index": 29,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 56,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 56,
+          "context_kind": "FACE",
+          "context_index": 30,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 57,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 57,
+          "context_kind": "FACE",
+          "context_index": 31,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 58,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 58,
+          "context_kind": "FACE",
+          "context_index": 32,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 59,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 59,
+          "context_kind": "FACE",
+          "context_index": 33,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 60,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 60,
+          "context_kind": "FACE",
+          "context_index": 34,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 61,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 61,
+          "context_kind": "FACE",
+          "context_index": 35,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 62,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 62,
+          "context_kind": "FACE",
+          "context_index": 36,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 63,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 63,
+          "context_kind": "FACE",
+          "context_index": 37,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 64,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 64,
+          "context_kind": "FACE",
+          "context_index": 38,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 65,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 65,
+          "context_kind": "FACE",
+          "context_index": 39,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 68,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 68,
+          "context_kind": "FACE",
+          "context_index": 42,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 70,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 70,
+          "context_kind": "FACE",
+          "context_index": 44,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 71,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 71,
+          "context_kind": "FACE",
+          "context_index": 45,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 72,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 72,
+          "context_kind": "FACE",
+          "context_index": 46,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 21,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 22,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 23,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 24,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 25,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 26,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 27,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 28,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 29,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 30,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 31,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 32,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 33,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 34,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 35,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 36,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 37,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 38,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 39,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 42,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 44,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 45,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 46,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "457_0",
+      "instances": [
+        "1.11.21:0",
+        "1.11.27:0"
+      ],
+      "bin_sha256": "eb5699be4971762d7b32941b1428c3e6d81247f93edd7577b607f1c0c2c716df",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 560,
+      "edges": 870,
+      "faces": 319,
+      "solids": 1,
+      "volume_mm3": 32086.307271479447,
+      "max_tolerance_mm": 0.0003229787143911091,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 97,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 97,
+          "context_kind": "FACE",
+          "context_index": 74,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 98,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 98,
+          "context_kind": "FACE",
+          "context_index": 75,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 99,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 99,
+          "context_kind": "FACE",
+          "context_index": 76,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 100,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 100,
+          "context_kind": "FACE",
+          "context_index": 77,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "context_kind": "FACE",
+          "context_index": 78,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "context_kind": "FACE",
+          "context_index": 79,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 103,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 103,
+          "context_kind": "FACE",
+          "context_index": 80,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "context_kind": "FACE",
+          "context_index": 81,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 108,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 108,
+          "context_kind": "FACE",
+          "context_index": 85,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 109,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 109,
+          "context_kind": "FACE",
+          "context_index": 86,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 110,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 110,
+          "context_kind": "FACE",
+          "context_index": 87,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 111,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 111,
+          "context_kind": "FACE",
+          "context_index": 88,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 112,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 112,
+          "context_kind": "FACE",
+          "context_index": 89,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 113,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 113,
+          "context_kind": "FACE",
+          "context_index": 90,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 114,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 114,
+          "context_kind": "FACE",
+          "context_index": 91,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 115,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 115,
+          "context_kind": "FACE",
+          "context_index": 92,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 74,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 75,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 76,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 77,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 78,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 79,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 80,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 81,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 85,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 86,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 87,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 88,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 89,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 90,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 91,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 92,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "484_0",
+      "instances": [
+        "1.11.30.81:0",
+        "1.11.30.83:0"
+      ],
+      "bin_sha256": "c49ae6a0be12efe9eec90ca0192604ae04cea9fe08bd9306e4e51224a32629b3",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 562,
+      "edges": 871,
+      "faces": 321,
+      "solids": 1,
+      "volume_mm3": 30267.86108542574,
+      "max_tolerance_mm": 0.000298223425603141,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 92,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 92,
+          "context_kind": "FACE",
+          "context_index": 76,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 93,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 93,
+          "context_kind": "FACE",
+          "context_index": 77,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 95,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 95,
+          "context_kind": "FACE",
+          "context_index": 79,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 96,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 96,
+          "context_kind": "FACE",
+          "context_index": 80,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 98,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 98,
+          "context_kind": "FACE",
+          "context_index": 82,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 99,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 99,
+          "context_kind": "FACE",
+          "context_index": 83,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 100,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 100,
+          "context_kind": "FACE",
+          "context_index": 84,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "context_kind": "FACE",
+          "context_index": 85,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "context_kind": "FACE",
+          "context_index": 86,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "context_kind": "FACE",
+          "context_index": 88,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 105,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 105,
+          "context_kind": "FACE",
+          "context_index": 89,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 107,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 107,
+          "context_kind": "FACE",
+          "context_index": 91,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 108,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 108,
+          "context_kind": "FACE",
+          "context_index": 92,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 258,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 258,
+          "context_kind": "FACE",
+          "context_index": 240,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 76,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 77,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 79,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 80,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 82,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 83,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 84,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 85,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 86,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 88,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 89,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 91,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 92,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 240,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "485_4",
+      "instances": [
+        "1.11.30.84:4"
+      ],
+      "bin_sha256": "e3591d0453c56f5be56fca104ee854de1bd26cc4c052b3760df45076296e1725",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 684,
+      "edges": 1066,
+      "faces": 391,
+      "solids": 1,
+      "volume_mm3": 45649.788790760715,
+      "max_tolerance_mm": 0.0002982234256336422,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 96,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 96,
+          "context_kind": "FACE",
+          "context_index": 73,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 97,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 97,
+          "context_kind": "FACE",
+          "context_index": 74,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 99,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 99,
+          "context_kind": "FACE",
+          "context_index": 76,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "context_kind": "FACE",
+          "context_index": 78,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "context_kind": "FACE",
+          "context_index": 79,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "context_kind": "FACE",
+          "context_index": 81,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 105,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 105,
+          "context_kind": "FACE",
+          "context_index": 82,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 107,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 107,
+          "context_kind": "FACE",
+          "context_index": 84,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 109,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 109,
+          "context_kind": "FACE",
+          "context_index": 86,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 110,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 110,
+          "context_kind": "FACE",
+          "context_index": 87,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 112,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 112,
+          "context_kind": "FACE",
+          "context_index": 89,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 113,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 113,
+          "context_kind": "FACE",
+          "context_index": 90,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 115,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 115,
+          "context_kind": "FACE",
+          "context_index": 92,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 117,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 117,
+          "context_kind": "FACE",
+          "context_index": 94,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 121,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 121,
+          "context_kind": "FACE",
+          "context_index": 98,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 123,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 123,
+          "context_kind": "FACE",
+          "context_index": 100,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 125,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 125,
+          "context_kind": "FACE",
+          "context_index": 102,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 126,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 126,
+          "context_kind": "FACE",
+          "context_index": 103,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 73,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 74,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 76,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 78,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 79,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 81,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 82,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 84,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 86,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 87,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 89,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 90,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 92,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 94,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 98,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 100,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 102,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 103,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "497_0",
+      "instances": [
+        "1.11.31.14:0",
+        "1.11.31.36:0",
+        "1.11.31.72:0",
+        "1.11.31.120:0"
+      ],
+      "bin_sha256": "d471fe607d0fac4e23d370396df25f1c7400fe290f3045d3e9bc1c7d90e27902",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 881,
+      "edges": 1423,
+      "faces": 553,
+      "solids": 1,
+      "volume_mm3": 8244.940861122339,
+      "max_tolerance_mm": 0.0029741058303586693,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 1,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 1,
+          "context_kind": "FACE",
+          "context_index": 1,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 2,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 2,
+          "context_kind": "FACE",
+          "context_index": 2,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 3,
+          "context_kind": "FACE",
+          "context_index": 3,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 4,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 4,
+          "context_kind": "FACE",
+          "context_index": 4,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 5,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 5,
+          "context_kind": "FACE",
+          "context_index": 5,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 7,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 7,
+          "context_kind": "FACE",
+          "context_index": 7,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 8,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 8,
+          "context_kind": "FACE",
+          "context_index": 8,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 9,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 9,
+          "context_kind": "FACE",
+          "context_index": 9,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 10,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 10,
+          "context_kind": "FACE",
+          "context_index": 10,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 11,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 11,
+          "context_kind": "FACE",
+          "context_index": 11,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 13,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 13,
+          "context_kind": "FACE",
+          "context_index": 13,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 14,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 14,
+          "context_kind": "FACE",
+          "context_index": 14,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 15,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 15,
+          "context_kind": "FACE",
+          "context_index": 15,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 16,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 16,
+          "context_kind": "FACE",
+          "context_index": 16,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 17,
+          "context_kind": "FACE",
+          "context_index": 17,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 19,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 19,
+          "context_kind": "FACE",
+          "context_index": 19,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 20,
+          "context_kind": "FACE",
+          "context_index": 20,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 21,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 21,
+          "context_kind": "FACE",
+          "context_index": 21,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 22,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 22,
+          "context_kind": "FACE",
+          "context_index": 22,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 23,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 23,
+          "context_kind": "FACE",
+          "context_index": 23,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 24,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 24,
+          "context_kind": "FACE",
+          "context_index": 24,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 25,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 25,
+          "context_kind": "FACE",
+          "context_index": 25,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 26,
+          "context_kind": "FACE",
+          "context_index": 26,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 27,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 27,
+          "context_kind": "FACE",
+          "context_index": 27,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 28,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 28,
+          "context_kind": "FACE",
+          "context_index": 28,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 30,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 30,
+          "context_kind": "FACE",
+          "context_index": 30,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 31,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 31,
+          "context_kind": "FACE",
+          "context_index": 31,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 32,
+          "context_kind": "FACE",
+          "context_index": 32,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 33,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 33,
+          "context_kind": "FACE",
+          "context_index": 33,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 34,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 34,
+          "context_kind": "FACE",
+          "context_index": 34,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 36,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 36,
+          "context_kind": "FACE",
+          "context_index": 36,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 37,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 37,
+          "context_kind": "FACE",
+          "context_index": 37,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 38,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 38,
+          "context_kind": "FACE",
+          "context_index": 38,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 39,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 39,
+          "context_kind": "FACE",
+          "context_index": 39,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 40,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 40,
+          "context_kind": "FACE",
+          "context_index": 40,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 42,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 42,
+          "context_kind": "FACE",
+          "context_index": 42,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 43,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 43,
+          "context_kind": "FACE",
+          "context_index": 43,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 44,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 44,
+          "context_kind": "FACE",
+          "context_index": 44,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 45,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 45,
+          "context_kind": "FACE",
+          "context_index": 45,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 46,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 46,
+          "context_kind": "FACE",
+          "context_index": 46,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 1,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 2,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 3,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 4,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 5,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 7,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 8,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 9,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 10,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 11,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 13,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 14,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 15,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 16,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 17,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 19,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 20,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 21,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 22,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 23,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 24,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 25,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 26,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 27,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 28,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 30,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 31,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 32,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 33,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 34,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 36,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 37,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 38,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 39,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 40,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 42,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 43,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 44,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 45,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 46,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "508_0",
+      "instances": [
+        "1.11.31.69:0"
+      ],
+      "bin_sha256": "6f30b8c26fa28fcf3d3ca00d05d174d4fc9614e437c4a93192137a70b3092835",
+      "disposition": "exclude_non_solid",
+      "kind": "Compound",
+      "valid": true,
+      "vertices": 11769,
+      "edges": 12049,
+      "faces": 2447,
+      "solids": 0,
+      "volume_mm3": null,
+      "max_tolerance_mm": 0.05204823904984621,
+      "defects": []
+    },
+    {
+      "definition": "511_7",
+      "instances": [
+        "1.11.32:7"
+      ],
+      "bin_sha256": "135c677a604770cd58eef78bc6e8fa8ae55234b34ffc598092976ba038d032a5",
+      "disposition": "exclude_invalid",
+      "kind": "Solid",
+      "valid": false,
+      "vertices": 562,
+      "edges": 871,
+      "faces": 321,
+      "solids": 1,
+      "volume_mm3": 30227.653249050414,
+      "max_tolerance_mm": 0.0002982230664909192,
+      "defects": [
+        {
+          "kind": "WIRE",
+          "index": 92,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 92,
+          "context_kind": "FACE",
+          "context_index": 76,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 101,
+          "context_kind": "FACE",
+          "context_index": 85,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 102,
+          "context_kind": "FACE",
+          "context_index": 86,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 103,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 103,
+          "context_kind": "FACE",
+          "context_index": 87,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 104,
+          "context_kind": "FACE",
+          "context_index": 88,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 105,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 105,
+          "context_kind": "FACE",
+          "context_index": 89,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 106,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 106,
+          "context_kind": "FACE",
+          "context_index": 90,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 107,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 107,
+          "context_kind": "FACE",
+          "context_index": 91,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 108,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 108,
+          "context_kind": "FACE",
+          "context_index": 92,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 258,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "WIRE",
+          "index": 258,
+          "context_kind": "FACE",
+          "context_index": 240,
+          "status": [
+            "SelfIntersectingWire"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 76,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 85,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 86,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 87,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 88,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 89,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 90,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 91,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 92,
+          "status": [
+            "UnorientableShape"
+          ]
+        },
+        {
+          "kind": "FACE",
+          "index": 240,
+          "status": [
+            "UnorientableShape"
+          ]
+        }
+      ]
+    },
+    {
+      "definition": "390_166",
+      "instances": [
+        "1.7.121.17:166"
+      ],
+      "bin_sha256": "bd524b3e1b799382b56d07b142b5ed6adf8cfe53d3b8aeaeefbc23fbc0aa6bdf",
+      "disposition": "exclude_non_solid",
+      "kind": "Shell",
+      "valid": true,
+      "vertices": 1,
+      "edges": 1,
+      "faces": 1,
+      "solids": 0,
+      "volume_mm3": null,
+      "max_tolerance_mm": 7.794669958139278e-05,
+      "defects": []
+    },
+    {
+      "definition": "390_167",
+      "instances": [
+        "1.7.121.17:167"
+      ],
+      "bin_sha256": "3000908121bd641a92340478878a9149aa2fd517d2d6ad3e0ce0c77c3c94dc32",
+      "disposition": "exclude_non_solid",
+      "kind": "Shell",
+      "valid": true,
+      "vertices": 1,
+      "edges": 1,
+      "faces": 1,
+      "solids": 0,
+      "volume_mm3": null,
+      "max_tolerance_mm": 7.794669958139278e-05,
+      "defects": []
+    },
+    {
+      "definition": "390_168",
+      "instances": [
+        "1.7.121.17:168"
+      ],
+      "bin_sha256": "e6f2d9095951049a872501139ed1a877b05bbe40f8c06e706a1b3037e266fed7",
+      "disposition": "exclude_non_solid",
+      "kind": "Shell",
+      "valid": true,
+      "vertices": 1,
+      "edges": 1,
+      "faces": 1,
+      "solids": 0,
+      "volume_mm3": null,
+      "max_tolerance_mm": 7.794669957914551e-05,
+      "defects": []
+    },
+    {
+      "definition": "390_169",
+      "instances": [
+        "1.7.121.17:169"
+      ],
+      "bin_sha256": "6292139a770c5db1522904cf8f63a3e7ffd251554acd59169368e998427744ca",
+      "disposition": "exclude_non_solid",
+      "kind": "Shell",
+      "valid": true,
+      "vertices": 1,
+      "edges": 1,
+      "faces": 1,
+      "solids": 0,
+      "volume_mm3": null,
+      "max_tolerance_mm": 7.794669957914551e-05,
+      "defects": []
+    }
+  ],
+  "invalid_placements": 31,
+  "ineligible_for_solid_mass_or_collision_signoff": [
+    "1.1.2:1",
+    "1.10.105:0",
+    "1.10.128:5",
+    "1.11.21:0",
+    "1.11.27:0",
+    "1.11.30.81:0",
+    "1.11.30.83:0",
+    "1.11.30.84:4",
+    "1.11.31.120:0",
+    "1.11.31.14:0",
+    "1.11.31.36:0",
+    "1.11.31.69:0",
+    "1.11.31.72:0",
+    "1.11.32:7",
+    "1.4.1:0",
+    "1.4.2:0",
+    "1.4.37:0",
+    "1.4.4:0",
+    "1.4.9:0",
+    "1.6.120:0",
+    "1.7.106.12:0",
+    "1.7.121.17:119",
+    "1.7.121.17:149",
+    "1.7.121.17:166",
+    "1.7.121.17:167",
+    "1.7.121.17:168",
+    "1.7.121.17:169",
+    "1.7.121.17:82",
+    "1.7.95.7:26",
+    "1.7.96.5:0",
+    "1.8.10:0",
+    "1.8.15:0",
+    "1.8.24:0",
+    "1.8.29:0",
+    "1.8.33:0",
+    "1.9.142:0"
+  ]
+}

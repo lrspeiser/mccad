@@ -1,0 +1,47 @@
+{
+  "views": {
+    "front": {
+      "sampled_pixels": 100800,
+      "intersection_over_union_visible_crop": 0.921409890788661,
+      "native_foreground_fraction": 0.736904761904762,
+      "cropped_at_image_border": true,
+      "registered_scale_and_offsets": [
+        1.9108779100971467,
+        4.423413322616794,
+        3.5280532624702943
+      ],
+      "onshape_sha256": "8ee94c019871b0fa8aa5a2d7eb5c5d86dac819ec7c2dfce13409f105412b8d75",
+      "mccad_sha256": "a630e2a700d54e044ca1a46af650995123164d5381c78cdf199b792dcf811d6b",
+      "cad_raster_rotation_deg": 0
+    },
+    "right": {
+      "sampled_pixels": 100800,
+      "intersection_over_union_visible_crop": 0.9763587305666196,
+      "native_foreground_fraction": 0.6125396825396825,
+      "cropped_at_image_border": true,
+      "registered_scale_and_offsets": [
+        1.7452698835802076,
+        0.9876880735440041,
+        1.1738027697476916
+      ],
+      "onshape_sha256": "c01faeb087e59cf5f686e9ab62577808196ceffce4dbda4d9f0694192b76603e",
+      "mccad_sha256": "8e2e63aeadf9a25ea529254a697838a1c104bdf433e8798e7c2997f701da361c",
+      "cad_raster_rotation_deg": 0
+    },
+    "top": {
+      "sampled_pixels": 100800,
+      "intersection_over_union_visible_crop": 0.9717743927542198,
+      "native_foreground_fraction": 0.5981547619047619,
+      "cropped_at_image_border": true,
+      "registered_scale_and_offsets": [
+        1.2855624860067845,
+        0.29494099876930413,
+        -0.04913053221132557
+      ],
+      "onshape_sha256": "4402bf43ee55ce195880d7777fc024eac512eb38dd7fc63c849518dc5b3c5752",
+      "mccad_sha256": "eed44a2df4fde507b534520a789c1609cdb27d435de9561963021de57dff30bc",
+      "cad_raster_rotation_deg": 180
+    }
+  },
+  "scope": "Visible crop only. Onshape PNG export clipped some silhouette extent. No full-frame fidelity claim."
+}

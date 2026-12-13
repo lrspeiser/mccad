@@ -1,0 +1,27 @@
+{
+  "schema": "mccad.feed-comparison.v1",
+  "reference": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "scope": "Compare discharge from equal accepted inventory. Separately measure ability to load and retain it.",
+  "units": {"time": "s", "position": "mm", "speed": "m/s", "force": "N"},
+  "intake_loads": {"low": 2, "partial": 5, "full": 8},
+  "feed_interval_s": 0.55,
+  "settling_motion_duration_s": 1.2,
+  "accepted_to_command_delay_s": 0.25,
+  "horizon_s": 12.0,
+  "jam_dwell_s": 1.5,
+  "recovery": "One 0.35 s reversal at the first jam only. Count every jam including successful recovery.",
+  "motions": ["stationary", "acceleration and stop", "off-axis feed"],
+  "stock_outlets": ["left", "right", "both"],
+  "alternative_outlets": ["right"],
+  "judgment": {
+    "flow_target": "Paired lower confidence bound above zero for delivered balls/s on the primary both-outlet comparison",
+    "minimum_alternative_retention": 1.0,
+    "maximum_lost_balls": 0,
+    "maximum_allowed_new_damage_events": 0,
+    "jams": "Alternative jam rate must be no higher than stock across the paired cases",
+    "capacity": "Claim usable capacity only for balls accepted, retained during the specified motion, and subsequently delivered"
+  },
+  "development_seeds": [1301, 1531, 1733, 1877, 2027, 2239, 2579, 2801, 3011, 3251],
+  "heldout_seeds": [3953, 4231, 4483, 4759, 5039, 5323, 5611, 5903, 6197, 6473, 6761, 7057],
+  "limits": "Inputs are proposed controlled settings. Record actual actuator speed and chassis motion. Matched inputs must remain fixed for physical comparisons. Engineering thresholds require physical validation."
+}

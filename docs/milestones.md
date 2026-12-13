@@ -184,3 +184,9 @@ The film shows the two Kraken X44 definitions and the full reopened robot. The p
 [Watch the 15-second film](../examples/milestones/14-assembly-edit.mp4) · [MCP and HTTP guide](assembly-edit.md)
 
 The nested fixture assembles, then loses its shipping guard. The carriage and pins move as a group. A replacement adapter and probe stop come from separate files. To reproduce the film, run the fixture example into a fresh directory and pass it to `examples.film.exchange` in the film environment.
+
+## 15 · Mixtape prototype qualification
+
+[Watch the 21-second milestone](../examples/milestones/15-mixtape-qualification.mp4) · [Evidence and task status](mixtape-qualification.md)
+
+The cassette assembly uses exported STEP geometry. The final top-down sequence displays rigid-ball positions from the worst recorded development replay. The program renders the staged CAD separately from the timed simulation trace.

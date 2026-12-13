@@ -4,9 +4,14 @@ import json
 
 from .api import Build, Request
 from .assembly_edit import AssemblyEdit, AssemblyRevision
+from .assembly_jobs import Job, SubmitJob
+from .assembly_layout import AssemblyLayout
+from .assembly_match import AssemblyMatch
 from .imports import AssemblyReview
 from .inspection import Inspect
 from .packages import Artifact
+from .qualification import GateRequest
+from .qualification_replay import Replay
 from .revisions import ROOT, Materialize, Read, Sweep, Write
 from .synthesis import Synthesize
 from .travel import Travel
@@ -27,12 +32,19 @@ def definition():
         AssemblyReview,
         AssemblyEdit,
         AssemblyRevision,
+        AssemblyMatch,
+        AssemblyLayout,
+        SubmitJob,
+        Job,
+        GateRequest,
+        Replay,
         Inspect,
     ):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
         schemas[cls.__name__] = schema
     obj = {"type": "object"}
+    schemas["OperationResult"] = obj
     schemas["AssemblyResult"] = {
         "type": "object",
         "required": ["handle", "status", "summary", "items", "matches", "sha256"],
@@ -255,6 +267,13 @@ def definition():
         ("/v2/assembly", "assemblyReview", "AssemblyReview", "AssemblyResult"),
         ("/v2/assembly/edit", "assemblyEdit", "AssemblyEdit", "AssemblyEditResult"),
         ("/v2/assembly/revision", "assemblyRevision", "AssemblyRevision", "AssemblyEditResult"),
+        ("/v2/assembly/match", "assemblyMatch", "AssemblyMatch", "OperationResult"),
+        ("/v2/assembly/layout", "assemblyLayout", "AssemblyLayout", "OperationResult"),
+        ("/v2/assembly/jobs/start", "assemblyJobStart", "SubmitJob", "OperationResult"),
+        ("/v2/assembly/jobs/status", "assemblyJobStatus", "Job", "OperationResult"),
+        ("/v2/assembly/jobs/cancel", "assemblyJobCancel", "Job", "OperationResult"),
+        ("/v2/qualification", "qualificationGate", "GateRequest", "OperationResult"),
+        ("/v2/qualification/replay", "qualificationReplay", "Replay", "OperationResult"),
         ("/v2/motion", "designMotion", "Travel", "MotionPackage"),
         ("/v2/revisions", "revisionWrite", "Write", "Revision"),
         ("/v2/read", "revisionRead", "Read", "Revision"),
@@ -281,7 +300,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.13.0"},
+        "info": {"title": "McCAD local study API", "version": "0.14.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

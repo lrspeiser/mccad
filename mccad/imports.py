@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from pydantic import Field
 
-from .api import outputs
+from .api import outputs, worker_env
 from .packages import index_large_files, save, sha
 from .revisions import Missing, sign
 from .validation import Strict
@@ -66,7 +66,7 @@ def prepare_isolated(path, cache):
             [sys.executable, "-m", "mccad.imports", "--prepare", str(path), str(cache)],
             check=True,
             timeout=1800,
-            env={key: value for key, value in os.environ.items() if key != "MCCAD_TOKEN"},
+            env=worker_env(),
         )
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError("CAD import exceeded the worker time limit") from exc
@@ -216,7 +216,7 @@ def review(req: AssemblyReview):
                     [sys.executable, "-m", "mccad.imports", "--derive", req.source],
                     check=True,
                     timeout=1800,
-                    env={k: v for k, v in os.environ.items() if k != "MCCAD_TOKEN"},
+                    env=worker_env(),
                     stdout=subprocess.DEVNULL,
                 )
                 handle, manifest = registered()
@@ -254,6 +254,9 @@ def install(path):
     )
     if suffix not in {".step", ".iges", ".brep"}:
         raise ValueError("Install a STEP, IGES or OpenCascade BREP file")
+    limit = int(os.getenv("MCCAD_MAX_IMPORT_BYTES", str(512 * 1024 * 1024)))
+    if not 0 < path.stat().st_size <= limit:
+        raise ValueError("CAD input is empty or exceeds the configured import size limit")
     source = sha(path)
     base = home(source)
     base.parent.mkdir(exist_ok=True, parents=True)

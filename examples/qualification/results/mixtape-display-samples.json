@@ -1,0 +1,1780 @@
+{
+  "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "placements": 2114,
+  "unmeshed": [],
+  "placed_bounds_delta_mm": 0.06927001953124545,
+  "fallback_appearance_definitions": [
+    {
+      "definition": "141_0",
+      "occurrences": [
+        "1.5.143:0",
+        "1.5.381:0"
+      ],
+      "name": "bearing_KA100AR0_RBC_1"
+    },
+    {
+      "definition": "295_0",
+      "occurrences": [
+        "1.6.101.3:0",
+        "1.6.104.1:0",
+        "1.9.111.2:0",
+        "1.9.131.3:0"
+      ],
+      "name": "_702"
+    },
+    {
+      "definition": "296_0",
+      "occurrences": [
+        "1.6.101.4:0",
+        "1.6.104.2:0",
+        "1.9.111.3:0",
+        "1.9.131.4:0"
+      ],
+      "name": "_703"
+    },
+    {
+      "definition": "297_0",
+      "occurrences": [
+        "1.6.101.5:0",
+        "1.6.104.3:0",
+        "1.9.111.4:0",
+        "1.9.131.5:0"
+      ],
+      "name": "_704"
+    },
+    {
+      "definition": "298_0",
+      "occurrences": [
+        "1.6.101.6:0",
+        "1.6.104.4:0",
+        "1.9.111.5:0",
+        "1.9.131.6:0"
+      ],
+      "name": "_705"
+    },
+    {
+      "definition": "299_0",
+      "occurrences": [
+        "1.6.101.7:0",
+        "1.6.104.5:0",
+        "1.9.111.6:0",
+        "1.9.131.7:0"
+      ],
+      "name": "_706"
+    },
+    {
+      "definition": "300_0",
+      "occurrences": [
+        "1.6.101.8:0",
+        "1.6.104.6:0",
+        "1.9.111.7:0",
+        "1.9.131.8:0"
+      ],
+      "name": "_707"
+    },
+    {
+      "definition": "301_0",
+      "occurrences": [
+        "1.6.101.9:0",
+        "1.6.104.7:0",
+        "1.9.111.8:0",
+        "1.9.131.9:0"
+      ],
+      "name": "_708"
+    },
+    {
+      "definition": "302_0",
+      "occurrences": [
+        "1.6.101.10:0",
+        "1.6.104.8:0",
+        "1.9.111.9:0",
+        "1.9.131.10:0"
+      ],
+      "name": "_709"
+    },
+    {
+      "definition": "303_0",
+      "occurrences": [
+        "1.6.101.11:0",
+        "1.6.104.9:0",
+        "1.9.111.10:0",
+        "1.9.131.11:0"
+      ],
+      "name": "_710"
+    },
+    {
+      "definition": "304_0",
+      "occurrences": [
+        "1.6.101.12:0",
+        "1.6.104.10:0",
+        "1.9.111.11:0",
+        "1.9.131.12:0"
+      ],
+      "name": "_711"
+    },
+    {
+      "definition": "305_0",
+      "occurrences": [
+        "1.6.101.13:0",
+        "1.6.104.11:0",
+        "1.9.111.12:0",
+        "1.9.131.13:0"
+      ],
+      "name": "_712"
+    },
+    {
+      "definition": "306_0",
+      "occurrences": [
+        "1.6.101.14:0",
+        "1.6.104.12:0",
+        "1.9.111.13:0",
+        "1.9.131.14:0"
+      ],
+      "name": "_713"
+    },
+    {
+      "definition": "307_0",
+      "occurrences": [
+        "1.6.101.15:0",
+        "1.6.104.13:0",
+        "1.9.111.14:0",
+        "1.9.131.15:0"
+      ],
+      "name": "_714"
+    },
+    {
+      "definition": "308_0",
+      "occurrences": [
+        "1.6.101.16:0",
+        "1.6.104.14:0",
+        "1.9.111.15:0",
+        "1.9.131.16:0"
+      ],
+      "name": "_715"
+    },
+    {
+      "definition": "309_0",
+      "occurrences": [
+        "1.6.101.17:0",
+        "1.6.104.15:0",
+        "1.9.111.16:0",
+        "1.9.131.17:0"
+      ],
+      "name": "_716"
+    },
+    {
+      "definition": "310_0",
+      "occurrences": [
+        "1.6.101.18:0",
+        "1.6.104.16:0",
+        "1.9.111.17:0",
+        "1.9.131.18:0"
+      ],
+      "name": "_717"
+    },
+    {
+      "definition": "311_0",
+      "occurrences": [
+        "1.6.101.19:0",
+        "1.6.104.17:0",
+        "1.9.111.18:0",
+        "1.9.131.19:0"
+      ],
+      "name": "_718"
+    },
+    {
+      "definition": "312_0",
+      "occurrences": [
+        "1.6.101.20:0",
+        "1.6.104.18:0",
+        "1.9.111.19:0",
+        "1.9.131.20:0"
+      ],
+      "name": "_719"
+    },
+    {
+      "definition": "313_0",
+      "occurrences": [
+        "1.6.101.21:0",
+        "1.6.104.19:0",
+        "1.9.111.20:0",
+        "1.9.131.21:0"
+      ],
+      "name": "_720"
+    },
+    {
+      "definition": "314_0",
+      "occurrences": [
+        "1.6.101.22:0",
+        "1.6.104.20:0",
+        "1.9.111.21:0",
+        "1.9.131.22:0"
+      ],
+      "name": "_721"
+    },
+    {
+      "definition": "315_0",
+      "occurrences": [
+        "1.6.101.23:0",
+        "1.6.104.21:0",
+        "1.9.111.22:0",
+        "1.9.131.23:0"
+      ],
+      "name": "_722"
+    },
+    {
+      "definition": "316_0",
+      "occurrences": [
+        "1.6.101.24:0",
+        "1.6.104.22:0",
+        "1.9.111.23:0",
+        "1.9.131.24:0"
+      ],
+      "name": "_723"
+    },
+    {
+      "definition": "317_0",
+      "occurrences": [
+        "1.6.101.25:0",
+        "1.6.104.23:0",
+        "1.9.111.24:0",
+        "1.9.131.25:0"
+      ],
+      "name": "_724"
+    },
+    {
+      "definition": "318_0",
+      "occurrences": [
+        "1.6.101.26:0",
+        "1.6.104.24:0",
+        "1.9.111.25:0",
+        "1.9.131.26:0"
+      ],
+      "name": "_725"
+    },
+    {
+      "definition": "319_0",
+      "occurrences": [
+        "1.6.101.27:0",
+        "1.6.104.25:0",
+        "1.9.111.26:0",
+        "1.9.131.27:0"
+      ],
+      "name": "_726"
+    },
+    {
+      "definition": "320_0",
+      "occurrences": [
+        "1.6.101.28:0",
+        "1.6.104.26:0",
+        "1.9.111.27:0",
+        "1.9.131.28:0"
+      ],
+      "name": "_727"
+    },
+    {
+      "definition": "321_0",
+      "occurrences": [
+        "1.6.101.29:0",
+        "1.6.104.27:0",
+        "1.9.111.28:0",
+        "1.9.131.29:0"
+      ],
+      "name": "_728"
+    },
+    {
+      "definition": "322_0",
+      "occurrences": [
+        "1.6.101.30:0",
+        "1.6.104.28:0",
+        "1.9.111.29:0",
+        "1.9.131.30:0"
+      ],
+      "name": "_729"
+    },
+    {
+      "definition": "323_0",
+      "occurrences": [
+        "1.6.101.31:0",
+        "1.6.104.29:0",
+        "1.9.111.30:0",
+        "1.9.131.31:0"
+      ],
+      "name": "_730"
+    },
+    {
+      "definition": "324_0",
+      "occurrences": [
+        "1.6.101.32:0",
+        "1.6.104.30:0",
+        "1.9.111.31:0",
+        "1.9.131.32:0"
+      ],
+      "name": "_731"
+    },
+    {
+      "definition": "325_0",
+      "occurrences": [
+        "1.6.101.33:0",
+        "1.6.104.31:0",
+        "1.9.111.32:0",
+        "1.9.131.33:0"
+      ],
+      "name": "_732"
+    },
+    {
+      "definition": "326_0",
+      "occurrences": [
+        "1.6.101.34:0",
+        "1.6.104.32:0",
+        "1.9.111.33:0",
+        "1.9.131.34:0"
+      ],
+      "name": "_733"
+    },
+    {
+      "definition": "327_0",
+      "occurrences": [
+        "1.6.101.35:0",
+        "1.6.104.33:0",
+        "1.9.111.34:0",
+        "1.9.131.35:0"
+      ],
+      "name": "_734"
+    },
+    {
+      "definition": "328_0",
+      "occurrences": [
+        "1.6.101.36:0",
+        "1.6.104.34:0",
+        "1.9.111.35:0",
+        "1.9.131.36:0"
+      ],
+      "name": "_735"
+    },
+    {
+      "definition": "363_0",
+      "occurrences": [
+        "1.7.95.7:0"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_1",
+      "occurrences": [
+        "1.7.95.7:1"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_2",
+      "occurrences": [
+        "1.7.95.7:2"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_4",
+      "occurrences": [
+        "1.7.95.7:4"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_5",
+      "occurrences": [
+        "1.7.95.7:5"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_8",
+      "occurrences": [
+        "1.7.95.7:8"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_11",
+      "occurrences": [
+        "1.7.95.7:11"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_12",
+      "occurrences": [
+        "1.7.95.7:12"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_13",
+      "occurrences": [
+        "1.7.95.7:13"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_14",
+      "occurrences": [
+        "1.7.95.7:14"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_15",
+      "occurrences": [
+        "1.7.95.7:15"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_16",
+      "occurrences": [
+        "1.7.95.7:16"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_20",
+      "occurrences": [
+        "1.7.95.7:20"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_22",
+      "occurrences": [
+        "1.7.95.7:22"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_24",
+      "occurrences": [
+        "1.7.95.7:24"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "363_27",
+      "occurrences": [
+        "1.7.95.7:27"
+      ],
+      "name": "COMPOUND"
+    },
+    {
+      "definition": "390_0",
+      "occurrences": [
+        "1.7.121.17:0"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_1",
+      "occurrences": [
+        "1.7.121.17:1"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_2",
+      "occurrences": [
+        "1.7.121.17:2"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_3",
+      "occurrences": [
+        "1.7.121.17:3"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_4",
+      "occurrences": [
+        "1.7.121.17:4"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_5",
+      "occurrences": [
+        "1.7.121.17:5"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_6",
+      "occurrences": [
+        "1.7.121.17:6"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_7",
+      "occurrences": [
+        "1.7.121.17:7"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_8",
+      "occurrences": [
+        "1.7.121.17:8"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_9",
+      "occurrences": [
+        "1.7.121.17:9"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_10",
+      "occurrences": [
+        "1.7.121.17:10"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_11",
+      "occurrences": [
+        "1.7.121.17:11"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_12",
+      "occurrences": [
+        "1.7.121.17:12"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_13",
+      "occurrences": [
+        "1.7.121.17:13"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_14",
+      "occurrences": [
+        "1.7.121.17:14"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_15",
+      "occurrences": [
+        "1.7.121.17:15"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_16",
+      "occurrences": [
+        "1.7.121.17:16"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_17",
+      "occurrences": [
+        "1.7.121.17:17"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_18",
+      "occurrences": [
+        "1.7.121.17:18"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_19",
+      "occurrences": [
+        "1.7.121.17:19"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_20",
+      "occurrences": [
+        "1.7.121.17:20"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_21",
+      "occurrences": [
+        "1.7.121.17:21"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_22",
+      "occurrences": [
+        "1.7.121.17:22"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_23",
+      "occurrences": [
+        "1.7.121.17:23"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_24",
+      "occurrences": [
+        "1.7.121.17:24"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_25",
+      "occurrences": [
+        "1.7.121.17:25"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_26",
+      "occurrences": [
+        "1.7.121.17:26"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_27",
+      "occurrences": [
+        "1.7.121.17:27"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_28",
+      "occurrences": [
+        "1.7.121.17:28"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_29",
+      "occurrences": [
+        "1.7.121.17:29"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_30",
+      "occurrences": [
+        "1.7.121.17:30"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_31",
+      "occurrences": [
+        "1.7.121.17:31"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_32",
+      "occurrences": [
+        "1.7.121.17:32"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_33",
+      "occurrences": [
+        "1.7.121.17:33"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_34",
+      "occurrences": [
+        "1.7.121.17:34"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_35",
+      "occurrences": [
+        "1.7.121.17:35"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_36",
+      "occurrences": [
+        "1.7.121.17:36"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_37",
+      "occurrences": [
+        "1.7.121.17:37"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_38",
+      "occurrences": [
+        "1.7.121.17:38"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_39",
+      "occurrences": [
+        "1.7.121.17:39"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_40",
+      "occurrences": [
+        "1.7.121.17:40"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_41",
+      "occurrences": [
+        "1.7.121.17:41"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_42",
+      "occurrences": [
+        "1.7.121.17:42"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_43",
+      "occurrences": [
+        "1.7.121.17:43"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_44",
+      "occurrences": [
+        "1.7.121.17:44"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_45",
+      "occurrences": [
+        "1.7.121.17:45"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_46",
+      "occurrences": [
+        "1.7.121.17:46"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_47",
+      "occurrences": [
+        "1.7.121.17:47"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_48",
+      "occurrences": [
+        "1.7.121.17:48"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_49",
+      "occurrences": [
+        "1.7.121.17:49"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_50",
+      "occurrences": [
+        "1.7.121.17:50"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_51",
+      "occurrences": [
+        "1.7.121.17:51"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_52",
+      "occurrences": [
+        "1.7.121.17:52"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_53",
+      "occurrences": [
+        "1.7.121.17:53"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_54",
+      "occurrences": [
+        "1.7.121.17:54"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_55",
+      "occurrences": [
+        "1.7.121.17:55"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_56",
+      "occurrences": [
+        "1.7.121.17:56"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_57",
+      "occurrences": [
+        "1.7.121.17:57"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_58",
+      "occurrences": [
+        "1.7.121.17:58"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_59",
+      "occurrences": [
+        "1.7.121.17:59"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_60",
+      "occurrences": [
+        "1.7.121.17:60"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_61",
+      "occurrences": [
+        "1.7.121.17:61"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_62",
+      "occurrences": [
+        "1.7.121.17:62"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_63",
+      "occurrences": [
+        "1.7.121.17:63"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_64",
+      "occurrences": [
+        "1.7.121.17:64"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_65",
+      "occurrences": [
+        "1.7.121.17:65"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_66",
+      "occurrences": [
+        "1.7.121.17:66"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_67",
+      "occurrences": [
+        "1.7.121.17:67"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_68",
+      "occurrences": [
+        "1.7.121.17:68"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_69",
+      "occurrences": [
+        "1.7.121.17:69"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_70",
+      "occurrences": [
+        "1.7.121.17:70"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_71",
+      "occurrences": [
+        "1.7.121.17:71"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_72",
+      "occurrences": [
+        "1.7.121.17:72"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_73",
+      "occurrences": [
+        "1.7.121.17:73"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_74",
+      "occurrences": [
+        "1.7.121.17:74"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_75",
+      "occurrences": [
+        "1.7.121.17:75"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_76",
+      "occurrences": [
+        "1.7.121.17:76"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_77",
+      "occurrences": [
+        "1.7.121.17:77"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_78",
+      "occurrences": [
+        "1.7.121.17:78"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_79",
+      "occurrences": [
+        "1.7.121.17:79"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_80",
+      "occurrences": [
+        "1.7.121.17:80"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_81",
+      "occurrences": [
+        "1.7.121.17:81"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_83",
+      "occurrences": [
+        "1.7.121.17:83"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_84",
+      "occurrences": [
+        "1.7.121.17:84"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_85",
+      "occurrences": [
+        "1.7.121.17:85"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_86",
+      "occurrences": [
+        "1.7.121.17:86"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_87",
+      "occurrences": [
+        "1.7.121.17:87"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_88",
+      "occurrences": [
+        "1.7.121.17:88"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_89",
+      "occurrences": [
+        "1.7.121.17:89"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_90",
+      "occurrences": [
+        "1.7.121.17:90"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_91",
+      "occurrences": [
+        "1.7.121.17:91"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_92",
+      "occurrences": [
+        "1.7.121.17:92"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_93",
+      "occurrences": [
+        "1.7.121.17:93"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_94",
+      "occurrences": [
+        "1.7.121.17:94"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_95",
+      "occurrences": [
+        "1.7.121.17:95"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_96",
+      "occurrences": [
+        "1.7.121.17:96"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_97",
+      "occurrences": [
+        "1.7.121.17:97"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_98",
+      "occurrences": [
+        "1.7.121.17:98"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_99",
+      "occurrences": [
+        "1.7.121.17:99"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_100",
+      "occurrences": [
+        "1.7.121.17:100"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_101",
+      "occurrences": [
+        "1.7.121.17:101"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_102",
+      "occurrences": [
+        "1.7.121.17:102"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_103",
+      "occurrences": [
+        "1.7.121.17:103"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_104",
+      "occurrences": [
+        "1.7.121.17:104"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_105",
+      "occurrences": [
+        "1.7.121.17:105"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_106",
+      "occurrences": [
+        "1.7.121.17:106"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_107",
+      "occurrences": [
+        "1.7.121.17:107"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_108",
+      "occurrences": [
+        "1.7.121.17:108"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_109",
+      "occurrences": [
+        "1.7.121.17:109"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_110",
+      "occurrences": [
+        "1.7.121.17:110"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_111",
+      "occurrences": [
+        "1.7.121.17:111"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_112",
+      "occurrences": [
+        "1.7.121.17:112"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_113",
+      "occurrences": [
+        "1.7.121.17:113"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_114",
+      "occurrences": [
+        "1.7.121.17:114"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_115",
+      "occurrences": [
+        "1.7.121.17:115"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_116",
+      "occurrences": [
+        "1.7.121.17:116"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_117",
+      "occurrences": [
+        "1.7.121.17:117"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_118",
+      "occurrences": [
+        "1.7.121.17:118"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_119",
+      "occurrences": [
+        "1.7.121.17:119"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_120",
+      "occurrences": [
+        "1.7.121.17:120"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_121",
+      "occurrences": [
+        "1.7.121.17:121"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_122",
+      "occurrences": [
+        "1.7.121.17:122"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_123",
+      "occurrences": [
+        "1.7.121.17:123"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_124",
+      "occurrences": [
+        "1.7.121.17:124"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_125",
+      "occurrences": [
+        "1.7.121.17:125"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_126",
+      "occurrences": [
+        "1.7.121.17:126"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_127",
+      "occurrences": [
+        "1.7.121.17:127"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_128",
+      "occurrences": [
+        "1.7.121.17:128"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_129",
+      "occurrences": [
+        "1.7.121.17:129"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_130",
+      "occurrences": [
+        "1.7.121.17:130"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_131",
+      "occurrences": [
+        "1.7.121.17:131"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_132",
+      "occurrences": [
+        "1.7.121.17:132"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_133",
+      "occurrences": [
+        "1.7.121.17:133"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_134",
+      "occurrences": [
+        "1.7.121.17:134"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_135",
+      "occurrences": [
+        "1.7.121.17:135"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_136",
+      "occurrences": [
+        "1.7.121.17:136"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_137",
+      "occurrences": [
+        "1.7.121.17:137"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_138",
+      "occurrences": [
+        "1.7.121.17:138"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_139",
+      "occurrences": [
+        "1.7.121.17:139"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_140",
+      "occurrences": [
+        "1.7.121.17:140"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_141",
+      "occurrences": [
+        "1.7.121.17:141"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_142",
+      "occurrences": [
+        "1.7.121.17:142"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_143",
+      "occurrences": [
+        "1.7.121.17:143"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_144",
+      "occurrences": [
+        "1.7.121.17:144"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_145",
+      "occurrences": [
+        "1.7.121.17:145"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_146",
+      "occurrences": [
+        "1.7.121.17:146"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_147",
+      "occurrences": [
+        "1.7.121.17:147"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_148",
+      "occurrences": [
+        "1.7.121.17:148"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_150",
+      "occurrences": [
+        "1.7.121.17:150"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_151",
+      "occurrences": [
+        "1.7.121.17:151"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_152",
+      "occurrences": [
+        "1.7.121.17:152"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_153",
+      "occurrences": [
+        "1.7.121.17:153"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_154",
+      "occurrences": [
+        "1.7.121.17:154"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_156",
+      "occurrences": [
+        "1.7.121.17:156"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_157",
+      "occurrences": [
+        "1.7.121.17:157"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_158",
+      "occurrences": [
+        "1.7.121.17:158"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_159",
+      "occurrences": [
+        "1.7.121.17:159"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_160",
+      "occurrences": [
+        "1.7.121.17:160"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_161",
+      "occurrences": [
+        "1.7.121.17:161"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_162",
+      "occurrences": [
+        "1.7.121.17:162"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "390_163",
+      "occurrences": [
+        "1.7.121.17:163"
+      ],
+      "name": "orin <1>"
+    },
+    {
+      "definition": "508_0",
+      "occurrences": [
+        "1.11.31.69:0"
+      ],
+      "name": "Kraken X60 Brushless Motor <2>"
+    }
+  ],
+  "surface_samples": [
+    {
+      "definition": "415_2",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.037468864091187194
+    },
+    {
+      "definition": "473_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.03000399202454258
+    },
+    {
+      "definition": "289_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.02941663330597221
+    },
+    {
+      "definition": "268_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.02165905914477911
+    },
+    {
+      "definition": "508_0",
+      "kind": "Compound",
+      "samples": 12,
+      "max_mm": 0.012476077186294171
+    },
+    {
+      "definition": "293_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.007651287544240484
+    },
+    {
+      "definition": "345_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.006277264463697694
+    },
+    {
+      "definition": "464_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.004479701416828178
+    },
+    {
+      "definition": "501_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0038567154239332905
+    },
+    {
+      "definition": "390_102",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.002718979320434461
+    },
+    {
+      "definition": "405_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.002385799229892927
+    },
+    {
+      "definition": "290_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0018213893119759248
+    },
+    {
+      "definition": "413_4",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0014165107764438586
+    },
+    {
+      "definition": "390_20",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.000538108638685939
+    },
+    {
+      "definition": "390_31",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0004030210393597149
+    },
+    {
+      "definition": "390_76",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.00019294906381254597
+    },
+    {
+      "definition": "390_167",
+      "kind": "Shell",
+      "samples": 2,
+      "max_mm": 8.93237304744332e-06
+    },
+    {
+      "definition": "390_168",
+      "kind": "Shell",
+      "samples": 2,
+      "max_mm": 8.93237304744332e-06
+    },
+    {
+      "definition": "390_166",
+      "kind": "Shell",
+      "samples": 2,
+      "max_mm": 8.93237304744332e-06
+    },
+    {
+      "definition": "390_169",
+      "kind": "Shell",
+      "samples": 2,
+      "max_mm": 8.93237304744332e-06
+    },
+    {
+      "definition": "399_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 5.5313110314259006e-08
+    },
+    {
+      "definition": "400_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 5.960464483090178e-09
+    },
+    {
+      "definition": "76_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0
+    },
+    {
+      "definition": "82_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0
+    },
+    {
+      "definition": "164_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0
+    },
+    {
+      "definition": "80_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0
+    },
+    {
+      "definition": "66_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0
+    },
+    {
+      "definition": "71_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0
+    },
+    {
+      "definition": "57_0",
+      "kind": "Solid",
+      "samples": 12,
+      "max_mm": 0.0
+    }
+  ],
+  "worst_sample_mm": 0.037468864091187194,
+  "coverage": "Exact OCCT distance to the original BREP boundary from triangle centroids. Sampled surface checks exclude invalid definitions. Native Onshape masks are not included."
+}

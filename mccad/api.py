@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated
@@ -43,6 +44,16 @@ def explore(request: Request):
     return {"summary": summary, "front": front[:25], "truncated": len(front) > 25}
 
 
+PROJECT_ROOT = ContextVar("mccad_project_root", default=None)
+
+
+def worker_env():
+    private = {"MCCAD_TOKEN", "MCCAD_PROJECTS"}
+    return {key: value for key, value in os.environ.items() if key not in private} | {
+        "MCCAD_OUT": str(outputs())
+    }
+
+
 def worker(name, root, *extra):
     timeout = 420 if name == "swerve_vendor" else 240 if name == "solids" else 120
     try:
@@ -52,7 +63,7 @@ def worker(name, root, *extra):
             check=False,
             text=True,
             timeout=timeout,
-            env={k: v for k, v in os.environ.items() if k != "MCCAD_TOKEN"},
+            env=worker_env(),
         )
     except subprocess.TimeoutExpired as error:
         raise RuntimeError(f"{name} worker exceeded {timeout} seconds") from error
@@ -63,7 +74,7 @@ def worker(name, root, *extra):
 
 
 def outputs():
-    return Path(os.getenv("MCCAD_OUT", "out")).resolve()
+    return PROJECT_ROOT.get() or Path(os.getenv("MCCAD_OUT", "out")).resolve()
 
 
 def build(request: Build):

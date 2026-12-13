@@ -2,7 +2,13 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.13** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.14** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Qualify a CAD prototype
+
+[Watch the cassette and tray study](examples/milestones/15-mixtape-qualification.mp4) · [Engineering evidence](docs/mixtape-qualification.md) · [32-task status](docs/mixtape-status.md)
+
+McCAD now reports inherited shape defects, matches imported revisions, queues cancellable assembly edits, and publishes simulated contact traces and evidence-gated release decisions. Mixtape's revised feed cassette passes nominal and take-up endpoint fit checks. The tolerance stack and physical testing remain open.
 
 ## Edit imported assemblies
 

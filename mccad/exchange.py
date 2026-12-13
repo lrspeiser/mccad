@@ -16,6 +16,7 @@ from OCP.XCAFDoc import XCAFDoc_ShapeTool as S
 
 from .packages import save, sha
 from .solids import extents
+from .study import digest
 
 
 def label(node):
@@ -28,11 +29,10 @@ def label(node):
 
 def color(colors, shape):
     c = Quantity_ColorRGBA()
-    for target in [shape, *shape.Faces()[:1]]:
-        for layer in (XCAFDoc_ColorType.XCAFDoc_ColorSurf, XCAFDoc_ColorType.XCAFDoc_ColorGen):
-            if colors.GetColor(target.wrapped, layer, c):
-                rgb = c.GetRGB()
-                return [rgb.Red(), rgb.Green(), rgb.Blue(), c.Alpha()]
+    for layer in (XCAFDoc_ColorType.XCAFDoc_ColorSurf, XCAFDoc_ColorType.XCAFDoc_ColorGen):
+        if colors.GetColor(shape.wrapped, layer, c):
+            rgb = c.GetRGB()
+            return [rgb.Red(), rgb.Green(), rgb.Blue(), c.Alpha()]
     return None
 
 
@@ -141,6 +141,14 @@ def collect_rows(rows, root, colors=None):
             if ref not in defs:
                 kind = body.ShapeType()
                 defs[ref] = {"kind": kind, "rgba": color(colors, body) if colors else None}
+                if colors:
+                    finishes = {
+                        str(i): value
+                        for i, face in enumerate(body.Faces())
+                        if (value := color(colors, face))
+                    }
+                    if finishes:
+                        defs[ref]["face_rgba"] = finishes
                 body.exportBin(str(root / (ref + ".bin")))
             occ.append(
                 {
@@ -166,10 +174,21 @@ def mesh(root, ref, body):
     v, t = body.tessellate(0.14, 0.27)
     if not t:
         return 0
+    from OCP.BRep import BRep_Tool
+    from OCP.TopLoc import TopLoc_Location
+
+    face_indices = []
+    for i, face in enumerate(body.Faces()):
+        triangle = BRep_Tool.Triangulation_s(face.wrapped, TopLoc_Location())
+        if triangle is not None:
+            face_indices.extend([i] * triangle.NbTriangles())
+    if len(face_indices) != len(t):
+        raise ValueError(f"face mesh assignment failed for {ref}")
     np.savez(
         root / (ref + ".npz"),
         v=np.array([x.toTuple() for x in v], dtype=np.float32),
         f=np.array(t, dtype=np.int32),
+        face=np.array(face_indices, dtype=np.int32),
     )
     return len(t)
 
@@ -177,7 +196,15 @@ def mesh(root, ref, body):
 def audit(root, defs, occ):
     for j, (k, meta) in enumerate(defs.items()):
         obj = cq.Shape.importBin(str(root / (k + ".bin")))
-        meta.update(valid=obj.isValid(), triangles=mesh(root, k, obj))
+        data = {
+            "kind": meta["kind"],
+            "bounds_mm": [round(float(v), 4) for v in extents(obj)],
+            "faces": sorted((f.geomType(), round(f.Area(), 4)) for f in obj.Faces()),
+            "edges": sorted((e.geomType(), round(e.Length(), 4)) for e in obj.Edges()),
+        }
+        meta.update(
+            valid=obj.isValid(), triangles=mesh(root, k, obj), geometry_signature=digest(data)
+        )
         if j % 80 == 0:
             print("body", j, len(defs), flush=True)
     save(root, "tree.json", {"definitions": defs, "instances": occ})

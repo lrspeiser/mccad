@@ -1,0 +1,41 @@
+{
+  "provenance": "simulated",
+  "scope": "centerline transport surrogate",
+  "protocol_sha256": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+  "comparison": {
+    "passive": {
+      "delta_balls_per_s": -0.004629629629629626,
+      "relative_change": -0.011111111111111103,
+      "paired_seed_bootstrap_95": [
+        -0.011574074074074063,
+        0.0
+      ],
+      "stock_total_by_outlet": {
+        "left": 96,
+        "right": 84
+      },
+      "alternative_total_by_outlet": {
+        "left": 0,
+        "right": 178
+      },
+      "pair_count": 36
+    },
+    "active": {
+      "delta_balls_per_s": 0.0,
+      "relative_change": 0.0,
+      "paired_seed_bootstrap_95": [
+        0.0,
+        0.0
+      ],
+      "stock_total_by_outlet": {
+        "left": 96,
+        "right": 84
+      },
+      "alternative_total_by_outlet": {
+        "left": 0,
+        "right": 180
+      },
+      "pair_count": 36
+    }
+  }
+}
