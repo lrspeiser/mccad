@@ -18,6 +18,8 @@ struct DesktopApp: App {
         switch command.first {
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
+        case "--team-mcp":
+            runPython(["-m", "mccad.team_client"] + command.dropFirst())
         case "--chat":
             guard let app = Bundle.main.executableURL else { fail("Missing McCAD executable.") }
             runPython(["-m", "mccad.desktop_chat", app.path])
@@ -39,7 +41,7 @@ struct DesktopApp: App {
         case nil:
             DesktopApp.main()
         default:
-            fail("Use --mcp, --chat, --install, --project, --install-wcp, --engine-check or --viewer-check.")
+            fail("Use --mcp, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check or --viewer-check.")
         }
     }
 

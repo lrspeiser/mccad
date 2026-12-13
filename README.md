@@ -18,6 +18,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Branch and merge** combines independent edits from separate workspaces. Review field conflicts and exact fit before applying the merge. [Watch the merge replay](examples/milestones/24-branch-merge.mp4) · [Branch and merge guide](docs/branch-merge.md)
 
+**Private team review** gives collaborators scoped access to the same revision, records review comments and approvals, rejects stale changes, and checks out an editable offline copy. [Watch the shared fixture](examples/milestones/36-team-review.mp4) · [Download the STEP and project](examples/team-review-fixture.zip) · [Team setup](docs/team-review.md)
+
 **Parallel design studies** screen hundreds of candidates, build several exact CAD options at once and record failure reasons before you choose a revision. [Watch the support study](examples/milestones/35-design-search.mp4) · [Download the STEP and evidence](examples/support-design-search.zip) · [Design study workflow](docs/design-search.md)
 
 **Harness routing and DC analysis** compares swept cable options on a checked KiCad and CAD assembly, exports a linked cut list, and verifies passive voltage drop with ngspice. [Watch the harness repair](examples/milestones/34-harness.mp4) · [Harness workflow](docs/harness-routing.md)

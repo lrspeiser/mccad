@@ -1,6 +1,6 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 88 headless hooks, two desktop-only hooks and 26 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 88 headless hooks, two desktop-only hooks, six team-service hooks and 22 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
@@ -13,7 +13,7 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertis
 | Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `release_preflight`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, broader evidence attachments and team release roles. |
 | Viewer | `desktop_context`, `desktop_present` | Stable selections, highlights, options and metrics compared in the viewport. |
 | Electronics | `eda_import`, `eda_design_read`, `eda_plan`, `eda_validate`, `mcad_ecad_check`, `eda_export`, `harness_plan` | General schematic and layout editing, branched harnesses and broader simulation. |
-| CAM and team sharing | Specialized deliverables within the current synthesis workflows | Machine postprocessor controls, scoped team access and pinned design review. |
+| CAM and team sharing | `project_members`, `project_access_update`, `review_comment`, `audit_list`, `team_session`, `team_checkout` on the private team service. Specialized fabrication deliverables are available in local synthesis. | Machine postprocessor controls, in-app team review and service backup and restore. |
 
 The `status` and `milestone` columns separate live capabilities from proposed work. `roadmap_ids` ties each row to a requirement. `effect` identifies what a call can do. `variant` marks existing tools whose effect depends on the operation input.
 
@@ -41,3 +41,7 @@ The app also uses a scoped MCP profile for an in-app turn. It exposes `design_sc
 ## Design studies
 
 Use `study_define` and `study_submit` to run a signed design brief. Poll with `job_status` or read incremental events with `job_events`. Use `study_results` to inspect the Pareto frontier, verified candidates and rejected candidates. Exactly checked options include handles for `artifact_read` and `desktop_present`. `study_materialize` starts a review of a passing option and `change_commit` applies the approved change. [Design study walkthrough](design-search.md)
+
+## Private team service
+
+The `--team-mcp` connector advertises the tools allowed by the member’s project role. It adds invitation management, project review, audit retrieval and checksummed offline checkout. The server checks permissions on each request. [Team setup and replay](team-review.md)

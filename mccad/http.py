@@ -1,4 +1,4 @@
-"""Optional loopback-only transport. No interactive pages."""
+"""Local CAD API and the optional private team HTTPS transport."""
 
 import hmac
 import json
@@ -147,6 +147,24 @@ from .supplier_catalog import (
     catalog_search,
 )
 from .synthesis import Synthesize, synthesize
+from .team import (
+    CURRENT,
+    AccessUpdate,
+    Forbidden,
+    MemberPage,
+    Review,
+    TeamEmpty,
+    TeamPage,
+    access_update,
+    audit,
+    audit_list,
+    authenticate,
+    guard_request,
+    members,
+    redeem,
+)
+from .team import review as review_comments
+from .team_transport import REDEEM, SESSION, can_call, session
 from .travel import Travel, analyze
 
 COMMANDS = {
@@ -235,6 +253,12 @@ COMMANDS = {
     "/v2/jobs/events": (JobEvents, read_job_events),
     "/v2/jobs/cancel": (Job, cancel_study),
     "/v2/jobs/retry": (RetryStudy, retry_study),
+    SESSION: (TeamEmpty, session),
+    REDEEM: (TeamEmpty, session),
+    "/v2/team/members": (MemberPage, members),
+    "/v2/team/access": (AccessUpdate, access_update),
+    "/v2/team/review": (Review, review_comments),
+    "/v2/team/audit": (TeamPage, audit_list),
 }
 
 
@@ -269,6 +293,13 @@ def authorized_project(header):
 
 
 async def dispatch(req: HTTPRequest):
+    mode = os.getenv("MCCAD_TEAM", "0")
+    if mode not in {"0", "1"}:
+        return JSONResponse({"error": "Invalid team service configuration"}, 503)
+    if mode == "1":
+        return await team_dispatch(req)
+    if req.url.path.startswith("/v2/team/"):
+        return JSONResponse({"error": "Team service is disabled"}, 403)
     try:
         scope = authorized_project(req.headers.get("authorization", ""))
     except (ValueError, RuntimeError):
@@ -280,6 +311,57 @@ async def dispatch(req: HTTPRequest):
         return await project_dispatch(req)
     finally:
         PROJECT_ROOT.reset(context)
+
+
+async def team_dispatch(req):
+    root, route = outputs(), req.url.path
+    header = req.headers.get("authorization", "")
+    headers = {"Cache-Control": "no-store"}
+    if req.url.scheme != "https" and (
+        req.client is None or req.client.host not in {"127.0.0.1", "::1"}
+    ):
+        return JSONResponse(
+            {"error": "The private team service requires HTTPS"}, 403, headers=headers
+        )
+    if req.method == "POST" and route == REDEEM:
+        result = await run_in_threadpool(redeem, root, header)
+        if result:
+            return JSONResponse(result, headers=headers)
+        return JSONResponse({"error": "Invalid or expired invitation"}, 401, headers=headers)
+    actor = await run_in_threadpool(authenticate, root, header)
+    if actor is None:
+        headers["WWW-Authenticate"] = "Bearer"
+        return JSONResponse({"error": "unauthorized"}, 401, headers=headers)
+    if req.method != "POST" or not can_call(actor, route):
+        await run_in_threadpool(audit, actor, "request.denied", route="restricted")
+        return JSONResponse(
+            {"error": "Operation is outside the project role"}, 403, headers=headers
+        )
+    context = PROJECT_ROOT.set(actor.workspace)
+    identity = CURRENT.set(actor)
+    try:
+        response = await project_dispatch(req)
+        response.headers.update(headers)
+        return response
+    finally:
+        CURRENT.reset(identity)
+        PROJECT_ROOT.reset(context)
+
+
+def run_command(route, action, request):
+    actor = CURRENT.get()
+    guard_request(actor, route, request)
+    result = action(request)
+    if actor and route not in {"/v2/team/audit", "/v2/team/access", "/v2/team/review"}:
+        details = {
+            key: result[key] for key in ("revision", "run") if isinstance(result.get(key), str)
+        }
+        if isinstance(request, Artifact):
+            details.update(
+                run=request.handle.split(".", 1)[0], name=request.name, offset=request.offset
+            )
+        audit(actor, "request.ok", route=route, **details)
+    return result
 
 
 async def project_dispatch(req):
@@ -308,10 +390,22 @@ async def project_dispatch(req):
         raw.extend(chunk)
     cls, action = COMMANDS[req.url.path]
     try:
-        result = await run_in_threadpool(action, cls.model_validate_json(raw))
+        result = await run_in_threadpool(
+            run_command, req.url.path, action, cls.model_validate_json(raw)
+        )
     except ValidationError as e:
         return JSONResponse({"error": e.errors(include_input=False, include_context=False)}, 422)
+    except Forbidden as e:
+        actor = CURRENT.get()
+        if actor:
+            await run_in_threadpool(audit, actor, "request.denied", route=req.url.path)
+        return JSONResponse({"error": str(e)}, 403)
     except StaleHead as e:
+        actor = CURRENT.get()
+        if actor:
+            await run_in_threadpool(
+                audit, actor, "revision.conflict", route=req.url.path, **e.details
+            )
         return JSONResponse({"error": str(e), "conflict": e.details}, 409)
     except Conflict as e:
         return JSONResponse({"error": str(e)}, 409)
@@ -370,6 +464,20 @@ app = Starlette(
 
 
 if __name__ == "__main__":
-    if not os.getenv("MCCAD_TOKEN") and not os.getenv("MCCAD_PROJECTS"):
-        raise SystemExit("Set MCCAD_TOKEN or MCCAD_PROJECTS for this session")
-    uvicorn.run(app, host="127.0.0.1", port=8765, limit_concurrency=4)
+    team = os.getenv("MCCAD_TEAM") == "1"
+    if not team and not (os.getenv("MCCAD_TOKEN") or os.getenv("MCCAD_PROJECTS")):
+        raise SystemExit("Set MCCAD_TOKEN, MCCAD_PROJECTS or MCCAD_TEAM=1 for this session")
+    host = os.getenv("MCCAD_TEAM_BIND", "127.0.0.1") if team else "127.0.0.1"
+    port = int(os.getenv("MCCAD_TEAM_PORT", "8765")) if team else 8765
+    cert = os.getenv("MCCAD_TEAM_CERT") if team else None
+    key = os.getenv("MCCAD_TEAM_KEY") if team else None
+    if bool(cert) != bool(key) or (host not in {"localhost", "127.0.0.1", "::1"} and not cert):
+        raise SystemExit("Specify a TLS certificate and key for a non-loopback team service")
+    uvicorn.run(
+        app,
+        host=host,
+        port=port,
+        limit_concurrency=12 if team else 4,
+        ssl_certfile=cert,
+        ssl_keyfile=key,
+    )

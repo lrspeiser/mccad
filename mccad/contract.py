@@ -389,6 +389,12 @@ def definition():
         ("/v2/jobs/events", "jobEvents", "OperationResult"),
         ("/v2/jobs/cancel", "jobCancel", "OperationResult"),
         ("/v2/jobs/retry", "jobRetry", "OperationResult"),
+        ("/v2/team/session", "teamSession", "OperationResult"),
+        ("/v2/team/invitations/redeem", "teamInviteRedeem", "OperationResult"),
+        ("/v2/team/members", "projectMembers", "OperationResult"),
+        ("/v2/team/access", "projectAccessUpdate", "OperationResult"),
+        ("/v2/team/review", "reviewComment", "OperationResult"),
+        ("/v2/team/audit", "auditList", "OperationResult"),
     ):
         req = COMMANDS[name][0].__name__
         paths[name] = {
@@ -400,6 +406,7 @@ def definition():
                 },
                 "responses": {
                     **responses(media({"$ref": "#/components/schemas/" + res})),
+                    "403": {"description": "Operation is outside the project role"},
                     "404": {"description": "Unknown revision or artifact"},
                     "409": {"description": "Stale base or idempotency key conflict"},
                     "413": {"description": "Request exceeds 64 KiB"},

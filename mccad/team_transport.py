@@ -1,0 +1,77 @@
+"""Shared route and tool policy for the private HTTP service and MCP client."""
+
+from .team import CURRENT, TeamEmpty, active
+
+SESSION = "/v2/team/session"
+REDEEM = "/v2/team/invitations/redeem"
+READ = {
+    "team_session": SESSION,
+    "project_members": "/v2/team/members",
+    "review_comment": "/v2/team/review",
+    "project_open": "/v2/projects/open",
+    "project_bundle": "/v2/projects/bundle",
+    "revision_read": "/v2/read",
+    "revision_list": "/v2/revisions/list",
+    "revision_diff": "/v2/revisions/diff",
+    "revision_branch_list": "/v2/revisions/branches",
+    "model_tree": "/v2/model/tree",
+    "assembly_tree": "/v2/assembly/tree",
+    "artifact_manifest": "/v2/artifacts/manifest",
+    "artifact_read": "/v2/artifact",
+    "study_results": "/v2/studies/results",
+    "job_status": "/v2/jobs/status",
+    "job_events": "/v2/jobs/events",
+}
+EDIT = {
+    "change_preview": "/v2/changes/preview",
+    "change_commit": "/v2/changes/commit",
+    "revision_branch": "/v2/revisions/branch",
+    "revision_merge_preview": "/v2/revisions/merge/preview",
+    "revision_restore": "/v2/revisions/restore",
+    "revision_build": "/v2/build",
+    "feature_plan": "/v2/features/plan",
+    "artifact_register": "/v2/artifacts/register",
+    "project_import": "/v2/projects/import",
+    "cad_import": "/v2/cad/import",
+    "cad_export": "/v2/cad/export",
+    "cad_validate_exchange": "/v2/cad/validate",
+    "assembly_edit": "/v2/assembly/edit",
+    "drawing_plan": "/v2/drawings/plan",
+    "drawing_generate": "/v2/drawings/generate",
+    "bom_generate": "/v2/bom/generate",
+    "catalog_search": "/v2/catalog/search",
+    "catalog_part_get": "/v2/catalog/part",
+    "material_lookup": "/v2/materials/lookup",
+    "material_assign": "/v2/materials/assign",
+    "mass_properties": "/v2/analysis/mass",
+    "fabrication_packet": "/v2/release/packet",
+    "study_define": "/v2/studies/define",
+    "study_submit": "/v2/studies/submit",
+    "study_materialize": "/v2/studies/materialize",
+    "job_cancel": "/v2/jobs/cancel",
+    "job_retry": "/v2/jobs/retry",
+}
+PREFLIGHT = {"release_preflight": "/v2/release/preflight"}
+APPROVE = {
+    "release_authorize": "/v2/release/authorize",
+    "release_publish": "/v2/release/publish",
+}
+ADMIN = {
+    "project_access_update": "/v2/team/access",
+    "audit_list": "/v2/team/audit",
+}
+TOOLS = {
+    "viewer": READ,
+    "editor": READ | EDIT | PREFLIGHT,
+    "approver": READ | PREFLIGHT | APPROVE,
+    "admin": READ | EDIT | PREFLIGHT | ADMIN,
+}
+
+
+def session(_request: TeamEmpty):
+    actor = active(CURRENT.get())
+    return {"project": actor.project, "member": actor.member, "role": actor.role}
+
+
+def can_call(actor, route):
+    return route in TOOLS[actor.role].values()

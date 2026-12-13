@@ -48,7 +48,7 @@ PROJECT_ROOT = ContextVar("mccad_project_root", default=None)
 
 
 def worker_env():
-    private = {"MCCAD_TOKEN", "MCCAD_PROJECTS"}
+    private = {"MCCAD_TOKEN", "MCCAD_PROJECTS", "MCCAD_TEAM", "MCCAD_TEAM_TOKEN_FILE"}
     return {
         key: value
         for key, value in os.environ.items()

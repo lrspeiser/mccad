@@ -228,6 +228,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -272,6 +275,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -318,6 +324,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -362,6 +371,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -408,6 +420,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -452,6 +467,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -498,6 +516,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -542,6 +563,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -588,6 +612,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -632,6 +659,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -678,6 +708,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -722,6 +755,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -768,6 +804,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -812,6 +851,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -858,6 +900,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -902,6 +947,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -948,6 +996,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -992,6 +1043,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1038,6 +1092,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1082,6 +1139,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1128,6 +1188,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1172,6 +1235,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1218,6 +1284,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1262,6 +1331,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1308,6 +1380,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1352,6 +1427,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1398,6 +1476,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1442,6 +1523,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1488,6 +1572,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1532,6 +1619,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1578,6 +1668,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1622,6 +1715,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1668,6 +1764,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1712,6 +1811,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1758,6 +1860,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1802,6 +1907,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1848,6 +1956,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1892,6 +2003,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -1938,6 +2052,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -1982,6 +2099,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2028,6 +2148,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2072,6 +2195,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2118,6 +2244,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2162,6 +2291,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2208,6 +2340,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2252,6 +2387,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2298,6 +2436,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2342,6 +2483,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2388,6 +2532,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2432,6 +2579,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2478,6 +2628,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2522,6 +2675,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2568,6 +2724,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2612,6 +2771,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2658,6 +2820,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2702,6 +2867,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2748,6 +2916,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2792,6 +2963,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2838,6 +3012,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2882,6 +3059,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -2928,6 +3108,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -2972,6 +3155,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3018,6 +3204,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3062,6 +3251,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3108,6 +3300,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3152,6 +3347,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3198,6 +3396,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3242,6 +3443,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3288,6 +3492,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3332,6 +3539,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3378,6 +3588,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3422,6 +3635,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3468,6 +3684,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3512,6 +3731,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3558,6 +3780,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3602,6 +3827,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3648,6 +3876,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3692,6 +3923,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3738,6 +3972,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3782,6 +4019,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3828,6 +4068,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3872,6 +4115,9 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -3918,6 +4164,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -3963,6 +4212,9 @@
           "401": {
             "description": "Invalid or missing token"
           },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
           "404": {
             "description": "Unknown revision or artifact"
           },
@@ -4007,6 +4259,297 @@
           },
           "401": {
             "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/session": {
+      "post": {
+        "operationId": "teamSession",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamEmpty"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/invitations/redeem": {
+      "post": {
+        "operationId": "teamInviteRedeem",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamEmpty"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/members": {
+      "post": {
+        "operationId": "projectMembers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberPage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/access": {
+      "post": {
+        "operationId": "projectAccessUpdate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccessUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/review": {
+      "post": {
+        "operationId": "reviewComment",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/audit": {
+      "post": {
+        "operationId": "auditList",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamPage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
           },
           "404": {
             "description": "Unknown revision or artifact"
@@ -12790,28 +13333,21 @@
         "properties": {
           "kind": {
             "enum": [
-              "x",
-              "y"
+              "feature",
+              "occurrence"
             ],
             "title": "Kind",
             "type": "string"
           },
-          "point": {
+          "id": {
             "pattern": "^[a-z][a-z0-9_]{0,47}$",
-            "title": "Point",
+            "title": "Id",
             "type": "string"
-          },
-          "value": {
-            "maximum": 5000,
-            "minimum": -5000,
-            "title": "Value",
-            "type": "number"
           }
         },
         "required": [
           "kind",
-          "point",
-          "value"
+          "id"
         ],
         "title": "Anchor",
         "type": "object"
@@ -14089,6 +14625,272 @@
           "trial_budget"
         ],
         "title": "RetryStudy",
+        "type": "object"
+      },
+      "TeamEmpty": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "TeamEmpty",
+        "type": "object"
+      },
+      "MemberPage": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After"
+          },
+          "limit": {
+            "default": 40,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "MemberPage",
+        "type": "object"
+      },
+      "Invite": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "invite",
+            "title": "Action",
+            "type": "string"
+          },
+          "member": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Member",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "viewer",
+              "editor",
+              "approver"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "duration_s": {
+            "default": 604800,
+            "maximum": 2592000,
+            "minimum": 60,
+            "title": "Duration S",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "member",
+          "role"
+        ],
+        "title": "Invite",
+        "type": "object"
+      },
+      "Revoke": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "revoke",
+            "title": "Action",
+            "type": "string"
+          },
+          "member": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Member",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "member"
+        ],
+        "title": "Revoke",
+        "type": "object"
+      },
+      "AccessUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "change": {
+            "discriminator": {
+              "mapping": {
+                "invite": "#/components/schemas/Invite",
+                "revoke": "#/components/schemas/Revoke"
+              },
+              "propertyName": "action"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Invite"
+              },
+              {
+                "$ref": "#/components/schemas/Revoke"
+              }
+            ],
+            "title": "Change"
+          }
+        },
+        "required": [
+          "change"
+        ],
+        "title": "AccessUpdate",
+        "type": "object"
+      },
+      "AddComment": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "add",
+            "title": "Action",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Anchor"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "body": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "revision",
+          "body"
+        ],
+        "title": "AddComment",
+        "type": "object"
+      },
+      "CommentPage": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "default": 0,
+            "minimum": 0,
+            "title": "After",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 40,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "action": {
+            "const": "list",
+            "title": "Action",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "revision"
+        ],
+        "title": "CommentPage",
+        "type": "object"
+      },
+      "ResolveComment": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "const": "resolve",
+            "title": "Action",
+            "type": "string"
+          },
+          "comment": {
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Comment",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "comment"
+        ],
+        "title": "ResolveComment",
+        "type": "object"
+      },
+      "Review": {
+        "additionalProperties": false,
+        "properties": {
+          "review": {
+            "discriminator": {
+              "mapping": {
+                "add": "#/components/schemas/AddComment",
+                "list": "#/components/schemas/CommentPage",
+                "resolve": "#/components/schemas/ResolveComment"
+              },
+              "propertyName": "action"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AddComment"
+              },
+              {
+                "$ref": "#/components/schemas/ResolveComment"
+              },
+              {
+                "$ref": "#/components/schemas/CommentPage"
+              }
+            ],
+            "title": "Review"
+          }
+        },
+        "required": [
+          "review"
+        ],
+        "title": "Review",
+        "type": "object"
+      },
+      "TeamPage": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "default": 0,
+            "minimum": 0,
+            "title": "After",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 40,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "TeamPage",
         "type": "object"
       },
       "OperationResult": {
