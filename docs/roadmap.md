@@ -21,6 +21,8 @@ The [first M1 pass](first-part.md) solves anchored rectangle and circle dimensio
 
 All unchecked work below has gaps. The first mechanical release targets Apple silicon Mac, the headless service and mechanical parts and assemblies that fit the published release profiles. Publish the ECAD and team profiles when they clear their own gates.
 
+The local [design study pilot](design-search.md) covers the first OPT-01 and OPT-02 workflows, with 416 candidates per support brief, exact finalists, fixed-budget baseline comparison, local cancellation and explicit revision approval. GPU and remote benchmark parity, hardware qualification and team access are still open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

@@ -1,0 +1,394 @@
+"""Pinned studies, explainable screening and exact candidate verification."""
+
+import json
+import math
+import random
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import monotonic
+from typing import Annotated, Literal
+
+import numpy as np
+from pydantic import Field, TypeAdapter, model_validator
+
+from .api import outputs, worker
+from .assembly_edit import Handle
+from .change import preview
+from .delivery import signed_bytes
+from .packages import publish_files, save, verified_manifest
+from .requirements import Candidate, Check
+from .revisions import Branch, Project, Sha, Source, Write, ledger, require_head, sign
+from .study import digest
+from .synthesis import RequirementInput, verify_trial
+from .validation import Strict
+
+CandidateID = Annotated[str, Field(pattern=r"^[a-f0-9]{24}$")]
+
+
+class StudyDefinition(Strict):
+    project: Project
+    branch: Branch = "main"
+    base: Sha | None = None
+    requirement: RequirementInput
+    screen_budget: int = Field(default=4096, ge=1, le=8192)
+    trial_budget: int = Field(default=3, ge=1, le=12)
+    parallel_trials: int = Field(default=2, ge=1, le=3)
+    time_budget_s: int = Field(default=300, ge=1, le=1800)
+    seed: int = Field(default=13, ge=0, le=2**32 - 1)
+    strategy: Literal["ranked", "uniform"] = "ranked"
+    objectives: list[str] | None = Field(default=None, min_length=1, max_length=8)
+
+    @model_validator(mode="after")
+    def available_objectives(self):
+        if self.objectives and (
+            len(set(self.objectives)) != len(self.objectives)
+            or set(self.objectives) - set(self.requirement.objectives)
+        ):
+            raise ValueError("Choose distinct objectives supported by the requirement")
+        return self
+
+
+class StudyPage(Strict):
+    handle: Handle
+    offset: int = Field(default=0, ge=0, le=8192)
+    limit: int = Field(default=25, ge=1, le=100)
+    view: Literal["all", "pareto", "verified", "rejected"] = "all"
+
+
+class MaterializeCandidate(Strict):
+    handle: Handle
+    candidate: CandidateID
+
+
+def handles(link):
+    run, checksum = link["run"], link["manifest_sha256"]
+    return run + "." + sign(run + ":" + checksum)
+
+
+def linked(handle, status=None):
+    root, manifest, _, checksum = verified_manifest(handle)
+    if status and manifest.get("status") != status:
+        raise ValueError(f"Select a signed {status} artifact")
+    return root, manifest, {"run": manifest["run"], "manifest_sha256": checksum}
+
+
+def require_base(definition):
+    with ledger() as db:
+        require_head(db, definition.project, definition.branch, definition.base)
+
+
+def study_define(definition: StudyDefinition):
+    require_base(definition)
+    data = definition.model_dump(mode="json")
+    scope = {
+        key: data[key]
+        for key in (
+            "project",
+            "branch",
+            "base",
+            "strategy",
+            "seed",
+            "trial_budget",
+            "screen_budget",
+            "parallel_trials",
+            "time_budget_s",
+        )
+    }
+    root = outputs() / "v2"
+    root.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with TemporaryDirectory(dir=root) as folder:
+        temporary = Path(folder)
+        save(temporary, "study-definition.json", data)
+        return publish_files(
+            temporary,
+            {"status": "study_definition", "definition_sha256": digest(data), "scope": scope},
+        )
+
+
+def read_definition(handle):
+    root, manifest, link = linked(handle, "study_definition")
+    data = json.loads(signed_bytes(root, manifest, "study-definition.json"))
+    if digest(data) != manifest["definition_sha256"]:
+        raise ValueError("Study definition changed")
+    return StudyDefinition.model_validate(data), link
+
+
+def pareto(candidates, columns):
+    if not candidates:
+        return set()
+    scores = np.asarray([[row["objectives"][key] for key in columns] for row in candidates])
+    # Strict improvement in at least one dimension preserves equivalent alternatives.
+    return {
+        row["id"]
+        for i, row in enumerate(candidates)
+        if not (np.all(scores <= scores[i], axis=1) & np.any(scores < scores[i], axis=1)).any()
+    }
+
+
+def screen(definition):
+    task = definition.requirement
+    objectives = definition.objectives or list(task.objectives)
+    candidates, seen, failures = [], set(), Counter()
+    examined, duplicates = 0, 0
+    for trial in task.candidates():
+        examined += 1
+        if len(trial.score) != len(task.objectives) or not all(
+            math.isfinite(n) for n in trial.score
+        ):
+            raise ArithmeticError("Candidate objectives must be finite and match the requirement")
+        if trial.id in seen:
+            duplicates += 1
+        else:
+            seen.add(trial.id)
+            evidence = [check.evidence() for check in trial.checks]
+            failed = [check["metric"] for check in evidence if not check["passed"]]
+            failures.update(set(failed))
+            candidates.append(
+                {
+                    "id": trial.id,
+                    "parameters": trial.parameters,
+                    "objectives": dict(zip(task.objectives, trial.score, strict=True)),
+                    "checks": evidence,
+                    "failed": failed,
+                }
+            )
+        if examined >= definition.screen_budget:
+            break
+    eligible = [row for row in candidates if not row["failed"]]
+    frontier = pareto(eligible, objectives)
+    ranked = sorted(
+        eligible, key=lambda row: (tuple(row["objectives"][key] for key in objectives), row["id"])
+    )
+    if definition.strategy == "uniform":
+        selected = ranked.copy()
+        random.Random(definition.seed).shuffle(selected)
+    else:
+        selected = ranked
+    trials = [row["id"] for row in selected[: definition.trial_budget]]
+    summary = {
+        "screened": examined,
+        "unique": len(candidates),
+        "duplicates": duplicates,
+        "eligible": len(eligible),
+        "budget_reached": examined == definition.screen_budget,
+        "objectives": objectives,
+        "failed_by": dict(sorted(failures.items())),
+        "architectures": dict(
+            sorted(
+                Counter(row["parameters"].get("family", task.kind) for row in candidates).items()
+            )
+        ),
+        "pareto_count": len(frontier),
+        "screen_backend": getattr(task, "backend", "cpu"),
+        "planned_trials": trials,
+    }
+    return candidates, sorted(frontier), summary
+
+
+def verify_candidate(definition, study_link, row):
+    checks = [
+        Check(item["metric"], item["actual"], item["limit"], item["operator"] == ">=")
+        for item in row["checks"]
+    ]
+    trial = Candidate(
+        row["parameters"],
+        checks,
+        tuple(row["objectives"][key] for key in definition.requirement.objectives),
+    )
+    started = monotonic()
+    with TemporaryDirectory(dir=outputs() / "v2") as folder:
+        root = Path(folder)
+        try:
+            attempt, _, _, built = verify_trial(definition.requirement, trial, root)
+            if not (root / "robot.glb").is_file():
+                worker("model_view", root)
+        except (OSError, ValueError, RuntimeError, ArithmeticError, ImportError) as error:
+            return {
+                "id": row["id"],
+                "state": "worker_error",
+                "error": str(error)[:500],
+                "duration_s": monotonic() - started,
+            }
+        state = "failed" if attempt["failed"] else "passed"
+        save(
+            root,
+            "search-trial.json",
+            row | {"attempt": attempt, "study": study_link, "state": state},
+        )
+        payload = publish_files(
+            root,
+            built
+            | {
+                "status": "study_trial",
+                "project": definition.project,
+                "branch": definition.branch,
+                "search_trial": {
+                    "definition": study_link,
+                    "candidate": row["id"],
+                    "state": state,
+                    "architecture": row["parameters"].get("family", definition.requirement.kind),
+                    "checks": attempt["verification"],
+                    "objectives": row["objectives"],
+                },
+            },
+        )
+        _, _, asset = linked(payload["handle"], "study_trial")
+        return {
+            "id": row["id"],
+            "state": state,
+            "failed": attempt["failed"],
+            "verification": attempt["verification"],
+            "asset": asset,
+            "duration_s": monotonic() - started,
+        }
+
+
+def execute(definition, study_link, progress, *, initial=None, additional_budget=None):
+    started = monotonic()
+    progress("screen", 0, completed=0)
+    rows, frontier, summary = screen(definition)
+    prior = initial or []
+    attempts = {r["id"]: r for r in prior if r["state"] in ("passed", "failed")}
+    index = {row["id"]: row for row in rows}
+    queue = [key for key in summary["planned_trials"] if key not in attempts]
+    if additional_budget is not None:
+        queue = queue[:additional_budget]
+    progress("screen", 20, completed=len(attempts), screened=summary["screened"])
+    workers = min(definition.parallel_trials, len(queue))
+    if workers:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            # Each batch stores its exact evidence before another batch starts.
+            for start in range(0, len(queue), workers):
+                batch = queue[start : start + workers]
+                progress(
+                    "exact_trials",
+                    25 + 63 * start / len(queue),
+                    completed=len(attempts),
+                    reserve=batch,
+                )
+                futures = [
+                    pool.submit(verify_candidate, definition, study_link, index[key])
+                    for key in batch
+                ]
+                for completed, future in enumerate(as_completed(futures), start=start + 1):
+                    trial = future.result()
+                    attempts[trial["id"]] = trial
+                    progress(
+                        "exact_trials",
+                        25 + 63 * completed / len(queue),
+                        completed=len(attempts),
+                        checkpoint=[trial],
+                    )
+    passed = [row for row in rows if attempts.get(row["id"], {}).get("state") == "passed"]
+    passed.sort(
+        key=lambda row: (
+            tuple(row["objectives"][name] for name in summary["objectives"]),
+            row["id"],
+        )
+    )
+    outcome = "verified" if passed else "no_verified_candidate"
+    summary.update(
+        outcome=outcome,
+        verified=len(passed),
+        exact_attempts=len(attempts),
+        worker_errors=sum(a["state"] == "worker_error" for a in attempts.values()),
+        exact_workers=workers,
+        elapsed_s=monotonic() - started,
+        chosen=passed[0]["id"] if passed else None,
+        strategy=definition.strategy,
+        seed=definition.seed,
+    )
+    with TemporaryDirectory(dir=outputs() / "v2") as folder:
+        root = Path(folder)
+        save(
+            root,
+            "study-results.json",
+            {
+                "definition": study_link,
+                "summary": summary,
+                "pareto": frontier,
+                "attempts": attempts,
+                "limitations": list(definition.requirement.limitations),
+            },
+        )
+        save(root, "study-definition.json", definition.model_dump(mode="json"))
+        with (root / "study-candidates.jsonl").open("w", encoding="utf-8") as output:
+            for row in rows:
+                output.write(json.dumps(row, allow_nan=False) + "\n")
+        return publish_files(
+            root,
+            {
+                "status": "design_study",
+                "study": summary,
+                "definition": study_link,
+                "project": definition.project,
+                "branch": definition.branch,
+            },
+        )
+
+
+def read_results(handle):
+    root, manifest, _ = linked(handle, "design_study")
+    result = json.loads(signed_bytes(root, manifest, "study-results.json"))
+    if result["summary"] != manifest["study"]:
+        raise ValueError("Study result summary changed")
+    return root, manifest, result
+
+
+def study_results(request: StudyPage):
+    root, manifest, result = read_results(request.handle)
+    candidates = [
+        json.loads(line)
+        for line in signed_bytes(root, manifest, "study-candidates.jsonl").splitlines()
+    ]
+    attempts = result["attempts"]
+    frontier = set(result["pareto"])
+    for row in candidates:
+        key = row["id"]
+        exact = attempts.get(key)
+        if exact and "asset" in exact:
+            exact = exact | {"handle": handles(exact["asset"])}
+        row.update(pareto=key in frontier, exact=exact)
+    if request.view == "pareto":
+        candidates = [row for row in candidates if row["pareto"]]
+    elif request.view == "verified":
+        candidates = [
+            row for row in candidates if row["exact"] and row["exact"]["state"] == "passed"
+        ]
+    elif request.view == "rejected":
+        candidates = [
+            row
+            for row in candidates
+            if row["failed"] or row["exact"] and row["exact"]["state"] != "passed"
+        ]
+    end = request.offset + request.limit
+    return {
+        "study": result["summary"],
+        "rows": candidates[request.offset : end],
+        "total": len(candidates),
+        "next_offset": end if end < len(candidates) else None,
+    }
+
+
+def study_materialize(request: MaterializeCandidate):
+    _, _, result = read_results(request.handle)
+    exact = result["attempts"].get(request.candidate)
+    if not exact or exact["state"] != "passed":
+        raise ValueError("Select a candidate that passed all exact checks")
+    definition, scope = read_definition(handles(result["definition"]))
+    root, manifest, _ = linked(handles(exact["asset"]), "study_trial")
+    trial = json.loads(signed_bytes(root, manifest, "search-trial.json"))
+    if trial["state"] != "passed" or trial["study"] != scope or trial["id"] != request.candidate:
+        raise ValueError("Candidate evidence belongs to a different study")
+    source = TypeAdapter(Source).validate_json(signed_bytes(root, manifest, "source.json"))
+    return preview(
+        Write(
+            project=definition.project,
+            branch=definition.branch,
+            base=definition.base,
+            key="study." + scope["manifest_sha256"][:16] + "." + request.candidate,
+            source=source,
+        )
+    )

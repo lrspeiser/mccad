@@ -102,15 +102,15 @@ eda_validate,available,Current,Electronics,artifact,EDA-01 EDA-02,"Check ERC, DR
 harness_plan,available,Current,Electronics,artifact,EDA-02,"Compare signed swept cable routes with pinout, termination, gauge, bend and connector service checks."
 mcad_ecad_check,available,Current,Electronics,artifact,EDA-01 EDA-02,"Correlate connectors, mounting holes, keep-out volumes and datum frames across mechanical and electrical revisions."
 eda_export,available,Current,Electronics,artifact,EDA-02,"Export KiCad, PCB STEP, net and placement tables and optional two-layer Gerber/drill review files."
-study_define,planned,M4,Design studies,preview,OPT-01,"Set parameter domains, architecture families, objectives, hard constraints and budget."
-study_submit,planned,M4,Design studies,job,OPT-01 OPT-02,Queue a seeded search on pinned inputs with CPU and GPU capability constraints and cost caps.
-study_results,planned,M4,Design studies,read,OPT-01,"Page objectives, unique candidates, feasibility, failure reasons, provenance and the Pareto frontier."
-study_materialize,planned,M4,Design studies,job,OPT-01 REL-02,Build exact CAD and checked deliverables for a pinned finalist under a requested profile.
-job_status,planned,M1,Jobs,read,OPT-02 APP-01,"Read durable state, stage, input digest and resulting artifact or revision handle."
-job_list,planned,M4,Jobs,read,OPT-02 TEAM-02,"Page authorized jobs with progress, budgets and worker capability metadata."
-job_cancel,planned,M1,Jobs,job,OPT-02 APP-01,Cancel outstanding stages and retain already committed results and audit events.
-job_events,planned,M4,Jobs,read,OPT-02 TEAM-02,"Read ordered progress, cost, stage, issue and artifact events from a resumable cursor."
-job_retry,planned,M4,Jobs,job,OPT-02,Retry validated failed stages under an explicit remaining budget using pinned inputs.
+study_define,available,M4,Design studies,preview,OPT-01,"Set parameter domains, architecture families, objectives, hard constraints and budget."
+study_submit,available,M4,Design studies,job,OPT-01 OPT-02,"Queue a seeded search on pinned inputs with local concurrency, wall time and exact trial limits."
+study_results,available,M4,Design studies,read,OPT-01,"Page objectives, unique candidates, feasibility, failure reasons, provenance and the Pareto frontier."
+study_materialize,available,M4,Design studies,preview,OPT-01 REL-02,Stage a candidate that passed exact geometry checks for explicit revision approval.
+job_status,available,M1,Jobs,read,OPT-02 APP-01,"Read durable state, stage, input digest and resulting artifact or revision handle."
+job_list,available,M4,Jobs,read,OPT-02 TEAM-02,"Page authorized jobs with progress, budgets and worker capability metadata."
+job_cancel,available,M1,Jobs,job,OPT-02 APP-01,Cancel outstanding stages and retain already committed results and audit events.
+job_events,available,M4,Jobs,read,OPT-02 TEAM-02,"Read ordered progress, cost, stage, issue and artifact events from a resumable cursor."
+job_retry,available,M4,Jobs,job,OPT-02,Retry validated failed stages under an explicit remaining budget using pinned inputs.
 project_members,planned,M4,Sharing,read,TEAM-01,List effective role grants and outstanding invitations in an authorized project.
 project_access_update,planned,M4,Sharing,authorize,TEAM-01 TEAM-02,"Grant or revoke scoped, time-limited access under a workspace administrator."
 review_comment,planned,M4,Sharing,write,TEAM-01,Attach or resolve a comment pinned to a revision and stable geometry or evidence reference.

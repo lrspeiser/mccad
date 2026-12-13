@@ -380,6 +380,15 @@ def definition():
         ("/v2/sweep", "enclosureSweep", "SweepResult"),
         ("/v2/build", "revisionBuild", "Package"),
         ("/v2/artifact", "readChunk", "Chunk"),
+        ("/v2/studies/define", "studyDefine", "OperationResult"),
+        ("/v2/studies/submit", "studySubmit", "OperationResult"),
+        ("/v2/studies/results", "studyResults", "OperationResult"),
+        ("/v2/studies/materialize", "studyMaterialize", "OperationResult"),
+        ("/v2/jobs/status", "jobStatus", "OperationResult"),
+        ("/v2/jobs/list", "jobList", "OperationResult"),
+        ("/v2/jobs/events", "jobEvents", "OperationResult"),
+        ("/v2/jobs/cancel", "jobCancel", "OperationResult"),
+        ("/v2/jobs/retry", "jobRetry", "OperationResult"),
     ):
         req = COMMANDS[name][0].__name__
         paths[name] = {

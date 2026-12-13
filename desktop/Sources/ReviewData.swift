@@ -122,7 +122,12 @@ struct ReviewItem: Identifiable, Equatable {
             let label = report["status"] as? String == "clear" ? "Harness route clear" : "Harness route blocked"
             return label + " · " + String((rev ?? "").prefix(8))
         }
-        let labels: [String?] = [demo["subtitle"] as? String, harnessLabel, pcbLabel, shopLabel, runLabel,
+        let searchLabel = (manifest["search_trial"] as? JSONObject).map { trial in
+            let shape = (trial["architecture"] as? String ?? "Design").capitalized
+            return shape + (trial["state"] as? String == "passed" ? " · Checks passed" : " · Check failed")
+                + " · " + String((trial["candidate"] as? String ?? "").prefix(6))
+        }
+        let labels: [String?] = [demo["subtitle"] as? String, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, massLabel, revisionLabel]
         let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
@@ -150,6 +155,36 @@ struct ReviewItem: Identifiable, Equatable {
         let actual = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         guard actual == expected else { throw ReviewError.invalid("The file no longer matches the bundle checksum.") }
         return bytes
+    }
+}
+
+struct SearchTrialReview: Decodable {
+    struct Check: Decodable {
+        let metric: String
+        let actual: Double
+        let limit: Double
+        let comparison: String
+        let passed: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case metric, actual, limit, passed
+            case comparison = "operator"
+        }
+    }
+
+    struct Attempt: Decodable {
+        let verification: [Check]
+    }
+
+    let id: String
+    let state: String
+    let attempt: Attempt
+
+    static func load(_ item: ReviewItem) throws -> SearchTrialReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["search_trial"] != nil else { return nil }
+        let file = item.folder.appendingPathComponent("search-trial.json")
+        return try JSONDecoder().decode(Self.self, from: item.checkedFile(file))
     }
 }
 

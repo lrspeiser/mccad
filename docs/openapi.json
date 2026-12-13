@@ -3620,6 +3620,411 @@
           }
         }
       }
+    },
+    "/v2/studies/define": {
+      "post": {
+        "operationId": "studyDefine",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyDefinition"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/studies/submit": {
+      "post": {
+        "operationId": "studySubmit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitStudy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/studies/results": {
+      "post": {
+        "operationId": "studyResults",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyPage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/studies/materialize": {
+      "post": {
+        "operationId": "studyMaterialize",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaterializeCandidate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/jobs/status": {
+      "post": {
+        "operationId": "jobStatus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Job"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/jobs/list": {
+      "post": {
+        "operationId": "jobList",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobList"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/jobs/events": {
+      "post": {
+        "operationId": "jobEvents",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobEvents"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/jobs/cancel": {
+      "post": {
+        "operationId": "jobCancel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Job"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/jobs/retry": {
+      "post": {
+        "operationId": "jobRetry",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryStudy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11702,7 +12107,7 @@
           "payload": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/mccad__swerve_brief__Payload"
+                "$ref": "#/components/schemas/Payload"
               },
               {
                 "type": "null"
@@ -13395,6 +13800,295 @@
           "name"
         ],
         "title": "Artifact",
+        "type": "object"
+      },
+      "StudyDefinition": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "requirement": {
+            "discriminator": {
+              "mapping": {
+                "clear_aperture.v1": "#/components/schemas/Access",
+                "house_reference_board.v1": "#/components/schemas/Housing",
+                "install_instruments.v1": "#/components/schemas/Installation",
+                "join_panels.v1": "#/components/schemas/Splice",
+                "mount_equipment.v1": "#/components/schemas/MountingPlate",
+                "raise_display.v1": "#/components/schemas/Riser",
+                "support_load.v1": "#/components/schemas/Support",
+                "swerve_base.v1": "#/components/schemas/Swerve",
+                "swerve_robot.v1": "#/components/schemas/Swerve",
+                "transfer_load.v1": "#/components/schemas/Transfer"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Support"
+              },
+              {
+                "$ref": "#/components/schemas/Housing"
+              },
+              {
+                "$ref": "#/components/schemas/MountingPlate"
+              },
+              {
+                "$ref": "#/components/schemas/Installation"
+              },
+              {
+                "$ref": "#/components/schemas/Riser"
+              },
+              {
+                "$ref": "#/components/schemas/Transfer"
+              },
+              {
+                "$ref": "#/components/schemas/Access"
+              },
+              {
+                "$ref": "#/components/schemas/Splice"
+              },
+              {
+                "$ref": "#/components/schemas/Swerve"
+              }
+            ],
+            "title": "Requirement"
+          },
+          "screen_budget": {
+            "default": 4096,
+            "maximum": 8192,
+            "minimum": 1,
+            "title": "Screen Budget",
+            "type": "integer"
+          },
+          "trial_budget": {
+            "default": 3,
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Trial Budget",
+            "type": "integer"
+          },
+          "parallel_trials": {
+            "default": 2,
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Parallel Trials",
+            "type": "integer"
+          },
+          "time_budget_s": {
+            "default": 300,
+            "maximum": 1800,
+            "minimum": 1,
+            "title": "Time Budget S",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 13,
+            "maximum": 4294967295,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "strategy": {
+            "default": "ranked",
+            "enum": [
+              "ranked",
+              "uniform"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          },
+          "objectives": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Objectives"
+          }
+        },
+        "required": [
+          "project",
+          "requirement"
+        ],
+        "title": "StudyDefinition",
+        "type": "object"
+      },
+      "SubmitStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "definition": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Definition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "definition"
+        ],
+        "title": "SubmitStudy",
+        "type": "object"
+      },
+      "StudyPage": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "view": {
+            "default": "all",
+            "enum": [
+              "all",
+              "pareto",
+              "verified",
+              "rejected"
+            ],
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "StudyPage",
+        "type": "object"
+      },
+      "MaterializeCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "candidate": {
+            "pattern": "^[a-f0-9]{24}$",
+            "title": "Candidate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle",
+          "candidate"
+        ],
+        "title": "MaterializeCandidate",
+        "type": "object"
+      },
+      "JobList": {
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "JobList",
+        "type": "object"
+      },
+      "JobEvents": {
+        "additionalProperties": false,
+        "properties": {
+          "job": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Job",
+            "type": "string"
+          },
+          "cursor": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Cursor",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 30,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "title": "JobEvents",
+        "type": "object"
+      },
+      "RetryStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "job": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Job",
+            "type": "string"
+          },
+          "trial_budget": {
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Trial Budget",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job",
+          "trial_budget"
+        ],
+        "title": "RetryStudy",
         "type": "object"
       },
       "OperationResult": {

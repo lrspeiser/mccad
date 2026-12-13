@@ -42,6 +42,14 @@ from .cad_ingest import (
 )
 from .change import Accept, accept, preview, preview_merge
 from .delivery import BundleRef, FabricationPacket, artifact_manifest, fabrication_packet
+from .design_search import (
+    MaterializeCandidate,
+    StudyDefinition,
+    StudyPage,
+)
+from .design_search import study_define as define_study
+from .design_search import study_materialize as materialize_study
+from .design_search import study_results as read_study
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import (
     BoardMove,
@@ -117,6 +125,18 @@ from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
 from .structural import ReadStructural, RunStructural, StructuralPlan, analysis_result, analysis_run
 from .structural import case_plan as analysis_case_plan
+from .study_jobs import (
+    JobEvents,
+    JobList,
+    RetryStudy,
+    SubmitStudy,
+)
+from .study_jobs import cancel as cancel_study
+from .study_jobs import job_events as read_job_events
+from .study_jobs import job_list as list_study_jobs
+from .study_jobs import retry as retry_study
+from .study_jobs import status as read_study_job
+from .study_jobs import submit as submit_study
 from .supplier_catalog import (
     CatalogLock,
     CatalogOffer,
@@ -206,6 +226,15 @@ COMMANDS = {
     "/v2/sweep": (Sweep, explore_enclosure),
     "/v2/build": (Materialize, materialize),
     "/v2/artifact": (Artifact, artifact),
+    "/v2/studies/define": (StudyDefinition, define_study),
+    "/v2/studies/submit": (SubmitStudy, submit_study),
+    "/v2/studies/results": (StudyPage, read_study),
+    "/v2/studies/materialize": (MaterializeCandidate, materialize_study),
+    "/v2/jobs/status": (Job, read_study_job),
+    "/v2/jobs/list": (JobList, list_study_jobs),
+    "/v2/jobs/events": (JobEvents, read_job_events),
+    "/v2/jobs/cancel": (Job, cancel_study),
+    "/v2/jobs/retry": (RetryStudy, retry_study),
 }
 
 

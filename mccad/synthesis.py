@@ -28,22 +28,16 @@ from .swerve import Swerve
 from .topology import Transfer
 from .validation import Strict
 
+RequirementInput = Annotated[
+    Support | Housing | MountingPlate | Installation | Riser | Transfer | Access | Splice | Swerve,
+    Field(discriminator="kind"),
+]
+
 
 class Synthesize(Strict):
     project: Project
     base: Sha | None = None
-    requirement: Annotated[
-        Support
-        | Housing
-        | MountingPlate
-        | Installation
-        | Riser
-        | Transfer
-        | Access
-        | Splice
-        | Swerve,
-        Field(discriminator="kind"),
-    ]
+    requirement: RequirementInput
     max_attempts: int = Field(default=6, ge=1, le=12)
     parallel_trials: int = Field(
         default=1, ge=1, le=3, description="Run complete batches, then select in score order"

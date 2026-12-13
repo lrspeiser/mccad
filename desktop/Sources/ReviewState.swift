@@ -32,6 +32,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var pcb: PCBReview?
     @Published private(set) var shop: ShopReview?
     @Published private(set) var mass: MassReview?
+    @Published private(set) var searchTrial: SearchTrialReview?
     @Published private(set) var structural: StructuralReview?
     @Published private(set) var structuralField: StructuralReview.Field?
     @Published private(set) var motionIndex = 0
@@ -88,12 +89,14 @@ final class ReviewState: ObservableObject {
             let motionReview = try MotionReview.load(item, names: scene.names)
             let jointReview = try JointReview.load(item)
             let bill = try BOMReview.load(item)
+            let trial = try SearchTrialReview.load(item)
             let analysis = try StructuralReview.load(item)
             let weighing = try MassReview.load(item)
             let delivery = try ShopReview.load(item)
             let electronics = try PCBReview.load(item)
             let cabling = try HarnessReview.load(item)
             model = scene
+            searchTrial = trial
             structural = analysis
             mass = weighing
             shop = delivery

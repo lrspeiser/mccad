@@ -63,6 +63,7 @@ struct ReviewWindow: View {
             else if state.shop != nil { inspector = .delivery }
             else if state.bom != nil { inspector = .order }
             else if state.mass != nil { inspector = .mass }
+            else if state.searchTrial != nil { inspector = .issues }
             else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || inspector == .electronics || inspector == .harness || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
@@ -309,6 +310,25 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var checks: some View {
+        if let trial = state.searchTrial {
+            let passed = trial.state == "passed"
+            Label(passed ? "Candidate passed exact checks" : "Candidate failed an exact check",
+                  systemImage: passed ? "checkmark.seal" : "exclamationmark.triangle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(passed ? accent : .orange)
+            Text(trial.id).font(.system(size: 10, design: .monospaced)).textSelection(.enabled)
+            ForEach(0..<trial.attempt.verification.count, id: \.self) { index in
+                let check = trial.attempt.verification[index]
+                VStack(alignment: .leading, spacing: 3) {
+                    Label(check.metric.replacingOccurrences(of: "_", with: " ").capitalized,
+                          systemImage: check.passed ? "checkmark.circle" : "xmark.circle.fill")
+                        .foregroundStyle(check.passed ? Color.secondary : Color.orange)
+                    Text(String(format: "%.5g  %@  %.5g", check.actual, check.comparison, check.limit))
+                        .font(.caption.monospacedDigit()).textSelection(.enabled)
+                }.font(.caption)
+            }
+            Divider()
+        }
         if !state.candidates.isEmpty {
             Label("Possible overlaps", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)

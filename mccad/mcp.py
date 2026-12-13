@@ -15,7 +15,8 @@ from .assembly_edit import (
     read_revision,
     validate_exchange,
 )
-from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
+from .assembly_jobs import Job, SubmitJob, cancel, submit
+from .assembly_jobs import job_status as assembly_status
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
 from .bom import BOM, CompareBOM, OrderWorksheet
@@ -27,6 +28,14 @@ from .change import Accept, accept, preview, preview_merge
 from .delivery import BundleRef, FabricationPacket
 from .delivery import artifact_manifest as list_artifacts
 from .delivery import fabrication_packet as build_packet
+from .design_search import (
+    MaterializeCandidate,
+    StudyDefinition,
+    StudyPage,
+)
+from .design_search import study_define as define_study
+from .design_search import study_materialize as materialize_study
+from .design_search import study_results as read_study
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import BoardMove, CheckFit, ExportBoard, ImportBoard, ValidateBoard
 from .eda import eda_design_read as read_board
@@ -98,6 +107,18 @@ from .structural import ReadStructural, RunStructural, StructuralPlan
 from .structural import analysis_result as read_analysis
 from .structural import analysis_run as run_analysis
 from .structural import case_plan as plan_analysis
+from .study_jobs import (
+    JobEvents,
+    JobList,
+    RetryStudy,
+    SubmitStudy,
+)
+from .study_jobs import cancel as cancel_study
+from .study_jobs import job_events as read_job_events
+from .study_jobs import job_list as list_study_jobs
+from .study_jobs import retry as retry_study
+from .study_jobs import status as read_study_job
+from .study_jobs import submit as submit_study
 from .supplier_catalog import CatalogLock, CatalogOffer, CatalogSearch
 from .supplier_catalog import catalog_lock as lock_catalog
 from .supplier_catalog import catalog_offer as read_catalog_offer
@@ -388,7 +409,7 @@ def assembly_job_start(request: SubmitJob) -> dict[str, object]:
 @server.tool()
 def assembly_job_query(request: Job) -> dict[str, object]:
     """Read the job stage and retrieve the resulting immutable assembly handle."""
-    return job_status(request)
+    return assembly_status(request)
 
 
 @server.tool()
@@ -430,6 +451,60 @@ def design_synthesize(request: Synthesize) -> dict[str, object]:
     Set base to the current revision when changing an existing project.
     """
     return synthesize(request)
+
+
+@server.tool()
+def study_define(request: StudyDefinition) -> dict[str, object]:
+    """Sign a local study definition with a pinned branch, a registered CAD requirement and bounded search."""
+    return define_study(request)
+
+
+@server.tool()
+def study_submit(request: SubmitStudy) -> dict[str, object]:
+    """Queue a signed design study. Equivalent submissions of the same definition return one job."""
+    return submit_study(request)
+
+
+@server.tool()
+def study_results(request: StudyPage) -> dict[str, object]:
+    """Page screened and exact candidates, failure reasons and the Pareto frontier."""
+    return read_study(request)
+
+
+@server.tool()
+def study_materialize(request: MaterializeCandidate) -> dict[str, object]:
+    """Open a change preview for an exactly checked study candidate. Use change_commit to accept it."""
+    return materialize_study(request)
+
+
+@server.tool()
+def job_status(request: Job) -> dict[str, object]:
+    """Read the latest status and immutable result handle for a design study job."""
+    return read_study_job(request)
+
+
+@server.tool()
+def job_list(request: JobList) -> dict[str, object]:
+    """Page design study jobs in the current workspace."""
+    return list_study_jobs(request)
+
+
+@server.tool()
+def job_events(request: JobEvents) -> dict[str, object]:
+    """Read ordered design study events and exact evidence checkpoints from a cursor."""
+    return read_job_events(request)
+
+
+@server.tool()
+def job_cancel(request: Job) -> dict[str, object]:
+    """Cancel a queued or running design study and retain completed checkpoints."""
+    return cancel_study(request)
+
+
+@server.tool()
+def job_retry(request: RetryStudy) -> dict[str, object]:
+    """Resume a failed or cancelled study using completed checks and an explicit exact-trial budget."""
+    return retry_study(request)
 
 
 @server.tool()
