@@ -99,6 +99,20 @@ def collect_issues(root, manifest):
             detail={"reason": blocker},
         )
 
+    machining = report_file(root, manifest, "cam-simulation.json", {})
+    for row in machining.get("issues", ()):
+        fixture = row.get("fixture")
+        code = row["code"]
+        add(
+            code,
+            "manufacturing",
+            code.replace("_", " ").capitalize(),
+            "cam-simulation.json",
+            "Review the setup and rerun CAM simulation before posting.",
+            (f"fixture_{fixture}:0",) if fixture else (),
+            row,
+        )
+
     geometry = report_file(root, manifest, "geometry-review.json", {})
     for row in geometry.get("measurements", ()):
         if row["passed"] is False:

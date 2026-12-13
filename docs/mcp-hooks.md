@@ -1,6 +1,6 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 101 headless hooks, eight desktop-only hooks, six team-service hooks and three planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 104 headless hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
@@ -13,7 +13,7 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertis
 | Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `evidence_add`, `evidence_read`, `release_preflight`, `issue_list`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, more solver adapters and managed team release workflows. |
 | Viewer | `desktop_context`, `desktop_present`, `viewer_open`, `viewer_context`, `viewer_highlight`, `viewer_compare`, `viewer_set_view`, `viewer_measure_selection` | Persistent topology selection, broader overlays and richer comparison controls. |
 | Electronics | `eda_import`, `eda_design_read`, `eda_plan`, `eda_validate`, `mcad_ecad_check`, `eda_export`, `harness_plan` | General schematic and layout editing, branched harnesses and broader simulation. |
-| CAM and team sharing | `project_members`, `project_access_update`, `review_comment`, `audit_list`, `team_session`, `team_checkout` on the private team service. Specialized fabrication deliverables are available in local synthesis. | Machine postprocessor controls, in-app team review and service backup and restore. |
+| CAM and team sharing | `cam_setup_plan`, `cam_simulate`, `cam_post`, `project_members`, `project_access_update`, `review_comment`, `audit_list`, `team_session`, `team_checkout` | Additional machining and controller profiles, in-app team review and service backup and restore. |
 
 The `status` and `milestone` columns separate live capabilities from proposed work. `roadmap_ids` ties each row to a requirement. `effect` identifies what a call can do. `variant` marks existing tools whose effect depends on the operation input.
 

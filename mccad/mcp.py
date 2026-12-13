@@ -25,6 +25,10 @@ from .bom import bom_generate as generate_bom
 from .bom import order_list_export as export_order_worksheet
 from .cad_heal import HealCAD, heal_cad
 from .cad_ingest import ImportCAD, RegisterCAD, import_cad, register
+from .cam import cam_post as release_cam
+from .cam import setup_plan as plan_cam
+from .cam import simulate_cam
+from .cam_inputs import CamSetup, PostCAM, SimulateCAM
 from .change import Accept, accept, preview, preview_merge
 from .delivery import BundleRef, FabricationPacket
 from .delivery import artifact_manifest as list_artifacts
@@ -335,6 +339,24 @@ def evidence_add(request: AddEvidence) -> dict[str, object]:
 def evidence_read(request: ReadEvidence) -> dict[str, object]:
     """Read a signed engineering record or the records and claims in a reviewed packet."""
     return read_evidence(request)
+
+
+@server.tool()
+def cam_setup_plan(request: CamSetup) -> dict[str, object]:
+    """Pin a target STEP solid, stock, workholding, tool, limits and mill setup."""
+    return plan_cam(request)
+
+
+@server.tool()
+def cam_simulate(request: SimulateCAM) -> dict[str, object]:
+    """Sweep the tool through the pinned setup, check stock and report collisions."""
+    return simulate_cam(request)
+
+
+@server.tool()
+def cam_post(request: PostCAM) -> dict[str, object]:
+    """Release the exact simulated LinuxCNC program with a scoped reviewer signature."""
+    return release_cam(request)
 
 
 @server.tool()

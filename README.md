@@ -26,6 +26,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Review engineering evidence** ties STEP inspections, measured data, vendor records and solved cases to a CAD revision and its signed shop packet. [Watch the fixture evidence replay](examples/milestones/42-engineering-evidence.mp4) · [Download the reviewed fixture packet](examples/fixture-evidence-release.zip) · [Evidence workflow](docs/engineering-evidence.md)
 
+**Simulate a milling job** checks stock, workholding and three-axis motion against a pinned CAD target and signs the exact LinuxCNC post. [Watch the fixture CAM replay](examples/milestones/43-cam-fixture.mp4) · [Download the STEP and CAM package](examples/cam-fixture.zip) · [CAM workflow](docs/cam.md)
+
 **Tolerance stacks** propagate documented manufacturing variation through revision-pinned dimensions, explain the dominant contributors, and present worst-case and statistical fit results in McCAD. [Watch nominal fit fail at a tolerance corner](examples/milestones/38-tolerance.mp4) · [Download the STEP and corner evidence](examples/tolerance-fixture.zip) · [Tolerance workflow](docs/tolerance.md)
 
 **Exact geometry measurements** resolve holes, surfaces and design datums from checked solids, measure clearance and alignment, and carry stable geometry references through edits. [Watch the fixture measurement](examples/milestones/37-metrology.mp4) · [Download the STEP and evidence](examples/metrology-fixture.zip) · [Geometry review workflow](docs/metrology.md)

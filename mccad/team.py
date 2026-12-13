@@ -442,7 +442,7 @@ def guard_request(actor, route, request):
     )
     if any(project != actor.project for project in projects):
         raise Forbidden("This credential is scoped to a different project")
-    if route == "/v2/release/authorize" and request.reviewer != actor.member:
+    if route in {"/v2/release/authorize", "/v2/cam/post"} and request.reviewer != actor.member:
         raise Forbidden("The reviewer must match the authenticated member")
     if route == "/v2/release/publish":
         _, manifest, _, _ = verified_manifest(request.handle)

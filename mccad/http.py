@@ -41,6 +41,9 @@ from .cad_ingest import (
     register,
     upload_path,
 )
+from .cam import cam_post, simulate_cam
+from .cam import setup_plan as cam_setup
+from .cam_inputs import CamSetup, PostCAM, SimulateCAM
 from .change import Accept, accept, preview, preview_merge
 from .delivery import BundleRef, FabricationPacket, artifact_manifest, fabrication_packet
 from .design_search import (
@@ -215,6 +218,9 @@ COMMANDS = {
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),
     "/v2/cad/heal": (HealCAD, heal_cad),
+    "/v2/cam/setup": (CamSetup, cam_setup),
+    "/v2/cam/simulate": (SimulateCAM, simulate_cam),
+    "/v2/cam/post": (PostCAM, cam_post),
     "/v2/evidence/add": (AddEvidence, add_evidence),
     "/v2/evidence/read": (ReadEvidence, read_evidence),
     "/v2/cad/validate": (ValidateExchange, validate_exchange),

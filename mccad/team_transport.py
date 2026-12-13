@@ -57,6 +57,8 @@ EDIT = {
     "material_assign": "/v2/materials/assign",
     "mass_properties": "/v2/analysis/mass",
     "fabrication_packet": "/v2/release/packet",
+    "cam_setup_plan": "/v2/cam/setup",
+    "cam_simulate": "/v2/cam/simulate",
     "evidence_add": "/v2/evidence/add",
     "study_define": "/v2/studies/define",
     "study_submit": "/v2/studies/submit",
@@ -66,6 +68,7 @@ EDIT = {
 }
 PREFLIGHT = {"release_preflight": "/v2/release/preflight"}
 APPROVE = {
+    "cam_post": "/v2/cam/post",
     "release_authorize": "/v2/release/authorize",
     "release_publish": "/v2/release/publish",
 }

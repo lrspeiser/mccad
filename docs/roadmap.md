@@ -37,6 +37,8 @@ The [imported geometry repair pilot](cad-healing.md) extends CAD-02 and CAD-06 w
 
 The [engineering evidence pilot](engineering-evidence.md) extends REL-04 and ENG-04 with revision-pinned inspections, measurement claims, vendor records and signed solver results. The approval and release bundle retain the exact claim set and source files. More solver adapters and measured qualification of hardware cases remain open.
 
+The [CAM pilot](cam.md) covers the first REL-03 setup, stock and collision simulation, and signature-bound LinuxCNC post for a metric three-axis mill. It exercises an injected cutter collision, a repaired setup, and STEP readback of the remaining stock. Additional operations, lathe and router profiles, and hardware validation remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

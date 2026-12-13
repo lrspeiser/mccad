@@ -92,9 +92,9 @@ fabrication_packet,available,Current,Delivery,artifact,REL-02,"Build per-process
 release_preflight,available,Current,Release,artifact,REL-04 REL-02,"Check the selected release profile and explain failing evidence, missing files or unresolved issues."
 release_authorize,available,Current,Release,authorize,REL-04,"Record approver identity, scope, required evidence and the signed artifact digest."
 release_publish,available,Current,Release,release,REL-04,Freeze an approved immutable package for the stated profile and link its approval evidence.
-cam_setup_plan,planned,M4,Fabrication,preview,REL-03,"Stage machine, units, stock, fixtures, axes, cutters and postprocessor selection."
-cam_simulate,planned,M4,Fabrication,job,REL-03,"Verify stock removal, runout assumptions, clearances, reachable travel and collisions."
-cam_post,planned,M4,Fabrication,release,REL-03 REL-04,"Produce machine-specific files only for a matching authorized, simulated setup and postprocessor version."
+cam_setup_plan,available,M4,Fabrication,preview,REL-03,"Pin a target solid, metric stock, workholding, tool, machine travel and LinuxCNC postprocessor."
+cam_simulate,available,M4,Fabrication,artifact,REL-03,"Sweep a bounded three-axis toolpath, compare remaining stock and check travel, runout and collisions."
+cam_post,available,M4,Fabrication,release,REL-03 REL-04,"Produce a matching LinuxCNC program after an authorized reviewer signs the simulated output digest."
 eda_import,available,Current,Electronics,artifact,EDA-01,"Preserve PCB and companion schematic bytes and build checked board STEP from the outline and drills."
 eda_design_read,available,Current,Electronics,read,EDA-01 EDA-02,"Query components, pins, nets, board geometry and linked mechanical IDs."
 eda_plan,available,Current,Electronics,preview,EDA-01 EDA-02,"Translate a front-side footprint on a supported board and reanchor its trace ends while preserving pin nets."

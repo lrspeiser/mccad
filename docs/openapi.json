@@ -1594,6 +1594,150 @@
         }
       }
     },
+    "/v2/cam/setup": {
+      "post": {
+        "operationId": "camSetupPlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CamSetup"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/cam/simulate": {
+      "post": {
+        "operationId": "camSimulate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateCAM"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/cam/post": {
+      "post": {
+        "operationId": "camPost",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostCAM"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/evidence/add": {
       "post": {
         "operationId": "evidenceAdd",
@@ -7444,6 +7588,602 @@
           "tolerance_mm"
         ],
         "title": "HealCAD",
+        "type": "object"
+      },
+      "FlatEndMill": {
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "maximum": 999,
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "center_cutting": {
+            "const": true,
+            "title": "Center Cutting",
+            "type": "boolean"
+          },
+          "diameter_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Diameter Mm",
+            "type": "number"
+          },
+          "flute_length_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Flute Length Mm",
+            "type": "number"
+          },
+          "shank_diameter_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Shank Diameter Mm",
+            "type": "number"
+          },
+          "stickout_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Stickout Mm",
+            "type": "number"
+          },
+          "holder_diameter_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Holder Diameter Mm",
+            "type": "number"
+          },
+          "holder_length_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Holder Length Mm",
+            "type": "number"
+          },
+          "tool_table_z_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Tool Table Z Mm",
+            "type": "number"
+          },
+          "max_rpm": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Max Rpm",
+            "type": "integer"
+          },
+          "max_cut_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Max Cut Mm Min",
+            "type": "integer"
+          },
+          "max_plunge_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Max Plunge Mm Min",
+            "type": "integer"
+          },
+          "runout_mm": {
+            "maximum": 0.1,
+            "minimum": 0,
+            "title": "Runout Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "number",
+          "center_cutting",
+          "diameter_mm",
+          "flute_length_mm",
+          "shank_diameter_mm",
+          "stickout_mm",
+          "holder_diameter_mm",
+          "holder_length_mm",
+          "tool_table_z_mm",
+          "max_rpm",
+          "max_cut_mm_min",
+          "max_plunge_mm_min",
+          "runout_mm"
+        ],
+        "title": "FlatEndMill",
+        "type": "object"
+      },
+      "Limits": {
+        "additionalProperties": false,
+        "properties": {
+          "min_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Min Mm",
+            "type": "array"
+          },
+          "max_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Max Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm"
+        ],
+        "title": "Limits",
+        "type": "object"
+      },
+      "MillingMachine": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "configuration": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Configuration",
+            "type": "string"
+          },
+          "travel": {
+            "$ref": "#/components/schemas/Limits"
+          },
+          "g54_machine_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "G54 Machine Mm",
+            "type": "array"
+          },
+          "max_spindle_rpm": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Max Spindle Rpm",
+            "type": "integer"
+          },
+          "max_cut_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Max Cut Mm Min",
+            "type": "integer"
+          },
+          "max_plunge_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Max Plunge Mm Min",
+            "type": "integer"
+          },
+          "postprocessor": {
+            "const": "linuxcnc_3axis.v1",
+            "default": "linuxcnc_3axis.v1",
+            "title": "Postprocessor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "configuration",
+          "travel",
+          "g54_machine_mm",
+          "max_spindle_rpm",
+          "max_cut_mm_min",
+          "max_plunge_mm_min"
+        ],
+        "title": "MillingMachine",
+        "type": "object"
+      },
+      "PlungeBore": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "bottom_z_mm": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Bottom Z Mm",
+            "type": "number"
+          },
+          "stepdown_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Stepdown Mm",
+            "type": "number"
+          },
+          "kind": {
+            "const": "plunge_bore",
+            "title": "Kind",
+            "type": "string"
+          },
+          "center_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Center Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "bottom_z_mm",
+          "stepdown_mm",
+          "kind",
+          "center_mm"
+        ],
+        "title": "PlungeBore",
+        "type": "object"
+      },
+      "RectangularPocket": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "bottom_z_mm": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Bottom Z Mm",
+            "type": "number"
+          },
+          "stepdown_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Stepdown Mm",
+            "type": "number"
+          },
+          "kind": {
+            "const": "rectangular_pocket",
+            "title": "Kind",
+            "type": "string"
+          },
+          "min_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Min Mm",
+            "type": "array"
+          },
+          "max_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Max Mm",
+            "type": "array"
+          },
+          "stepover_mm": {
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Stepover Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "bottom_z_mm",
+          "stepdown_mm",
+          "kind",
+          "min_mm",
+          "max_mm",
+          "stepover_mm"
+        ],
+        "title": "RectangularPocket",
+        "type": "object"
+      },
+      "Stock": {
+        "additionalProperties": false,
+        "properties": {
+          "min_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Min Mm",
+            "type": "array"
+          },
+          "max_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Max Mm",
+            "type": "array"
+          },
+          "material": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Material",
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm",
+          "material"
+        ],
+        "title": "Stock",
+        "type": "object"
+      },
+      "Workholding": {
+        "additionalProperties": false,
+        "properties": {
+          "min_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Min Mm",
+            "type": "array"
+          },
+          "max_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Max Mm",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm",
+          "id"
+        ],
+        "title": "Workholding",
+        "type": "object"
+      },
+      "CamSetup": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "part": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Part",
+            "type": "string"
+          },
+          "part_offset_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Part Offset Mm",
+            "type": "array"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MillingMachine"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/Stock"
+          },
+          "fixtures": {
+            "items": {
+              "$ref": "#/components/schemas/Workholding"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Fixtures",
+            "type": "array"
+          },
+          "fixture_clearance_mm": {
+            "default": 0.2,
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Fixture Clearance Mm",
+            "type": "number"
+          },
+          "tool": {
+            "$ref": "#/components/schemas/FlatEndMill"
+          },
+          "start_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Start Mm",
+            "type": "array"
+          },
+          "safety_height_mm": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Safety Height Mm",
+            "type": "number"
+          },
+          "spindle_rpm": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Spindle Rpm",
+            "type": "integer"
+          },
+          "spinup_seconds": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Spinup Seconds",
+            "type": "integer"
+          },
+          "feed_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Feed Mm Min",
+            "type": "integer"
+          },
+          "plunge_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Plunge Mm Min",
+            "type": "integer"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "plunge_bore": "#/components/schemas/PlungeBore",
+                  "rectangular_pocket": "#/components/schemas/RectangularPocket"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PlungeBore"
+                },
+                {
+                  "$ref": "#/components/schemas/RectangularPocket"
+                }
+              ]
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "max_residual_mm3": {
+            "maximum": 10000,
+            "minimum": 1e-05,
+            "title": "Max Residual Mm3",
+            "type": "number"
+          },
+          "max_gouge_mm3": {
+            "maximum": 10000,
+            "minimum": 1e-05,
+            "title": "Max Gouge Mm3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "project",
+          "source",
+          "part",
+          "machine",
+          "stock",
+          "fixtures",
+          "tool",
+          "start_mm",
+          "safety_height_mm",
+          "spindle_rpm",
+          "spinup_seconds",
+          "feed_mm_min",
+          "plunge_mm_min",
+          "operations",
+          "max_residual_mm3",
+          "max_gouge_mm3"
+        ],
+        "title": "CamSetup",
+        "type": "object"
+      },
+      "SimulateCAM": {
+        "additionalProperties": false,
+        "properties": {
+          "setup": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Setup",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setup"
+        ],
+        "title": "SimulateCAM",
+        "type": "object"
+      },
+      "PostCAM": {
+        "additionalProperties": false,
+        "properties": {
+          "simulation": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Simulation",
+            "type": "string"
+          },
+          "reviewer": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "signature": {
+            "pattern": "^[0-9a-f]{128}$",
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "simulation",
+          "reviewer",
+          "signature"
+        ],
+        "title": "PostCAM",
         "type": "object"
       },
       "EvidenceAttachment": {

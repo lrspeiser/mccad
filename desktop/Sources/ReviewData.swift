@@ -81,7 +81,7 @@ struct ReviewItem: Identifiable, Equatable {
         let isPreview = (manifest["status"] as? String) == "preview"
         let branch = manifest["branch"] as? String ?? "main"
         let state = (branch == "main" ? "" : branch + " · ") + (isPreview ? "Preview" : "Revision")
-        let step = isPreview ? nil : ["drivetrain.step", "assembly.step", "original.step"]
+        let step = isPreview ? nil : ["drivetrain.step", "assembly.step", "original.step", "cam-remaining.step", "cam-target.step"]
             .first(where: {
                 files[$0] != nil &&
                 FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
@@ -106,6 +106,13 @@ struct ReviewItem: Identifiable, Equatable {
             let state = summary["state"] as? String
             let label = state == "published" ? "Published shop packet" : state == "blocked" ? "Blocked shop packet" : "Shop packet review"
             return label + " · " + String((rev ?? "").prefix(8))
+        }
+        let camLabel: String? = switch manifest["status"] as? String {
+        case "cam_setup": "CAM setup"
+        case "cam_simulation":
+            (manifest["report"] as? JSONObject)?["status"] as? String == "passed" ? "CAM simulation passed" : "CAM simulation blocked"
+        case "cam_posted": "Signed CAM program"
+        default: nil
         }
         let pcbLabel = (manifest["eda"] as? JSONObject).map { board in
             let state = manifest["status"] as? String
@@ -133,7 +140,7 @@ struct ReviewItem: Identifiable, Equatable {
         let toleranceLabel = (manifest["tolerance_review"] as? JSONObject).map { _ in
             "Tolerance review · " + String((rev ?? "").prefix(8))
         }
-        let labels: [String?] = [demo["subtitle"] as? String, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
+        let labels: [String?] = [demo["subtitle"] as? String, camLabel, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, massLabel, revisionLabel]
         let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
