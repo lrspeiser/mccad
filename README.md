@@ -18,6 +18,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Branch and merge** combines independent edits from separate workspaces. Review field conflicts and exact fit before applying the merge. [Watch the merge replay](examples/milestones/24-branch-merge.mp4) · [Branch and merge guide](docs/branch-merge.md)
 
+**Shop-review packages** bind checked STEP, drawings, BOM and inspection plans to an accepted revision. Preflight stops a failed dimension, and a scoped reviewer signature authorizes a local ZIP. [Watch the release replay](examples/milestones/32-shop-release.mp4) · [Shop review workflow](docs/shop-release.md)
+
 **Sourced materials and mass** attach versioned material properties to CAD revisions, measure the assembly center of gravity and inertia, and check the weight budget. [Watch the material tradeoff](examples/milestones/31-materials.mp4) · [Materials and mass workflow](docs/materials-and-mass.md)
 
 **Static structural analysis** places supports and loads on a checked solid, compares two meshes, and opens stress and displacement fields on the model. [Watch the cantilever replay](examples/milestones/30-structural.mp4) · [Analysis workflow](docs/structural-analysis.md)

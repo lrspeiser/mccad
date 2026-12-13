@@ -112,7 +112,7 @@ BLOCK = 1024 * 1024
 def index_large_files(root):
     """Bind 1 MiB blocks so a remote 64 KiB read need not hash a 130 MiB STEP each time."""
     records = {}
-    for p in root.iterdir():
+    for p in sorted(root.iterdir()):
         if p.stat().st_size < 16 * BLOCK:
             continue
         with p.open("rb") as f:
@@ -180,8 +180,8 @@ def publish(root, record, built):
     )
 
 
-def publish_files(root, metadata):
-    run = uuid4().hex
+def publish_files(root, metadata, *, run=None):
+    run = run or uuid4().hex
     manifest = {
         "run": run,
         **metadata,
@@ -190,7 +190,18 @@ def publish_files(root, metadata):
     }
     save(root, "manifest.json", manifest)
     handle = run + "." + sign(run + ":" + sha(root / "manifest.json"))
-    root.rename(outputs() / "v2" / run)
+    destination = outputs() / "v2" / run
+    try:
+        root.rename(destination)
+    except OSError:
+        index = destination / "manifest.json"
+        if not index.is_file() or sha(index) != sha(root / "manifest.json"):
+            raise
+        if any(
+            not (destination / name).is_file() or sha(destination / name) != digest
+            for name, digest in manifest["sha256"].items()
+        ):
+            raise ValueError("Existing immutable result has changed")
     return {**manifest, "handle": handle}
 
 

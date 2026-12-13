@@ -28,6 +28,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
     @Published private(set) var bom: BOMReview?
+    @Published private(set) var shop: ShopReview?
     @Published private(set) var mass: MassReview?
     @Published private(set) var structural: StructuralReview?
     @Published private(set) var structuralField: StructuralReview.Field?
@@ -87,9 +88,11 @@ final class ReviewState: ObservableObject {
             let bill = try BOMReview.load(item)
             let analysis = try StructuralReview.load(item)
             let weighing = try MassReview.load(item)
+            let delivery = try ShopReview.load(item)
             model = scene
             structural = analysis
             mass = weighing
+            shop = delivery
             structuralField = nil
             bom = bill
             motion = motionReview
@@ -154,6 +157,12 @@ final class ReviewState: ObservableObject {
         guard let active, bom != nil, operation == nil else { return }
         openVerified(active.folder.appendingPathComponent(name), in: active,
                      label: "Checking worksheet", reveal: true)
+    }
+
+    func showShopFile(_ name: String) {
+        guard let active, shop != nil, operation == nil else { return }
+        openVerified(active.folder.appendingPathComponent(name), in: active,
+                     label: "Checking shop file", reveal: true)
     }
 
     private func openVerified(_ file: URL, in item: ReviewItem, label: String, reveal: Bool) {

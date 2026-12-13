@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", delivery = "Delivery", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -54,9 +54,10 @@ struct ReviewWindow: View {
             }
             else if state.motion != nil { inspector = .motion }
             else if state.joint != nil { inspector = .joint }
+            else if state.shop != nil { inspector = .delivery }
             else if state.bom != nil { inspector = .order }
             else if state.mass != nil { inspector = .mass }
-            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || (inspector == .mates && state.evidence.mates.isEmpty) {
+            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
         }
@@ -266,7 +267,7 @@ struct ReviewWindow: View {
                     ForEach(Inspector.allCases.filter {
                         ($0 != .mates || !state.evidence.mates.isEmpty) &&
                             ($0 != .motion || state.motion != nil) && ($0 != .joint || state.joint != nil) &&
-                            ($0 != .analysis || state.structural != nil) && ($0 != .mass || state.mass != nil)
+                            ($0 != .analysis || state.structural != nil) && ($0 != .mass || state.mass != nil) && ($0 != .delivery || state.shop != nil)
                     }) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
@@ -283,6 +284,7 @@ struct ReviewWindow: View {
                     case .joint: jointPanel
                     case .analysis: structuralPanel
                     case .mass: massPanel
+                    case .delivery: deliveryPanel
                     case .order: order
                     }
                 }.padding(13)
@@ -416,6 +418,48 @@ struct ReviewWindow: View {
                     .foregroundStyle(check.passed ? Color.secondary : Color.orange)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.buttonStyle(.link)
+    }
+
+    @ViewBuilder private var deliveryPanel: some View {
+        if let packet = state.shop {
+            let summary = packet.contents.summary
+            let title = packet.published != nil ? "Published for shop review" : summary.state == "blocked" ? "Shop packet blocked" : "Awaiting reviewer signature"
+            Label(title, systemImage: summary.state == "blocked" ? "exclamationmark.triangle" : "shippingbox")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(summary.state == "blocked" ? .orange : accent)
+            Text(summary.profile == "mill_review" ? "Mill documentation" : "Router documentation")
+                .font(.caption).foregroundStyle(.secondary)
+            let blockLabel = summary.blocking_count == 1 ? "blocker" : "blockers"
+            let reviewLabel = summary.exception_count == 1 ? "review item" : "review items"
+            Text("\(packet.contents.files.count) files · \(summary.blocking_count) \(blockLabel) · \(summary.exception_count) \(reviewLabel)")
+                .font(.caption)
+            if let published = packet.published {
+                Text("Reviewer \(published.reviewer)").font(.caption).foregroundStyle(.secondary)
+                Button("Show release ZIP") { state.showShopFile("shop-release.zip") }.controlSize(.small)
+            }
+            HStack(spacing: 6) {
+                Button("Open drawing") { state.openDrawing() }
+                Button("Inspection CSV") { state.showShopFile("inspection-plan.csv") }
+                Button("BOM") { state.showShopFile("bom.csv") }
+            }.controlSize(.small)
+            ForEach(Array(packet.contents.issues.enumerated()), id: \.offset) { _, issue in
+                let targets = packet.parts.first { $0.id == issue.target }?.occurrences ?? []
+                let title = [issue.title, issue.target].compactMap { $0 }.joined(separator: " · ")
+                VStack(alignment: .leading, spacing: 3) {
+                    if targets.isEmpty {
+                        Label(title, systemImage: "info.circle").font(.caption)
+                    } else {
+                        Button { state.highlight(targets) } label: {
+                            Label(title, systemImage: "scope").font(.caption)
+                        }.buttonStyle(.link)
+                    }
+                    if let size = issue.measurement {
+                        let mm = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
+                        Text("\(size.actual_mm, format: mm) mm modeled · requires \(size.nominal_mm, format: mm) ± \(size.tolerance_mm, format: mm) mm")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
     }
 
     @ViewBuilder private var massPanel: some View {

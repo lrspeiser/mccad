@@ -286,3 +286,9 @@ A 6 mm cantilever arm exceeds its 0.30 mm displacement limit under an 80 N tip l
 [Watch the 26-second replay](../examples/milestones/31-materials.mp4) · [Download STEP, editable project and mass evidence](../examples/inspection-fixture-materials.zip) · [Materials workflow](materials-and-mass.md)
 
 McCAD builds an inspection fixture with one plate and two matching risers. The 304 stainless version weighs 126.8 g against a 115 g target. Swapping the risers to 6061-T6 reduces the modeled mass to 104.3 g. The replay marks the solved center of gravity on the real geometry for each revision.
+
+## 32 · Checked shop packet and signed review
+
+[Watch the 27-second replay](../examples/milestones/32-shop-release.mp4) · [Download the released fixture package](../examples/optical-fixture-shop-release.zip) · [Shop release workflow](shop-release.md)
+
+A 5 mm base fails the 6 mm drawing requirement. McCAD rebuilds the plate and riser placements, regenerates the drawing and purchasing files, and publishes the corrected packet for shop review after checking the demonstration signature.

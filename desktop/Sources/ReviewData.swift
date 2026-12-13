@@ -102,7 +102,12 @@ struct ReviewItem: Identifiable, Equatable {
         }
         let massLabel = (manifest["status"] as? String) == "mass_review"
             ? "Mass review · " + String((rev ?? "").prefix(8)) : nil
-        let subtitle = demo["subtitle"] as? String ?? runLabel ?? drawingLabel ?? jointLabel ??
+        let shopLabel = (manifest["shop_release"] as? JSONObject).map { summary in
+            let state = summary["state"] as? String
+            let label = state == "published" ? "Published shop packet" : state == "blocked" ? "Blocked shop packet" : "Shop packet review"
+            return label + " · " + String((rev ?? "").prefix(8))
+        }
+        let subtitle = demo["subtitle"] as? String ?? shopLabel ?? runLabel ?? drawingLabel ?? jointLabel ??
             bomLabel ?? structure ?? massLabel ?? revisionLabel ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
@@ -342,6 +347,73 @@ struct BOMReview: Decodable {
         guard manifest["bom"] != nil else { return nil }
         let file = item.folder.appendingPathComponent("bom.json")
         return try JSONDecoder().decode(BOMReview.self, from: item.checkedFile(file))
+    }
+}
+
+struct ShopReview: Decodable {
+    struct Summary: Decodable {
+        let state: String
+        let profile: String
+        let blocking_count: Int
+        let exception_count: Int
+    }
+    struct Issue: Decodable {
+        let id: String
+        let target: String?
+        let severity: String
+        struct Measurement: Decodable {
+            let actual_mm: Double
+            let nominal_mm: Double
+            let tolerance_mm: Double
+        }
+        let measurement: Measurement?
+
+        var title: String {
+            switch id {
+            case "dimension_x_outside_tolerance": "X span outside tolerance"
+            case "dimension_y_outside_tolerance": "Y span outside tolerance"
+            case "dimension_z_outside_tolerance": "Z span outside tolerance"
+            case "assembly_geometry_unresolved": "Assembly geometry unresolved"
+            case "supplier_availability_unverified": "Supplier availability unverified"
+            case "supplier_lead_time_unknown": "Supplier lead time unknown"
+            default: id.replacingOccurrences(of: "_", with: " ").capitalized
+            }
+        }
+    }
+    struct File: Decodable {
+        let name: String
+    }
+    struct Publication: Decodable {
+        let reviewer: String
+        let scope: String
+    }
+    struct Bill: Decodable {
+        struct Part: Decodable {
+            let id: String
+            let occurrences: [String]
+        }
+        let parts: [Part]
+    }
+    struct Contents: Decodable {
+        let summary: Summary
+        let issues: [Issue]
+        let files: [File]
+    }
+
+    let contents: Contents
+    let published: Publication?
+    let parts: [Bill.Part]
+
+    static func load(_ item: ReviewItem) throws -> ShopReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard let summary = manifest["shop_release"] as? JSONObject else { return nil }
+        func read<T: Decodable>(_ file: String, as type: T.Type) throws -> T {
+            try JSONDecoder().decode(type, from: item.checkedFile(item.folder.appendingPathComponent(file)))
+        }
+        let contents = try read("shop-packet.json", as: Contents.self)
+        let published = summary["state"] as? String == "published" ? try read("shop-release.json", as: Publication.self) : nil
+        let bill = try read("bom.json", as: Bill.self)
+        return ShopReview(contents: contents, published: published, parts: bill.parts)
     }
 }
 

@@ -1,0 +1,312 @@
+"""Collect the checked artifacts of one accepted CAD revision for shop review."""
+
+import csv
+import hashlib
+import json
+import mimetypes
+import re
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Literal
+
+from pydantic import Field, model_validator
+
+from .api import outputs
+from .assembly_edit import Handle
+from .cad_evidence import NativeCADSource, pin_cad
+from .packages import publish_files, save, sha, verified_manifest
+from .project_archive import write_archive
+from .validation import Strict
+
+Profile = Literal["mill_review", "router_review"]
+Evidence = Literal["structural", "fasteners", "motion"]
+
+
+class BundleRef(Strict):
+    handle: Handle
+
+
+class FabricationPacket(Strict):
+    source: NativeCADSource
+    profile: Profile
+    drawings: Handle
+    bom: Handle
+    required_evidence: list[Evidence] = Field(default_factory=list, max_length=3)
+    evidence: dict[Evidence, Handle] = Field(default_factory=dict, max_length=3)
+
+    @model_validator(mode="after")
+    def unique_evidence(self):
+        if len(set(self.required_evidence)) != len(self.required_evidence):
+            raise ValueError("Declare each required evidence kind once")
+        return self
+
+
+def signed_bytes(root, manifest, name):
+    if name not in manifest["sha256"]:
+        raise ValueError(f"Signed bundle does not contain {name}")
+    path = root / name
+    if not path.is_file():
+        raise ValueError(f"Signed file is missing: {name}")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != manifest["sha256"][name]:
+        raise ValueError(f"Signed file has changed: {name}")
+    return data
+
+
+def copy_checked(source, manifest, name, destination):
+    expected = manifest["sha256"].get(name)
+    if not expected or not (source / name).is_file():
+        raise ValueError(f"Signed file is missing: {name}")
+    shutil.copyfile(source / name, destination)
+    if sha(destination) != expected:
+        raise ValueError(f"Signed file has changed: {name}")
+
+
+def file_records(folder, file_map):
+    return [
+        {
+            "name": name,
+            "sha256": fingerprint,
+            "bytes": (folder / name).stat().st_size,
+            "media_type": mimetypes.guess_type(name)[0] or "application/octet-stream",
+        }
+        for name, fingerprint in sorted(file_map.items())
+    ]
+
+
+def verify_files(folder, manifest):
+    for name, expected in manifest["sha256"].items():
+        if not (folder / name).is_file() or sha(folder / name) != expected:
+            raise ValueError(f"Signed file is missing or changed: {name}")
+
+
+def artifact_manifest(request: BundleRef):
+    folder, manifest, raw, fingerprint = verified_manifest(request.handle)
+    verify_files(folder, manifest)
+    return {
+        **{
+            k: manifest[k]
+            for k in ("run", "status", "source", "project", "revision", "branch")
+            if k in manifest
+        },
+        "manifest_sha256": fingerprint,
+        "manifest_bytes": len(raw),
+        "files": file_records(folder, manifest["sha256"]),
+    }
+
+
+def input_bundle(handle, status, report_name, pin, source_key="source"):
+    folder, manifest, _, fingerprint = verified_manifest(handle)
+    if status and manifest.get("status") != status:
+        raise ValueError(f"Select a signed {status} bundle")
+    report = json.loads(signed_bytes(folder, manifest, report_name))
+    if report.get(source_key) != pin:
+        raise ValueError(f"{report_name} references a different project, branch or revision")
+    return folder, manifest, fingerprint, report
+
+
+def inspect_dimensions(root, drawing):
+    columns = (
+        "target",
+        "frame",
+        "sheet",
+        "axis",
+        "nominal_mm",
+        "tolerance_mm",
+        "cad_mm",
+        "cad_within_tolerance",
+        "measured_mm",
+        "measurement_uncertainty_mm",
+        "instrument",
+    )
+    with (root / "inspection-plan.csv").open("w", newline="", encoding="utf-8") as stream:
+        table = csv.writer(stream)
+        table.writerow(columns)
+        for sheet in drawing["sheets"]:
+            for check in sheet["span_checks"]:
+                table.writerow(
+                    (
+                        sheet["target"],
+                        sheet["frame"],
+                        sheet["sheet"],
+                        check["axis"],
+                        check["nominal_mm"],
+                        check["tolerance_mm"],
+                        check["actual_mm"],
+                        check["passed"],
+                        "",
+                        "",
+                        "",
+                    )
+                )
+
+
+def packet_checks(drawing, drawing_index, bill, cad, profile):
+    issues = []
+
+    def flag(id, target=None, *, exception=False, measurement=None):
+        issue = {"id": id, "target": target, "severity": "review" if exception else "blocking"}
+        if measurement:
+            issue["measurement"] = measurement
+        issues.append(issue)
+
+    if drawing_index["solids"] != len(cad.occurrences) or drawing_index["interference_count"]:
+        flag("assembly_geometry_unresolved")
+    if any(warn.startswith("MASS_") for warn in drawing_index["warnings"]):
+        flag("mass_requirement_unresolved")
+    if not any(sheet["frame"] == "assembly" for sheet in drawing["sheets"]):
+        flag("assembly_drawing_missing")
+    sheet_index = {}
+    for sheet in drawing["sheets"]:
+        if sheet["frame"] == "part":
+            sheet_index.setdefault(sheet["target"], []).append(sheet)
+        for row in sheet["span_checks"]:
+            if not row["passed"]:
+                flag(f"dimension_{row['axis']}_outside_tolerance", sheet["target"], measurement=row)
+    if {row["id"] for row in bill["occurrences"]} != cad.occurrences:
+        flag("bom_occurrence_mismatch")
+    if bill["summary"]["unknown_mass_occurrences"]:
+        flag("bom_missing_mass")
+    process = {"mill_review": "mill", "router_review": "router"}[profile]
+    made = [row for row in bill["parts"] if row["method"] == "make"]
+    if not made:
+        flag("no_manufactured_parts")
+    for row in bill["issues"]:
+        flag("bom_" + row["code"], row["part"])
+    for row in made:
+        part = row["id"]
+        if row["assignment"]["process"] != process:
+            flag("manufacturing_process_mismatch", part)
+        if not row["assignment"].get("blank_mm"):
+            flag("machining_blank_missing", part)
+        sheets = sheet_index.get(part, [])
+        if not sheets:
+            flag("part_drawing_missing", part)
+            continue
+        if {entry["axis"] for sheet in sheets for entry in sheet["span_checks"]} != set("xyz"):
+            flag("part_inspection_spans_missing", part)
+        if profile == "router_review" and not any(
+            section["axis"] == "z" and section.get("dxf_readback")
+            for sheet in sheets
+            if (section := sheet["section"])
+        ):
+            flag("router_xy_section_missing", part)
+    for order in bill["orders"]:
+        for reason in order["flags"]:
+            flag("supplier_" + reason, order["sku"], exception=True)
+    return issues
+
+
+EVIDENCE_FILES = {
+    "structural": ("structural_review", "analysis-result.json", "structural", "within_limits"),
+    "fasteners": ("joint_review", "joint-case.json", "joint_check", "within_inputs"),
+    "motion": (None, "motion-case.json", "native_motion", "clear"),
+}
+
+
+def collect_evidence(request, pin, folder, issues):
+    evidence = []
+    for kind in sorted(set(request.required_evidence) - request.evidence.keys()):
+        issues.append({"id": "required_evidence_missing", "target": kind, "severity": "blocking"})
+    for kind, handle in sorted(request.evidence.items()):
+        status, name, summary_key, pass_value = EVIDENCE_FILES[kind]
+        origin, index, fingerprint, _ = input_bundle(
+            handle,
+            status,
+            name,
+            pin,
+            "pin" if kind == "fasteners" else "source",
+        )
+        result = index.get(summary_key, {}).get("status")
+        if result != pass_value:
+            issues.append(
+                {"id": "engineering_case_unresolved", "target": kind, "severity": "blocking"}
+            )
+        evidence.append({"kind": kind, "status": result, "bundle_manifest_sha256": fingerprint})
+        copy_checked(origin, index, name, folder / name)
+        if kind == "fasteners":
+            copy_checked(origin, index, "joint-check.json", folder / "joint-check.json")
+        if kind == "motion":
+            copy_checked(origin, index, "motion.json", folder / "motion.json")
+    return evidence
+
+
+def fabrication_packet(request: FabricationPacket):
+    cad = pin_cad(request.source)
+    draw_root, draw_index, draw_hash, drawing = input_bundle(
+        request.drawings,
+        "drawing_review",
+        "drawing-report.json",
+        cad.pin,
+    )
+    bom_root, bom_index, bom_hash, bill = input_bundle(
+        request.bom, "bom_review", "bom.json", cad.pin
+    )
+    issues = packet_checks(drawing, draw_index, bill, cad, request.profile)
+    output = outputs() / "v2"
+    output.mkdir(parents=True, mode=0o700, exist_ok=True)
+    with TemporaryDirectory(dir=output) as temporary:
+        root = Path(temporary)
+        viewer = "assembly.glb" if "assembly.glb" in draw_index["sha256"] else "robot.glb"
+        for name in (
+            "assembly.step",
+            "drawing.pdf",
+            "drawing-report.json",
+            "properties.json",
+            viewer,
+        ):
+            copy_checked(draw_root, draw_index, name, root / name)
+        for name, digest in drawing["geometry_files"].items():
+            if draw_index["sha256"].get(name) != digest:
+                raise ValueError(f"Drawing geometry digest changed: {name}")
+        for part in sorted(row["id"] for row in bill["parts"]):
+            name = f"part-{part}.step"
+            copy_checked(draw_root, draw_index, name, root / name)
+        for name in draw_index["sha256"]:
+            if re.fullmatch(r"section-[0-9]+\.dxf", name):
+                copy_checked(draw_root, draw_index, name, root / name)
+        if bom_index["sha256"].get("assembly.step") != bill["assembly_step_sha256"]:
+            raise ValueError("BOM geometry digest changed")
+        for name in ("bom.json", "bom.csv", "make-list.csv", "order-list.csv", "stock-plan.csv"):
+            copy_checked(bom_root, bom_index, name, root / name)
+        if "provenance.json" in draw_index["sha256"]:
+            copy_checked(draw_root, draw_index, "provenance.json", root / "provenance.json")
+        write_archive(request.source, root / "project.mccad")
+        inspect_dimensions(root, drawing)
+        evidence = collect_evidence(request, cad.pin, root, issues)
+        summary = {
+            "state": "blocked"
+            if any(row["severity"] == "blocking" for row in issues)
+            else "review_required",
+            "profile": request.profile,
+            "blocking_count": sum(row["severity"] == "blocking" for row in issues),
+            "exception_count": sum(row["severity"] == "review" for row in issues),
+        }
+        save(
+            root,
+            "shop-packet.json",
+            {
+                "version": "shop-packet.v1",
+                "source": cad.pin,
+                "summary": summary,
+                "length_unit": "mm",
+                "frame": "native CAD world for assembly STEP, part-local for part STEP and sections",
+                "inputs": {"drawing_manifest_sha256": draw_hash, "bom_manifest_sha256": bom_hash},
+                "issues": issues,
+                "evidence": evidence,
+                "required_evidence": sorted(request.required_evidence),
+                "files": file_records(root, {path.name: sha(path) for path in root.iterdir()}),
+            },
+        )
+        return publish_files(
+            root,
+            {
+                "status": "shop_packet",
+                "shop_release": summary,
+                "revision": cad.pin["revision"],
+                "branch": cad.pin["branch"],
+                "project": cad.pin["project"],
+                "solids": draw_index["solids"],
+            },
+        )

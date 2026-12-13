@@ -41,6 +41,7 @@ from .cad_ingest import (
     upload_path,
 )
 from .change import Accept, accept, preview, preview_merge
+from .delivery import BundleRef, FabricationPacket, artifact_manifest, fabrication_packet
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
@@ -77,6 +78,10 @@ from .project_history import (
 )
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .release import Authorize
+from .release import authorize as authorize_release
+from .release import preflight as review_release
+from .release import publish as publish_release
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
     Conflict,
@@ -118,6 +123,11 @@ COMMANDS = {
     "/v2/bom/generate": (BOM, bom_generate),
     "/v2/bom/compare": (CompareBOM, bom_compare),
     "/v2/bom/order-list": (OrderWorksheet, order_list_export),
+    "/v2/artifacts/manifest": (BundleRef, artifact_manifest),
+    "/v2/release/packet": (FabricationPacket, fabrication_packet),
+    "/v2/release/preflight": (BundleRef, review_release),
+    "/v2/release/authorize": (Authorize, authorize_release),
+    "/v2/release/publish": (BundleRef, publish_release),
     "/v2/artifacts/register": (RegisterCAD, register),
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),

@@ -124,6 +124,13 @@ def run(request: MotionCase):
     with TemporaryDirectory(dir=outputs() / "v2") as stage:
         root = Path(stage)
         built = build_record(root, record, request.verify_spice)
+        case["source"] = {
+            "kind": "native",
+            "project": request.project,
+            "branch": request.branch,
+            "revision": request.revision,
+            "model_sha256": record["model_sha256"],
+        }
         save(root, "motion-case.json", case)
         worker("native_motion_worker", root)
         report = json.loads((root / "motion.json").read_text())

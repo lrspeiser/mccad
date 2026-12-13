@@ -54,7 +54,7 @@ project_create,planned,M1,Project,write,CAD-01,Create an empty or template-deriv
 project_configure,planned,M2,Project,write,CAD-01,"Apply typed metadata, parameters, configurations, archive or clone commands."
 requirements_read,planned,M1,Project,read,CAD-01,"Read design intent, interfaces, constraints and acceptance criteria for a revision."
 requirements_update,planned,M1,Project,write,CAD-01,"Set typed requirements, bounds, priorities and tolerances with revision checks."
-artifact_manifest,planned,M1,Delivery,read,REL-02,"Read file names, hashes, size, authorization, media type and linked revision."
+artifact_manifest,available,Current,Delivery,read,REL-02,"Read file names, hashes, size, authorization, media type and linked revision."
 cad_heal,planned,M2,Exchange,preview,CAD-02 CAD-06,"Preview named repairs and quantify shape, placement and metadata changes."
 geometry_query,planned,M1,Modeling,read,CAD-04 APP-02,"Resolve picked datums, topology, interfaces and geometry properties from a fixed revision."
 geometry_measure,planned,M1,Modeling,read,APP-02 CAD-08,"Return point and surface distances, angles, radii, bounds and units with selected references."
@@ -88,10 +88,10 @@ bom_compare,available,Current,Sourcing,read,BUY-02,"Page exact quantity, assignm
 order_list_export,available,Current,Sourcing,artifact,BUY-02,"Export a vendor worksheet tied to a signed BOM, with quantities, links and flags."
 drawing_plan,available,Current,Delivery,preview,REL-01,"Resolve assembly and part sheets and measure STEP spans, top openings and sections."
 drawing_generate,available,Current,Delivery,artifact,REL-01,"Publish three-view and isometric vector PDF drawings, verified section DXF and STEP-backed dimensions."
-fabrication_packet,planned,M2,Delivery,job,REL-02,"Build per-process STEP, DXF, PDF, cut lists and inspection files keyed to a revision."
-release_preflight,planned,M2,Release,read,REL-04 REL-02,"Check the selected release profile and explain failing evidence, missing files or unresolved issues."
-release_authorize,planned,M2,Release,authorize,REL-04,"Record approver identity, scope, required evidence and the signed artifact digest."
-release_publish,planned,M2,Release,release,REL-04,Freeze an approved immutable package for the stated profile and link its approval evidence.
+fabrication_packet,available,Current,Delivery,artifact,REL-02,"Build per-process STEP, DXF, PDF, cut lists and inspection files keyed to a revision."
+release_preflight,available,Current,Release,artifact,REL-04 REL-02,"Check the selected release profile and explain failing evidence, missing files or unresolved issues."
+release_authorize,available,Current,Release,authorize,REL-04,"Record approver identity, scope, required evidence and the signed artifact digest."
+release_publish,available,Current,Release,release,REL-04,Freeze an approved immutable package for the stated profile and link its approval evidence.
 cam_setup_plan,planned,M4,Fabrication,preview,REL-03,"Stage machine, units, stock, fixtures, axes, cutters and postprocessor selection."
 cam_simulate,planned,M4,Fabrication,job,REL-03,"Verify stock removal, runout assumptions, clearances, reachable travel and collisions."
 cam_post,planned,M4,Fabrication,release,REL-03 REL-04,"Produce machine-specific files only for a matching authorized, simulated setup and postprocessor version."

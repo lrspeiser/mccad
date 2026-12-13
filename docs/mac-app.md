@@ -67,6 +67,10 @@ Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the
 
 Ask CAD Chat for assembly or part drawings of the accepted native revision. Provide any thickness or other overall requirements you want checked and the coordinate of a section if needed. Select the resulting **Drawing review** bundle and click **Open drawing** to view the checked PDF. The Checks inspector shows the model spans alongside their targets, and **Show STEP** reveals the source CAD. [Drawing workflow and sample files](shop-drawings.md)
 
+## Review a shop packet
+
+Ask CAD Chat to gather the signed CAD, drawing and BOM for the accepted revision. Use **Delivery** to open the PDF and inspection worksheet, and click a failed check to highlight the affected occurrence. A released packet displays its reviewer and offers **Show release ZIP**. [Reviewer configuration and approval workflow](shop-release.md)
+
 ## Review materials and mass
 
 Ask CAD Chat to compare materials on the attached revision and give it a mass budget. Material options open with the **Mass** inspector, showing weight, center of gravity, stock references and issues. Select a row to highlight the occurrence. Apply the option to lock the selected material data into the native project. [Materials and mass workflow](materials-and-mass.md)

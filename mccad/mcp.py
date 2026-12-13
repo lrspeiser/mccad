@@ -24,6 +24,9 @@ from .bom import bom_generate as generate_bom
 from .bom import order_list_export as export_order_worksheet
 from .cad_ingest import ImportCAD, RegisterCAD, import_cad, register
 from .change import Accept, accept, preview, preview_merge
+from .delivery import BundleRef, FabricationPacket
+from .delivery import artifact_manifest as list_artifacts
+from .delivery import fabrication_packet as build_packet
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
@@ -61,6 +64,10 @@ from .project_history import (
 from .project_history import project_open as open_native_project
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .release import Authorize
+from .release import authorize as authorize_release
+from .release import preflight as review_release
+from .release import publish as publish_release
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
     Materialize,
@@ -246,6 +253,36 @@ def material_assign(request: AssignMaterial) -> dict[str, object]:
 def mass_properties(request: MassProperties) -> dict[str, object]:
     """Publish placed STEP mass, center of gravity and inertia with missing density flagged."""
     return measure_mass(request)
+
+
+@server.tool()
+def artifact_manifest(request: BundleRef) -> dict[str, object]:
+    """Read the verified inventory of a signed artifact bundle."""
+    return list_artifacts(request)
+
+
+@server.tool()
+def fabrication_packet(request: FabricationPacket) -> dict[str, object]:
+    """Combine checked CAD, drawings, stock and inspection inputs for shop review."""
+    return build_packet(request)
+
+
+@server.tool()
+def release_preflight(request: BundleRef) -> dict[str, object]:
+    """Explain blocking shop-review evidence and return a reviewer signing challenge."""
+    return review_release(request)
+
+
+@server.tool()
+def release_authorize(request: Authorize) -> dict[str, object]:
+    """Validate an independently signed reviewer decision about this exact preflight."""
+    return authorize_release(request)
+
+
+@server.tool()
+def release_publish(request: BundleRef) -> dict[str, object]:
+    """Freeze an authorized local shop-review package and return its signed files."""
+    return publish_release(request)
 
 
 @server.tool()

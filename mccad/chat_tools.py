@@ -13,6 +13,8 @@ from .bom import BOM
 from .bom import bom_generate as generate_bom
 from .cad_evidence import NativeCADSource
 from .change import preview
+from .delivery import BundleRef, FabricationPacket
+from .delivery import fabrication_packet as build_packet
 from .desktop_bridge import Present, desktop_present
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .joint_check import JointCase
@@ -28,6 +30,7 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import save, verified_manifest
+from .release import preflight as review_release
 from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
@@ -282,6 +285,26 @@ def profile(path: Path):
         result = measure_mass(request)
         desktop_present(Present(handle=result["handle"]))
         return {key: result[key] for key in ("run", "revision", "mass_review")}
+
+    @server.tool()
+    def fabrication_packet(request: FabricationPacket) -> dict[str, object]:
+        """Prepare shop files from the checked drawings and BOM attached to this revision."""
+        check_native_context(request)
+        result = build_packet(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "handle", "revision", "shop_release")}
+
+    @server.tool()
+    def release_preflight(request: BundleRef) -> dict[str, object]:
+        """Read preflight findings on a shop packet for the attached revision."""
+        _, manifest, _, _ = verified_manifest(request.handle)
+        if (manifest.get("project"), manifest.get("branch"), manifest.get("revision")) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Select the shop packet for the attached revision")
+        return review_release(request)
 
     @server.tool()
     def analysis_case_plan(request: StructuralPlan) -> dict[str, object]:
