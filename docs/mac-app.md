@@ -20,7 +20,7 @@ Choose **Ollama** to use an installed local model with tool calling. The app con
 
 Open **Connect agent** to copy the local MCP configuration for an external chat client. It launches the app executable with the `--mcp` argument. McCAD's native window opens results automatically while **Follow agent** is on.
 
-The [in-app chat plan](chat-providers.md) tracks subscription-backed connections for typing directly into McCAD. The [primary CAD roadmap](roadmap.md) covers the viewer and editor features needed for daily use.
+An [opt-in ChatGPT plan pilot](chat-providers.md#try-the-private-local-chatgpt-pilot) adds browser sign-in and plan-backed model selection for an eligible local build. Live account verification remains open. The [primary CAD roadmap](roadmap.md) covers the viewer and editor features needed for daily use.
 
 The engine and viewer share the same McCAD workspace under `~/Library/Application Support/McCAD/Workspace`. A local MCP session can use `desktop_present` to bring a signed viewer bundle forward and highlight specific occurrences. Use `desktop_context` to read the user's selection, translation and possible overlap candidates. The MCP configuration includes the installed app path. Copy the configuration again after moving the app.
 

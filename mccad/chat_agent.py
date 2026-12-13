@@ -1,0 +1,37 @@
+"""The CAD capabilities and review rules shared by desktop chat adapters."""
+
+LABELS = {
+    "design_schema": "Reading CAD feature types",
+    "sketch_solve": "Solving the sketch",
+    "revision_read": "Reading the attached revision",
+    "plate_preview": "Building and checking a plate option",
+    "change_preview": "Building and checking a design option",
+}
+MAX_ROUNDS = 8
+MAX_CALLS_PER_ROUND = 8
+
+
+def instructions(request):
+    return (
+        "You are McCAD's CAD agent. Use millimetres. Only tool results establish geometry "
+        "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
+        "use plate_preview. For other parts use design_schema, sketch_solve and change_preview. "
+        "The user chooses and applies the signed preview in the app. "
+        "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
+        f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"
+    )
+
+
+async def call_tool(session, name, arguments, emit):
+    if name not in LABELS or not isinstance(arguments, dict):
+        return {"error": "This chat exposes only the scoped CAD tools."}
+    emit("status", text=LABELS[name])
+    answer = await session.call_tool(name, arguments)
+    result = answer.structuredContent or {
+        "error": next(
+            (part.text for part in answer.content if part.type == "text"), "CAD tool failed"
+        )
+    }
+    if not answer.isError and name in {"change_preview", "plate_preview"}:
+        emit("option", option=result)
+    return result

@@ -9,12 +9,15 @@ import sys
 from decimal import Decimal
 from typing import Annotated, Literal
 
+import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from pydantic import Field, TypeAdapter
+from pydantic import Field, TypeAdapter, ValidationError
 
 from .change import Accept, accept
 from .chat_tools import Context, is_plate, turn_path
+from .chatgpt_account import AccountStore, manage_account, require_pilot
+from .chatgpt_chat import chatgpt_turn
 from .desktop_bridge import Present, desktop_present
 from .ollama_chat import ollama_turn
 from .packages import materialize, save
@@ -38,7 +41,7 @@ class Prompt(Strict):
     turn: Token
     text: str = Field(min_length=1, max_length=4000)
     context: Context
-    provider: Literal["demo", "ollama"] = "demo"
+    provider: Literal["demo", "ollama", "chatgpt"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
     history: list[Message] = Field(default_factory=list, max_length=8)
 
@@ -49,7 +52,11 @@ class Apply(Strict):
     option: Token
 
 
-Request = TypeAdapter(Annotated[Prompt | Apply, Field(discriminator="action")])
+class AccountAction(Strict):
+    action: Literal["chatgpt_status", "chatgpt_connect", "chatgpt_disconnect"]
+
+
+Request = TypeAdapter(Annotated[Prompt | Apply | AccountAction, Field(discriminator="action")])
 
 
 def emit(event, **payload):
@@ -98,6 +105,8 @@ async def chat_turn(request: Prompt, command, args):
         await session.initialize()
         if request.provider == "ollama":
             await ollama_turn(request, session, emit)
+        elif request.provider == "chatgpt":
+            await chatgpt_turn(request, session, emit)
         else:
             await local_turn(request, session)
 
@@ -149,13 +158,28 @@ def apply(request: Apply):
 
 
 async def run(request: Prompt, executable: str | None):
+    if request.provider == "chatgpt":
+        require_pilot()
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
     save(path, "context.json", request.context.model_dump())
     args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
-    task = asyncio.create_task(
-        chat_turn(request, executable or sys.executable, [*args, request.turn])
-    )
+    await chat_turn(request, executable or sys.executable, [*args, request.turn])
+
+
+async def run_account(request: AccountAction):
+    require_pilot()
+    async with httpx.AsyncClient(timeout=15, trust_env=False) as client:
+        try:
+            await manage_account(request.action, emit, client, AccountStore())
+        except httpx.RequestError as exc:
+            raise ValueError("Could not reach OpenAI for ChatGPT sign-in.") from exc
+        except (TypeError, KeyError, json.JSONDecodeError) as exc:
+            raise ValueError("OpenAI returned unreadable ChatGPT account information.") from exc
+
+
+async def cancellable(operation):
+    task = asyncio.create_task(operation)
     asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, task.cancel)
     try:
         await task
@@ -176,8 +200,13 @@ if __name__ == "__main__":
         request = Request.validate_json(line)
         if isinstance(request, Apply):
             apply(request)
+        elif isinstance(request, AccountAction):
+            asyncio.run(cancellable(run_account(request)))
         else:
-            asyncio.run(run(request, sys.argv[1] if len(sys.argv) > 1 else None))
+            executable = sys.argv[1] if len(sys.argv) > 1 else None
+            asyncio.run(cancellable(run(request, executable)))
+    except ValidationError:
+        emit("error", text="Invalid CAD chat request.")
     except (OSError, ValueError, RuntimeError, KeyError) as exc:
         emit("error", text=str(exc)[:600])
     finally:

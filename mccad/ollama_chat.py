@@ -4,14 +4,7 @@ import json
 
 import httpx
 
-STEPS = 8
-LABELS = {
-    "design_schema": "Reading CAD feature types",
-    "sketch_solve": "Solving the sketch",
-    "revision_read": "Reading the attached revision",
-    "plate_preview": "Building and checking a plate option",
-    "change_preview": "Building and checking a design option",
-}
+from .chat_agent import MAX_CALLS_PER_ROUND, MAX_ROUNDS, call_tool, instructions
 
 
 async def response(client, payload, emit):
@@ -43,17 +36,8 @@ async def ollama_turn(request, session, emit):
     model = request.model
     if not model:
         raise ValueError("Enter the Ollama model installed on this Mac.")
-    context = request.context.model_dump_json()
-    instructions = (
-        "You are McCAD's local CAD agent. Use millimetres. Only tool results establish geometry "
-        "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
-        "use plate_preview. For other parts use design_schema, sketch_solve and change_preview. "
-        "The user chooses and applies the signed preview in the app. "
-        "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
-        f"Current project, pinned native revision and selection: {context}"
-    )
     messages = [
-        {"role": "system", "content": instructions},
+        {"role": "system", "content": instructions(request)},
         *(item.model_dump() for item in request.history),
         {"role": "user", "content": request.text},
     ]
@@ -87,7 +71,7 @@ async def ollama_turn(request, session, emit):
             ]
             if model not in local:
                 raise ValueError("The selected model is not installed locally in Ollama.")
-            for _ in range(STEPS):
+            for _ in range(MAX_ROUNDS):
                 emit("status", text=f"Waiting for {model}")
                 reply = await response(
                     client,
@@ -105,25 +89,12 @@ async def ollama_turn(request, session, emit):
                 calls = reply["tool_calls"]
                 if not calls:
                     return
-                if len(calls) > 8:
+                if len(calls) > MAX_CALLS_PER_ROUND:
                     raise ValueError("The local model requested too many simultaneous tools.")
                 for call in calls:
                     function = call["function"]
                     name = function["name"]
-                    arguments = function["arguments"]
-                    if name not in LABELS or not isinstance(arguments, dict):
-                        result = {"error": "This chat exposes only the scoped CAD tools."}
-                    else:
-                        emit("status", text=LABELS[name])
-                        answer = await session.call_tool(name, arguments)
-                        result = answer.structuredContent or {
-                            "error": next(
-                                (part.text for part in answer.content if part.type == "text"),
-                                "CAD tool failed",
-                            )
-                        }
-                        if not answer.isError and name in {"change_preview", "plate_preview"}:
-                            emit("option", option=result)
+                    result = await call_tool(session, name, function["arguments"], emit)
                     messages.append(
                         {"role": "tool", "tool_name": name, "content": json.dumps(result)}
                     )

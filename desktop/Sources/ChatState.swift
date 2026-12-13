@@ -32,9 +32,32 @@ struct CADChatHistory: Codable {
 }
 
 enum CADChatProvider: String, CaseIterable, Identifiable {
-    case demo, ollama
+    case demo, ollama, chatgpt
     var id: String { rawValue }
-    var title: String { self == .demo ? "Local plate demo" : "Ollama" }
+    var title: String {
+        switch self {
+        case .demo: return "Local plate demo"
+        case .ollama: return "Ollama"
+        case .chatgpt: return "ChatGPT plan"
+        }
+    }
+
+    static var available: [CADChatProvider] {
+        ProcessInfo.processInfo.environment["MCCAD_CHATGPT_LOCAL_PILOT"] == "1"
+            ? allCases : [.demo, .ollama]
+    }
+}
+
+struct CADChatPlanModel: Decodable, Identifiable {
+    let id: String
+    let title: String
+}
+
+struct CADChatPlanAccount: Decodable {
+    let connected: Bool
+    let has_session: Bool
+    let email: String?
+    let models: [CADChatPlanModel]
 }
 
 final class CADChatState: ObservableObject {
@@ -43,6 +66,8 @@ final class CADChatState: ObservableObject {
     @Published private(set) var error: String?
     @Published private(set) var running = false
     @Published private(set) var canStop = false
+    @Published private(set) var planAccount: CADChatPlanAccount?
+    @Published var planModel = ""
     @Published var draft = ""
 
     private var process: Process?
@@ -82,7 +107,11 @@ final class CADChatState: ObservableObject {
 
     func send(provider: CADChatProvider, model: String) {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !running, !text.isEmpty else { return }
+        guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
+        if provider == .chatgpt {
+            guard planAccount?.connected == true,
+                  planAccount?.models.contains(where: { $0.id == model }) == true else { return }
+        }
         guard text.utf8.count <= 4_000 else { error = "Use a shorter design request."; return }
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project]
@@ -99,8 +128,23 @@ final class CADChatState: ObservableObject {
         persist()
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
-        if provider == .ollama { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
+        if provider != .demo { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         launch(packet, stoppable: true)
+    }
+
+    func checkChatGPT() {
+        guard !running, CADChatProvider.available.contains(.chatgpt) else { return }
+        launch(["action": "chatgpt_status"], stoppable: false, initialStatus: "Checking ChatGPT plan")
+    }
+
+    func connectChatGPT() {
+        guard !running, CADChatProvider.available.contains(.chatgpt) else { return }
+        launch(["action": "chatgpt_connect"], stoppable: true, initialStatus: "Opening ChatGPT sign-in")
+    }
+
+    func disconnectChatGPT() {
+        guard !running, CADChatProvider.available.contains(.chatgpt) else { return }
+        launch(["action": "chatgpt_disconnect"], stoppable: false, initialStatus: "Signing out of ChatGPT")
     }
 
     func apply(_ option: CADChatOption) {
@@ -129,7 +173,7 @@ final class CADChatState: ObservableObject {
         }
     }
 
-    private func launch(_ request: JSONObject, stoppable: Bool) {
+    private func launch(_ request: JSONObject, stoppable: Bool, initialStatus: String? = nil) {
         guard let executable = Bundle.main.executableURL else { return }
         let child = Process()
         child.executableURL = executable
@@ -153,7 +197,7 @@ final class CADChatState: ObservableObject {
         running = true
         canStop = stoppable
         error = nil
-        status = stoppable ? "Starting CAD chat" : "Applying preview"
+        status = initialStatus ?? (stoppable ? "Starting CAD chat" : "Applying preview")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var buffer = Data()
             let stream = output.fileHandleForReading
@@ -196,6 +240,23 @@ final class CADChatState: ObservableObject {
                 history.messages.append(CADChatMessage(role: "assistant", text: text))
             }
             if Date.timeIntervalSinceReferenceDate - lastSaved > 0.5 { persist() }
+        case "auth_url":
+            guard let address = message["url"] as? String, let url = URL(string: address),
+                  url.scheme == "https", url.host == "auth.openai.com", url.port == nil,
+                  url.user == nil, url.password == nil, url.path == "/api/accounts/authorize",
+                  NSWorkspace.shared.open(url) else {
+                stop()
+                error = "Could not open the official ChatGPT sign-in page."
+                return
+            }
+        case "account":
+            guard let data = try? JSONSerialization.data(withJSONObject: message),
+                  let account = try? JSONDecoder().decode(CADChatPlanAccount.self, from: data)
+            else { return }
+            planAccount = account
+            if !account.models.isEmpty && !account.models.contains(where: { $0.id == planModel }) {
+                planModel = account.models[0].id
+            }
         case "option":
             guard let data = message["option"],
                   let encoded = try? JSONSerialization.data(withJSONObject: data),

@@ -5,7 +5,14 @@ struct CADChatPane: View {
     let active: ReviewItem?
     let part: String?
     let select: (String) -> Void
-    @AppStorage("cadChatProvider") private var provider: CADChatProvider = .demo
+    @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .demo
+    private var provider: CADChatProvider {
+        CADChatProvider.available.contains(storedProvider) ? storedProvider : .demo
+    }
+
+    private var providerSelection: Binding<CADChatProvider> {
+        Binding(get: { provider }, set: { storedProvider = $0 })
+    }
     @AppStorage("cadChatOllamaModel") private var model = "qwen3:8b"
     @FocusState private var drafting: Bool
     private let example = "Design an 80 x 45 x 8 mm aluminum plate with a 6 mm through hole"
@@ -49,6 +56,8 @@ struct CADChatPane: View {
             Divider()
             composer
         }
+        .onAppear { if provider == .chatgpt { chat.checkChatGPT() } }
+        .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
     }
 
     private var header: some View {
@@ -59,8 +68,8 @@ struct CADChatPane: View {
                 Button("New", systemImage: "plus") { chat.newChat() }
                     .controlSize(.small).disabled(chat.running)
             }
-            Picker("Engine", selection: $provider) {
-                ForEach(CADChatProvider.allCases) { option in
+            Picker("Engine", selection: providerSelection) {
+                ForEach(CADChatProvider.available) { option in
                     Text(option.title).tag(option)
                 }
             }.controlSize(.small).disabled(chat.running)
@@ -68,6 +77,7 @@ struct CADChatPane: View {
                 TextField("Installed Ollama model", text: $model)
                     .textFieldStyle(.roundedBorder).font(.caption).disabled(chat.running)
             }
+            if provider == .chatgpt { planSettings }
             HStack(spacing: 7) {
                 Text(chat.history.project).lineLimit(1)
                 if let revision = chat.history.revision { Text("· " + revision.prefix(8)) }
@@ -83,6 +93,35 @@ struct CADChatPane: View {
                 Label(selection, systemImage: "scope").lineLimit(1).font(.caption)
             }
         }.padding(14)
+    }
+
+    private var planSettings: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if chat.planAccount?.connected == true {
+                Label(chat.planAccount?.email ?? "ChatGPT plan connected", systemImage: "person.crop.circle")
+                    .lineLimit(1)
+                if let models = chat.planAccount?.models, !models.isEmpty {
+                    Picker("Plan model", selection: $chat.planModel) {
+                        ForEach(models) { model in Text(model.title).tag(model.id) }
+                    }.controlSize(.small).disabled(chat.running)
+                } else if !chat.running {
+                    Text("No plan models available.").foregroundStyle(.secondary)
+                }
+            }
+            HStack {
+                if chat.planAccount?.connected != true {
+                    Button("Continue with ChatGPT") { chat.connectChatGPT() }
+                } else {
+                    Button("Refresh models") { chat.checkChatGPT() }
+                }
+                if chat.planAccount?.has_session == true {
+                    Button("Sign out") { chat.disconnectChatGPT() }
+                }
+            }.controlSize(.small).disabled(chat.running)
+            if let usage = URL(string: "https://chatgpt.com/settings/usage") {
+                Link("ChatGPT plan usage", destination: usage)
+            }
+        }.font(.caption)
     }
 
     private func option(_ option: CADChatOption) -> some View {
@@ -123,7 +162,11 @@ struct CADChatPane: View {
                     Text(status).font(.caption)
                 }
             }
-            TextField("Describe a plate or a change", text: $chat.draft, axis: .vertical)
+            if provider == .chatgpt {
+                Text("Send shares recent chat and CAD tool results from the attached project with OpenAI.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            TextField("Describe a part or a change", text: $chat.draft, axis: .vertical)
                 .textFieldStyle(.roundedBorder).lineLimit(2...5).focused($drafting)
                 .accessibilityIdentifier("cad-chat-input")
             HStack {
@@ -131,10 +174,13 @@ struct CADChatPane: View {
                 if chat.canStop {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }
                 }
-                Button("Send", systemImage: "arrow.up") { chat.send(provider: provider, model: model) }
+                Button("Send", systemImage: "arrow.up") {
+                    chat.send(provider: provider, model: provider == .chatgpt ? chat.planModel : model)
+                }
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
-                    .disabled(chat.running || chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(chat.running || chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+                        (provider == .chatgpt && chat.planAccount?.models.isEmpty != false))
             }.controlSize(.small)
         }.padding(12)
     }
