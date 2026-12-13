@@ -1,0 +1,169 @@
+"""A project-pinned MCP profile for agent turns in the native chat pane."""
+
+import re
+from pathlib import Path
+from typing import Annotated
+from uuid import uuid4
+
+from mcp.server.fastmcp import FastMCP
+from pydantic import Field
+
+from .api import outputs
+from .change import preview
+from .packages import save
+from .revisions import Missing, Project, Read, Sha, Write, model_schema, read
+from .sketch import SketchSolve, solve
+from .validation import Strict
+
+
+class Context(Strict):
+    project: Project
+    base: Sha | None = None
+    selection: str | None = Field(default=None, max_length=200)
+
+
+Millimetres = Annotated[float, Field(ge=1, le=1000)]
+
+
+class Plate(Strict):
+    width_mm: Millimetres
+    depth_mm: Millimetres
+    thickness_mm: Millimetres
+    hole_mm: Millimetres
+
+
+def is_plate(graph):
+    features = graph.get("features", {})
+    return (
+        set(features) == {"outline", "bore", "drilled_plate"}
+        and set(graph.get("occurrences", {})) == {"mounting_plate"}
+        and features["outline"]["op"] == "rectangle_extrude"
+        and features["bore"]["op"] == "cylinder"
+    )
+
+
+def plate_source(plate: Plate):
+    width, depth, height, bore = plate.width_mm, plate.depth_mm, plate.thickness_mm, plate.hole_mm
+    if bore + 2 > min(width, depth):
+        raise ValueError("Leave at least a 1 mm wall around the centered hole")
+
+    def feature(kind, z, thickness, **dimensions):
+        values = [
+            {"dimension": name, "value": {"unit": "mm", "value": value}}
+            for name, value in dimensions.items()
+        ]
+        request = SketchSolve.model_validate(
+            {
+                "profile": kind,
+                "z": {"unit": "mm", "value": z},
+                "height": {"unit": "mm", "value": thickness},
+                "constraints": values,
+            }
+        )
+        return solve(request)["feature"]
+
+    graph = {
+        "version": "model.v1",
+        "unit": "mm",
+        "features": {
+            "outline": feature("rectangle", 0, height, x=0, y=0, width=width, depth=depth),
+            "bore": feature("circle", -1, height + 2, x=width / 2, y=depth / 2, radius=bore / 2),
+            "drilled_plate": {"op": "cut", "stock": "outline", "tool": "bore"},
+        },
+        "parts": {"plate": {"body": "drilled_plate", "density_kg_m3": 2700}},
+        "occurrences": {"mounting_plate": {"part": "plate", "origin": [0, 0, 0]}},
+    }
+    return {"kind": "custom.v1", "graph": graph}
+
+
+def turn_path(turn: str) -> Path:
+    if not re.fullmatch("[a-f0-9]{32}", turn):
+        raise ValueError("Invalid CAD turn")
+    return outputs() / "desktop" / "chats" / turn
+
+
+def profile(path: Path):
+    context = Context.model_validate_json((path / "context.json").read_bytes())
+    server = FastMCP("mccad-review")
+
+    @server.tool()
+    def design_schema() -> dict[str, object]:
+        """Return the native model JSON schema."""
+        return model_schema()
+
+    @server.tool()
+    def sketch_solve(request: SketchSolve) -> dict[str, object]:
+        """Solve a dimensioned rectangular or circular XY profile."""
+        return solve(request)
+
+    @server.tool()
+    def revision_read() -> dict[str, object]:
+        """Read the exact accepted native revision and selection attached to this turn."""
+        design = None
+        if context.base:
+            design = read(Read(project=context.project, revision=context.base))
+        return {"context": context.model_dump(), "design": design}
+
+    def stage(request, label):
+        if request.project != context.project or request.base != context.base:
+            raise ValueError("Use the project and base attached to this turn")
+        label = label.strip()
+        if not 1 <= len(label) <= 80:
+            raise ValueError("Give the option a short label")
+        if len(list(path.glob("option-*.json"))) >= 8:
+            raise ValueError("Review the existing options before generating more")
+        result = preview(request)
+        option = {
+            "id": result["run"],
+            "label": label,
+            "revision": result["revision"],
+            "mass_g": result["mass_g"],
+            "issues": result["issues"],
+            "ready": result["can_commit"],
+        }
+        name = f"option-{result['run']}"
+        save(path, name + ".tmp", option | {"handle": result["handle"]})
+        (path / (name + ".tmp")).replace(path / (name + ".json"))
+        return option
+
+    @server.tool()
+    def change_preview(request: Write, label: str) -> dict[str, object]:
+        """Stage a named exact CAD option in the attached project and base for user review."""
+        return stage(request, label)
+
+    @server.tool()
+    def plate_preview(
+        width_mm: Millimetres,
+        depth_mm: Millimetres,
+        thickness_mm: Millimetres,
+        hole_mm: Millimetres,
+        label: str,
+    ) -> dict[str, object]:
+        """Preview a dimensioned aluminum plate with one centered through hole, in millimetres."""
+        if context.base:
+            design = read(Read(project=context.project, revision=context.base))
+            if not is_plate(design["source"].get("graph", {})):
+                raise ValueError("Use a feature edit to change this attached design")
+        plate = Plate(
+            width_mm=width_mm, depth_mm=depth_mm, thickness_mm=thickness_mm, hole_mm=hole_mm
+        )
+        return stage(
+            Write(
+                project=context.project,
+                base=context.base,
+                key=uuid4().hex,
+                source=plate_source(plate),
+            ),
+            label,
+        )
+
+    return server
+
+
+if __name__ == "__main__":
+    import sys
+
+    turn = turn_path(sys.argv[1])
+    if not turn.is_dir():
+        raise Missing("Unknown CAD chat turn")
+    profile(turn).run(transport="stdio")

@@ -52,7 +52,9 @@ struct ReviewItem: Identifiable, Equatable {
     let subtitle: String
     let folder: URL
     let viewer: URL
+    let step: URL?
     let revision: String?
+    let editableProject: String?
     let sample: Bool
     let date: Date
 
@@ -74,25 +76,38 @@ struct ReviewItem: Identifiable, Equatable {
         let title = demo["title"] as? String ?? (provenance["project"] as? String)?
             .replacingOccurrences(of: "-", with: " ")
             .capitalized ?? "CAD assembly"
-        let state = (manifest["status"] as? String) == "preview" ? "Preview" : "Revision"
+        let isPreview = (manifest["status"] as? String) == "preview"
+        let state = isPreview ? "Preview" : "Revision"
+        let step = isPreview ? nil : ["drivetrain.step", "assembly.step", "original.step"]
+            .first(where: {
+                files[$0] != nil &&
+                FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
+            }).map { folder.appendingPathComponent($0) }
         let subtitle = demo["subtitle"] as? String ?? rev.map { state + " " + $0.prefix(8) } ?? "Imported model"
+        let project = !sample && !isPreview && rev == provenance["revision"] as? String
+            ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
             .resourceValues(forKeys: [.contentModificationDateKey])
         return .init(id: sample ? "sample-" + run : run, title: title, subtitle: subtitle,
-             folder: folder, viewer: folder.appendingPathComponent(name), revision: rev,
+             folder: folder, viewer: folder.appendingPathComponent(name), step: step,
+             revision: rev, editableProject: project,
              sample: sample, date: values?.contentModificationDate ?? .distantPast)
     }
 
     func checkedViewer() throws -> Data {
+        try checkedFile(viewer)
+    }
+
+    func checkedFile(_ file: URL) throws -> Data {
         let manifest = json(folder.appendingPathComponent("manifest.json"))
         let files = manifest["sha256"] as? [String: String]
-        let values = try viewer.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-        guard let expected = files?[viewer.lastPathComponent], values.isRegularFile == true,
+        let values = try file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard let expected = files?[file.lastPathComponent], values.isRegularFile == true,
               let length = values.fileSize, (1...512 * 1024 * 1024).contains(length)
-        else { throw ReviewError.invalid("The GLB is missing or exceeds the viewer’s size limit.") }
-        let bytes = try Data(contentsOf: viewer, options: .mappedIfSafe)
+        else { throw ReviewError.invalid("The bundle file is missing or exceeds the app’s size limit.") }
+        let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
         let actual = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
-        guard actual == expected else { throw ReviewError.invalid("The GLB no longer matches the bundle checksum.") }
+        guard actual == expected else { throw ReviewError.invalid("The file no longer matches the bundle checksum.") }
         return bytes
     }
 }

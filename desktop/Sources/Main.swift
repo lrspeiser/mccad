@@ -4,8 +4,10 @@ import Foundation
 import SwiftUI
 
 struct DesktopApp: App {
+    @StateObject private var chat = CADChatState()
+
     var body: some Scene {
-        WindowGroup("McCAD") { ReviewWindow() }
+        WindowGroup("McCAD") { ReviewWindow(chat: chat) }
             .defaultSize(width: 1260, height: 800)
     }
 }
@@ -16,6 +18,12 @@ struct DesktopApp: App {
         switch command.first {
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
+        case "--chat":
+            guard let app = Bundle.main.executableURL else { fail("Missing McCAD executable.") }
+            runPython(["-m", "mccad.desktop_chat", app.path])
+        case "--chat-mcp":
+            guard command.count == 2 else { fail("Provide a CAD chat turn ID.") }
+            runPython(["-m", "mccad.chat_tools", command[1]])
         case "--install":
             guard command.count == 2 else { fail("Provide one CAD file.") }
             runPython(["-m", "mccad.imports", "--install", command[1]])
@@ -29,7 +37,7 @@ struct DesktopApp: App {
         case nil:
             DesktopApp.main()
         default:
-            fail("Use --mcp, --install, --install-wcp, --engine-check or --viewer-check.")
+            fail("Use --mcp, --chat, --install, --install-wcp, --engine-check or --viewer-check.")
         }
     }
 

@@ -1,6 +1,8 @@
 # In-app chat using a subscription
 
-The [Mac app pilot](mac-app.md) uses a separate MCP-capable chat client today. Add an in-app chat pane where the user can sign in, type a design request and watch the same viewer and CAD engine work. This plan covers routes requiring no personal API key. Provider connections and live subscription tests are open work. Provider documentation checked December 13, 2026.
+The [Mac app pilot](mac-app.md#work-in-cad-chat) now has an in-app pane with a deterministic local plate demo and an adapter for an installed Ollama model. A turn streams replies and stages signed CAD options through a project-pinned MCP profile. The user applies a selected option in the viewer. The external MCP connection is also available.
+
+The subscription routes below are planned. Live entitlement, token renewal and distribution checks are open work. Provider documentation checked December 13, 2026.
 
 ## Provider routes
 
@@ -25,7 +27,7 @@ Implement billing through a user-configured API or enterprise provider as a sepa
 
 | ID | Task | Pass condition |
 |---|---|---|
-| CHAT-01 | Pane and adapter contract | A local test adapter streams a brief, calls the real CAD MCP server, previews two variants and applies one user-selected change. Quit and reopen during a running job and restore project state. |
+| CHAT-01 | Pane and adapter contract | Implemented the local demo, streamed model responses, real CAD previews and approval in the pane. Verified restart after an accepted change. Recovery during an active job remains open. |
 | CHAT-02 | ChatGPT plan pilot | Sign in with an eligible Plus or Pro account on a supported build, complete a CAD turn with plan usage and reopen it after token renewal. Test denied scope and quota errors. Record eligibility before distribution. |
 | CHAT-03 | Google AI plan pilot | Sign in to the official Antigravity runtime through ACP. Complete the same CAD turn through registered McCAD tools, test permission dialogs and verify session resume, account choice and quota handling. |
 | CHAT-04 | Claude Code path | Confirm the published-client arrangement, open the official login with all available methods preserved and test one subscription-backed CAD turn via streamed events. Document external CLI handoff as the supported path until verified. |

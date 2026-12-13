@@ -1,0 +1,184 @@
+"""Run an in-app CAD chat turn and stream review events to the native window."""
+
+import asyncio
+import json
+import os
+import re
+import signal
+import sys
+from decimal import Decimal
+from typing import Annotated, Literal
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+from pydantic import Field, TypeAdapter
+
+from .change import Accept, accept
+from .chat_tools import Context, is_plate, turn_path
+from .desktop_bridge import Present, desktop_present
+from .ollama_chat import ollama_turn
+from .packages import materialize, save
+from .revisions import Materialize
+from .validation import Strict
+
+Token = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
+NUM = r"(\d+(?:\.\d+)?)"
+SIZE = re.compile(rf"{NUM}\s*[x×]\s*{NUM}\s*[x×]\s*{NUM}\s*mm\b", re.IGNORECASE)
+BORE = re.compile(rf"{NUM}\s*mm\s+(?:through\s+)?(?:hole|bore)\b", re.IGNORECASE)
+THICKNESS = re.compile(rf"thickness\s+(?:to|of)\s+{NUM}\s*mm\b", re.IGNORECASE)
+
+
+class Message(Strict):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=2000)
+
+
+class Prompt(Strict):
+    action: Literal["prompt"]
+    turn: Token
+    text: str = Field(min_length=1, max_length=4000)
+    context: Context
+    provider: Literal["demo", "ollama"] = "demo"
+    model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
+    history: list[Message] = Field(default_factory=list, max_length=8)
+
+
+class Apply(Strict):
+    action: Literal["apply"]
+    turn: Token
+    option: Token
+
+
+Request = TypeAdapter(Annotated[Prompt | Apply, Field(discriminator="action")])
+
+
+def emit(event, **payload):
+    print(json.dumps({"event": event, **payload}, allow_nan=False), flush=True)
+
+
+def parameters(text, design):
+    size = SIZE.search(text)
+    hole = BORE.search(text)
+    thickness = THICKNESS.search(text)
+    if design is None:
+        if not size or not hole:
+            raise ValueError("Enter three plate dimensions and a centered hole diameter in mm.")
+        width, depth, height = map(Decimal, size.groups())
+        diameter = Decimal(hole[1])
+    else:
+        source = design["source"]
+        graph = source.get("graph", {})
+        features = graph.get("features", {})
+        if not is_plate(graph):
+            raise ValueError("The local plate demo edits plates created through this pane.")
+        if not any((size, hole, thickness)):
+            raise ValueError("Specify new plate dimensions, a hole diameter or a thickness in mm.")
+        outline = features["outline"]
+        width, depth = (Decimal(str(value)) for value in outline["size"])
+        height = Decimal(str(outline["height"]))
+        diameter = 2 * Decimal(str(features["bore"]["radius"]))
+        if size:
+            width, depth, height = map(Decimal, size.groups())
+        if hole:
+            diameter = Decimal(hole[1])
+        if thickness:
+            height = Decimal(thickness[1])
+    if any(value < 1 or value > 1000 for value in (width, depth, height, diameter)):
+        raise ValueError("Plate and hole dimensions must be within 1 to 1,000 mm.")
+    if diameter + 2 > min(width, depth):
+        raise ValueError("Leave at least a 1 mm wall around the centered hole.")
+    return width, depth, height, diameter
+
+
+async def chat_turn(request: Prompt, command, args):
+    params = StdioServerParameters(
+        command=command, args=args, env={"MCCAD_OUT": os.getenv("MCCAD_OUT", "out")}
+    )
+    async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
+        await session.initialize()
+        if request.provider == "ollama":
+            await ollama_turn(request, session, emit)
+        else:
+            await local_turn(request, session)
+
+
+async def local_turn(request, session):
+    async def call(name, arguments, status):
+        emit("status", text=status)
+        reply = await session.call_tool(name, arguments)
+        if reply.isError:
+            detail = next((item.text for item in reply.content if item.type == "text"), status)
+            raise ValueError(detail[:600])
+        return reply.structuredContent
+
+    info = await call("revision_read", {}, "Reading the attached revision")
+    width, depth, thickness, bore = parameters(request.text, info["design"])
+    emit(
+        "delta",
+        text=f"I’ll compare {thickness:g} mm and {thickness + 2:g} mm thicknesses using the same outline and bore.\n",
+    )
+    for height in (thickness, thickness + 2):
+        option = await call(
+            "plate_preview",
+            {
+                "width_mm": float(width),
+                "depth_mm": float(depth),
+                "thickness_mm": float(height),
+                "hole_mm": float(bore),
+                "label": f"{height:g} mm plate",
+            },
+            "Solving the sketch and checking the solid",
+        )
+        emit("option", option=option)
+    emit("delta", text="Both solids are ready to inspect. Apply the option you want to keep.")
+
+
+def apply(request: Apply):
+    folder = turn_path(request.turn)
+    context = Context.model_validate_json((folder / "context.json").read_bytes())
+    option = json.loads((folder / f"option-{request.option}.json").read_text())
+    emit("status", text="Applying the selected preview")
+    chosen = accept(
+        Accept(preview=option["handle"], project=context.project, revision=option["revision"])
+    )
+    emit("accepted", project=context.project, revision=chosen["revision"], option=request.option)
+    emit("status", text="Building STEP and viewer files")
+    bundle = materialize(Materialize(project=context.project, revision=chosen["revision"]))
+    desktop_present(Present(handle=bundle["handle"]))
+    emit("published", run=bundle["run"])
+
+
+async def run(request: Prompt, executable: str | None):
+    path = turn_path(request.turn)
+    path.mkdir(mode=0o700, parents=True)
+    save(path, "context.json", request.context.model_dump())
+    args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
+    task = asyncio.create_task(
+        chat_turn(request, executable or sys.executable, [*args, request.turn])
+    )
+    asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, task.cancel)
+    try:
+        await task
+    except asyncio.CancelledError:
+        emit("cancelled")
+    except BaseExceptionGroup as errors:
+        exception = errors
+        while isinstance(exception, BaseExceptionGroup):
+            exception = exception.exceptions[0]
+        raise ValueError(str(exception)) from exception
+
+
+if __name__ == "__main__":
+    try:
+        line = sys.stdin.buffer.readline(32769)
+        if len(line) > 32768:
+            raise ValueError("CAD chat request is too large")
+        request = Request.validate_json(line)
+        if isinstance(request, Apply):
+            apply(request)
+        else:
+            asyncio.run(run(request, sys.argv[1] if len(sys.argv) > 1 else None))
+    except (OSError, ValueError, RuntimeError, KeyError) as exc:
+        emit("error", text=str(exc)[:600])
+    finally:
+        emit("done")

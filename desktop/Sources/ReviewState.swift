@@ -73,6 +73,27 @@ final class ReviewState: ObservableObject {
         }
     }
 
+    func openRun(_ run: String) {
+        refresh()
+        if let item = options.first(where: { $0.id == run }) { choose(item) }
+    }
+
+    func showSTEP() {
+        guard let active, let file = active.step, operation == nil else { return }
+        operation = "Checking STEP"
+        DispatchQueue.global(qos: .userInitiated).async {
+            var failure: String?
+            do { _ = try active.checkedFile(file) }
+            catch { failure = error.localizedDescription }
+            let result = failure
+            DispatchQueue.main.async {
+                self.operation = nil
+                self.problem = result
+                if result == nil { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+            }
+        }
+    }
+
     func select(_ key: String?) {
         if let key, model?.names.contains(key) != true { return }
         part = key

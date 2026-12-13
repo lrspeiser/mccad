@@ -10,9 +10,11 @@ enum Inspector: String, CaseIterable, Identifiable {
 
 struct ReviewWindow: View {
     @StateObject private var state = ReviewState()
+    @ObservedObject var chat: CADChatState
     @State private var inspector = Inspector.issues
     @State private var filter = ""
     @State private var connection = false
+    @State private var showChat = false
     private let tick = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -24,7 +26,12 @@ struct ReviewWindow: View {
                 Divider()
                 viewport.frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
-                details.frame(width: 320)
+                if showChat {
+                    CADChatPane(chat: chat, active: state.active, part: state.part, select: { state.openRun($0) })
+                        .frame(width: 365)
+                } else {
+                    details.frame(width: 320)
+                }
             }
             Divider()
             footer
@@ -53,6 +60,9 @@ struct ReviewWindow: View {
                 .controlSize(.small).padding(.trailing, 8)
             Button("Open CAD", systemImage: "folder") { state.importSTEP() }
                 .disabled(state.operation != nil)
+            Button(showChat ? "Inspector" : "CAD Chat", systemImage: showChat ? "sidebar.right" : "bubble.left") {
+                showChat.toggle()
+            }
             Button("Connect agent", systemImage: "link") { connection = true }
                 .buttonStyle(.borderedProminent).tint(accent)
         }
@@ -283,6 +293,9 @@ struct ReviewWindow: View {
                 Text("Local workspace")
             }
             Spacer()
+            if state.active?.step != nil {
+                Button("Show STEP") { state.showSTEP() }.disabled(state.operation != nil)
+            }
             if let solids = state.evidence.solids { Text("\(solids) STEP solids") }
             if let mass = state.evidence.mass { Text(String(format: "%.2f kg modeled", mass / 1000)) }
             if let sag = state.evidence.sag { Text(String(format: "%.3f mm predicted sag", sag)) }

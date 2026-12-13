@@ -1,0 +1,224 @@
+import AppKit
+import Combine
+import Foundation
+
+struct CADChatMessage: Codable, Identifiable {
+    let id = UUID().uuidString
+    let role: String
+    var text: String
+
+    enum CodingKeys: String, CodingKey { case role, text }
+}
+
+struct CADChatOption: Codable, Identifiable {
+    struct Issue: Codable { let code: String }
+    let id: String
+    let label: String
+    let revision: String
+    let mass_g: Double
+    let issues: [Issue]
+    let ready: Bool
+}
+
+struct CADChatHistory: Codable {
+    var project = "plate-" + UUID().uuidString.prefix(8).lowercased()
+    var revision: String?
+    var selection: String?
+    var turn: String?
+    var messages: [CADChatMessage] = []
+    var options: [CADChatOption] = []
+    var applied: String?
+    var needsExport: Bool?
+}
+
+enum CADChatProvider: String, CaseIterable, Identifiable {
+    case demo, ollama
+    var id: String { rawValue }
+    var title: String { self == .demo ? "Local plate demo" : "Ollama" }
+}
+
+final class CADChatState: ObservableObject {
+    @Published private(set) var history: CADChatHistory
+    @Published private(set) var status: String?
+    @Published private(set) var error: String?
+    @Published private(set) var running = false
+    @Published private(set) var canStop = false
+    @Published var draft = ""
+
+    private var process: Process?
+    private let historyFile: URL
+    private var lastSaved: TimeInterval = 0
+
+    init(workspace: URL = AppPaths.workspace) {
+        historyFile = workspace.appendingPathComponent("desktop/chat-history.json")
+        if let bytes = try? Data(contentsOf: historyFile),
+           let saved = try? JSONDecoder().decode(CADChatHistory.self, from: bytes) {
+            history = saved
+        } else {
+            history = CADChatHistory()
+        }
+    }
+
+    func newChat() {
+        guard !running else { return }
+        history = CADChatHistory()
+        draft = ""
+        error = nil
+        persist()
+    }
+
+    func attach(project: String, revision: String, selected: String?) {
+        guard !running else { return }
+        if history.project != project {
+            history = CADChatHistory(project: project, revision: revision)
+        } else if history.revision != revision {
+            history.revision = revision
+            history.options = []
+            history.applied = nil
+        }
+        history.selection = selected
+        persist()
+    }
+
+    func send(provider: CADChatProvider, model: String) {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !running, !text.isEmpty else { return }
+        guard text.utf8.count <= 4_000 else { error = "Use a shorter design request."; return }
+        let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        var context: JSONObject = ["project": history.project]
+        if let base = history.revision { context["base"] = base }
+        if let part = history.selection { context["selection"] = part }
+        history.turn = turn
+        history.options = []
+        history.applied = nil
+        let recent = history.messages.suffix(6).map {
+            ["role": $0.role, "content": String($0.text.prefix(800))]
+        }
+        history.messages.append(CADChatMessage(role: "user", text: text))
+        draft = ""
+        persist()
+        var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
+                                   "provider": provider.rawValue, "history": recent]
+        if provider == .ollama { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
+        launch(packet, stoppable: true)
+    }
+
+    func apply(_ option: CADChatOption) {
+        guard !running, option.ready,
+              history.applied == nil || (history.applied == option.id && history.needsExport == true),
+              history.options.contains(where: { $0.id == option.id }),
+              let turn = history.turn else { return }
+        launch(["action": "apply", "turn": turn, "option": option.id], stoppable: false)
+    }
+
+    func stop() {
+        guard running, canStop, let process, process.isRunning else { return }
+        status = "Stopping"
+        canStop = false
+        process.terminate()
+    }
+
+    private func persist() {
+        do {
+            try FileManager.default.createDirectory(at: historyFile.deletingLastPathComponent(),
+               withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try JSONEncoder().encode(history).write(to: historyFile, options: .atomic)
+            lastSaved = Date.timeIntervalSinceReferenceDate
+        } catch {
+            self.error = "Could not save the local conversation."
+        }
+    }
+
+    private func launch(_ request: JSONObject, stoppable: Bool) {
+        guard let executable = Bundle.main.executableURL else { return }
+        let child = Process()
+        child.executableURL = executable
+        child.arguments = ["--chat"]
+        let input = Pipe()
+        let output = Pipe()
+        child.standardInput = input
+        child.standardOutput = output
+        child.standardError = FileHandle.nullDevice
+        do {
+            let bytes = try JSONSerialization.data(withJSONObject: request) + Data([10])
+            try child.run()
+            try input.fileHandleForWriting.write(contentsOf: bytes)
+            try input.fileHandleForWriting.close()
+        } catch {
+            if child.isRunning { child.terminate() }
+            self.error = error.localizedDescription
+            return
+        }
+        process = child
+        running = true
+        canStop = stoppable
+        error = nil
+        status = stoppable ? "Starting CAD chat" : "Applying preview"
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var buffer = Data()
+            let stream = output.fileHandleForReading
+            while true {
+                let bytes = stream.availableData
+                if bytes.isEmpty { break }
+                buffer.append(bytes)
+                while let newline = buffer.firstIndex(of: 10) {
+                    let line = Data(buffer[..<newline])
+                    buffer.removeSubrange(...newline)
+                    guard let message = try? JSONSerialization.jsonObject(with: line) as? JSONObject
+                    else { continue }
+                    DispatchQueue.main.async { self?.receive(message) }
+                }
+            }
+            child.waitUntilExit()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.process = nil
+                self.running = false
+                self.canStop = false
+                self.status = nil
+                self.persist()
+                if child.terminationReason == .exit && child.terminationStatus != 0 {
+                    self.error = "The local CAD chat process ended unexpectedly."
+                }
+            }
+        }
+    }
+
+    private func receive(_ message: JSONObject) {
+        switch message["event"] as? String {
+        case "status":
+            status = message["text"] as? String
+        case "delta":
+            guard let text = message["text"] as? String else { return }
+            if let last = history.messages.indices.last, history.messages[last].role == "assistant" {
+                history.messages[last].text += text
+            } else {
+                history.messages.append(CADChatMessage(role: "assistant", text: text))
+            }
+            if Date.timeIntervalSinceReferenceDate - lastSaved > 0.5 { persist() }
+        case "option":
+            guard let data = message["option"],
+                  let encoded = try? JSONSerialization.data(withJSONObject: data),
+                  let option = try? JSONDecoder().decode(CADChatOption.self, from: encoded),
+                  !history.options.contains(where: { $0.id == option.id })
+            else { return }
+            history.options.append(option)
+            persist()
+        case "accepted":
+            history.revision = message["revision"] as? String
+            history.applied = message["option"] as? String
+            history.needsExport = true
+            persist()
+        case "published":
+            history.needsExport = false
+            history.messages.append(CADChatMessage(role: "assistant", text: "Revision saved with STEP and GLB files."))
+            persist()
+        case "cancelled":
+            status = "Stopped"
+        case "error":
+            error = message["text"] as? String
+        default:
+            break
+        }
+    }
+}

@@ -8,6 +8,8 @@
 
 Open an actual model, choose between revisions, preview a part move and inspect checks, features and purchasing. An MCP-capable chat client shares the app’s local workspace and can present generated revisions in the window. The Apple silicon pilot bundles the viewer, local engine and two robot examples. [Mac app and connection guide](docs/mac-app.md)
 
+**CAD Chat** can also design and revise a plate inside the app. See two signed options, view either solid, apply one and save its STEP. It runs with the offline demo or a tool-capable model already installed in Ollama. [Watch the replay](examples/milestones/20-desktop-chat.mp4) · [Open the Mac guide](docs/mac-app.md#work-in-cad-chat)
+
 ## Roadmap to primary CAD use
 
 Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)

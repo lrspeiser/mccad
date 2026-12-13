@@ -1,0 +1,104 @@
+import asyncio
+import json
+import os
+import subprocess
+import sys
+from uuid import uuid4
+
+import cadquery as cq
+import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+from mccad.revisions import Missing, Read, read
+
+
+def run_chat(request):
+    process = subprocess.run(
+        [sys.executable, "-m", "mccad.desktop_chat"],
+        input=json.dumps(request) + "\n",
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=90,
+    )
+    return [json.loads(line) for line in process.stdout.splitlines()]
+
+
+def test_chat_options_apply_and_reopen(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    turn = uuid4().hex
+    events = run_chat(
+        {
+            "action": "prompt",
+            "turn": turn,
+            "text": "Design an 80 x 45 x 8 mm plate with a 6 mm hole",
+            "context": {"project": "chat-locator"},
+        }
+    )
+    assert events[-1] == {"event": "done"}
+    options = [event["option"] for event in events if event["event"] == "option"]
+    assert [option["label"] for option in options] == ["8 mm plate", "10 mm plate"]
+    assert all(option["ready"] for option in options)
+    assert all("handle" not in option for option in options)
+    with pytest.raises(Missing):
+        read(Read(project="chat-locator"))
+
+    # A new process can apply the original receipt after closing the pane.
+    request = {"action": "apply", "turn": turn, "option": options[1]["id"]}
+    picked = run_chat(request)
+    accepted = next(event for event in picked if event["event"] == "accepted")
+    assert accepted["revision"] == options[1]["revision"]
+    run = next(event["run"] for event in picked if event["event"] == "published")
+    bundle = tmp_path / "v2" / run
+    part = cq.importers.importStep(str(bundle / "assembly.step")).solids().val()
+    assert part.BoundingBox().zlen == pytest.approx(10)
+    assert json.loads((tmp_path / "desktop" / "present.json").read_text())["run"] == run
+    assert read(Read(project="chat-locator"))["revision"] == accepted["revision"]
+    retry = run_chat(request)
+    assert next(event for event in retry if event["event"] == "accepted") == accepted
+    stale = run_chat(request | {"option": options[0]["id"]})
+    assert any("STALE_BASE" in event["text"] for event in stale if event["event"] == "error")
+
+
+def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    turn = uuid4().hex
+    directory = tmp_path / "desktop" / "chats" / turn
+    directory.mkdir(parents=True)
+    (directory / "context.json").write_text('{"project":"optical-plate"}')
+
+    async def exercise():
+        command = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "mccad.chat_tools", turn],
+            env=dict(os.environ),
+        )
+        async with stdio_client(command) as channel, ClientSession(*channel) as session:
+            await session.initialize()
+            tools = {tool.name for tool in (await session.list_tools()).tools}
+            assert tools == {
+                "change_preview",
+                "revision_read",
+                "design_schema",
+                "sketch_solve",
+                "plate_preview",
+            }
+            opened = await session.call_tool("revision_read", {})
+            assert opened.structuredContent["context"]["project"] == "optical-plate"
+            for field in ({"project": "different-plate"}, {"base": "b" * 64}):
+                result = await session.call_tool(
+                    "change_preview",
+                    {
+                        "label": "Out of scope",
+                        "request": {
+                            "project": "optical-plate",
+                            "key": "fixture",
+                            "source": {"kind": "custom.v1", "graph": {}},
+                        }
+                        | field,
+                    },
+                )
+                assert result.isError and "project and base attached" in result.content[0].text
+
+    asyncio.run(exercise())

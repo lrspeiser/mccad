@@ -2,9 +2,23 @@
 
 McCAD for Mac is a native review window for the local CAD engine and an MCP-capable chat client. Install one app on an Apple silicon Mac. The app bundles the Rust model compiler, Python, OCCT/CadQuery, MuJoCo and the MCP server. The included robot designs work offline. The vendor-detail option uses the separately pinned WCP STEP.
 
+## Work in CAD Chat
+
+Open **CAD Chat** at the top of the window. Choose **Local plate demo** to create an exact solid without signing in, then use the sample brief or enter the dimensions yourself.
+
+> Design an 80 x 45 x 8 mm aluminum plate with a 6 mm through hole.
+
+The demo stages two real options, shows the modeled masses, and displays tool progress. **View** opens an option beside the conversation. **Apply** accepts the selected signed preview, saves an editable revision and opens the checked STEP and GLB result. **Show STEP** verifies the file and selects it in Finder.
+
+You can follow up with “Change the thickness to 10 mm” on the accepted plate. **Attach opened design** sets the current native revision and any selected occurrence as the context for a turn. The local demo handles rectangular plates with a centered bore. It keeps the most recent conversation, options and accepted revision in the local workspace across app launches.
+
+Choose **Ollama** to use an installed local model with tool calling. The app connects to Ollama on this Mac and the model uses a scoped set of McCAD tools to read the attached revision and propose new CAD. The pilot used `qwen3:8b`. Install and start Ollama separately to use this engine. [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling)
+
+[Watch the recorded CAD replay](../examples/milestones/20-desktop-chat.mp4) · [Download the generated plate and evidence](../examples/chat-plate.zip) · [Subscription provider plan](chat-providers.md)
+
 ## Connect your chat
 
-Open **Connect agent** to copy the local MCP configuration for your chat client. It launches the app executable with the `--mcp` argument. Your chat client remains the place where you describe what to design. McCAD's native window opens results automatically while **Follow agent** is on.
+Open **Connect agent** to copy the local MCP configuration for an external chat client. It launches the app executable with the `--mcp` argument. McCAD's native window opens results automatically while **Follow agent** is on.
 
 The [in-app chat plan](chat-providers.md) tracks subscription-backed connections for typing directly into McCAD. The [primary CAD roadmap](roadmap.md) covers the viewer and editor features needed for daily use.
 

@@ -214,3 +214,9 @@ McCAD solves the outline and bore, builds solids, reports exact overlap after a 
 [Watch the 15-second replay](../examples/milestones/19-cad-exchange.mp4) · [STEP, source files and readback](../examples/cad-exchange.zip)
 
 The nested fixture arrives as an inch-based STEP. McCAD checks the upload, normalizes to millimetres, applies the same assembly edit commands as the earlier fixture demo and reopens an AP242 export. The final caption uses the fresh readback report. The staged movement illustrates the sequence of edits. [Reproduce the exchange](assembly-edit.md#reproduce-the-non-robot-fixture)
+
+## 20 · Design and apply a part in Mac CAD Chat
+
+[Watch the 15-second replay](../examples/milestones/20-desktop-chat.mp4) · [Download the selected STEP and evidence](../examples/chat-plate.zip)
+
+The replay uses a real saved conversation and the two corresponding GLBs. The user asks for an 80 × 45 mm plate with a 6 mm through hole. McCAD displays the 8 mm and 10 mm solids and their measured model masses. The user applies the 8 mm option, exports STEP and reopens the app with the conversation and revision intact.

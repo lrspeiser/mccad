@@ -32,4 +32,6 @@ The `status` and `milestone` columns separate live capabilities from proposed wo
 4. Commit the exact selected preview against its base. Generate STEP and viewer files from the accepted revision, validate readback and return the export manifest.
 5. Reopen the same revision by handle. In a separate run, inject a stale base, failed worker and ambiguous geometry reference and verify that the user can resolve each through the same interface.
 
-The [Mac pilot guide](mac-app.md) shows the current connection and viewer behavior. The [provider plan](chat-providers.md) covers account and conversation controls for the proposed native chat pane.
+The [Mac pilot guide](mac-app.md) shows the current connection and viewer behavior. The [provider plan](chat-providers.md) covers subscription sign-in work.
+
+The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `change_preview` and the convenience tool `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.
