@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "servers": [
     {
@@ -1853,6 +1853,129 @@
         "title": "MountingPlate",
         "type": "object"
       },
+      "Riser": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "raise_display.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "display_width_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1500,
+            "title": "Display Width Mm",
+            "type": "number"
+          },
+          "display_depth_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 800,
+            "title": "Display Depth Mm",
+            "type": "number"
+          },
+          "display_mass_kg": {
+            "exclusiveMinimum": 0,
+            "maximum": 30,
+            "title": "Display Mass Kg",
+            "type": "number"
+          },
+          "housing_bottom_mm": {
+            "description": "Upright display bottom above its support surface",
+            "maximum": 500,
+            "minimum": 0,
+            "title": "Housing Bottom Mm",
+            "type": "number"
+          },
+          "laptop_top_mm": {
+            "description": "Top of the open laptop measured above the desk",
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Laptop Top Mm",
+            "type": "number"
+          },
+          "min_gap_mm": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Min Gap Mm",
+            "type": "number"
+          },
+          "allowance_mm": {
+            "maximum": 50,
+            "minimum": 0,
+            "title": "Allowance Mm",
+            "type": "number"
+          },
+          "edge_margin_mm": {
+            "default": 10,
+            "maximum": 80,
+            "minimum": 0,
+            "title": "Edge Margin Mm",
+            "type": "number"
+          },
+          "max_sag_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 5,
+            "title": "Max Sag Mm",
+            "type": "number"
+          },
+          "max_width_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1500,
+            "title": "Max Width Mm",
+            "type": "number"
+          },
+          "max_depth_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 800,
+            "title": "Max Depth Mm",
+            "type": "number"
+          },
+          "style": {
+            "default": "any",
+            "enum": [
+              "any",
+              "panel",
+              "round",
+              "bridge"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
+          "wood": {
+            "default": "any",
+            "enum": [
+              "any",
+              "walnut",
+              "ash",
+              "maple"
+            ],
+            "title": "Wood",
+            "type": "string"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "display_width_mm",
+          "display_depth_mm",
+          "display_mass_kg",
+          "housing_bottom_mm",
+          "laptop_top_mm",
+          "min_gap_mm",
+          "allowance_mm",
+          "max_sag_mm",
+          "max_width_mm",
+          "max_depth_mm"
+        ],
+        "title": "Riser",
+        "type": "object"
+      },
       "Support": {
         "additionalProperties": false,
         "properties": {
@@ -1953,6 +2076,7 @@
                 "house_reference_board.v1": "#/components/schemas/Housing",
                 "install_instruments.v1": "#/components/schemas/Installation",
                 "mount_equipment.v1": "#/components/schemas/MountingPlate",
+                "raise_display.v1": "#/components/schemas/Riser",
                 "support_load.v1": "#/components/schemas/Support"
               },
               "propertyName": "kind"
@@ -1969,6 +2093,9 @@
               },
               {
                 "$ref": "#/components/schemas/Installation"
+              },
+              {
+                "$ref": "#/components/schemas/Riser"
               }
             ],
             "title": "Requirement"

@@ -6,7 +6,9 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.4 adds [nested assembly frames and installed electronics](installed.md). The solver now transfers a housing's placement and mounting pattern to the panel, selects a tolerance-aware fastener stack, reopens the assembly and checks access. Moving joints, structural load transfer, measured component data and full build qualification are open.
+Release 0.5 adds [display risers and grouped comparisons](stand.md). For each major design milestone, show a [short film](milestones.md) from blank workspace through modeled assembly. Show the evidence behind the selection, label diagnostic faults and distinguish physical validation from CAD checks.
+
+Release 0.4 added [nested assembly frames and installed electronics](installed.md). The solver now transfers a housing's placement and mounting pattern to the panel, selects a tolerance-aware fastener stack, reopens the assembly and checks access. Moving joints, structural load transfer, measured component data and full build qualification are open.
 
 Release 0.3 added [functional synthesis](synthesis.md) with parallel verification, rejection and retry for structural, thermal, circuit and equipment-placement problems. A shared mounting solver handles both robotics and general equipment. It includes nominal interfaces for three devices and four sheet products.
 

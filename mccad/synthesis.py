@@ -17,6 +17,7 @@ from .mounting import MountingPlate
 from .packages import generate, publish, save, sha
 from .requirements import Check, Requirement
 from .revisions import Materialize, Project, Sha, Write, commit, load, prepare
+from .stand import Riser
 from .study import digest
 from .support import Support
 from .validation import Strict
@@ -26,7 +27,7 @@ class Synthesize(Strict):
     project: Project
     base: Sha | None = None
     requirement: Annotated[
-        Support | Housing | MountingPlate | Installation, Field(discriminator="kind")
+        Support | Housing | MountingPlate | Installation | Riser, Field(discriminator="kind")
     ]
     max_attempts: int = Field(default=6, ge=1, le=12)
     parallel_trials: int = Field(
@@ -54,7 +55,21 @@ def rank(requirement: Requirement):
         else:
             choices.append(candidate)
     choices.sort(key=lambda c: (c.score, c.id))
+    comparison = {}
+    if requirement.compare_by:
+        buckets = {}
+        for c in choices:
+            key = tuple(c.parameters[k] for k in requirement.compare_by)
+            buckets.setdefault(key, c)
+        comparison = {
+            "best_per_group": [
+                {"id": c.id, "parameters": c.parameters, "score": list(c.score)}
+                for c in buckets.values()
+            ],
+            "grouped_by": list(requirement.compare_by),
+        }
     return choices, {
+        **comparison,
         "evaluated": count,
         "screen_passed": len(choices),
         "rejected_by": dict(sorted(failures.items())),

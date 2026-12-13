@@ -23,3 +23,47 @@ uv pip install --python .tools/film/bin/python bpy==4.5.3 numpy==1.26.4 pillow==
 CPU rendering is the default. Add `--device METAL` to the render command on a compatible Mac. Use a fresh frame directory after changing render settings or code. Preview individual frames by passing `--only 0 90 270 383` to the renderer and `--preview 0 90 270 383` to the encoder. Omit both options for the full film.
 
 New installed-instrument builds include `sequence.json`. For the original 0.4 archives the renderer derives the same tracks from `plan.json`. It verifies the archive member hashes, the placement digest and a one-to-one match between occurrence IDs and tracks. Each transform ends at the world pose computed by the model compiler. The renderer uses the exported part STL meshes with those transforms. The encoder counts seated parts from track end times and checks the decoded frame count and dimensions. Review the first frame, every stage transition and the last frame before publishing.
+
+## 04 · CAD and fit replay
+
+[Watch the replay](../examples/milestones/04-cad.mp4) · [Intermediate solids and plate sections](../examples/milestones/inspection.zip) · [Exact feature list, quantities and evidence](../examples/milestones/evidence.json)
+
+McCAD recompiled the lab inputs, matched the resulting feature graph and placements to the original package and inspected its assembly STEP. The 113 operations were 13 boxes, 46 cylinders, two regular prisms, 37 cuts and 15 unions. Wire views come from boundary edges of the solids. They illustrate the computational model without implying an interactive sketch history.
+
+| Definition | Instances | What the model represents |
+|---|---:|---|
+| Mounting plate | 1 | Stock blank minus 12 bores |
+| Flanged tray | 2 | Pocket, connector notch, eight drilled posts and four mounting ears |
+| Lid | 2 | Cover, tab and four holes |
+| PCB | 2 | Drilled substrate with a separate electrical design |
+| Connector | 2 | Simplified box for placement and plug access |
+| Resistor | 4 | Simplified chip body |
+| Internal screw | 16 | Head and shaft approximation |
+| M4 socket screw | 8 | Shank, head and hex recess |
+| M4 washer | 16 | Ring |
+| M4 hex nut | 8 | Hex prism with a bore |
+
+The previous assembly study compared two cooling limits. A 48 °C target ruled out a 49.97 °C prediction and selected the larger 47.84 °C housing. That changed the mounting pattern automatically. The original final run had one verified trial and no recorded solid collision. The replay **deliberately** pairs the earlier plate with the new assembly, triggering eight collisions. Each bolt misses its old axis by 6.325 mm. The common volume totals 638.37 mm³. Replacing the plate with the regenerated one restores zero overlap and a 0.25 mm radial gap. The film displays a section through one joint. Its red and teal overlays are offset for visual separation.
+
+Run from the repository root after the [normal setup](revisions.md) and the film installation above. The evidence worker uses the project environment. Blender uses the isolated renderer environment.
+
+```sh
+uv run --locked python -m examples.film.evidence .tools/evidence
+.tools/film/bin/python -m examples.film.replay .tools/evidence examples/milestones/04-cad.mp4
+```
+
+## 05 · Display stand design review
+
+[Watch the design review](../examples/milestones/05-stand.mp4) · [Assumptions and results](stand.md) · [All three designs](../examples/stand/display-stand.zip)
+
+The film shows the rejected 140 mm rise, wire edges extracted from the STEP, three real assemblies, the dado joint, assembly from an empty workspace, the laptop and monitor and the final projected clearance. Color, grain, screen treatments and insertion timing are illustrative. The hardware geometry in the fit scene uses rectangular proxies.
+
+```sh
+uv run --locked python -m examples.stand_runs out/stand-demo
+uv run --locked python -m examples.stand_scene .tools/stand-film out/stand-demo
+.tools/film/bin/python -m examples.film.stand .tools/stand-film out/stand.mp4 --results out/stand-demo
+.tools/film/bin/python -m examples.film.stand_poster .tools/stand-film out/stand-demo
+uv run --locked python -m examples.stand_pack out/stand-demo out/display-stand.zip
+```
+
+Use a fresh frame directory per run. The renderers in this guide are examples tailored to the recorded designs. A new design family needs its own camera, captions and assembly order. Preserve the distinction between the solver's checks, a deliberate failure demonstration and physical tests.

@@ -1,6 +1,6 @@
 # From a functional requirement to CAD
 
-An agent can now ask McCAD to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. McCAD searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. All four use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
+An agent can now ask McCAD to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. McCAD searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. A [display riser](stand.md) compares different geometries and materials against a common fit target. All five use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
 
 The system currently solves bounded engineering problems. A language agent still needs to turn a request such as “build a robot” into requirements and choose supported operations. There is no general mechanism planner or physical qualification yet.
 
@@ -8,6 +8,7 @@ The system currently solves bounded engineering problems. A language agent still
 
 | Brief | Passed the fast screen | Selected result | Files |
 |---|---:|---|---|
+| [Display riser](../examples/stand/studio.json) | 972 of 10,944 | Three stand geometries, three woods, 170 mm selected rise, 15.64 mm remaining gap. | [Three CAD packages](../examples/stand/display-stand.zip) · [Analysis](stand.md) |
 | [FRC control plate](../examples/synthesis/robot.json) | 2 of 32 | Two REV hub patterns. 271.1 × 230.7 mm, 224.24 g. Five plates fit on two sheets. | [CAD and evidence](../examples/synthesis/results/robot.zip) · [Purchase list](../examples/synthesis/results/robot-buy.csv) |
 | [Lab pump, sensor and logger](../examples/synthesis/lab.json) | 26 of 192 | Three custom interfaces, two drill sizes, 260 × 106 mm, 234.69 g. Twelve from one sheet. | [CAD and evidence](../examples/synthesis/results/lab.zip) · [Purchase list](../examples/synthesis/results/lab-buy.csv) |
 | [Two computers](../examples/synthesis/compute.json) | 6 of 64 | Two copies of one board in a rotated layout. 184 × 129 mm, 84.93 g. | [CAD and evidence](../examples/synthesis/results/compute.zip) · [Purchase list](../examples/synthesis/results/compute-buy.csv) |

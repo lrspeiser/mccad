@@ -1,0 +1,455 @@
+{
+  "archive_sha256": "52c58220b25bce783ad228677350e8abe90d608afad50d2d9dc47b5f2c15ab9a",
+  "assembly_step_sha256": "1311037123730d802db41f80d429394affa7088b17ffe53bb0a80f863fc3f868",
+  "history": {
+    "actual_finalist_attempts": 1,
+    "designs": [
+      {
+        "housing_mm": [
+          92.0,
+          52.0,
+          34.0
+        ],
+        "predicted_c": 49.96972123709512,
+        "screen_passed": 308,
+        "evaluated": 10080,
+        "reserve_c": 0.0,
+        "id": "30c33006b9294598ded7a602"
+      },
+      {
+        "housing_mm": [
+          96.0,
+          64.0,
+          34.0
+        ],
+        "predicted_c": 47.840875010443014,
+        "screen_passed": 84,
+        "evaluated": 10080,
+        "reserve_c": 2.0,
+        "id": "d6f8b42d39006af2aea3814e"
+      }
+    ],
+    "target_c": 48.0
+  },
+  "operations": {
+    "box": 13,
+    "cylinder": 46,
+    "cut": 37,
+    "fuse": 15,
+    "regular_prism": 2
+  },
+  "parts": {
+    "case_base": {
+      "quantity": 2,
+      "final_feature": "case_foot_3_body",
+      "operations": [
+        "case_blank",
+        "case_pocket",
+        "case_tray",
+        "case_notch",
+        "case_open_port",
+        "case_boss_0",
+        "case_pilot_0",
+        "case_post_0",
+        "case_join_0",
+        "case_boss_1",
+        "case_pilot_1",
+        "case_post_1",
+        "case_join_1",
+        "case_boss_2",
+        "case_pilot_2",
+        "case_post_2",
+        "case_join_2",
+        "case_boss_3",
+        "case_pilot_3",
+        "case_post_3",
+        "case_join_3",
+        "case_boss_4",
+        "case_pilot_4",
+        "case_post_4",
+        "case_join_4",
+        "case_boss_5",
+        "case_pilot_5",
+        "case_post_5",
+        "case_join_5",
+        "case_boss_6",
+        "case_pilot_6",
+        "case_post_6",
+        "case_join_6",
+        "case_boss_7",
+        "case_pilot_7",
+        "case_post_7",
+        "case_join_7",
+        "case_foot_0_blank",
+        "case_foot_0_tool",
+        "case_foot_0_ear",
+        "case_foot_0_body",
+        "case_foot_1_blank",
+        "case_foot_1_tool",
+        "case_foot_1_ear",
+        "case_foot_1_body",
+        "case_foot_2_blank",
+        "case_foot_2_tool",
+        "case_foot_2_ear",
+        "case_foot_2_body",
+        "case_foot_3_blank",
+        "case_foot_3_tool",
+        "case_foot_3_ear",
+        "case_foot_3_body"
+      ],
+      "size_mm": [
+        124.0,
+        64.0,
+        34.0
+      ],
+      "volume_mm3": 29840.7992620141
+    },
+    "case_chip": {
+      "quantity": 4,
+      "final_feature": "case_chip_body",
+      "operations": [
+        "case_chip_body"
+      ],
+      "size_mm": [
+        2.0,
+        1.25,
+        0.6
+      ],
+      "volume_mm3": 1.5
+    },
+    "case_connector": {
+      "quantity": 2,
+      "final_feature": "case_housing",
+      "operations": [
+        "case_housing"
+      ],
+      "size_mm": [
+        12.0,
+        14.0,
+        6.0
+      ],
+      "volume_mm3": 1008.0
+    },
+    "case_lid": {
+      "quantity": 2,
+      "final_feature": "case_clear_3",
+      "operations": [
+        "case_cover",
+        "case_tab",
+        "case_lid_with_tab",
+        "case_lid_tool_0",
+        "case_clear_0",
+        "case_lid_tool_1",
+        "case_clear_1",
+        "case_lid_tool_2",
+        "case_clear_2",
+        "case_lid_tool_3",
+        "case_clear_3"
+      ],
+      "size_mm": [
+        96.0,
+        64.0,
+        21.4
+      ],
+      "volume_mm3": 12580.65133223539
+    },
+    "case_pcb": {
+      "quantity": 2,
+      "final_feature": "case_drill_3",
+      "operations": [
+        "case_substrate",
+        "case_pcb_tool_0",
+        "case_drill_0",
+        "case_pcb_tool_1",
+        "case_drill_1",
+        "case_pcb_tool_2",
+        "case_drill_2",
+        "case_pcb_tool_3",
+        "case_drill_3"
+      ],
+      "size_mm": [
+        60.0,
+        40.0,
+        1.6
+      ],
+      "volume_mm3": 3794.761065788306
+    },
+    "case_screw": {
+      "quantity": 16,
+      "final_feature": "case_screw",
+      "operations": [
+        "case_shank",
+        "case_head",
+        "case_screw"
+      ],
+      "size_mm": [
+        4.5,
+        4.5,
+        7.6
+      ],
+      "volume_mm3": 48.254863159139234
+    },
+    "m4_nut": {
+      "quantity": 8,
+      "final_feature": "m4_nut",
+      "operations": [
+        "nut_blank",
+        "m4_clear",
+        "m4_nut"
+      ],
+      "size_mm": [
+        7.0,
+        8.08290376865476,
+        2.75
+      ],
+      "volume_mm3": 82.13940397046535
+    },
+    "m4_screw": {
+      "quantity": 8,
+      "final_feature": "m4_screw",
+      "operations": [
+        "m4_shank",
+        "m4_cap",
+        "m4_blank",
+        "m4_socket",
+        "m4_screw"
+      ],
+      "size_mm": [
+        7.0,
+        7.0,
+        20.0
+      ],
+      "volume_mm3": 339.4115125875267
+    },
+    "m4_washer": {
+      "quantity": 16,
+      "final_feature": "m4_washer",
+      "operations": [
+        "m4_clear",
+        "washer_blank",
+        "m4_washer"
+      ],
+      "size_mm": [
+        8.0,
+        8.0,
+        1.0
+      ],
+      "volume_mm3": 37.699111843077524
+    },
+    "plate": {
+      "quantity": 1,
+      "final_feature": "cut_11",
+      "operations": [
+        "blank",
+        "tool_0",
+        "cut_0",
+        "tool_1",
+        "cut_1",
+        "tool_2",
+        "cut_2",
+        "tool_3",
+        "cut_3",
+        "tool_4",
+        "cut_4",
+        "tool_5",
+        "cut_5",
+        "tool_6",
+        "cut_6",
+        "tool_7",
+        "cut_7",
+        "tool_8",
+        "cut_8",
+        "tool_9",
+        "cut_9",
+        "tool_10",
+        "cut_10",
+        "tool_11",
+        "cut_11"
+      ],
+      "size_mm": [
+        108.0,
+        312.0,
+        6.35
+      ],
+      "volume_mm3": 212757.6913639697
+    }
+  },
+  "diagnostic": {
+    "scope": "Deliberate mixed-revision test. The original run regenerated the mounting pattern automatically.",
+    "rejection": "mounting axes do not coincide",
+    "joints": [
+      {
+        "bolt": "unit_1_joint_0_bolt",
+        "earlier_hole_mm": [
+          69.0,
+          25.0
+        ],
+        "required_axis_mm": [
+          75.0,
+          23.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.7964534011807,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      },
+      {
+        "bolt": "unit_1_joint_1_bolt",
+        "earlier_hole_mm": [
+          37.0,
+          25.0
+        ],
+        "required_axis_mm": [
+          31.0,
+          23.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.79645340118074,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      },
+      {
+        "bolt": "unit_1_joint_2_bolt",
+        "earlier_hole_mm": [
+          69.0,
+          131.0
+        ],
+        "required_axis_mm": [
+          75.0,
+          133.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.7964534011807,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      },
+      {
+        "bolt": "unit_1_joint_3_bolt",
+        "earlier_hole_mm": [
+          37.0,
+          131.0
+        ],
+        "required_axis_mm": [
+          31.0,
+          133.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.79645340118073,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      },
+      {
+        "bolt": "unit_2_joint_0_bolt",
+        "earlier_hole_mm": [
+          69.0,
+          181.0
+        ],
+        "required_axis_mm": [
+          75.0,
+          179.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.7964534011807,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      },
+      {
+        "bolt": "unit_2_joint_1_bolt",
+        "earlier_hole_mm": [
+          37.0,
+          181.0
+        ],
+        "required_axis_mm": [
+          31.0,
+          179.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.79645340118073,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      },
+      {
+        "bolt": "unit_2_joint_2_bolt",
+        "earlier_hole_mm": [
+          69.0,
+          287.0
+        ],
+        "required_axis_mm": [
+          75.0,
+          289.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.79645340118087,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      },
+      {
+        "bolt": "unit_2_joint_3_bolt",
+        "earlier_hole_mm": [
+          37.0,
+          287.0
+        ],
+        "required_axis_mm": [
+          31.0,
+          289.0
+        ],
+        "miss_mm": 6.324555320336759,
+        "stale_overlap_mm3": 79.7964534011809,
+        "corrected_overlap_mm3": 0.0,
+        "corrected_axis_error_mm": 0
+      }
+    ],
+    "interferences": [
+      {
+        "a": "plate",
+        "b": "unit_1_joint_0_bolt",
+        "volume_mm3": 79.7964534011807
+      },
+      {
+        "a": "plate",
+        "b": "unit_1_joint_1_bolt",
+        "volume_mm3": 79.79645340118074
+      },
+      {
+        "a": "plate",
+        "b": "unit_1_joint_2_bolt",
+        "volume_mm3": 79.7964534011807
+      },
+      {
+        "a": "plate",
+        "b": "unit_1_joint_3_bolt",
+        "volume_mm3": 79.79645340118073
+      },
+      {
+        "a": "plate",
+        "b": "unit_2_joint_0_bolt",
+        "volume_mm3": 79.7964534011807
+      },
+      {
+        "a": "plate",
+        "b": "unit_2_joint_1_bolt",
+        "volume_mm3": 79.79645340118073
+      },
+      {
+        "a": "plate",
+        "b": "unit_2_joint_2_bolt",
+        "volume_mm3": 79.79645340118087
+      },
+      {
+        "a": "plate",
+        "b": "unit_2_joint_3_bolt",
+        "volume_mm3": 79.7964534011809
+      }
+    ],
+    "total_overlap_mm3": 638.371627209446
+  },
+  "corrected": {
+    "step_solids": 61,
+    "obstructions": [],
+    "interferences": [],
+    "verified_vertical_drops": 2,
+    "connector_to_base_mm": 0.5,
+    "connector_to_lid_mm": 0.5000000000000018,
+    "bolt_to_plate_radial_mm": 0.25
+  }
+}

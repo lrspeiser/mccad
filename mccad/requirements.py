@@ -48,6 +48,7 @@ class Requirement(Strict):
 
     max_mass_g: float = Field(gt=0, le=100000)
     objectives: ClassVar[tuple[str, ...]]
+    compare_by: ClassVar[tuple[str, ...]] = ()
     requires_spice: ClassVar[bool] = False
     limitations: ClassVar[tuple[str, ...]]
 

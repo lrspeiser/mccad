@@ -2,11 +2,19 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.4** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.5** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Design a display stand
+
+An agent asks for enough lift to see an upright Studio Display above an open 16-inch laptop. McCAD screens 10,944 combinations, compares the best result for each material and support pattern and generates checked STEP assemblies. The lightest passing stand at the lowest feasible height measures 660 × 200 × 170 mm. Its predicted clearance is 15.64 mm after a 5 mm reserve and deck deflection. The device geometry is approximate.
+
+**[Watch the design review](examples/milestones/05-stand.mp4)** · [All three CAD packages](examples/stand/display-stand.zip) · [Fit assumptions and material data](docs/stand.md) · [Agent request](examples/stand/studio.json)
+
+![Three STEP designs compared by mass, sag and residual gap](examples/stand/results/options.jpg)
 
 ## Installed assemblies
 
-**[Watch the 16-second assembly film](examples/milestones/04-installed.mp4)** · [How to reproduce it](docs/milestones.md)
+**[Watch the 16-second assembly film](examples/milestones/04-installed.mp4)** · [Watch the CAD operations and deliberate fit failure](examples/milestones/04-cad.mp4) · [Inspect the intermediate STEP files](examples/milestones/inspection.zip) · [Reproduce the films](docs/milestones.md)
 
 An agent specifies frame dimensions, cable direction, electrical and cooling requirements, mass and budget. The solver designs one or two enclosed boards, derives the plate, selects attachment hardware and checks the exported assembly. The [installed instrument guide](docs/installed.md) explains both examples and their limits.
 

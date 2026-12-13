@@ -1,0 +1,18 @@
+{
+  "project": "studio-display",
+  "requirement": {
+    "kind": "raise_display.v1",
+    "display_width_mm": 623,
+    "display_depth_mm": 168,
+    "display_mass_kg": 6.3,
+    "housing_bottom_mm": 116,
+    "laptop_top_mm": 264.9,
+    "min_gap_mm": 15,
+    "allowance_mm": 5,
+    "edge_margin_mm": 10,
+    "max_sag_mm": 0.6,
+    "max_width_mm": 700,
+    "max_depth_mm": 230,
+    "max_mass_g": 4700
+  }
+}

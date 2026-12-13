@@ -1,0 +1,619 @@
+{
+  "screen": {
+    "best_per_group": [
+      {
+        "id": "c1878254bd4f3d957cb72171",
+        "parameters": {
+          "style": "bridge",
+          "wood": "walnut",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          1942.2887999999998,
+          0.4629339914057541
+        ]
+      },
+      {
+        "id": "be4a048683c6a275c54013e3",
+        "parameters": {
+          "style": "round",
+          "wood": "walnut",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 48
+        },
+        "score": [
+          170,
+          2061.9386407956727,
+          0.4629339914057541
+        ]
+      },
+      {
+        "id": "08c0dfda9e6b9dd4fbb02cf9",
+        "parameters": {
+          "style": "bridge",
+          "wood": "ash",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          2149.254,
+          0.4528174436497094
+        ]
+      },
+      {
+        "id": "62db2d2d7a916455b4d1f988",
+        "parameters": {
+          "style": "panel",
+          "wood": "walnut",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          2229.7208,
+          0.4629339914057541
+        ]
+      },
+      {
+        "id": "9482810507848472f7b9aac7",
+        "parameters": {
+          "style": "bridge",
+          "wood": "maple",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          2244.7763999999997,
+          0.433072945201619
+        ]
+      },
+      {
+        "id": "c4848a1a956a108c0d559049",
+        "parameters": {
+          "style": "round",
+          "wood": "ash",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 48
+        },
+        "score": [
+          170,
+          2281.6534139952114,
+          0.4528174436497094
+        ]
+      },
+      {
+        "id": "fca03d69ce2ad6aa82b8e1e3",
+        "parameters": {
+          "style": "round",
+          "wood": "maple",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 48
+        },
+        "score": [
+          170,
+          2383.060232394999,
+          0.433072945201619
+        ]
+      },
+      {
+        "id": "3b5a0f8607129b02355dd2e9",
+        "parameters": {
+          "style": "panel",
+          "wood": "ash",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          2467.314,
+          0.4528174436497094
+        ]
+      },
+      {
+        "id": "ba3c15036e6356e9819deb79",
+        "parameters": {
+          "style": "panel",
+          "wood": "maple",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          2576.9724,
+          0.433072945201619
+        ]
+      }
+    ],
+    "grouped_by": [
+      "style",
+      "wood"
+    ],
+    "evaluated": 10944,
+    "screen_passed": 972,
+    "rejected_by": {
+      "deck_sag_mm": 3021,
+      "depth_margin_mm": 2736,
+      "depth_mm": 2736,
+      "loaded_gap_mm": 5799,
+      "mass_g": 20,
+      "width_margin_mm": 2736,
+      "width_mm": 2736
+    },
+    "objectives_minimize_in_order": [
+      "lift_mm",
+      "mass_g",
+      "predicted_sag_mm"
+    ],
+    "shortlist": [
+      {
+        "id": "c1878254bd4f3d957cb72171",
+        "parameters": {
+          "style": "bridge",
+          "wood": "walnut",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          1942.2887999999998,
+          0.4629339914057541
+        ]
+      },
+      {
+        "id": "33d933d022354f34738e9a25",
+        "parameters": {
+          "style": "bridge",
+          "wood": "walnut",
+          "width_mm": 700,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 631,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          2035.0087999999998,
+          0.567998774346954
+        ]
+      },
+      {
+        "id": "be4a048683c6a275c54013e3",
+        "parameters": {
+          "style": "round",
+          "wood": "walnut",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 48
+        },
+        "score": [
+          170,
+          2061.9386407956727,
+          0.4629339914057541
+        ]
+      },
+      {
+        "id": "08c0dfda9e6b9dd4fbb02cf9",
+        "parameters": {
+          "style": "bridge",
+          "wood": "ash",
+          "width_mm": 660,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 591,
+          "radius_mm": 0
+        },
+        "score": [
+          170,
+          2149.254,
+          0.4528174436497094
+        ]
+      },
+      {
+        "id": "5bc30748061dc0810b395626",
+        "parameters": {
+          "style": "round",
+          "wood": "walnut",
+          "width_mm": 700,
+          "depth_mm": 200,
+          "lift_mm": 170,
+          "stock_mm": 19,
+          "side_height_mm": 155,
+          "span_mm": 631,
+          "radius_mm": 48
+        },
+        "score": [
+          170,
+          2154.658640795673,
+          0.567998774346954
+        ]
+      }
+    ],
+    "fewest_violations_example": null
+  },
+  "best_by_style_and_wood": [
+    {
+      "style": "panel",
+      "wood": "walnut",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 0,
+      "mass_g": 2229.7208,
+      "sag_mm": 0.4629339914057541
+    },
+    {
+      "style": "round",
+      "wood": "walnut",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 48,
+      "mass_g": 2061.9386407956727,
+      "sag_mm": 0.4629339914057541
+    },
+    {
+      "style": "bridge",
+      "wood": "walnut",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 0,
+      "mass_g": 1942.2887999999998,
+      "sag_mm": 0.4629339914057541
+    },
+    {
+      "style": "panel",
+      "wood": "ash",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 0,
+      "mass_g": 2467.314,
+      "sag_mm": 0.4528174436497094
+    },
+    {
+      "style": "round",
+      "wood": "ash",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 48,
+      "mass_g": 2281.6534139952114,
+      "sag_mm": 0.4528174436497094
+    },
+    {
+      "style": "bridge",
+      "wood": "ash",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 0,
+      "mass_g": 2149.254,
+      "sag_mm": 0.4528174436497094
+    },
+    {
+      "style": "panel",
+      "wood": "maple",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 0,
+      "mass_g": 2576.9724,
+      "sag_mm": 0.433072945201619
+    },
+    {
+      "style": "round",
+      "wood": "maple",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 48,
+      "mass_g": 2383.060232394999,
+      "sag_mm": 0.433072945201619
+    },
+    {
+      "style": "bridge",
+      "wood": "maple",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 0,
+      "mass_g": 2244.7763999999997,
+      "sag_mm": 0.433072945201619
+    }
+  ],
+  "exports": {
+    "winner": {
+      "archive_sha256": "338816286f97f230e26b38cc8f6b1e69c4f72327901d3b101decbe064f646b53",
+      "design": {
+        "style": "bridge",
+        "wood": "walnut",
+        "width_mm": 660,
+        "depth_mm": 200,
+        "lift_mm": 170,
+        "stock_mm": 19,
+        "side_height_mm": 155,
+        "span_mm": 591,
+        "radius_mm": 0
+      },
+      "mass_g": 1942.2888,
+      "interference_count": 0,
+      "fit": {
+        "sag_mm": 0.462933991405733,
+        "nodes_mm": [
+          0.0,
+          0.06974700451861193,
+          0.13802101707728082,
+          0.20337341650140606,
+          0.2643821679276681,
+          0.31965182280402926,
+          0.3678135188897333,
+          0.4075249802553059,
+          0.4374705172825555,
+          0.45636102666457334,
+          0.462933991405733,
+          0.45636102666459116,
+          0.43747051728258934,
+          0.40752498025535316,
+          0.3678135188897905,
+          0.31965182280409177,
+          0.2643821679277298,
+          0.20337341650146012,
+          0.13802101707732098,
+          0.06974700451863322,
+          0.0
+        ],
+        "reaction_n": [
+          37.6081987438004,
+          37.60819874385679
+        ],
+        "assembly_step_sha256": "1d8de93263c31b7bd4a1bac73cbeab97f786b52ac0ff067c22c0fa45b13225f7",
+        "size_mm": [
+          660.0,
+          200.0,
+          170.0
+        ],
+        "edge_margins_mm": [
+          18.5,
+          16.0
+        ],
+        "seats": 2,
+        "nominal_gap_mm": 21.100000000000023,
+        "loaded_gap_mm": 15.63706600859429,
+        "scope": "Upright housing edge vs laptop top. 20 beam elements, centered static load plus self weight, both supports ideal."
+      }
+    },
+    "panel": {
+      "archive_sha256": "8d9e6dd96c4514935aca8cbf9f9df0e8afcf828cdb79e530fd85c506cc4234b9",
+      "design": {
+        "style": "panel",
+        "wood": "maple",
+        "width_mm": 660,
+        "depth_mm": 200,
+        "lift_mm": 170,
+        "stock_mm": 19,
+        "side_height_mm": 155,
+        "span_mm": 591,
+        "radius_mm": 0
+      },
+      "mass_g": 2576.9724,
+      "interference_count": 0,
+      "fit": {
+        "sag_mm": 0.43307294520155554,
+        "nodes_mm": [
+          0.0,
+          0.0653158398323848,
+          0.12924310069772346,
+          0.19041907103543976,
+          0.24750925827383177,
+          0.29920738883007403,
+          0.3442354081102182,
+          0.3813434805091936,
+          0.40930998941080615,
+          0.42694153718773975,
+          0.43307294520155554,
+          0.42694153718773253,
+          0.4093099894107922,
+          0.3813434805091751,
+          0.3442354081101985,
+          0.2992073888300561,
+          0.24750925827381817,
+          0.19041907103543163,
+          0.12924310069772021,
+          0.06531583983238397,
+          0.0
+        ],
+        "reaction_n": [
+          38.65432803584642,
+          38.65432803589189
+        ],
+        "assembly_step_sha256": "fdf5e87891f4ee35fdcdbf083981b43783d3675df8252c9e11a2f07c3c45008c",
+        "size_mm": [
+          660.0,
+          200.0,
+          170.0
+        ],
+        "edge_margins_mm": [
+          18.5,
+          16.0
+        ],
+        "seats": 2,
+        "nominal_gap_mm": 21.100000000000023,
+        "loaded_gap_mm": 15.666927054798467,
+        "scope": "Upright housing edge vs laptop top. 20 beam elements, centered static load plus self weight, both supports ideal."
+      }
+    },
+    "round": {
+      "archive_sha256": "88bcac2dbc448a85b57a2c285af1cfb7a05450f0b1bb6a988a815cc82903dc3f",
+      "design": {
+        "style": "round",
+        "wood": "ash",
+        "width_mm": 660,
+        "depth_mm": 200,
+        "lift_mm": 170,
+        "stock_mm": 19,
+        "side_height_mm": 155,
+        "span_mm": 591,
+        "radius_mm": 48
+      },
+      "mass_g": 2281.6534139952114,
+      "interference_count": 0,
+      "fit": {
+        "sag_mm": 0.4528174436496349,
+        "nodes_mm": [
+          0.0,
+          0.06827159375931652,
+          0.13509475714044047,
+          0.19904710604201284,
+          0.2587346704828552,
+          0.31279189460197176,
+          0.3598816366585497,
+          0.3986951690319594,
+          0.42795217822175485,
+          0.44640076484767316,
+          0.4528174436496349,
+          0.44640076484767904,
+          0.42795217822176645,
+          0.398695169031977,
+          0.3598816366585733,
+          0.31279189460200074,
+          0.2587346704828874,
+          0.1990471060420444,
+          0.13509475714046626,
+          0.06827159375933106,
+          0.0
+        ],
+        "reaction_n": [
+          38.3239714172892,
+          38.32397141737651
+        ],
+        "assembly_step_sha256": "c3bf2bcc4c19fde9b05bf3686be15663e7899decbd1852ba89df2812c69adf05",
+        "size_mm": [
+          660.0,
+          200.0,
+          170.0
+        ],
+        "edge_margins_mm": [
+          18.5,
+          16.0
+        ],
+        "seats": 2,
+        "nominal_gap_mm": 21.100000000000023,
+        "loaded_gap_mm": 15.647182556350387,
+        "scope": "Upright housing edge vs laptop top. 20 beam elements, centered static load plus self weight, both supports ideal."
+      }
+    }
+  },
+  "rejected": {
+    "design": {
+      "style": "bridge",
+      "wood": "walnut",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 140,
+      "stock_mm": 19,
+      "side_height_mm": 125,
+      "span_mm": 591,
+      "radius_mm": 0
+    },
+    "failed": [
+      {
+        "metric": "loaded_gap_mm",
+        "actual": -14.36293399140573,
+        "operator": ">=",
+        "limit": 15.0,
+        "passed": false
+      }
+    ],
+    "nominal_gap_mm": -8.899999999999977
+  }
+}
