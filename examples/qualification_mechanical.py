@@ -138,7 +138,15 @@ def packet(cache, root):
     rows = [r for r in tree["instances"] if not removal(r)]
     items, finalists = sweep(cache, rows)
     winner = min(
-        finalists, key=lambda r: len(r["exact"]["retained_hits"]) + len(r["exact"]["internal_hits"])
+        finalists,
+        key=lambda r: (
+            len(r["exact"]["retained_hits"]) + len(r["exact"]["internal_hits"]),
+            len(r["exact"]["unresolved"]),
+            # Preserve the established nominal CAD alignment after solid fit.
+            # The ball sweep verifies this datum independently.
+            abs(r["parameters"]["center_y"] + 84),
+            r["unpowered_x_span_mm"],
+        ),
     )
     design = Cassette(**winner["parameters"])
     shapes = dict(solids(design))

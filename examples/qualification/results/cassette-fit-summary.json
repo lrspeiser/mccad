@@ -3,7 +3,7 @@
   "selected": {
     "parameters": {
       "idler_x": 100,
-      "center_y": -90,
+      "center_y": -84,
       "adjustment_mm": 3,
       "support_width_mm": 10,
       "speed_m_s": 0.6

@@ -146,6 +146,6 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Test · 6 h · after MC-20, MC-27, MC-30<br>
   Repeat the frozen load and discharge protocol with real hardware, including low-friction, worn-ball and abrupt-stop trials. Compare to held-out predictions. Record jams, wear, loose joints, repeatability, video and discrepancies.
 
-- [ ] **MC-32 · Gate release and automate replay**<br>
+- [x] **MC-32 · Gate release and automate replay**<br>
   P0 · QA · 5 h · after MC-03, MC-05, MC-08, MC-10, MC-27, MC-31<br>
   Run small mechanical fixtures on each change and a private full-size benchmark nightly. Block on new invalid geometry, unresolved load paths, insufficient margins, lost balls or missing evidence. Return a machine-readable decision with all blockers and a rollback revision.
