@@ -200,6 +200,12 @@ final class ReviewState: ObservableObject {
                      label: "Checking worksheet", reveal: true)
     }
 
+    func showFlatPattern(_ pattern: FlatPatternRow) {
+        guard let active, operation == nil else { return }
+        openVerified(active.folder.appendingPathComponent(pattern.flat_file), in: active,
+                     label: "Checking flat pattern", reveal: true)
+    }
+
     func showShopFile(_ name: String) {
         guard let active, shop != nil, operation == nil else { return }
         openVerified(active.folder.appendingPathComponent(name), in: active,

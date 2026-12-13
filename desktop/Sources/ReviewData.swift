@@ -844,10 +844,26 @@ func csv(_ url: URL) -> [[String: String]] {
 }
 
 struct SketchDimensionRow: Identifiable {
-    let id: String
+    let name: String
     let value: Double
+    let unit: String
+    let formed: Bool
+    let section: Int?
 
-    var title: String { id.replacingOccurrences(of: "_", with: " ") }
+    init(id: String, value: Double, unit: String = "mm", formed: Bool = false, section: Int? = nil) {
+        self.name = id
+        self.value = value
+        self.unit = unit
+        self.formed = formed
+        self.section = section
+    }
+
+    var id: String { section.map { name + "." + String($0) } ?? name }
+    var title: String {
+        let label = name.replacingOccurrences(of: "_deg", with: "").replacingOccurrences(of: "_", with: " ")
+        return section.map { "Section " + String($0) + " " + label } ?? label
+    }
+    var unitSuffix: String { unit == "deg" ? "°" : unit == "ratio" ? "" : " mm" }
 }
 
 struct FeatureStepRow: Identifiable {
@@ -858,13 +874,23 @@ struct FeatureStepRow: Identifiable {
     var title: String { id.replacingOccurrences(of: "_", with: " ") }
 }
 
+struct FlatPatternRow: Decodable, Identifiable {
+    let part: String
+    let flat_file: String
+    let flat_length_mm: Double
+    let width_mm: Double
+    let bend_angle_deg: Double
+
+    var id: String { part }
+}
+
 struct FeatureRow: Identifiable {
     let id: String
     let operation: String
     let dimensions: [SketchDimensionRow]
     let steps: [FeatureStepRow]
 
-    init(id: String, member: JSONObject) {
+    init(id: String, member: JSONObject, formedDimensions: [JSONObject] = []) {
         self.id = id
         operation = member["op"] as? String ?? "feature"
         steps = (member["steps"] as? [JSONObject] ?? []).compactMap { step in
@@ -890,7 +916,12 @@ struct FeatureRow: Identifiable {
             }
             dimensions = rows
         default:
-            dimensions = []
+            dimensions = formedDimensions.compactMap { row in
+                guard let field = row["name"] as? String, let unit = row["unit"] as? String,
+                      let value = row["value"] as? Double else { return nil }
+                return SketchDimensionRow(id: field, value: value, unit: unit,
+                                          formed: true, section: row["section"] as? Int)
+            }
         }
     }
 }
@@ -936,6 +967,7 @@ struct ReviewEvidence {
     var mates: [MateRow] = []
     var degreesOfFreedom: Int?
     var features: [FeatureRow] = []
+    var flatPatterns: [FlatPatternRow] = []
     var purchase: [Purchase] = []
     var reportedClashes: [String] = []
     var mass: Double?
@@ -951,8 +983,14 @@ struct ReviewEvidence {
         let plan = json(path.appendingPathComponent("plan.json"))
         let source = plan["model"] as? JSONObject
         let members = source?["features"] as? [String: JSONObject] ?? [:]
+        let formed = plan["formed_dimensions"] as? [String: [JSONObject]] ?? [:]
         features = (plan["order"] as? [String] ?? members.keys.sorted()).map {
-            FeatureRow(id: $0, member: members[$0] ?? [:])
+            FeatureRow(id: $0, member: members[$0] ?? [:], formedDimensions: formed[$0] ?? [])
+        }
+        struct FlatPatterns: Decodable { let parts: [FlatPatternRow] }
+        if let bytes = try? item?.checkedFile(path.appendingPathComponent("flat-patterns.json")),
+           let report = try? JSONDecoder().decode(FlatPatterns.self, from: bytes) {
+            flatPatterns = report.parts
         }
         let kinematics = plan["kinematics"] as? JSONObject
         degreesOfFreedom = kinematics?["degrees_of_freedom"] as? Int

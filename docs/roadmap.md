@@ -39,6 +39,8 @@ The [engineering evidence pilot](engineering-evidence.md) extends REL-04 and ENG
 
 The [CAM pilot](cam.md) covers the first REL-03 setup, stock and collision simulation, and signature-bound LinuxCNC post for a metric three-axis mill. It exercises an injected cutter collision, a repaired setup, and STEP readback of the remaining stock. Additional operations, lathe and router profiles, and hardware validation remain open.
 
+The [formed features pilot](formed-features.md) extends CAD-05 with revolved, swept, lofted and drafted solids, a solid intersection, and a checked single-bend flat pattern. It extends APP-04 with typed feature dimensions in the Mac inspector, including loft sections and bend geometry. Multi-bend sheet metal, tap callouts, surface editing, and broader direct manipulation remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

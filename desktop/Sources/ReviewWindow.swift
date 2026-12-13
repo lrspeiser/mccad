@@ -74,7 +74,7 @@ struct ReviewWindow: View {
         .sheet(isPresented: $connection) { connectionSheet }
         .sheet(item: $dimensionEdit) { edit in
             PositionEditor(title: "Edit " + edit.dimension.title, detail: "Feature " + edit.feature,
-                           current: edit.dimension.value, unit: "mm") { value in
+                           current: edit.dimension.value, unit: edit.dimension.unit) { value in
                 chat.previewDimension(project: edit.project, revision: edit.revision, branch: edit.branch,
                                       feature: edit.feature, dimension: edit.dimension, value: value)
                 showChat = true
@@ -941,6 +941,15 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var features: some View {
+        ForEach(state.evidence.flatPatterns) { pattern in
+            let size = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
+            VStack(alignment: .leading, spacing: 3) {
+                Button(pattern.part + " flat DXF") { state.showFlatPattern(pattern) }.buttonStyle(.link)
+                Text(pattern.flat_length_mm.formatted(size) + " × " + pattern.width_mm.formatted(size)
+                     + " mm · " + pattern.bend_angle_deg.formatted(size) + "° bend")
+                    .foregroundStyle(.secondary)
+            }.font(.caption)
+        }
         if state.evidence.features.isEmpty {
             Text("This bundle contains imported geometry. Feature order is available for McCAD-generated models.")
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -972,7 +981,7 @@ struct ReviewWindow: View {
             HStack {
                 Text(dimension.title)
                 Spacer()
-                let length = dimension.value.formatted(.number.precision(.fractionLength(0...3))) + " mm"
+                let length = dimension.value.formatted(.number.precision(.fractionLength(0...3))) + dimension.unitSuffix
                 if let active = state.active, let project = active.editableProject, let revision = active.revision {
                     Button(length) {
                         dimensionEdit = SketchDimensionEdit(project: project, revision: revision, branch: active.branch,
@@ -1224,9 +1233,10 @@ private struct PositionEditor: View {
     private var value: Double? {
         guard let value = try? FloatingPointFormatStyle<Double>.number
             .parseStrategy.parse(input.trimmingCharacters(in: .whitespacesAndNewlines)),
-              value.isFinite, abs(value) <= (unit == "mm" ? 5000 : 360)
+              value.isFinite, abs(value) <= (unit == "mm" ? 5000 : unit == "deg" ? 360 : 1)
         else { return nil }
         if unit == "mm" && abs(value * 1000 - (value * 1000).rounded()) >= 0.000001 { return nil }
+        if unit == "ratio" && !(0...1).contains(value) { return nil }
         if let limits, limits.count == 2, !(limits[0]...limits[1]).contains(value) { return nil }
         return value
     }
@@ -1238,8 +1248,8 @@ private struct PositionEditor: View {
             HStack {
                 TextField("Value", text: $input).textFieldStyle(.roundedBorder)
                     .focused($valueFocused)
-                    .accessibilityLabel(unit == "mm" ? "Dimension in millimetres" : "Angle in degrees")
-                Text(unit == "deg" ? "°" : "mm")
+                    .accessibilityLabel(unit == "mm" ? "Dimension in millimetres" : unit == "deg" ? "Angle in degrees" : "Ratio")
+                if unit != "ratio" { Text(unit == "deg" ? "°" : "mm") }
             }
             if let limits, limits.count == 2 {
                 Text(limits.map { $0.formatted() }.joined(separator: " to ")).font(.caption)

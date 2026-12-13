@@ -5,10 +5,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod formed;
 mod mates;
 pub use mates::motion_poses;
 pub mod sketch;
 mod stack;
+use formed::{CircularSweep, DraftedExtrusion, Loft, Revolution, SheetBend};
 use mates::{Connector, Kinematics, Mate};
 use sketch::SketchExtrusion;
 use stack::Stack;
@@ -132,6 +134,11 @@ pub enum Feature {
     },
     /// Ordered line and circular-arc profile rebuilt from named constraints.
     SketchExtrude(SketchExtrusion),
+    Revolve(Revolution),
+    Sweep(CircularSweep),
+    Loft(Loft),
+    DraftExtrude(DraftedExtrusion),
+    SheetBend(SheetBend),
     /// Regular polygon centred on the bottom face. Flat normal along +X.
     RegularPrism {
         origin: Point,
@@ -152,6 +159,10 @@ pub enum Feature {
         tool: String,
     },
     Fuse {
+        left: String,
+        right: String,
+    },
+    Intersect {
         left: String,
         right: String,
     },
@@ -303,7 +314,7 @@ impl Feature {
     fn deps(&self) -> Vec<&str> {
         match self {
             Self::Cut { stock, tool } => vec![stock, tool],
-            Self::Fuse { left, right } => vec![left, right],
+            Self::Fuse { left, right } | Self::Intersect { left, right } => vec![left, right],
             Self::FeatureStack(stack) => stack.deps(),
             Self::Mirror { source, .. } => vec![source],
             _ => vec![],
@@ -354,6 +365,11 @@ impl Feature {
                 length(height, factor, true)?;
             }
             Self::SketchExtrude(sketch) => sketch.normalize(factor)?,
+            Self::Revolve(feature) => feature.normalize(factor)?,
+            Self::Sweep(feature) => feature.normalize(factor)?,
+            Self::Loft(feature) => feature.normalize(factor)?,
+            Self::DraftExtrude(feature) => feature.normalize(factor)?,
+            Self::SheetBend(feature) => feature.normalize(factor)?,
             Self::FeatureStack(stack) => stack.normalize(factor)?,
             Self::Mirror { offset, .. } => length(offset, factor, false)?,
             Self::RegularPrism {

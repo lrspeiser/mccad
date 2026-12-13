@@ -39,8 +39,8 @@ enclosure_sweep,available,Current,Design studies,preview,OPT-01,Compare bounded 
 revision_build,available,Current,Revisions,artifact,REL-02,Regenerate a pinned revision and return signed artifacts and build checks.
 artifact_read,available,Current,Delivery,read,REL-02,Read a bounded chunk of a signed artifact.
 sketch_solve,available,Current,Modeling,preview,CAD-03,Solve XY rectangle and circle dimensions or a line-and-arc path with named constraints and conflict witnesses.
-model_tree,available,Current,Modeling,read,CAD-03 CAD-04,Page native feature and stack step IDs with dependencies along with parts and occurrences.
-feature_plan,available,Current,Modeling,preview,CAD-03 CAD-04,Compile native typed edits and return affected IDs or dependency diagnostics before exact preview.
+model_tree,available,Current,Modeling,read,CAD-03 CAD-04 APP-04,Page native feature dependencies and editable dimensions with parts and occurrences.
+feature_plan,available,Current,Modeling,preview,CAD-03 CAD-04 CAD-05,Compile native typed edits and return affected IDs or dependency diagnostics before exact preview.
 change_preview,available,Current,Revisions,preview,CAD-04 CAD-09 APP-03,"Build exact STEP and GLB for a proposed change, returning issues and a signed preview."
 change_commit,available,Current,Revisions,write,CAD-04 CAD-09 APP-03,Apply a signed clash-free preview to its expected base with retry safety.
 artifact_register,available,Current,Exchange,artifact,CAD-02,"Stage STEP, IGES, BREP or .mccad in resumable workspace-scoped chunks with size and digest checks."

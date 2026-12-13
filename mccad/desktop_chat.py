@@ -22,7 +22,14 @@ from .desktop_bridge import Present, desktop_present
 from .mate_inputs import DriveMate
 from .ollama_chat import ollama_turn
 from .packages import materialize, save
-from .revisions import Dimension, Materialize, ReorderSteps, ReplaceStep, SuppressStep
+from .revisions import (
+    Dimension,
+    FeatureDimension,
+    Materialize,
+    ReorderSteps,
+    ReplaceStep,
+    SuppressStep,
+)
 from .validation import Strict
 
 Token = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
@@ -51,7 +58,7 @@ class DimensionPreview(Strict):
     action: Literal["dimension"]
     turn: Token
     context: Context
-    edit: Dimension
+    edit: Annotated[Dimension | FeatureDimension, Field(discriminator="op")]
 
 
 class FeaturePreview(Strict):
@@ -139,9 +146,14 @@ async def chat_turn(request: Prompt | EditPreview, command, args):
 
 
 async def dimension_turn(request, session):
-    value = request.edit.value.mm()
-    name = request.edit.dimension.replace("_", " ")
-    await preview_edit(request, session, f"{name} to {value:g} mm")
+    edit_value = request.edit.value
+    unit = "mm" if edit_value.unit in {"mm", "in", "um"} else edit_value.unit
+    value = edit_value.mm() if unit == "mm" else edit_value.value
+    name = request.edit.dimension.removesuffix("_deg").replace("_", " ")
+    if isinstance(request.edit, FeatureDimension) and request.edit.section:
+        name = f"section {request.edit.section} {name}"
+    suffix = "" if unit == "ratio" else f" {unit}"
+    await preview_edit(request, session, f"{name} to {value:g}{suffix}")
 
 
 async def preview_edit(request, session, label):

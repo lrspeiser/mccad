@@ -515,6 +515,215 @@
           ]
         },
         {
+          "type": "object",
+          "properties": {
+            "angle_deg": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "revolve"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "profile": {
+              "description": "Ordered radius and height pairs in the local XZ plane.",
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "maxItems": 256,
+              "minItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "origin",
+            "profile",
+            "angle_deg"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "inner_radius": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "sweep"
+            },
+            "path": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/SweepSegment"
+              },
+              "maxItems": 32,
+              "minItems": 1
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            },
+            "start": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "start",
+            "path",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "loft"
+            },
+            "ruled": {
+              "type": "boolean"
+            },
+            "sections": {
+              "description": "Increasing heights in parallel XY planes, with matching polygon vertex order.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/LoftSection"
+              },
+              "maxItems": 12,
+              "minItems": 2
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "sections",
+            "ruled"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "draft_extrude"
+            },
+            "profile": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "maxItems": 256,
+              "minItems": 3
+            },
+            "taper_deg": {
+              "description": "A positive draft narrows toward the top cap.",
+              "type": "number",
+              "format": "double"
+            },
+            "z": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "profile",
+            "z",
+            "height",
+            "taper_deg"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "angle_deg": {
+              "type": "number",
+              "format": "double"
+            },
+            "first_flange": {
+              "description": "Straight lengths from the flange ends to the bend tangency points.",
+              "type": "number",
+              "format": "double"
+            },
+            "inside_radius": {
+              "type": "number",
+              "format": "double"
+            },
+            "k_factor": {
+              "description": "Neutral-axis depth divided by sheet thickness, supplied by the designer.",
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "sheet_bend"
+            },
+            "second_flange": {
+              "type": "number",
+              "format": "double"
+            },
+            "thickness": {
+              "type": "number",
+              "format": "double"
+            },
+            "width": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "width",
+            "thickness",
+            "inside_radius",
+            "first_flange",
+            "second_flange",
+            "angle_deg",
+            "k_factor"
+          ]
+        },
+        {
           "description": "Regular polygon centred on the bottom face. Flat normal along +X.",
           "type": "object",
           "properties": {
@@ -641,6 +850,27 @@
             "op": {
               "type": "string",
               "const": "fuse"
+            },
+            "right": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "left": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "intersect"
             },
             "right": {
               "type": "string"
@@ -787,6 +1017,76 @@
             "x",
             "y",
             "angle"
+          ]
+        }
+      ]
+    },
+    "LoftSection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "center": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "kind": {
+              "type": "string",
+              "const": "circle"
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            },
+            "z": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "z",
+            "center",
+            "radius"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "polygon"
+            },
+            "profile": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "maxItems": 64,
+              "minItems": 3
+            },
+            "z": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "z",
+            "profile"
           ]
         }
       ]
@@ -1163,6 +1463,66 @@
       "required": [
         "id",
         "operation"
+      ]
+    },
+    "SweepSegment": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "end": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "kind": {
+              "type": "string",
+              "const": "line"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "end"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "end": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "kind": {
+              "type": "string",
+              "const": "arc"
+            },
+            "via": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "via",
+            "end"
+          ]
+        }
       ]
     },
     "Unit": {

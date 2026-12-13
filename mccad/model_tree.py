@@ -11,13 +11,24 @@ class ModelTree(Read):
     limit: int = Field(default=32, ge=1, le=100)
 
 
-def feature_nodes(name, feature):
+def feature_nodes(name, feature, dimensions=()):
     key = f"feature.{name}"
     op = feature["op"]
-    fields = {"cut": ("stock", "tool"), "fuse": ("left", "right"), "mirror": ("source",)}
+    fields = {
+        "cut": ("stock", "tool"),
+        "fuse": ("left", "right"),
+        "intersect": ("left", "right"),
+        "mirror": ("source",),
+    }
     dependencies = [f"feature.{feature[field]}" for field in fields.get(op, ())]
     if op != "feature_stack":
-        yield {"id": key, "kind": "feature", "op": op, "depends_on": dependencies}
+        yield {
+            "id": key,
+            "kind": "feature",
+            "op": op,
+            "depends_on": dependencies,
+            **({"dimensions": dimensions} if dimensions else {}),
+        }
         return
 
     previous = base = f"feature.{feature['base']}"
@@ -52,7 +63,11 @@ def page_tree(request: ModelTree):
     graph = plan["model"]
     nodes = []
     for name in plan["order"]:
-        nodes.extend(feature_nodes(name, graph["features"][name]))
+        nodes.extend(
+            feature_nodes(
+                name, graph["features"][name], plan.get("formed_dimensions", {}).get(name)
+            )
+        )
     for name, part in graph["parts"].items():
         nodes.append(
             {

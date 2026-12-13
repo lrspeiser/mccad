@@ -135,8 +135,10 @@ final class CADChatState: ObservableObject {
 
     func previewDimension(project: String, revision: String, branch: String, feature: String,
                           dimension: SketchDimensionRow, value: Double) {
-        let edit: JSONObject = ["op": "sketch.dimension", "id": feature, "dimension": dimension.id,
-                                "value": ["value": value, "unit": "mm"]]
+        var edit: JSONObject = ["op": dimension.formed ? "feature.dimension" : "sketch.dimension",
+                                "id": feature, "dimension": dimension.name,
+                                "value": ["value": value, "unit": dimension.unit]]
+        if let section = dimension.section { edit["section"] = section }
         previewEdit(project: project, revision: revision, branch: branch, feature: feature, edit: edit, label: nil)
     }
 

@@ -16,6 +16,8 @@ from pydantic import Field, JsonValue, model_validator
 
 from .api import outputs
 from .enclosure import Enclosure, Grid, estimates, model, sweep
+from .formed_dimensions import dimensions as formed_dimensions
+from .formed_dimensions import update as update_formed_dimension
 from .instrument import Instrument
 from .mate_inputs import (
     AssemblyOp,
@@ -106,6 +108,24 @@ class Dimension(Strict):
     value: Length
 
 
+class Angle(Strict):
+    value: float = Field(ge=-360, le=360)
+    unit: Literal["deg"]
+
+
+class Ratio(Strict):
+    value: float = Field(ge=0, le=1)
+    unit: Literal["ratio"]
+
+
+class FeatureDimension(Strict):
+    op: Literal["feature.dimension"]
+    id: FeatureID
+    dimension: FeatureID
+    section: int | None = Field(default=None, ge=1, le=12)
+    value: Length | Angle | Ratio
+
+
 class StackEdit(Strict):
     id: FeatureID
 
@@ -149,6 +169,7 @@ class Write(Strict):
             | Replace
             | Place
             | Dimension
+            | FeatureDimension
             | SuppressStep
             | ReorderSteps
             | ReplaceStep
@@ -413,7 +434,10 @@ def edited(request, parent):
             update_assembly_graph(data["graph"], op)
             data.pop("swerve", None)
             data.pop("swerve_candidate", None)
-        elif isinstance(op, (Replace, Place, Dimension, StackEdit)) and data["kind"] == "custom.v1":
+        elif (
+            isinstance(op, (Replace, Place, Dimension, FeatureDimension, StackEdit))
+            and data["kind"] == "custom.v1"
+        ):
             entries = data["graph"]["occurrences" if isinstance(op, Place) else "features"]
             if op.id not in entries:
                 raise ValueError(f"unknown {op.op.split('.')[0]} {op.id}")
@@ -426,6 +450,8 @@ def edited(request, parent):
                 entries[op.id]["origin"] = op.origin_mm
             elif isinstance(op, StackEdit):
                 edit_stack(entries[op.id], op)
+            elif isinstance(op, FeatureDimension):
+                update_formed_dimension(entries[op.id], op)
             else:
                 from .sketch import set_dimension
 
@@ -464,6 +490,12 @@ def prepare(source: Custom | Enclosure | Instrument):
         return source, plan
     plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
     if isinstance(source, Custom):
+        if controls := {
+            name: rows
+            for name, feature in plan["model"]["features"].items()
+            if (rows := formed_dimensions(feature))
+        }:
+            plan["formed_dimensions"] = controls
         if source.swerve:
             from .swerve import replay
             from .swerve_stock import catalog

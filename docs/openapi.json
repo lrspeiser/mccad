@@ -9190,6 +9190,28 @@
         "title": "Tree",
         "type": "object"
       },
+      "Angle": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "maximum": 360,
+            "minimum": -360,
+            "title": "Value",
+            "type": "number"
+          },
+          "unit": {
+            "const": "deg",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "Angle",
+        "type": "object"
+      },
       "Concentric": {
         "additionalProperties": false,
         "properties": {
@@ -9502,6 +9524,62 @@
           "occurrence",
           "connector"
         ]
+      },
+      "FeatureDimension": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "feature.dimension",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "dimension": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Dimension",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Length"
+              },
+              {
+                "$ref": "#/components/schemas/Angle"
+              },
+              {
+                "$ref": "#/components/schemas/Ratio"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "dimension",
+          "value"
+        ],
+        "title": "FeatureDimension",
+        "type": "object"
       },
       "Fixed": {
         "additionalProperties": false,
@@ -10233,6 +10311,28 @@
         "title": "ProjectIntent",
         "type": "object"
       },
+      "Ratio": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Value",
+            "type": "number"
+          },
+          "unit": {
+            "const": "ratio",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "Ratio",
+        "type": "object"
+      },
       "RemoveMate": {
         "additionalProperties": false,
         "properties": {
@@ -10895,6 +10995,7 @@
                   "assembly.mate.remove": "#/components/schemas/RemoveMate",
                   "assembly.mate.set": "#/components/schemas/SetMate",
                   "divider.set": "#/components/schemas/SetDivider",
+                  "feature.dimension": "#/components/schemas/FeatureDimension",
                   "feature.reorder": "#/components/schemas/ReorderSteps",
                   "feature.replace": "#/components/schemas/Replace",
                   "feature.step.replace": "#/components/schemas/ReplaceStep",
@@ -10920,6 +11021,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/Dimension"
+                },
+                {
+                  "$ref": "#/components/schemas/FeatureDimension"
                 },
                 {
                   "$ref": "#/components/schemas/SuppressStep"
@@ -18427,6 +18531,215 @@
             ]
           },
           {
+            "type": "object",
+            "properties": {
+              "angle_deg": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "revolve"
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "profile": {
+                "description": "Ordered radius and height pairs in the local XZ plane.",
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "maxItems": 256,
+                "minItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "origin",
+              "profile",
+              "angle_deg"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "inner_radius": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "sweep"
+              },
+              "path": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SweepSegment"
+                },
+                "maxItems": 32,
+                "minItems": 1
+              },
+              "radius": {
+                "type": "number",
+                "format": "double"
+              },
+              "start": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "start",
+              "path",
+              "radius"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "op": {
+                "type": "string",
+                "const": "loft"
+              },
+              "ruled": {
+                "type": "boolean"
+              },
+              "sections": {
+                "description": "Increasing heights in parallel XY planes, with matching polygon vertex order.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LoftSection"
+                },
+                "maxItems": 12,
+                "minItems": 2
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "sections",
+              "ruled"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "draft_extrude"
+              },
+              "profile": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "maxItems": 256,
+                "minItems": 3
+              },
+              "taper_deg": {
+                "description": "A positive draft narrows toward the top cap.",
+                "type": "number",
+                "format": "double"
+              },
+              "z": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "profile",
+              "z",
+              "height",
+              "taper_deg"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "angle_deg": {
+                "type": "number",
+                "format": "double"
+              },
+              "first_flange": {
+                "description": "Straight lengths from the flange ends to the bend tangency points.",
+                "type": "number",
+                "format": "double"
+              },
+              "inside_radius": {
+                "type": "number",
+                "format": "double"
+              },
+              "k_factor": {
+                "description": "Neutral-axis depth divided by sheet thickness, supplied by the designer.",
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "sheet_bend"
+              },
+              "second_flange": {
+                "type": "number",
+                "format": "double"
+              },
+              "thickness": {
+                "type": "number",
+                "format": "double"
+              },
+              "width": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "width",
+              "thickness",
+              "inside_radius",
+              "first_flange",
+              "second_flange",
+              "angle_deg",
+              "k_factor"
+            ]
+          },
+          {
             "description": "Regular polygon centred on the bottom face. Flat normal along +X.",
             "type": "object",
             "properties": {
@@ -18564,6 +18877,27 @@
               "left",
               "right"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "left": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "const": "intersect"
+              },
+              "right": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "left",
+              "right"
+            ]
           }
         ]
       },
@@ -18604,6 +18938,76 @@
         "additionalProperties": false,
         "required": [
           "origin"
+        ]
+      },
+      "LoftSection": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "center": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "kind": {
+                "type": "string",
+                "const": "circle"
+              },
+              "radius": {
+                "type": "number",
+                "format": "double"
+              },
+              "z": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "z",
+              "center",
+              "radius"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "polygon"
+              },
+              "profile": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "maxItems": 64,
+                "minItems": 3
+              },
+              "z": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "z",
+              "profile"
+            ]
+          }
         ]
       },
       "MirrorPlane": {
@@ -18953,6 +19357,66 @@
         "required": [
           "id",
           "operation"
+        ]
+      },
+      "SweepSegment": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "kind": {
+                "type": "string",
+                "const": "line"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "end"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "end": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "kind": {
+                "type": "string",
+                "const": "arc"
+              },
+              "via": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "via",
+              "end"
+            ]
+          }
         ]
       },
       "Unit": {

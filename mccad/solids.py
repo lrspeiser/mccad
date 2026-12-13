@@ -16,6 +16,8 @@ from OCP.gp import gp_Trsf
 
 from .enclosure import Enclosure, estimates
 from .feature_stack import cut, evaluate_stack, solid
+from .formed_solid import FORMED, flat_pattern
+from .formed_solid import build as build_formed
 from .mass_math import assembly_moments, solid_moments
 
 
@@ -89,6 +91,8 @@ def evaluate(features, order, sketch_points=None, evidence=None):
                 )
             case "fuse":
                 body = shapes[op["left"]].fuse(shapes[op["right"]]).clean()
+            case "intersect":
+                body = shapes[op["left"]].intersect(shapes[op["right"]]).clean()
             case "cut":
                 body = cut(shapes[op["stock"]], shapes[op["tool"]], name)
             case "mirror":
@@ -99,6 +103,10 @@ def evaluate(features, order, sketch_points=None, evidence=None):
                 body, report = evaluate_stack(op, shapes)
                 if evidence is not None:
                     evidence[name] = report
+            case operation if operation in FORMED:
+                body = build_formed(op, name)
+                if any(abs(value) > 5000.000001 for value in extents(body)):
+                    raise ValueError(f"FORMED_RANGE: {name}: geometry exceeds +/- 5 m")
             case _:
                 raise ValueError("unsupported operation")
         shapes[name] = solid(body, name)
@@ -242,10 +250,16 @@ def produce(root: Path):
     stack_evidence = {}
     solids = evaluate(graph["features"], plan["order"], plan.get("sketch_points"), stack_evidence)
     parts = {}
+    flats = []
     for name, part in graph["parts"].items():
         shape = solids[part["body"]]
         parts[name] = shape
         cq.exporters.export(shape, str(root / f"part-{name}.step"))
+        feature = graph["features"][part["body"]]
+        if feature["op"] == "sheet_bend":
+            flats.append(flat_pattern(root / f"flat-{name}.dxf", name, feature))
+    if flats:
+        (root / "flat-patterns.json").write_text(json.dumps({"parts": flats}, indent=2) + "\n")
     assy = grouping(graph, parts, root, plan.get("kinematics", {}).get("local_poses"))
     objects = {}
     material_file = root / "materials.json"

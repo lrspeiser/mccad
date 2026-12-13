@@ -28,6 +28,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Simulate a milling job** checks stock, workholding and three-axis motion against a pinned CAD target and signs the exact LinuxCNC post. [Watch the fixture CAM replay](examples/milestones/43-cam-fixture.mp4) · [Download the STEP and CAM package](examples/cam-fixture.zip) · [CAM workflow](docs/cam.md)
 
+**Model formed parts** builds revolved, swept, lofted, drafted and bent solids with editable dimensions and a checked flat DXF for a single bend. [Watch the probe-seat fixture](examples/milestones/44-formed-fixture.mp4) · [Download STEP, DXF and the editable project](examples/formed-fixture.zip) · [Formed features](docs/formed-features.md)
+
 **Tolerance stacks** propagate documented manufacturing variation through revision-pinned dimensions, explain the dominant contributors, and present worst-case and statistical fit results in McCAD. [Watch nominal fit fail at a tolerance corner](examples/milestones/38-tolerance.mp4) · [Download the STEP and corner evidence](examples/tolerance-fixture.zip) · [Tolerance workflow](docs/tolerance.md)
 
 **Exact geometry measurements** resolve holes, surfaces and design datums from checked solids, measure clearance and alignment, and carry stable geometry references through edits. [Watch the fixture measurement](examples/milestones/37-metrology.mp4) · [Download the STEP and evidence](examples/metrology-fixture.zip) · [Geometry review workflow](docs/metrology.md)
