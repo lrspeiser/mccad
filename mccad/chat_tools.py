@@ -93,7 +93,7 @@ def profile(path: Path):
 
     @server.tool()
     def sketch_solve(request: SketchSolve) -> dict[str, object]:
-        """Solve a dimensioned rectangular or circular XY profile."""
+        """Solve an XY rectangle, circle or closed line-and-arc path and report free coordinates or conflicts."""
         return solve(request)
 
     @server.tool()

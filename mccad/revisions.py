@@ -77,7 +77,7 @@ class Place(Strict):
 class Dimension(Strict):
     op: Literal["sketch.dimension"]
     id: str
-    dimension: Literal["x", "y", "width", "depth", "radius"]
+    dimension: str = Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")
     value: Length
 
 
@@ -125,15 +125,19 @@ def model_schema():
 
 
 def compile_model(graph):
+    return model_process(graph)
+
+
+def model_process(payload, *arguments):
     binary = ROOT / "target" / "release" / ("mccad-model.exe" if os.name == "nt" else "mccad-model")
     if not binary.is_file():
         raise RuntimeError("compile the local engine with cargo build --locked --release")
-    body = json.dumps(graph, separators=(",", ":"), allow_nan=False)
+    body = json.dumps(payload, separators=(",", ":"), allow_nan=False)
     if len(body.encode()) > 262144:
         raise ValueError("model exceeds 256 KiB")
     try:
         result = subprocess.run(
-            [str(binary)],
+            [str(binary), *arguments],
             input=body,
             text=True,
             capture_output=True,

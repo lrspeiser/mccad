@@ -220,3 +220,9 @@ The nested fixture arrives as an inch-based STEP. McCAD checks the upload, norma
 [Watch the 15-second replay](../examples/milestones/20-desktop-chat.mp4) · [Download the selected STEP and evidence](../examples/chat-plate.zip)
 
 The replay uses a real saved conversation and the two corresponding GLBs. The user asks for an 80 × 45 mm plate with a 6 mm through hole. McCAD displays the 8 mm and 10 mm solids and their measured model masses. The user applies the 8 mm option, exports STEP and reopens the app with the conversation and revision intact.
+
+## 21 · Constrained line-and-arc sketch
+
+[Watch the 24-second replay](../examples/milestones/21-constrained-sketch.mp4) · [Download STEP and evidence](../examples/arc-guide-fixture.zip) · [Edit this fixture](constrained-sketch.md)
+
+The fixture starts on an empty workspace. A line-and-arc sketch becomes a drilled solid alongside a separate stop. Extending a named dimension creates a measured clash. The replay shows two passing repairs and the selected assembly with a 5 mm gap. Model lines come from the part STEP. Solid views use the signed preview GLB files.

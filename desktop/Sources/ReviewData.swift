@@ -147,9 +147,42 @@ func csv(_ url: URL) -> [[String: String]] {
     }
 }
 
+struct SketchDimensionRow: Identifiable {
+    let id: String
+    let value: Double
+
+    var title: String { id.replacingOccurrences(of: "_", with: " ") }
+}
+
 struct FeatureRow: Identifiable {
     let id: String
     let operation: String
+    let dimensions: [SketchDimensionRow]
+
+    init(id: String, member: JSONObject) {
+        self.id = id
+        operation = member["op"] as? String ?? "feature"
+        switch operation {
+        case "sketch_extrude":
+            let path = member["path"] as? JSONObject
+            let constraints = path?["constraints"] as? [String: JSONObject] ?? [:]
+            dimensions = constraints.keys.sorted().compactMap { name in
+                guard let value = constraints[name]?["value"] as? Double else { return nil }
+                return SketchDimensionRow(id: name, value: value)
+            }
+        case "rectangle_extrude", "cylinder":
+            let origin = member["origin"] as? [Double] ?? []
+            let size = member["size"] as? [Double] ?? []
+            var rows = zip(["x", "y"], origin).map { SketchDimensionRow(id: $0, value: $1) }
+            rows += zip(["width", "depth"], size).map { SketchDimensionRow(id: $0, value: $1) }
+            if let radius = member["radius"] as? Double {
+                rows.append(SketchDimensionRow(id: "radius", value: radius))
+            }
+            dimensions = rows
+        default:
+            dimensions = []
+        }
+    }
 }
 
 struct CheckRow: Identifiable {
@@ -186,7 +219,7 @@ struct ReviewEvidence {
         let source = plan["model"] as? JSONObject
         let members = source?["features"] as? [String: JSONObject] ?? [:]
         features = (plan["order"] as? [String] ?? members.keys.sorted()).map {
-            FeatureRow(id: $0, operation: members[$0]?["op"] as? String ?? "feature")
+            FeatureRow(id: $0, member: members[$0] ?? [:])
         }
         let key = report["selected"] as? String
         let winner = (report["attempts"] as? [JSONObject] ?? []).first {

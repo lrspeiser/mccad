@@ -29,7 +29,7 @@ An incomplete sketch returns its unresolved dimensions. Contradictory dimensions
 
 A preview records the proposed revision SHA, base, changed dependencies, exact interferences and file hashes. The project head advances when the signed preview is accepted. A stale base, unexpected project or revision, modified command, or solid interference blocks acceptance. Repeating the same accepted command returns its original revision. The existing `revision_write` path remains available for callers saving a draft directly.
 
-This pass covers anchored, axis-aligned rectangular and circular profiles and linear project history. The general sketch solver, feature dependency editing, topology remapping and live subscription chat remain on the [roadmap](roadmap.md).
+This pass covers anchored, axis-aligned rectangular and circular profiles and linear project history. The [line-and-arc sketch pass](constrained-sketch.md) adds named point relations and direct inspector edits. Feature dependency editing, topology remapping and live subscription qualification remain on the [roadmap](roadmap.md).
 
 ## Reproduce the video
 

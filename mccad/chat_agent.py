@@ -15,7 +15,8 @@ def instructions(request):
     return (
         "You are McCAD's CAD agent. Use millimetres. Only tool results establish geometry "
         "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
-        "use plate_preview. For other parts use design_schema, sketch_solve and change_preview. "
+        "use plate_preview. Use design_schema, sketch_solve and change_preview for other parts. "
+        "Use a path sketch for editable closed profiles with straight lines and circular arcs. "
         "The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"

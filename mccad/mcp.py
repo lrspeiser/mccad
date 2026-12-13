@@ -199,7 +199,7 @@ def design_schema() -> dict[str, object]:
 
 @server.tool()
 def sketch_solve(request: SketchSolve) -> dict[str, object]:
-    """Solve anchored XY rectangle or circle dimensions. Report unresolved/conflicting constraints or return an editable extrusion feature in mm."""
+    """Solve an XY rectangle, circle or closed line-and-arc path. Return free coordinates, conflicting constraints or an editable extrusion feature in mm."""
     return solve(request)
 
 

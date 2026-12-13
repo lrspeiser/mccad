@@ -18,7 +18,30 @@ from .enclosure import Enclosure, estimates
 from .study import G
 
 
-def evaluate(features, order):
+def sketch_wire(segments, points, z):
+    def vertex(name):
+        return cq.Vector(*points[name], z)
+
+    edges = []
+    for segment in segments:
+        start = vertex(segment["start"])
+        end = vertex(segment["end"])
+        if segment["kind"] == "line":
+            edges.append(cq.Edge.makeLine(start, end))
+        else:
+            edges.append(cq.Edge.makeThreePointArc(start, vertex(segment["via"]), end))
+    wire = cq.Wire.assembleEdges(edges)
+    if not wire.IsClosed() or not wire.isValid():
+        raise ValueError("SKETCH_WIRE: require one valid closed wire")
+    if any(abs(value) > 5000.000001 for value in extents(wire)):
+        raise ValueError("SKETCH_RANGE: profile passes outside +/- 5 m")
+    face = cq.Face.makeFromWires(wire)
+    if not face.isValid() or face.Area() <= 0:
+        raise ValueError("SKETCH_FACE: require one valid interior without self-intersection")
+    return wire
+
+
+def evaluate(features, order, sketch_points=None):
     shapes = {}
     for name in order:
         op = features[name]
@@ -46,6 +69,9 @@ def evaluate(features, order):
                     .extrude(op["height"])
                     .val()
                 )
+            case "sketch_extrude":
+                wire = sketch_wire(op["path"]["segments"], (sketch_points or {})[name], op["z"])
+                body = cq.Solid.extrudeLinear(wire, [], (0, 0, op["height"]))
             case "regular_prism":
                 angle = math.pi / op["sides"]
                 radius = op["across_flats"] / (2 * math.cos(angle))
@@ -231,7 +257,7 @@ def vertical_drop(s, base):
 def produce(root: Path):
     plan = json.loads((root / "plan.json").read_text())
     graph = plan["model"]
-    solids = evaluate(graph["features"], plan["order"])
+    solids = evaluate(graph["features"], plan["order"], plan.get("sketch_points"))
     parts = {}
     for name, part in graph["parts"].items():
         shape = solids[part["body"]]

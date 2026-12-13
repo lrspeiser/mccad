@@ -74,7 +74,7 @@ For loopback HTTP set a fresh `MCCAD_TOKEN` and run `uv run --locked python -m m
 | POST `/v2/inspect` | `design_inspect` | `inspect(Inspect(...))` | Check readings and uncertainty against a signed panel inspection plan |
 | POST `/v2/motion` | `design_motion` | `analyze(Travel(...))` | Sweep a saved revision, return diagnostic poses, clearance evidence and ideal dynamics |
 | GET `/v2/model` | `design_schema` | `model_schema()` | Machine-readable graph schema |
-| POST `/v2/sketch/solve` | `sketch_solve` | `solve(SketchSolve(...))` | Dimensioned rectangle or circle, free dimensions or constraints in conflict |
+| POST `/v2/sketch/solve` | `sketch_solve` | `solve(SketchSolve(...))` | Dimensioned rectangle, circle or [line-and-arc path](constrained-sketch.md), free coordinates or constraints in conflict |
 | POST `/v2/changes/preview` | `change_preview` | `preview(Write(...))` | Checked STEP, GLB, issues and signed preview |
 | POST `/v2/changes/commit` | `change_commit` | `accept(Accept(...))` | Commit the signed clash-free option to the stated project |
 | POST `/v2/revisions` | `revision_write` | `commit(Write(...))` | New revision or original response to an identical retry |

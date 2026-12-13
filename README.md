@@ -10,6 +10,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **CAD Chat** can also design and revise a plate inside the app. See two signed options, view either solid, apply one and save its STEP. It runs with the offline demo or a tool-capable model already installed in Ollama. [Watch the replay](examples/milestones/20-desktop-chat.mp4) · [Open the Mac guide](docs/mac-app.md#work-in-cad-chat)
 
+**Editable sketches** support named dimensions, straight edges and circular arcs. Edit a dimension in the Mac feature inspector or through MCP, review an exact rebuild and apply the passing option. [Watch the arc-guide fixture](examples/milestones/21-constrained-sketch.mp4) · [Download the fixture](examples/arc-guide-fixture.zip)
+
 ## Roadmap to primary CAD use
 
 Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)

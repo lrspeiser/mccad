@@ -21,7 +21,7 @@ from .chatgpt_chat import chatgpt_turn
 from .desktop_bridge import Present, desktop_present
 from .ollama_chat import ollama_turn
 from .packages import materialize, save
-from .revisions import Materialize
+from .revisions import Dimension, Materialize
 from .validation import Strict
 
 Token = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
@@ -46,6 +46,13 @@ class Prompt(Strict):
     history: list[Message] = Field(default_factory=list, max_length=8)
 
 
+class DimensionPreview(Strict):
+    action: Literal["dimension"]
+    turn: Token
+    context: Context
+    edit: Dimension
+
+
 class Apply(Strict):
     action: Literal["apply"]
     turn: Token
@@ -56,7 +63,9 @@ class AccountAction(Strict):
     action: Literal["chatgpt_status", "chatgpt_connect", "chatgpt_disconnect"]
 
 
-Request = TypeAdapter(Annotated[Prompt | Apply | AccountAction, Field(discriminator="action")])
+Request = TypeAdapter(
+    Annotated[Prompt | DimensionPreview | Apply | AccountAction, Field(discriminator="action")]
+)
 
 
 def emit(event, **payload):
@@ -97,18 +106,42 @@ def parameters(text, design):
     return width, depth, height, diameter
 
 
-async def chat_turn(request: Prompt, command, args):
+async def chat_turn(request: Prompt | DimensionPreview, command, args):
     params = StdioServerParameters(
         command=command, args=args, env={"MCCAD_OUT": os.getenv("MCCAD_OUT", "out")}
     )
     async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
         await session.initialize()
-        if request.provider == "ollama":
+        if isinstance(request, DimensionPreview):
+            await dimension_turn(request, session)
+        elif request.provider == "ollama":
             await ollama_turn(request, session, emit)
         elif request.provider == "chatgpt":
             await chatgpt_turn(request, session, emit)
         else:
             await local_turn(request, session)
+
+
+async def dimension_turn(request, session):
+    value = request.edit.value.mm()
+    name = request.edit.dimension.replace("_", " ")
+    arguments = {
+        "request": {
+            "project": request.context.project,
+            "base": request.context.base,
+            "key": request.turn,
+            "operations": [request.edit.model_dump()],
+        },
+        "label": f"{name} to {value:g} mm",
+    }
+    emit("status", text="Solving the sketch and checking the changed solid")
+    reply = await session.call_tool("change_preview", arguments)
+    if reply.isError:
+        detail = next(
+            (part.text for part in reply.content if part.type == "text"), "Preview failed"
+        )
+        raise ValueError(detail[:600])
+    emit("option", option=reply.structuredContent)
 
 
 async def local_turn(request, session):
@@ -157,8 +190,8 @@ def apply(request: Apply):
     emit("published", run=bundle["run"])
 
 
-async def run(request: Prompt, executable: str | None):
-    if request.provider == "chatgpt":
+async def run(request: Prompt | DimensionPreview, executable: str | None):
+    if isinstance(request, Prompt) and request.provider == "chatgpt":
         require_pilot()
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)

@@ -5,6 +5,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod sketch;
+use sketch::SketchExtrusion;
+
 type Map<T> = BTreeMap<String, T>;
 type Point = [f64; 3];
 type Rotation = [Point; 3];
@@ -122,6 +125,8 @@ pub enum Feature {
         size: [f64; 2],
         height: f64,
     },
+    /// Ordered line and circular-arc profile rebuilt from named constraints.
+    SketchExtrude(SketchExtrusion),
     /// Regular polygon centred on the bottom face. Flat normal along +X.
     RegularPrism {
         origin: Point,
@@ -176,6 +181,8 @@ pub struct Compiled {
     pub fingerprints: Map<String>,
     pub placements: Map<Pose>,
     pub frame_poses: Map<Pose>,
+    #[serde(skip_serializing_if = "Map::is_empty")]
+    pub sketch_points: Map<Map<[f64; 2]>>,
     pub compiler: &'static str,
 }
 
@@ -194,17 +201,20 @@ fn length(x: &mut f64, factor: f64, positive: bool) -> Result<(), String> {
     Ok(())
 }
 
+fn valid_name(name: &str) -> bool {
+    name.len() <= 48
+        && name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
+}
+
 fn names<T>(items: &Map<T>, limit: usize) -> Result<(), String> {
     if items.is_empty() || items.len() > limit {
         return Err(format!("COUNT_OUT_OF_RANGE: require 1..={limit} entries"));
     }
     for name in items.keys() {
-        if name.len() > 48
-            || !name.starts_with(|c: char| c.is_ascii_lowercase())
-            || !name
-                .bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_')
-        {
+        if !valid_name(name) {
             return Err(format!("INVALID_ID: {name}"));
         }
     }
@@ -314,6 +324,7 @@ impl Feature {
                 }
                 length(height, factor, true)?;
             }
+            Self::SketchExtrude(sketch) => sketch.normalize(factor)?,
             Self::RegularPrism {
                 origin,
                 sides,
@@ -402,8 +413,25 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
         Unit::In => 25400.,
     };
     model.unit = Unit::Mm;
+    let mut sketch_points = Map::new();
     for (name, node) in &mut model.features {
         node.normalize(factor).map_err(|e| format!("{name}: {e}"))?;
+        if let Feature::SketchExtrude(extrusion) = node {
+            let solution = extrusion
+                .path
+                .solve()
+                .map_err(|err| format!("{name}: {err}"))?;
+            match solution.points {
+                Some(points) => {
+                    sketch_points.insert(name.clone(), points);
+                }
+                None => {
+                    let diagnostic =
+                        serde_json::to_string(&solution).expect("bounded sketch solution");
+                    return Err(format!("SKETCH_UNSOLVED: {name}: {diagnostic}"));
+                }
+            }
+        }
     }
     let mut order = Vec::new();
     let mut marks = Map::new();
@@ -482,6 +510,7 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
         fingerprints: marks,
         placements,
         frame_poses,
+        sketch_points,
         compiler: env!("CARGO_PKG_VERSION"),
     })
 }

@@ -132,6 +132,24 @@ final class CADChatState: ObservableObject {
         launch(packet, stoppable: true)
     }
 
+    func previewDimension(project: String, revision: String, feature: String,
+                          dimension: SketchDimensionRow, value: Double) {
+        guard !running else { return }
+        attach(project: project, revision: revision, selected: feature)
+        let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        history.turn = turn
+        history.options = []
+        history.applied = nil
+        history.needsExport = nil
+        persist()
+        launch([
+            "action": "dimension", "turn": turn,
+            "context": ["project": project, "base": revision, "selection": feature],
+            "edit": ["op": "sketch.dimension", "id": feature, "dimension": dimension.id,
+                     "value": ["value": value, "unit": "mm"]],
+        ], stoppable: true, initialStatus: "Building dimension preview")
+    }
+
     func checkChatGPT() {
         guard !running, CADChatProvider.available.contains(.chatgpt) else { return }
         launch(["action": "chatgpt_status"], stoppable: false, initialStatus: "Checking ChatGPT plan")

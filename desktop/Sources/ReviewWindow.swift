@@ -15,6 +15,7 @@ struct ReviewWindow: View {
     @State private var filter = ""
     @State private var connection = false
     @State private var showChat = false
+    @State private var dimensionEdit: SketchDimensionEdit?
     private let tick = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -41,6 +42,13 @@ struct ReviewWindow: View {
         .onReceive(tick) { _ in state.refresh() }
         .onAppear(perform: state.refresh)
         .sheet(isPresented: $connection) { connectionSheet }
+        .sheet(item: $dimensionEdit) { edit in
+            SketchDimensionEditor(edit: edit) { value in
+                chat.previewDimension(project: edit.project, revision: edit.revision,
+                                      feature: edit.feature, dimension: edit.dimension, value: value)
+                showChat = true
+            }
+        }
         .alert("McCAD review", isPresented: Binding(
             get: { state.problem != nil }, set: { if !$0 { state.problem = nil } })) {
                 Button("Dismiss", role: .cancel) { state.problem = nil }
@@ -248,15 +256,41 @@ struct ReviewWindow: View {
             Text("This bundle contains imported geometry. Feature order is available for McCAD-generated models.")
                 .font(.subheadline).foregroundStyle(.secondary)
         } else {
-            ForEach(Array(state.evidence.features.enumerated()), id: \.element.id) { index, feature in
-                HStack {
-                    Text((index + 1).formatted()).monospacedDigit().foregroundStyle(.secondary)
-                        .frame(width: 27, alignment: .leading)
-                    Text(feature.id).font(.system(size: 11, design: .monospaced)).lineLimit(1)
-                    Spacer(minLength: 4)
-                    Text(feature.operation).foregroundStyle(accent)
-                }.font(.caption)
+            ForEach(state.evidence.features) { feature in
+                if feature.dimensions.isEmpty {
+                    featureLabel(feature)
+                } else {
+                    DisclosureGroup { featureDimensions(feature) } label: { featureLabel(feature) }
+                }
             }
+        }
+    }
+
+    private func featureLabel(_ feature: FeatureRow) -> some View {
+        HStack {
+            Text(feature.id).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+            Spacer(minLength: 4)
+            Text(feature.operation.replacingOccurrences(of: "_", with: " "))
+                .foregroundStyle(accent).lineLimit(1)
+        }.font(.caption)
+    }
+
+    private func featureDimensions(_ feature: FeatureRow) -> some View {
+        ForEach(feature.dimensions) { dimension in
+            HStack {
+                Text(dimension.title)
+                Spacer()
+                let length = dimension.value.formatted(.number.precision(.fractionLength(0...3))) + " mm"
+                if let project = state.active?.editableProject, let revision = state.active?.revision {
+                    Button(length) {
+                        dimensionEdit = SketchDimensionEdit(project: project, revision: revision,
+                                                            feature: feature.id, dimension: dimension)
+                    }.buttonStyle(.link).disabled(chat.running)
+                    .accessibilityLabel("Edit \(dimension.title), \(length)")
+                } else {
+                    Text(length).foregroundStyle(.secondary)
+                }
+            }.font(.caption).padding(.vertical, 3)
         }
     }
 
@@ -322,5 +356,58 @@ struct ReviewWindow: View {
                 Button("Done") { connection = false }.keyboardShortcut(.defaultAction)
             }
         }.padding(24).frame(width: 510)
+    }
+}
+
+private struct SketchDimensionEdit: Identifiable {
+    let id = UUID()
+    let project: String
+    let revision: String
+    let feature: String
+    let dimension: SketchDimensionRow
+}
+
+private struct SketchDimensionEditor: View {
+    let edit: SketchDimensionEdit
+    let preview: (Double) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var valueFocused: Bool
+    @State private var input: String
+
+    init(edit: SketchDimensionEdit, preview: @escaping (Double) -> Void) {
+        self.edit = edit
+        self.preview = preview
+        _input = State(initialValue: edit.dimension.value.formatted(
+            .number.grouping(.never).precision(.fractionLength(0...3))))
+    }
+
+    private var value: Double? {
+        guard let value = try? FloatingPointFormatStyle<Double>.number
+            .parseStrategy.parse(input.trimmingCharacters(in: .whitespacesAndNewlines)),
+              value.isFinite, abs(value) <= 5000,
+              abs(value * 1000 - (value * 1000).rounded()) < 0.000001
+        else { return nil }
+        return value
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Edit \(edit.dimension.title)").font(.headline)
+            Text("Feature \(edit.feature)").font(.caption).foregroundStyle(.secondary)
+            HStack {
+                TextField("Dimension", text: $input).textFieldStyle(.roundedBorder)
+                    .focused($valueFocused).accessibilityLabel("Dimension in millimetres")
+                Text("mm")
+            }
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Check preview") {
+                    guard let value else { return }
+                    preview(value)
+                    dismiss()
+                }.keyboardShortcut(.defaultAction).disabled(value == nil)
+            }
+        }.padding(20).frame(width: 310).onAppear { valueFocused = true }
     }
 }

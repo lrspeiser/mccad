@@ -1,10 +1,10 @@
-"""Dimensioned XY profiles that can be edited without replacing the feature."""
+"""Editable XY profiles and constraint diagnostics."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from .revisions import Length
+from .revisions import Length, model_process
 from .validation import Strict
 
 DimensionName = Literal["x", "y", "width", "depth", "radius"]
@@ -20,15 +20,76 @@ class Constraint(Strict):
     value: Length
 
 
+ID = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")]
+Coordinate = Annotated[float, Field(ge=-5000, le=5000)]
+
+
+class Line(Strict):
+    kind: Literal["line"]
+    start: ID
+    end: ID
+
+
+class Arc(Strict):
+    kind: Literal["arc"]
+    start: ID
+    via: ID
+    end: ID
+
+
+class Anchor(Strict):
+    kind: Literal["x", "y"]
+    point: ID
+    value: Coordinate
+
+
+class Offset(Strict):
+    kind: Literal["dx", "dy"]
+    first: ID
+    second: ID
+    value: Coordinate
+
+
+class Alignment(Strict):
+    kind: Literal["horizontal", "vertical", "coincident"]
+    first: ID
+    second: ID
+
+
+class PathSketch(Strict):
+    points: list[ID] = Field(min_length=2, max_length=64)
+    segments: list[Annotated[Line | Arc, Field(discriminator="kind")]] = Field(
+        min_length=2, max_length=64, description="One closed ordered loop with shared point IDs"
+    )
+    constraints: dict[ID, Annotated[Anchor | Offset | Alignment, Field(discriminator="kind")]] = (
+        Field(default_factory=dict, max_length=256, description="Named constraints in mm")
+    )
+
+
 class SketchSolve(Strict):
-    profile: Literal["rectangle", "circle"]
+    profile: Literal["rectangle", "circle", "path"]
     constraints: list[Constraint] = Field(default_factory=list, max_length=24)
     z: Length
     height: Length
+    path: PathSketch | None = None
+
+    @model_validator(mode="after")
+    def profile_fields(self):
+        if self.profile == "path" and (self.path is None or self.constraints):
+            raise ValueError("Path profiles need path points, segments and any constraints")
+        if self.profile != "path" and self.path is not None:
+            raise ValueError("Path fields require profile=path")
+        return self
 
 
 def set_dimension(feature, name, millimetres):
     operation = feature.get("op")
+    if operation == "sketch_extrude":
+        relation = feature["path"]["constraints"].get(name)
+        if relation is None or relation["kind"] not in {"x", "y", "dx", "dy"}:
+            raise ValueError(f"SKETCH_DIMENSION: {name} is not a named length")
+        relation["value"] = millimetres
+        return
     locations = next((fields for kind, fields in PROFILES.values() if kind == operation), {})
     if name not in locations:
         raise ValueError(f"SKETCH_DIMENSION: {name} cannot be set on {operation}")
@@ -43,6 +104,11 @@ def set_dimension(feature, name, millimetres):
 
 
 def solve(request: SketchSolve):
+    if request.path is not None:
+        return model_process(
+            {"path": request.path.model_dump(), "z": request.z.mm(), "height": request.height.mm()},
+            "--solve-sketch",
+        )
     operation, locations = PROFILES[request.profile]
     values = {}
     conflicts = []

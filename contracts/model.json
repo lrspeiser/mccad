@@ -43,6 +43,169 @@
     "occurrences"
   ],
   "$defs": {
+    "Constraint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "x"
+            },
+            "point": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "point",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "y"
+            },
+            "point": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "point",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "dx"
+            },
+            "second": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "first",
+            "second",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "dy"
+            },
+            "second": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "first",
+            "second",
+            "value"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "horizontal"
+            },
+            "second": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "first",
+            "second"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "vertical"
+            },
+            "second": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "first",
+            "second"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "first": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "coincident"
+            },
+            "second": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "first",
+            "second"
+          ]
+        }
+      ]
+    },
     "Feature": {
       "oneOf": [
         {
@@ -222,6 +385,34 @@
             "op",
             "origin",
             "size",
+            "height"
+          ]
+        },
+        {
+          "description": "Ordered line and circular-arc profile rebuilt from named constraints.",
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "sketch_extrude"
+            },
+            "path": {
+              "$ref": "#/$defs/Sketch"
+            },
+            "z": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "z",
             "height"
           ]
         },
@@ -406,6 +597,92 @@
       "required": [
         "body",
         "density_kg_m3"
+      ]
+    },
+    "Segment": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "end": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "line"
+            },
+            "start": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "start",
+            "end"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "end": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string",
+              "const": "arc"
+            },
+            "start": {
+              "type": "string"
+            },
+            "via": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "start",
+            "via",
+            "end"
+          ]
+        }
+      ]
+    },
+    "Sketch": {
+      "type": "object",
+      "properties": {
+        "constraints": {
+          "description": "Named signed offsets and geometric equalities. Axes are in the sketch plane.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Constraint"
+          }
+        },
+        "points": {
+          "description": "Include endpoint, arc control and optional construction point IDs.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 2
+        },
+        "segments": {
+          "description": "One ordered closed loop. An arc goes from start to end through via.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Segment"
+          },
+          "maxItems": 64,
+          "minItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "points",
+        "segments",
+        "constraints"
       ]
     },
     "Unit": {
