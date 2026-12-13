@@ -1,0 +1,43 @@
+{
+  "project": "optical-stage-mount",
+  "requirement": {
+    "kind": "mount_equipment.v1",
+    "max_width_mm": 180, "max_depth_mm": 120,
+    "max_mass_g": 200,
+    "material": "either",
+    "min_thickness_mm": 2.9,
+    "max_thickness_mm": 3.2,
+    "max_stock_usd_cents": 20000,
+    "quantity": 1,
+    "devices": [
+      {
+        "id": "stage",
+        "width_mm": 138, "depth_mm": 82,
+        "mounts": [
+          {"x_mm": 22, "y_mm": 15, "shank_mm": 4},
+          {"x_mm": 22, "y_mm": 67, "shank_mm": 4},
+          {"x_mm": 116, "y_mm": 15, "shank_mm": 4},
+          {"x_mm": 116, "y_mm": 67, "shank_mm": 4}
+        ]
+      }
+    ]
+  },
+  "service": {
+    "materials": {
+      "6061_t6": {"young_mpa": 68900, "poisson": 0.33},
+      "clear_pc": {"young_mpa": 2300, "poisson": 0.37}
+    },
+    "payloads": {"stage": {"mass_g": 500, "center_mm": [76, 35, 58]}},
+    "single_loss": "all",
+    "max_panel_bend_mm": 0.12,
+    "max_device_motion_mm": 0.10,
+    "max_total_mass_g": 700,
+    "loads": [
+      {"name": "upright", "effective_g": [0, 0, -1]},
+      {"name": "side_pull", "effective_g": [0, 0, -1], "forces": [
+        {"device":"stage", "force_n":[3, 0, 0], "offset_mm":[0, 0, 41]}
+      ]}
+    ]
+  },
+  "parallel_trials": 2
+}

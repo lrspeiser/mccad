@@ -48,7 +48,7 @@ def inspect(spec: Instrument, objects, plan, properties):
     plate = objects["plate"]
     require_close(extents(plate), (0, 0, 0, *site.spans, t), "panel datum")
     holes = bores_in(plate)
-    if len(holes) != 4 + site.channels * 4:
+    if len(holes) != 2 * (spec.rail_bolts or 2) + site.channels * 4:
         raise ValueError("unexpected plate holes")
     metrics = spec.metrics()
     if not isclose(properties["mass_g"], metrics["system_mass_g"], rel_tol=1e-7):
@@ -163,7 +163,50 @@ def inspect(spec: Instrument, objects, plan, properties):
                     "below_mm": -b[2],
                 }
             )
-    for x, y in [(6, 6), (6, depth - 6), (width - 6, 6), (width - 6, depth - 6)]:
+    from .rails import points
+
+    frame = points(width, depth, spec.rail_bolts or 2)
+    if spec.rail_bolts:
+        for j in range(2):
+            strip = objects[f"frame_rail_{j}"]
+            y = j * (depth - 12)
+            require_close(extents(strip), (0, y, -3, width, y + 12, 0), "rail datum")
+            axes = sorted(bores_in(strip))
+            if len(axes) != spec.rail_bolts:
+                raise ValueError("rail bore count")
+            for a, p in zip(axes, sorted(frame[j::2]), strict=True):
+                require_close(a, p, "rail bore position")
+        for index, axis in enumerate(frame):
+            joint = f"frame_joint_{index}"
+            for role, low, high in (
+                ("bolt", t + 1 - spec.bolt_mm, t + 5),
+                ("upper", t, t + 1),
+                ("lower", -4, -3),
+                ("nut", -6.75, -4),
+            ):
+                k = joint + "_" + role
+                b = extents(objects[k])
+                require_close(
+                    ((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2], b[5]),
+                    (*axis, low, high),
+                    "frame stack position",
+                )
+            for tool, low, height in (("driver", t + 5, 45), ("socket", -38, 34)):
+                probe = cq.Solid.makeCylinder(5.5, height, (*axis, low))
+                if name := obstruction(
+                    probe, {k: v for k, v in blocks.items() if not k.startswith(joint + "_")}
+                ):
+                    blocked.append({"joint": joint, "probe": tool, "obstacle": name})
+            joints.append(
+                {
+                    "id": joint,
+                    "axis_mm": axis,
+                    "axis_error_mm": 0,
+                    "tail_mm": spec.bolt_mm - t - 7.75,
+                    "below_mm": spec.bolt_mm - t - 1,
+                }
+            )
+    for x, y in frame:
         nearest = min(holes, key=lambda point: dist(point, (x, y)))
         require_close(nearest, [x, y], "frame holes do not match external interface")
         holes.remove(nearest)

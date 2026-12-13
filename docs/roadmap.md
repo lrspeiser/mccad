@@ -6,7 +6,9 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.8 adds [selection and inspection of riveted joints](splice.md). The solver selects hardware and joint geometry, tests the loss of each fastener on two meshes and can compare supplied dimensions with a signed build. The next validation step is to measure real coupons and compare their force, displacement and failure modes with predictions. Three-dimensional contact, joint fatigue and qualification remain open.
+Release 0.9 adds [assembled loads and automatic redesign](service.md) to instrument and equipment-panel synthesis. The check couples rigid device masses to flexible plates, ranks failures by demand relative to the specified limits and compares support patterns or stock. Weight, price and motion change together. Validate prototype bending and load sharing, characterize the supporting structure and obtain measured joint data before relying on the predictions.
+
+Release 0.8 added [selection and inspection of riveted joints](splice.md). The solver selects hardware and joint geometry, tests the loss of each fastener on two meshes and can compare supplied dimensions with a signed build. The next validation step is to measure real coupons and compare their force, displacement and failure modes with predictions. Three-dimensional contact, joint fatigue and qualification remain open.
 
 Release 0.7 added [motion across a single hinge or slide](motion.md) and [structural and joint load cases](strength.md). Agents can request a moving cover or check motion on an existing assembly. Multi-joint planning, hardware strength qualification, tolerance analysis and physical validation remain open.
 

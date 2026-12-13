@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .access import Access
 from .api import outputs
@@ -18,6 +18,8 @@ from .mounting import MountingPlate
 from .packages import generate, publish, save, sha
 from .requirements import Check, Requirement
 from .revisions import Materialize, Project, Sha, Write, commit, load, prepare
+from .service import Service, run_service
+from .service_report import SCOPE
 from .splice import Splice
 from .stand import Riser
 from .study import digest
@@ -38,6 +40,17 @@ class Synthesize(Strict):
         default=1, ge=1, le=3, description="Run complete batches, then select in score order"
     )
     screen_only: bool = False
+    service: Service | None = Field(
+        exclude_if=lambda x: x is None,
+        default=None,
+        description="Optional load and connection loss checks on installed instruments and equipment panels",
+    )
+
+    @model_validator(mode="after")
+    def supported_service(self):
+        if self.service:
+            self.service.validate_task(self.requirement)
+        return self
 
 
 def rank(requirement: Requirement):
@@ -85,7 +98,7 @@ def rank(requirement: Requirement):
     }
 
 
-def verify_trial(task, trial, root):
+def verify_trial(task, trial, root, service=None):
     source, plan = prepare(task.source(trial))
     built = generate(root, source.model_dump(), plan, task.requires_spice)
     checks = [
@@ -94,6 +107,8 @@ def verify_trial(task, trial, root):
         Check("solid_mass_g", built["mass_g"], task.max_mass_g),
         *task.verify(root, trial, built),
     ]
+    if service:
+        checks.extend(run_service(root, service, built))
     verified = [c.evidence() for c in checks]
     failures = [c["metric"] for c in verified if not c["passed"]]
     attempt = {
@@ -104,6 +119,8 @@ def verify_trial(task, trial, root):
         "failed": failures,
         "assembly_step_sha256": sha(root / "assembly.step"),
     }
+    if "service" in built:
+        attempt["service"] = built["service"]
     if "motion" in built:
         attempt["motion"] = built["motion"]
     if "splice" in built:
@@ -124,6 +141,20 @@ def synthesize(request: Synthesize):
         "selected": None,
         "bundle": None,
     }
+    if request.service:
+        choices = request.service.trial_order(choices)
+        report["limitations"].extend(SCOPE)
+        summary["service_order"] = (
+            "One candidate per sheet and support pattern per round, ordered within rounds by the original score. Service constraints apply to verification only."
+        )
+        summary["service_trials"] = [
+            {
+                "id": c.id,
+                "rail_bolts": c.parameters.get("rail_bolts", 0),
+                "stock": c.parameters.get("sheet_sku") or c.parameters["sheet"]["sku"],
+            }
+            for c in choices[: request.max_attempts]
+        ]
     if not choices:
         return report | {"outcome": "no_screen_match"}
     if request.screen_only:
@@ -143,6 +174,7 @@ def synthesize(request: Synthesize):
                         task,
                         candidate,
                         Path(stack.enter_context(TemporaryDirectory(dir=directory))),
+                        request.service,
                     )
                     for candidate in batch
                 ]

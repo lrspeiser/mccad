@@ -1,0 +1,377 @@
+{
+  "four": {
+    "revision": "a4a0ff61b09d3a2a9db25af2bd8ead2022462cdcec93d174d208407ee88c9eae",
+    "parent": null,
+    "evaluated": 20160,
+    "preliminary": 672,
+    "selected": "19108ecd337ea063a2448a4a",
+    "solids": 49,
+    "listed_batch_usd_cents": 4206,
+    "trials": [
+      {
+        "id": "19108ecd337ea063a2448a4a",
+        "stock": "am-0980",
+        "rail_bolts": 2,
+        "mass_g": 163.0811477165359,
+        "failed": [],
+        "peaks": {
+          "panel_bend_mm": 0.3327289163633922,
+          "device_motion_mm": 0.16910877751449602,
+          "frame.slip_fraction": 0.433438302911461,
+          "bend_over_thickness": 0.11102065944724465,
+          "unit_1.slip_fraction": 0.2945300491386497,
+          "unit_1.lift_n": 2.0413779030119157,
+          "frame.shear_n": 2.966753121521448,
+          "unit_1.shear_n": 1.8633541797472952,
+          "frame.lift_n": 0.6188777991010822,
+          "unit_1.unclamp_fraction": 0.05832508294319759,
+          "mesh_change_bend_mm": 0.004127297355828318,
+          "mesh_change_motion_mm": 0.003288491079726744,
+          "mesh_change_joint_vector_n": 0.003049647099474886,
+          "frame.bearing_mpa": 0.3093461296214389,
+          "unit_1.bearing_mpa": 0.19429368741108766,
+          "frame.unclamp_fraction": 0.017682222831459492
+        },
+        "cases_per_mesh": 27,
+        "governing": {
+          "metric": "panel_bend_mm",
+          "actual": 0.3327289163633922,
+          "limit": 0.35,
+          "mesh": "coarse",
+          "case": 13,
+          "load": "lateral",
+          "released": "frame_joint_3",
+          "passed": true,
+          "utilization": 0.9506540467525492
+        }
+      }
+    ],
+    "archive_sha256": "c87ca2e97ff87d78e41f8669aed82376882a895039c892b6a3af98d3fa4632b8"
+  },
+  "robot": {
+    "revision": "73dcab56fb1b52802c492fbd91487381516269c41fad09a31bc8a7afd2d56b3b",
+    "parent": "a4a0ff61b09d3a2a9db25af2bd8ead2022462cdcec93d174d208407ee88c9eae",
+    "evaluated": 60480,
+    "preliminary": 2016,
+    "selected": "d769721c9380bd7662e9a423",
+    "solids": 57,
+    "listed_batch_usd_cents": 5013,
+    "trials": [
+      {
+        "id": "19108ecd337ea063a2448a4a",
+        "stock": "am-0980",
+        "rail_bolts": 2,
+        "mass_g": 163.0811477165359,
+        "failed": [
+          "panel_bend_mm",
+          "device_motion_mm"
+        ],
+        "peaks": {
+          "panel_bend_mm": 0.3327289163633922,
+          "device_motion_mm": 0.16910877751449602,
+          "frame.slip_fraction": 0.433438302911461,
+          "bend_over_thickness": 0.11102065944724465,
+          "unit_1.slip_fraction": 0.2945300491386497,
+          "unit_1.lift_n": 2.0413779030119157,
+          "frame.shear_n": 2.966753121521448,
+          "unit_1.shear_n": 1.8633541797472952,
+          "frame.lift_n": 0.6188777991010822,
+          "unit_1.unclamp_fraction": 0.05832508294319759,
+          "mesh_change_bend_mm": 0.004127297355828318,
+          "mesh_change_motion_mm": 0.003288491079726744,
+          "mesh_change_joint_vector_n": 0.003049647099474886,
+          "frame.bearing_mpa": 0.3093461296214389,
+          "unit_1.bearing_mpa": 0.19429368741108766,
+          "frame.unclamp_fraction": 0.017682222831459492
+        },
+        "cases_per_mesh": 27,
+        "governing": {
+          "metric": "panel_bend_mm",
+          "actual": 0.3327289163633922,
+          "limit": 0.25,
+          "mesh": "coarse",
+          "case": 13,
+          "load": "lateral",
+          "released": "frame_joint_3",
+          "passed": false,
+          "utilization": 1.3309156654535688
+        }
+      },
+      {
+        "id": "d769721c9380bd7662e9a423",
+        "stock": "am-0980",
+        "rail_bolts": 3,
+        "mass_g": 169.24910130786225,
+        "failed": [],
+        "peaks": {
+          "panel_bend_mm": 0.12641507313703237,
+          "device_motion_mm": 0.04507800893717558,
+          "frame.slip_fraction": 0.29685017425287274,
+          "unit_1.slip_fraction": 0.2935180835531614,
+          "frame.shear_n": 2.0779512197701093,
+          "unit_1.shear_n": 1.8562704206488743,
+          "bend_over_thickness": 0.04218053825059472,
+          "unit_1.lift_n": 1.0521754311285518,
+          "mesh_change_joint_vector_n": 0.008058554117388246,
+          "frame.lift_n": 0.43032814508758305,
+          "mesh_change_motion_mm": 0.0035316252335421045,
+          "mesh_change_bend_mm": 0.003305541675474208,
+          "unit_1.unclamp_fraction": 0.030062155175101482,
+          "frame.bearing_mpa": 0.21666992198136775,
+          "unit_1.bearing_mpa": 0.1935550572081325,
+          "frame.unclamp_fraction": 0.01229508985964523
+        },
+        "cases_per_mesh": 33,
+        "governing": {
+          "metric": "panel_bend_mm",
+          "actual": 0.12641507313703237,
+          "limit": 0.25,
+          "mesh": "coarse",
+          "case": 13,
+          "load": "lateral",
+          "released": "frame_joint_3",
+          "passed": true,
+          "utilization": 0.5056602925481295
+        }
+      },
+      {
+        "id": "8fa3a56e2f66b23a7a243a67",
+        "stock": "am-0980",
+        "rail_bolts": 4,
+        "mass_g": 175.41705489918857,
+        "failed": [],
+        "peaks": {
+          "panel_bend_mm": 0.08548014980506358,
+          "unit_1.slip_fraction": 0.29514300578776426,
+          "frame.slip_fraction": 0.22581301389086042,
+          "device_motion_mm": 0.029262463444645875,
+          "unit_1.shear_n": 1.8676448762910969,
+          "frame.shear_n": 1.580691097236023,
+          "unit_1.lift_n": 1.052175431128469,
+          "mesh_change_joint_vector_n": 0.008211083451919452,
+          "bend_over_thickness": 0.028521905173528053,
+          "frame.lift_n": 0.4333315916120548,
+          "mesh_change_motion_mm": 0.0037348410102443553,
+          "mesh_change_bend_mm": 0.0027954370095467232,
+          "unit_1.unclamp_fraction": 0.030062155175099116,
+          "unit_1.bearing_mpa": 0.19474108236268525,
+          "frame.bearing_mpa": 0.1648201427715239,
+          "frame.unclamp_fraction": 0.012380902617487281
+        },
+        "cases_per_mesh": 39,
+        "governing": {
+          "metric": "panel_bend_mm",
+          "actual": 0.08548014980506358,
+          "limit": 0.25,
+          "mesh": "coarse",
+          "case": 13,
+          "load": "lateral",
+          "released": "frame_joint_3",
+          "passed": true,
+          "utilization": 0.3419205992202543
+        }
+      }
+    ],
+    "archive_sha256": "c14d4bb0c4abefd90aee06d1f8581ec82a8449b0047b236c42ef2eb048aa68cd"
+  },
+  "lab": {
+    "revision": "13eff5e98dafa2c4749d4415f9d0a7702099214fa96a0bc3a3120d917da6cd7f",
+    "parent": null,
+    "evaluated": 8,
+    "preliminary": 2,
+    "selected": "2dea0f38a1839a6f0e49eeff",
+    "solids": 1,
+    "listed_batch_usd_cents": null,
+    "trials": [
+      {
+        "id": "1c163791ac6f4db7a6185a31",
+        "stock": "am-0980",
+        "rail_bolts": 0,
+        "mass_g": 561.2997946353155,
+        "failed": [
+          "panel_bend_mm",
+          "device_motion_mm",
+          "bend_over_thickness"
+        ],
+        "peaks": {
+          "panel_bend_mm": 1.0002039919925316,
+          "device_motion_mm": 0.691978014378437,
+          "bend_over_thickness": 0.33373506572990713,
+          "system_mass_g": 561.2997946353155,
+          "mesh_change_bend_mm": 0.0028180724983759183,
+          "mesh_change_motion_mm": 0.0027572608174724718,
+          "mesh_change_joint_vector_n": 0.0013824561820535792
+        },
+        "cases_per_mesh": 18,
+        "governing": {
+          "metric": "panel_bend_mm",
+          "actual": 1.0002039919925316,
+          "limit": 0.12,
+          "mesh": "coarse",
+          "case": 7,
+          "load": "side_pull",
+          "released": "frame_joint_2",
+          "passed": false,
+          "utilization": 8.33503326660443
+        }
+      },
+      {
+        "id": "2dea0f38a1839a6f0e49eeff",
+        "stock": "am-5673",
+        "rail_bolts": 0,
+        "mass_g": 646.1162522275724,
+        "failed": [],
+        "peaks": {
+          "system_mass_g": 646.1162522275724,
+          "panel_bend_mm": 0.030976365799196454,
+          "device_motion_mm": 0.021473458004126294,
+          "mesh_change_bend_mm": 0.0026179491198370453,
+          "bend_over_thickness": 0.009756335684786285,
+          "mesh_change_motion_mm": 0.002556058503042139,
+          "mesh_change_joint_vector_n": 0.0013684080497381522
+        },
+        "cases_per_mesh": 18,
+        "governing": {
+          "metric": "system_mass_g",
+          "actual": 646.1162522275724,
+          "limit": 700.0,
+          "passed": true,
+          "utilization": 0.9230232174679606
+        }
+      }
+    ],
+    "archive_sha256": "7501a0c5aca5c2d8428cfcc87d9c9550e4c3f503b2ad6771dd7763ac4699a4f7"
+  },
+  "clamp": {
+    "revision": "8326efa019743f82802d5b87b8831e7cc9946ed0f9b5df7568f2a8109abfa438",
+    "parent": null,
+    "evaluated": 60480,
+    "preliminary": 2016,
+    "selected": "8fa3a56e2f66b23a7a243a67",
+    "solids": 65,
+    "listed_batch_usd_cents": 5013,
+    "trials": [
+      {
+        "id": "19108ecd337ea063a2448a4a",
+        "stock": "am-0980",
+        "rail_bolts": 2,
+        "mass_g": 163.0811477165359,
+        "failed": [
+          "frame.slip_fraction",
+          "panel_bend_mm",
+          "device_motion_mm"
+        ],
+        "peaks": {
+          "frame.slip_fraction": 1.5170340601901136,
+          "panel_bend_mm": 0.3327289163633922,
+          "device_motion_mm": 0.16910877751449602,
+          "bend_over_thickness": 0.11102065944724465,
+          "unit_1.slip_fraction": 0.2945300491386497,
+          "unit_1.lift_n": 2.0413779030119157,
+          "frame.shear_n": 2.966753121521448,
+          "unit_1.shear_n": 1.8633541797472952,
+          "frame.lift_n": 0.6188777991010822,
+          "frame.unclamp_fraction": 0.06188777991010822,
+          "unit_1.unclamp_fraction": 0.05832508294319759,
+          "mesh_change_bend_mm": 0.004127297355828318,
+          "mesh_change_motion_mm": 0.003288491079726744,
+          "mesh_change_joint_vector_n": 0.003049647099474886,
+          "frame.bearing_mpa": 0.3093461296214389,
+          "unit_1.bearing_mpa": 0.19429368741108766
+        },
+        "cases_per_mesh": 27,
+        "governing": {
+          "metric": "frame.slip_fraction",
+          "actual": 1.5170340601901136,
+          "limit": 1.0,
+          "joint": "frame_joint_1",
+          "mesh": "fine",
+          "case": 10,
+          "load": "lateral",
+          "released": "frame_joint_2",
+          "passed": false,
+          "utilization": 1.5170340601901136
+        }
+      },
+      {
+        "id": "d769721c9380bd7662e9a423",
+        "stock": "am-0980",
+        "rail_bolts": 3,
+        "mass_g": 169.24910130786225,
+        "failed": [
+          "frame.slip_fraction"
+        ],
+        "peaks": {
+          "frame.slip_fraction": 1.0389756098850547,
+          "panel_bend_mm": 0.12641507313703237,
+          "device_motion_mm": 0.04507800893717558,
+          "unit_1.slip_fraction": 0.2935180835531614,
+          "frame.shear_n": 2.0779512197701093,
+          "unit_1.shear_n": 1.8562704206488743,
+          "bend_over_thickness": 0.04218053825059472,
+          "unit_1.lift_n": 1.0521754311285518,
+          "mesh_change_joint_vector_n": 0.008058554117388246,
+          "frame.lift_n": 0.43032814508758305,
+          "mesh_change_motion_mm": 0.0035316252335421045,
+          "frame.unclamp_fraction": 0.0430328145087583,
+          "mesh_change_bend_mm": 0.003305541675474208,
+          "unit_1.unclamp_fraction": 0.030062155175101482,
+          "frame.bearing_mpa": 0.21666992198136775,
+          "unit_1.bearing_mpa": 0.1935550572081325
+        },
+        "cases_per_mesh": 33,
+        "governing": {
+          "metric": "frame.slip_fraction",
+          "actual": 1.0389756098850547,
+          "limit": 1.0,
+          "joint": "frame_joint_5",
+          "mesh": "fine",
+          "case": 13,
+          "load": "lateral",
+          "released": "frame_joint_3",
+          "passed": false,
+          "utilization": 1.0389756098850547
+        }
+      },
+      {
+        "id": "8fa3a56e2f66b23a7a243a67",
+        "stock": "am-0980",
+        "rail_bolts": 4,
+        "mass_g": 175.41705489918857,
+        "failed": [],
+        "peaks": {
+          "frame.slip_fraction": 0.7903455486180115,
+          "panel_bend_mm": 0.08548014980506358,
+          "unit_1.slip_fraction": 0.29514300578776426,
+          "device_motion_mm": 0.029262463444645875,
+          "unit_1.shear_n": 1.8676448762910969,
+          "frame.shear_n": 1.580691097236023,
+          "unit_1.lift_n": 1.052175431128469,
+          "mesh_change_joint_vector_n": 0.008211083451919452,
+          "bend_over_thickness": 0.028521905173528053,
+          "frame.lift_n": 0.4333315916120548,
+          "mesh_change_motion_mm": 0.0037348410102443553,
+          "frame.unclamp_fraction": 0.04333315916120548,
+          "mesh_change_bend_mm": 0.0027954370095467232,
+          "unit_1.unclamp_fraction": 0.030062155175099116,
+          "unit_1.bearing_mpa": 0.19474108236268525,
+          "frame.bearing_mpa": 0.1648201427715239
+        },
+        "cases_per_mesh": 39,
+        "governing": {
+          "metric": "frame.slip_fraction",
+          "actual": 0.7903455486180115,
+          "limit": 1.0,
+          "joint": "frame_joint_7",
+          "mesh": "fine",
+          "case": 19,
+          "load": "lateral",
+          "released": "frame_joint_5",
+          "passed": true,
+          "utilization": 0.7903455486180115
+        }
+      }
+    ],
+    "archive_sha256": "4210210178d7914df3082cb25c69844c0769076b29feb70b79b818262227943c"
+  }
+}

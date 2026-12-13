@@ -11,6 +11,10 @@ An agent supplies duty, room on a frame, cable direction, minimum panel thicknes
 
 These are exploratory designs. The examples use assumed frame patterns and an illustrative board. The robot case has no team-specific geometry or competition rule certification. A buildable production release still needs actual mating components, load qualification, electronics review, fabrication process checks and physical measurements.
 
+## Load cases and attachment to the frame
+
+The examples above assume an existing support. When the host accepts new strips, add `requirement.rail_options` and the optional top-level `service` to explore different through-bolt counts, in-plane and out-of-plane loads and the loss of individual joints. The [robot redesign](service.md) includes machined strips, frame fasteners and independent checks on two meshes. Its frame structure beyond the strips remains external. The assembly overview uses a polygonal hidden-line projection from reimported STEP solids.
+
 ## Agent operation
 
 Use the [installation and transport guide](revisions.md). Build the Rust engine and have ngspice available on PATH. The ordinary synthesis API takes `kind = "install_instruments.v1"`. `POST /v2/synthesize` takes the bare JSON file. The MCP tool `design_synthesize` takes the same object inside `request`. `equipment_catalog` returns the reference supplier records. The caller can set `screen_only` to preview without CAD builds or project writes.

@@ -2,7 +2,17 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.8** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.9** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Design for a failed connection
+
+**[Watch the 37-second assembly and redesign](examples/milestones/09-service.mp4)** · [Engineering study](docs/service.md) · [57-part STEP package](examples/service/results/robot.zip) · [Vendor packs](examples/service/results/robot-buy.csv) · [Lab stage](examples/service/results/lab.zip)
+
+An agent asks for a mounted instrument that stays within a 0.25 mm bending limit after losing any one connection. McCAD screens 60,480 combinations and builds three finalists. Four frame bolts allow 0.333 mm of bending in the worst modeled case. Six reduce it to 0.126 mm for 6.17 g more mass. McCAD updates the panel, both backing strips, the fastener stacks and the purchase quantities. Reducing the assumed retained clamp force from 35 to 10 N per frame bolt triggers a [second redesign with eight bolts](examples/service/results/clamp.zip). The study uses illustrative static loads and assumes rigid host support.
+
+[Request](examples/service/robot.json) · [Faults compared with intact operation](examples/service/results/robot-failure-modes.csv) · [Reaction at each attachment](examples/service/results/robot-joint-loads.csv)
+
+![A robot instrument on two support strips, alongside an exploded view of its circuit housing](examples/service/results/robot-assembly.svg)
 
 ## What if a fastener is missing?
 

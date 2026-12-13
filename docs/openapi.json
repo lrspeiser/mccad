@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "servers": [
     {
@@ -951,6 +951,17 @@
             "title": "Kind",
             "type": "string"
           },
+          "rail_bolts": {
+            "default": 0,
+            "enum": [
+              0,
+              2,
+              3,
+              4
+            ],
+            "title": "Rail Bolts",
+            "type": "integer"
+          },
           "housing": {
             "$ref": "#/components/schemas/Enclosure"
           },
@@ -1678,6 +1689,98 @@
         "title": "CatalogDevice",
         "type": "object"
       },
+      "Connection": {
+        "additionalProperties": false,
+        "description": "External demand limits at one attachment. Values must be supplied for the actual joint.",
+        "properties": {
+          "max_shear_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Shear N"
+          },
+          "max_lift_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Lift N"
+          },
+          "min_clamp_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Clamp N"
+          },
+          "min_friction": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 3,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Friction"
+          },
+          "min_contact_diameter_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 8,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Contact Diameter Mm"
+          },
+          "max_panel_bearing_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Panel Bearing Mpa"
+          }
+        },
+        "title": "Connection",
+        "type": "object"
+      },
       "EdgeLoad": {
         "additionalProperties": false,
         "properties": {
@@ -1892,6 +1995,20 @@
           },
           "site": {
             "$ref": "#/components/schemas/Site"
+          },
+          "rail_options": {
+            "description": "Allowed bolts per 12 x 3 mm backing strip on each X edge. Empty means an external four-point frame.",
+            "items": {
+              "enum": [
+                2,
+                3,
+                4
+              ],
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "title": "Rail Options",
+            "type": "array"
           },
           "circuit": {
             "$ref": "#/components/schemas/BoardDuty"
@@ -2267,6 +2384,112 @@
         "title": "MountingPlate",
         "type": "object"
       },
+      "PanelMaterial": {
+        "additionalProperties": false,
+        "properties": {
+          "young_mpa": {
+            "maximum": 300000,
+            "minimum": 100,
+            "title": "Young Mpa",
+            "type": "number"
+          },
+          "poisson": {
+            "maximum": 0.49,
+            "minimum": 0,
+            "title": "Poisson",
+            "type": "number"
+          },
+          "max_stress_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Stress Mpa"
+          }
+        },
+        "required": [
+          "young_mpa",
+          "poisson"
+        ],
+        "title": "PanelMaterial",
+        "type": "object"
+      },
+      "Payload": {
+        "additionalProperties": false,
+        "properties": {
+          "mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000.0,
+            "title": "Mass G",
+            "type": "number"
+          },
+          "center_mm": {
+            "description": "In the unrotated footprint including margins, measured up from the top of the panel",
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Center Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mass_g",
+          "center_mm"
+        ],
+        "title": "Payload",
+        "type": "object"
+      },
+      "PointForce": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Device",
+            "type": "string"
+          },
+          "force_n": {
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Force N",
+            "type": "array"
+          },
+          "offset_mm": {
+            "description": "From this device's center of mass in assembly axes",
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Offset Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "device",
+          "force_n",
+          "offset_mm"
+        ],
+        "title": "PointForce",
+        "type": "object"
+      },
       "Reserve": {
         "additionalProperties": false,
         "properties": {
@@ -2421,6 +2644,149 @@
           "max_depth_mm"
         ],
         "title": "Riser",
+        "type": "object"
+      },
+      "Service": {
+        "additionalProperties": false,
+        "properties": {
+          "loads": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceLoad"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          },
+          "materials": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PanelMaterial"
+            },
+            "maxProperties": 2,
+            "minProperties": 1,
+            "propertyNames": {
+              "enum": [
+                "6061_t6",
+                "clear_pc"
+              ]
+            },
+            "title": "Materials",
+            "type": "object"
+          },
+          "payloads": {
+            "maxProperties": 4,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,23}$": {
+                "$ref": "#/components/schemas/Payload"
+              }
+            },
+            "title": "Payloads",
+            "type": "object"
+          },
+          "limits": {
+            "maxProperties": 5,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,23}$": {
+                "$ref": "#/components/schemas/Connection"
+              }
+            },
+            "title": "Limits",
+            "type": "object"
+          },
+          "single_loss": {
+            "default": "none",
+            "enum": [
+              "none",
+              "devices",
+              "frame",
+              "all"
+            ],
+            "title": "Single Loss",
+            "type": "string"
+          },
+          "save_all_fields": {
+            "default": false,
+            "description": "Save nodal motion and element stresses for every state. Otherwise record intact and peak bending, motion and stress fields.",
+            "title": "Save All Fields",
+            "type": "boolean"
+          },
+          "max_panel_bend_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000.0,
+            "title": "Max Panel Bend Mm",
+            "type": "number"
+          },
+          "max_device_motion_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Device Motion Mm"
+          },
+          "max_total_mass_g": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Total Mass G"
+          }
+        },
+        "required": [
+          "loads",
+          "materials",
+          "max_panel_bend_mm"
+        ],
+        "title": "Service",
+        "type": "object"
+      },
+      "ServiceLoad": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "effective_g": {
+            "description": "Total equivalent static body force per weight in assembly axes, including gravity",
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Effective G",
+            "type": "array"
+          },
+          "forces": {
+            "items": {
+              "$ref": "#/components/schemas/PointForce"
+            },
+            "maxItems": 8,
+            "title": "Forces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "effective_g"
+        ],
+        "title": "ServiceLoad",
         "type": "object"
       },
       "SiteXY": {
@@ -3019,6 +3385,18 @@
             "default": false,
             "title": "Screen Only",
             "type": "boolean"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Service"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional load and connection loss checks on installed instruments and equipment panels"
           }
         },
         "required": [
@@ -3851,6 +4229,9 @@
             "type": "object"
           },
           "splice": {
+            "type": "object"
+          },
+          "service": {
             "type": "object"
           }
         }

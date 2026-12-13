@@ -109,3 +109,18 @@ Use the film environment above and a fresh frame directory. Add `--device METAL`
 .tools/film/bin/python -m examples.film.splice_render .tools/film08
 .tools/film/bin/python -m examples.film.splice .tools/film08 examples/milestones/08-splice.mp4
 ```
+
+## 09 · A panel that tolerates one lost attachment
+
+[Watch the 37-second film](../examples/milestones/09-service.mp4) · [Inputs, results and limits](service.md) · [Original assembly](../examples/service/results/four.zip) · [Selected assembly](../examples/service/results/robot.zip)
+
+The first sequence builds the 49-part control. The four-bolt panel exceeds the revised limits with one corner released. The second sequence fits revised support strips to a matching panel in the 57-part assembly. Both sequences use the issued meshes and poses. Production assembly paths and physical finishes need verification.
+
+The deformed shapes use fine-mesh vertex displacement from each archive. The animation ramps the static load for visibility. This does not predict time or vibration. Robot frames show the same scale and 80× amplified shape. The final lab shot uses a smaller color range and 280× amplification. The tabulated limits use the larger of two mesh results.
+
+Use the film environment above. Add `--device METAL` on a compatible Mac. Use a new directory after any model or sequence change.
+
+```sh
+.tools/film/bin/python -m examples.film.service_render .tools/film09
+.tools/film/bin/python -m examples.film.service .tools/film09 examples/milestones/09-service.mp4
+```

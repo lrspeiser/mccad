@@ -1,0 +1,9 @@
+device,x_mm,y_mm,diameter_mm,shank_mm
+frame,6,6,4.5,4
+frame,6,100.0,4.5,4
+frame,156.0,6,4.5,4
+frame,156.0,100.0,4.5,4
+stage,34.0,27.0,4.5,4.0
+stage,34.0,79.0,4.5,4.0
+stage,128.0,27.0,4.5,4.0
+stage,128.0,79.0,4.5,4.0

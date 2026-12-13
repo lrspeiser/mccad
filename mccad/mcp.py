@@ -33,6 +33,7 @@ def design_synthesize(request: Synthesize) -> dict[str, object]:
     """Design supports, enclosures, equipment plates, instruments, risers, plates, riveted joints or swinging covers.
     Supply engineering limits. Use screen_only for a dry run. A selected trial creates
     an editable revision and a signed bundle. Use artifact_read to retrieve its files.
+    Optional service checks plate bending and connection loss for mounted equipment and instruments.
     Set base to the current revision when changing an existing project.
     """
     return synthesize(request)

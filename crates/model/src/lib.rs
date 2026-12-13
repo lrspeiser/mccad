@@ -365,7 +365,7 @@ fn resolve_frame(
 pub fn compile(mut model: Model) -> Result<Compiled, String> {
     names(&model.features, 256)?;
     names(&model.parts, 32)?;
-    names(&model.occurrences, 64)?;
+    names(&model.occurrences, 128)?;
     let factor = match model.unit {
         Unit::Mm => 1000.,
         Unit::Um => 1.,
@@ -498,6 +498,16 @@ mod tests {
     }
     fn check(v: Value) -> Result<Compiled, String> {
         compile(serde_json::from_value(v).unwrap())
+    }
+    #[test]
+    fn occurrence_limit_covers_complete_mounted_assemblies() {
+        let mut v = fixture();
+        for i in 1..128 {
+            v["occurrences"][format!("copy_{i}")] = v["occurrences"]["one"].clone();
+        }
+        assert_eq!(check(v.clone()).unwrap().placements.len(), 128);
+        v["occurrences"]["one_more"] = v["occurrences"]["one"].clone();
+        assert!(check(v).is_err());
     }
     #[test]
     fn dirty_propagates() {

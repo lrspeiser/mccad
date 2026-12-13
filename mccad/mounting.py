@@ -12,6 +12,7 @@ from pydantic import Field, model_validator
 from .api import worker
 from .packages import save, sha
 from .plate_drawing import drawing
+from .rails import points
 from .requirements import Candidate, Check, Requirement
 from .revisions import Custom
 from .stock import DEVICES, SHEETS, parts_catalog
@@ -137,7 +138,7 @@ def hole_pattern(layout, devices, allowance):
             }
         )
 
-    for x, y in product((6, w - 6), (6, d - 6)):
+    for x, y in points(w, d, layout.get("rail_bolts", 2)):
         add("frame", x, y, 4)
     for placement in layout["placements"]:
         device = devices[placement["id"]]

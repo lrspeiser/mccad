@@ -17,6 +17,13 @@ def interfaces(layout, brief):
     """Reconstruct the required shank locations independently using the two footprint axes."""
     w, h = layout["width_mm"], layout["depth_mm"]
     required = [("frame", x, y, 4) for x in (6, w - 6) for y in (6, h - 6)]
+    count = layout.get("rail_bolts", 2)
+    if count not in (2, 3, 4):
+        raise ValueError("unknown host pattern")
+    for i in range(1, count - 1):
+        required.extend(
+            ("frame", round(6 + (w - 12) * i / (count - 1), 3), y, 4) for y in (6, h - 6)
+        )
     parts = {d["id"]: d for d in brief["devices"]}
     positions = layout["placements"]
     for p in positions:
@@ -89,6 +96,36 @@ def inspect(root):
     layout = json.loads((root / "layout.json").read_text())
     brief = json.loads((root / "equipment.json").read_text())
     required = interfaces(layout, brief)
+    if layout.get("rail_bolts"):
+        rail = cq.importers.importStep(str(root / "part-rail.step")).val()
+        plane = cq.Workplane("XY").newObject(rail.Faces()).faces(">Z").val()
+        cq.exporters.exportDXF(cq.Workplane("XY").newObject(plane.Wires()), str(root / "rail.dxf"))
+        dxf = ezdxf.readfile(root / "rail.dxf")
+        drawing = dxf.modelspace()
+        actual = sorted(
+            (e.dxf.center.x, e.dxf.center.y, e.dxf.radius) for e in drawing.query("CIRCLE")
+        )
+        expected = sorted((x, 6, 2.25) for k, x, y, _ in required if k == "frame" and y == 6)
+        lines = {
+            tuple(
+                sorted(
+                    tuple(round(v, 5) for v in pt[:2])
+                    for pt in (list(e.dxf.start), list(e.dxf.end))
+                )
+            )
+            for e in drawing.query("LINE")
+        }
+        w = layout["width_mm"]
+        corners = [(0, 0), (0, 12), (w, 12), (w, 0)]
+        edges = {tuple(sorted((corners[i - 1], corners[i]))) for i in range(4)}
+        if (
+            dxf.units != 4
+            or lines != edges
+            or len(drawing) != len(expected) + 4
+            or len(actual) != len(expected)
+            or any(math.dist(a, b) > 1e-5 for a, b in zip(actual, expected, strict=True))
+        ):
+            raise ValueError("rail DXF mismatch")
     check_batch(layout, brief)
     step = root / "part-plate.step"
     bodies = cq.importers.importStep(str(step)).solids().vals()

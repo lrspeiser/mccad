@@ -10,6 +10,7 @@ from .housing import BoardDuty
 from .instrument import FLANGE, Instrument, Site, flange_mass, plate_mass
 from .joints import PITCH_MM, SCREWS, joint, orders
 from .packages import save, sha
+from .rails import GAUGE, added_mass
 from .requirements import Candidate, Check, Requirement
 from .sequence import instrument_sequence
 from .stock import SHEETS
@@ -18,6 +19,12 @@ from .stock import SHEETS
 class Installation(Requirement):
     kind: Literal["install_instruments.v1"]
     site: Site
+    rail_options: list[Literal[2, 3, 4]] = Field(
+        exclude_if=lambda x: not x,
+        default_factory=list,
+        max_length=3,
+        description="Allowed bolts per 12 x 3 mm backing strip on each X edge. Empty means an external four-point frame.",
+    )
     circuit: BoardDuty
     thermal_reserve_c: float = Field(
         default=0, ge=0, le=30, description="Additional margin below the surface limit"
@@ -33,13 +40,13 @@ class Installation(Requirement):
     objectives = ("installed_mass_g", "batch_listed_usd_cents", "surface_c")
     requires_spice = True
     limitations = (
-        "Reference PCBs and internal screw, chip and connector envelopes. External frame, cables and frame joints excluded.",
+        "Reference PCBs and internal screw, chip and connector envelopes. Cables and supporting machine excluded. Optional backing strips use on-hand stock.",
         "Catalog fasteners use smooth thread envelopes and effective mass. No thread, clamp force, strength or vibration qualification.",
         "One steady isothermal balance and DC deck per identical channel. Base cooling, plate conduction and interactions excluded.",
         "Price cap covers listed sheets and attachment hardware. Open items and fabrication remain unpriced.",
     )
 
-    def supply(self):
+    def supply(self, count):
         """A longer screw has higher mass, pack cost and protrusion. Keep the shortest reaching the nut."""
         for sheet in SHEETS:
             if self.panel_material not in ("either", sheet.material):
@@ -48,23 +55,30 @@ class Installation(Requirement):
             t = sheet.thickness_mm
             variants = [joint(n, t, self.site.stack_allowance_mm) for n in sorted(SCREWS)]
             selected = next((k for k in variants if k["min_tail_mm"] >= PITCH_MM), variants[-1])
-            rows = orders(selected["length_mm"], 4 * self.site.channels * self.quantity)
+            rows = orders(
+                selected["length_mm"], (4 * self.site.channels + 2 * count) * self.quantity
+            )
             cost = nest["subtotal_usd_cents"] + sum(row["subtotal_usd_cents"] for row in rows)
             yield (
                 sheet,
+                count,
                 selected,
                 cost,
                 [
                     Check("sheet_capacity", nest["per_sheet"], 1, True),
                     Check("panel_mm", t, self.min_panel_mm, True),
                     Check("min_bolt_tail_mm", selected["min_tail_mm"], PITCH_MM, True),
-                    Check("max_underside_mm", selected["max_underside_mm"], self.site.max_below_mm),
+                    Check(
+                        "max_underside_mm",
+                        selected["max_underside_mm"] + (GAUGE if count else 0),
+                        self.site.max_below_mm,
+                    ),
                     Check("listed_usd_cents", cost, self.max_listed_usd_cents),
                 ],
             )
 
     def candidates(self):
-        supply = list(self.supply())
+        supply = [v for count in sorted(set(self.rail_options) or {0}) for v in self.supply(count)]
         horizontal, vertical = self.site.lane
         for s in self.circuit.options(self.housing_material, self.site.port):
             m = estimates(s, mounted=True)
@@ -79,13 +93,16 @@ class Installation(Requirement):
                     self.circuit.max_surface_c - self.thermal_reserve_c,
                 ),
             ]
-            for sheet, stack, cost, limits in supply:
-                mass = plate_mass(self.site, sheet) + self.site.channels * (
-                    m["mass_g"] + flange_mass(s) + 4 * stack["mass_g"]
+            for sheet, count, stack, cost, limits in supply:
+                mass = (
+                    plate_mass(self.site, sheet, count)
+                    + added_mass(self.site, count, stack)
+                    + self.site.channels * (m["mass_g"] + flange_mass(s) + 4 * stack["mass_g"])
                 )
                 yield Candidate(
                     {
                         "kind": "instrument.v1",
+                        **({"rail_bolts": count} if count else {}),
                         "thermal_reserve_c": self.thermal_reserve_c,
                         "site": self.site.model_dump(),
                         "housing": s.model_dump(),
@@ -184,6 +201,13 @@ def issue(spec: Instrument, root, prop, plan):
                 "Confirm external frame and openings. Fabricate plate and housings.",
                 "Place populated boards vertically into open trays. Fit internal screws and lids.",
                 "Align flange holes to panel. Fit top washer and screw, then lower washer and nut before framing.",
+                *(
+                    [
+                        "Align each rail below the panel and add the frame joints before connecting J1."
+                    ]
+                    if spec.rail_bolts
+                    else []
+                ),
                 "Review underside and plug clearances against actual frame before installation.",
             ],
         },
@@ -194,6 +218,11 @@ def issue(spec: Instrument, root, prop, plan):
         writer.writerows(
             [
                 ["panel", spec.quantity, "plate.dxf", spec.sheet.sku],
+                *(
+                    [["backing strip", 2 * spec.quantity, "rail.dxf", "6061-T6 on hand, 12 x 3 mm"]]
+                    if spec.rail_bolts
+                    else []
+                ),
                 ["flanged base", units, "part-case_base.step", spec.housing.material],
                 ["lid with tab", units, "part-case_lid.step", spec.housing.material],
                 [
@@ -213,7 +242,16 @@ def issue(spec: Instrument, root, prop, plan):
                 {"item": "internal screws and thread design", "count": units * 8},
                 {"item": "J1 connector and mating cable", "count": units},
                 {"item": spec.housing.divider, "pairs": units},
-                {"item": "plate to frame hardware sets", "count": 4 * spec.quantity},
+                *(
+                    [
+                        {
+                            "item": "rigid machine interfaces for backing strips",
+                            "count": 2 * spec.quantity,
+                        }
+                    ]
+                    if spec.rail_bolts
+                    else [{"item": "plate to frame hardware sets", "count": 4 * spec.quantity}]
+                ),
             ],
             "fabrication": "Check stock tolerance, mounting loads, driver diameter, PCB rules and actual assembly fit.",
         },

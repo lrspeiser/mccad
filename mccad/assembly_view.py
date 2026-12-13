@@ -1,44 +1,50 @@
 """Project the checked STEP bodies through OCCT's hidden-line algorithm, without a display."""
 
-import re
-from xml.etree import ElementTree
-
 import cadquery as cq
+from OCP.BRep import BRep_Tool
 from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
+from OCP.HLRAlgo import HLRAlgo_Projector
+from OCP.HLRBRep import HLRBRep_PolyAlgo, HLRBRep_PolyHLRToShape
+from OCP.TopAbs import TopAbs_EDGE
+from OCP.TopExp import TopExp, TopExp_Explorer
+from OCP.TopoDS import TopoDS
 
 
 def view(solids, direction, center, color):
-    raw = cq.exporters.getSVG(
-        cq.Compound.makeCompound(list(solids)),
-        {
-            "width": 660,
-            "height": None,
-            "marginLeft": 4,
-            "marginTop": 4,
-            "showAxes": False,
-            "showHidden": False,
-            "projectionDir": direction,
-            "strokeColor": color,
-        },
-    )
-    drawing = ElementTree.fromstring(raw)
-    height = float(drawing.attrib["height"])
-    angle = 180 if gp_Ax2(gp_Pnt(), gp_Dir(*direction)).YDirection().Z() < 0 else 0
-    factor = min(1, 470 / height)
-    # The exporter emits only paths in the requested visible-edge group.
-    group = drawing[0]
-    paths = []
-    for node in group.iter("{http://www.w3.org/2000/svg}path"):
-        path = re.sub(
-            r"-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?",
-            lambda m: str(round(float(m[0]), 4)),
-            node.attrib["d"],
-        )
-        paths.append(f'<path d="{path}"/>')
-    width = float(group.attrib["stroke-width"]) * 1.24 / factor
-    return f"""<g transform="translate({center - 330 * factor} {340 - height * factor / 2}) scale({factor}) rotate({angle} 330 {height / 2})">
-    <g transform="{group.attrib["transform"]}" fill="none" stroke="rgb({",".join(map(str, color))})" stroke-width="{width}" stroke-linejoin="round">
-    {"".join(paths)}</g></g>"""
+    # Analytic HLR crashed while projecting an assembled bolted panel.
+    # Project a preview mesh, leaving STEP verification and production geometry intact.
+    system = gp_Ax2(gp_Pnt(), gp_Dir(*direction))
+    shape = cq.Compound.makeCompound(list(solids))
+    shape.mesh(0.02, 0.13)
+    projector = HLRBRep_PolyAlgo()
+    projector.Load(shape.wrapped)
+    projector.Projector(HLRAlgo_Projector(system))
+    projector.Update()
+    visible = HLRBRep_PolyHLRToShape()
+    visible.Update(projector)
+    sign = 1 if system.YDirection().Z() >= 0 else -1
+    segments = set()
+    for compound in (visible.VCompound(), visible.OutLineVCompound()):
+        if compound.IsNull():
+            continue
+        edges = TopExp_Explorer(compound, TopAbs_EDGE)
+        while edges.More():
+            edge = TopoDS.Edge_s(edges.Current())
+            ends = [
+                BRep_Tool.Pnt_s(v) for v in (TopExp.FirstVertex_s(edge), TopExp.LastVertex_s(edge))
+            ]
+            a, b = sorted((round(sign * p.X(), 3), round(-sign * p.Y(), 3)) for p in ends)
+            if a != b:
+                segments.add((a, b))
+            edges.Next()
+    if not segments:
+        raise ValueError("empty projected assembly")
+    x, y = zip(*(v for segment in segments for v in segment), strict=True)
+    left, top = min(x), min(y)
+    scale = min(632 / (max(x) - left), 458 / (max(y) - top))
+    dx, dy = center - scale * (left + max(x)) / 2, 340 - scale * (top + max(y)) / 2
+    paths = [f'<path d="M{a:g} {b:g}L{c:g} {d:g}"/>' for (a, b), (c, d) in sorted(segments)]
+    return f'<g transform="translate({dx} {dy}) scale({scale})" fill="none" stroke="rgb({",".join(map(str, color))})" stroke-width="{1.18 / scale}" stroke-linecap="round">{"".join(paths)}</g>'
 
 
 def overview(spec, objects, mass_g):
@@ -82,7 +88,7 @@ def overview(spec, objects, mass_g):
     </g>
     <g font-size="17" text-anchor="end">
     <text x="688" y="50">{len(objects)} solids   /   {mass_g:.2f} g</text>
-    <text x="1406" y="50">M4 × {spec.bolt_mm} mm   /   4 joints</text>
+    <text x="1406" y="50">M4 × {spec.bolt_mm} mm   /   4 module joints</text>
     </g>
     {assembled}{detail}
     <g font-size="19">

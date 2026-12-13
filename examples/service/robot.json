@@ -1,0 +1,115 @@
+{
+  "project": "robot-duty",
+  "requirement": {
+    "kind": "install_instruments.v1",
+    "site": {
+      "frame_pitch_x_mm": 148,
+      "frame_pitch_y_mm": 84,
+      "exit_side": "front",
+      "cable_offset_mm": -8,
+      "max_above_mm": 38,
+      "max_below_mm": 10.5
+    },
+    "circuit": {
+      "min_nominal_sense_v": 1.6,
+      "max_nominal_sense_v": 1.62,
+      "ambient_c": 35,
+      "min_film_w_m2k": 7.5,
+      "heat_w": 1.4,
+      "max_surface_c": 50
+    },
+    "thermal_reserve_c": 2,
+    "panel_material": "either",
+    "min_panel_mm": 2.9,
+    "max_mass_g": 310,
+    "quantity": 3,
+    "max_listed_usd_cents": 25000,
+    "rail_options": [
+      2,
+      3,
+      4
+    ]
+  },
+  "service": {
+    "loads": [
+      {
+        "name": "weight",
+        "effective_g": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "forces": []
+      },
+      {
+        "name": "lateral",
+        "effective_g": [
+          6.0,
+          0.0,
+          -2.0
+        ],
+        "forces": []
+      },
+      {
+        "name": "pull",
+        "effective_g": [
+          0.0,
+          0.0,
+          -1.0
+        ],
+        "forces": [
+          {
+            "device": "unit_1",
+            "force_n": [
+              0.0,
+              -3.0,
+              2.0
+            ],
+            "offset_mm": [
+              -15.0,
+              -30.0,
+              10.0
+            ]
+          }
+        ]
+      }
+    ],
+    "materials": {
+      "6061_t6": {
+        "young_mpa": 68900.0,
+        "poisson": 0.33,
+        "max_stress_mpa": null
+      },
+      "clear_pc": {
+        "young_mpa": 2300.0,
+        "poisson": 0.37,
+        "max_stress_mpa": null
+      }
+    },
+    "payloads": {},
+    "limits": {
+      "frame": {
+        "max_shear_n": 12,
+        "max_lift_n": 8,
+        "min_contact_diameter_mm": 3.2,
+        "max_panel_bearing_mpa": 9,
+        "min_clamp_n": 35,
+        "min_friction": 0.2
+      },
+      "unit_1": {
+        "max_shear_n": 12,
+        "max_lift_n": 8,
+        "min_contact_diameter_mm": 3.2,
+        "max_panel_bearing_mpa": 9,
+        "min_clamp_n": 35,
+        "min_friction": 0.2
+      }
+    },
+    "single_loss": "all",
+    "max_panel_bend_mm": 0.25,
+    "max_device_motion_mm": 0.15,
+    "max_total_mass_g": null
+  },
+  "parallel_trials": 3,
+  "max_attempts": 6
+}

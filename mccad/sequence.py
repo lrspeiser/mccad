@@ -79,6 +79,34 @@ def instrument_sequence(plan):
         ("Lower washers", 11.05, 12, [(screws("joint_{}_lower"), (0, 0, -250), 0.28, 0)]),
         ("Hex nuts", 12, 13.27, [(screws("joint_{}_nut"), (0, 0, -265), 0.36, -2)]),
     ]
+    if "frame_rail_0" in plan["placements"]:
+        ids = sorted(key for key in plan["model"]["frames"] if key.startswith("frame_joint_"))
+
+        def groups(role):
+            return [[name + "_" + role] for name in ids]
+
+        stages.extend(
+            [
+                (
+                    "Backing strips",
+                    13.3,
+                    14.65,
+                    [([["frame_rail_0"], ["frame_rail_1"]], (0, 0, -225), 0.25, 0)],
+                ),
+                (
+                    "Frame washers",
+                    14.7,
+                    15.9,
+                    [
+                        (groups("upper"), (0, 0, 200), 0.26, 0),
+                        (groups("lower"), (0, 0, -180), 0.26, 0),
+                    ],
+                ),
+                ("Frame screws", 15.95, 17.35, [(groups("bolt"), (0, 0, 260), 0.35, 0)]),
+                ("Frame nuts", 17.4, 18.8, [(groups("nut"), (0, 0, -185), 0.35, -2)]),
+            ]
+        )
+        return assemble(plan, stages, 21)
     return assemble(plan, stages, 16)
 
 

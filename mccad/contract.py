@@ -95,7 +95,9 @@ def definition():
             "warnings": {"type": "array", "items": {"type": "string"}},
         },
     }
-    schemas["Package"]["properties"].update(motion=obj, stress=obj, joints=obj, splice=obj)
+    schemas["Package"]["properties"].update(
+        motion=obj, stress=obj, joints=obj, splice=obj, service=obj
+    )
     schemas["MotionPackage"] = {
         "allOf": [
             {"$ref": "#/components/schemas/Package"},
@@ -246,7 +248,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.8.0"},
+        "info": {"title": "McCAD local study API", "version": "0.9.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

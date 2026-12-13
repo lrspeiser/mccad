@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .assembly import install
 from .enclosure import DENSITY, Enclosure, estimates, model
 from .joints import EAR_MM, PITCH_MM, add_hardware, joint, orders, place_joint
+from .rails import GAUGE, add_rails, added_mass
 from .stock import SHEETS
 from .validation import Strict
 
@@ -67,10 +68,10 @@ def flange_mass(s):
     return 4 * (FLANGE**2 - pi * (BORE / 2) ** 2) * EAR_MM * DENSITY[s.material] * 1e-6
 
 
-def plate_mass(site, sheet):
+def plate_mass(site, sheet, rail_bolts=0):
     w, d = site.spans
     return (
-        (w * d - (4 + 4 * site.channels) * pi * (BORE / 2) ** 2)
+        (w * d - (2 * (rail_bolts or 2) + 4 * site.channels) * pi * (BORE / 2) ** 2)
         * sheet.thickness_mm
         * sheet.density_kg_m3
         * 1e-6
@@ -104,6 +105,7 @@ class Layout:
 
 class Instrument(Strict):
     kind: Literal["instrument.v1"] = "instrument.v1"
+    rail_bolts: Literal[0, 2, 3, 4] = Field(default=0, exclude_if=lambda x: not x)
     housing: Enclosure
     site: Site
     sheet_sku: Literal["am-0982", "am-0980", "am-5673", "am-5675"]
@@ -131,7 +133,8 @@ class Instrument(Strict):
             raise ValueError("housing exceeds installation height")
         if (
             self.stack["min_tail_mm"] < PITCH_MM
-            or self.stack["max_underside_mm"] > site.max_below_mm
+            or self.stack["max_underside_mm"] + (GAUGE if self.rail_bolts else 0)
+            > site.max_below_mm
         ):
             raise ValueError("bolt cannot engage nut within underside clearance")
         return self
@@ -182,6 +185,8 @@ class Instrument(Strict):
             max_stock_usd_cents=1000000000,
         )
         geometry = {"width_mm": w, "depth_mm": d, "placements": positions}
+        if self.rail_bolts:
+            geometry["rail_bolts"] = self.rail_bolts
         holes = hole_pattern(geometry, {v.id: v for v in devices}, panel.radial_allowance_mm)
         trial = next(
             panel.resolve_sheet(
@@ -194,7 +199,7 @@ class Instrument(Strict):
         )
         if not all(c.evidence()["passed"] for c in trial.checks):
             raise ValueError("generated panel violates stock or interface limits")
-        items = orders(self.bolt_mm, self.quantity * 4 * site.channels)
+        items = orders(self.bolt_mm, self.quantity * (4 * site.channels + 2 * self.rail_bolts))
         trial.parameters["purchase_usd_cents"] += sum(row["subtotal_usd_cents"] for row in items)
         return Layout(panel, trial, items)
 
@@ -206,6 +211,8 @@ class Instrument(Strict):
         g["frames"] = {}
         instances = {}
         add_hardware(g, self.bolt_mm)
+        if self.rail_bolts:
+            add_rails(g, self)
         _, c, s = ORIENTATIONS[self.site.exit_side]
         for pos in layout["placements"]:
             name = pos["id"]
@@ -228,8 +235,14 @@ class Instrument(Strict):
         m["mounted_unit_mass_g"] = (
             m["mass_g"] + flange_mass(self.housing) + 4 * self.stack["mass_g"]
         )
-        m["plate_mass_g"] = plate_mass(self.site, self.sheet)
-        m["system_mass_g"] = m["plate_mass_g"] + self.site.channels * m["mounted_unit_mass_g"]
+        m["plate_mass_g"] = plate_mass(self.site, self.sheet, self.rail_bolts)
+        if self.rail_bolts:
+            m["host_mass_g"] = added_mass(self.site, self.rail_bolts, self.stack)
+        m["system_mass_g"] = (
+            m["plate_mass_g"]
+            + m.get("host_mass_g", 0)
+            + self.site.channels * m["mounted_unit_mass_g"]
+        )
         m["reference_enclosure_mass_g"] = m["mass_g"]
         m["mass_g"] = m["system_mass_g"]
         m["planning_limit_c"] = self.housing.max_surface_c - self.thermal_reserve_c

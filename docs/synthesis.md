@@ -4,10 +4,13 @@ An agent can now ask McCAD to carry a load, house a reference circuit, or mount 
 
 The system currently solves bounded engineering problems. A language agent still needs to turn a request such as “build a robot” into requirements and choose supported operations. There is no general mechanism planner or physical qualification yet.
 
+Two solvers can also [consider the loss of a connection and redesign the assembly](service.md). A top-level `service` block adds finite-element load checks to installed instruments or equipment plates. In that mode the verification order samples each sheet and support pattern before spending a second round on similar designs. The recorded order makes this budget choice explicit.
+
 ## What the examples demonstrate
 
 | Brief | Passed the fast screen | Selected result | Files |
 |---|---:|---|---|
+| [Instrument with support rails](../examples/service/robot.json) | 2,016 of 60,480 | A lost frame connection exceeds the motion limits. Adding two bolts brings the model within limits. | [Assembly](../examples/service/results/robot.zip) · [Faults](service.md) |
 | [Riveted robot panel](../examples/splice/robot.json) | 14 of 14,240 | Four rivets, 44 mm overlap. The 40 mm option missed the shear target when one rivet was lost. | [STEP and inspection package](../examples/splice/results/robot.zip) · [Comparison](splice.md) |
 | [Service cover](../examples/access/lab.json) | 6 of 16 | A rack blocks a candidate at 45°. The opposite direction clears. | [CAD, purchase list and motion model](../examples/access/results/lab.zip) |
 | [Load transfer](../examples/topology/robot.json) | 11 of 20 | A tighter motion limit forced a new profile. Load cases use the exported plate. | [Selected CAD](../examples/topology/results/precision.zip) · [Both applications](topology.md) |
