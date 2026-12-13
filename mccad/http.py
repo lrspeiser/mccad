@@ -106,6 +106,17 @@ from .project_history import (
     project_open,
     projects,
 )
+from .project_setup import (
+    ProjectConfigure,
+    ProjectCreate,
+    RequirementEdits,
+    WorkspaceCapabilities,
+    capabilities,
+    configure_project,
+    create_project,
+    read_requirements,
+    update_requirements,
+)
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
 from .release import Authorize
@@ -237,6 +248,11 @@ COMMANDS = {
     "/v2/changes/preview": (Write, preview),
     "/v2/changes/commit": (Accept, accept),
     "/v2/sketch/solve": (SketchSolve, solve),
+    "/v2/workspace/capabilities": (WorkspaceCapabilities, capabilities),
+    "/v2/projects/create": (ProjectCreate, create_project),
+    "/v2/projects/configure": (ProjectConfigure, configure_project),
+    "/v2/requirements/read": (Read, read_requirements),
+    "/v2/requirements/update": (RequirementEdits, update_requirements),
     "/v2/projects/list": (ProjectList, projects),
     "/v2/projects/open": (Read, project_open),
     "/v2/projects/bundle": (Read, project_bundle),

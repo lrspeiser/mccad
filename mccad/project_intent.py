@@ -22,11 +22,22 @@ class Requirement(Strict):
     description: Text
     comparison: Literal["at_least", "at_most", "equal"] | None = None
     target: Quantity | None = None
+    priority: Literal["required", "preferred"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    tolerance: Quantity | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def quantitative(self):
         if (self.comparison is None) != (self.target is None):
             raise ValueError("a quantitative requirement needs both a comparison and a target")
+        if self.tolerance is not None and (
+            self.comparison != "equal"
+            or self.target is None
+            or self.tolerance.unit != self.target.unit
+            or self.tolerance.value < 0
+        ):
+            raise ValueError("a symmetric tolerance needs an equal target in the same units")
         return self
 
 
@@ -43,5 +54,8 @@ class ProjectIntent(Strict):
     requirements: dict[Name, Requirement] = Field(default_factory=dict, max_length=64)
     interfaces: dict[Name, Interface] = Field(default_factory=dict, max_length=32)
     properties: dict[Name, Label] = Field(default_factory=dict, max_length=64)
+    parameters: dict[Name, Quantity] = Field(
+        default_factory=dict, max_length=64, exclude_if=lambda value: not value
+    )
     procurement: Procurement | None = Field(default=None, exclude_if=lambda value: value is None)
     materials: MaterialPlan | None = Field(default=None, exclude_if=lambda value: value is None)

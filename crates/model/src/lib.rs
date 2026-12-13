@@ -435,9 +435,12 @@ fn resolve_frame(
 }
 
 pub fn compile(mut model: Model) -> Result<Compiled, String> {
-    names(&model.features, 512)?;
-    names(&model.parts, 64)?;
-    names(&model.occurrences, 256)?;
+    let blank = model.features.is_empty() && model.parts.is_empty() && model.occurrences.is_empty();
+    if !blank {
+        names(&model.features, 512)?;
+        names(&model.parts, 64)?;
+        names(&model.occurrences, 256)?;
+    }
     let factor = match model.unit {
         Unit::Mm => 1000.,
         Unit::Um => 1.,
@@ -581,6 +584,18 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[test]
+    fn blank_project_requires_no_phantom_geometry() {
+        let mut model = json!({
+            "version": "model.v1", "unit": "mm",
+            "features": {}, "parts": {}, "occurrences": {}
+        });
+        let blank = check(model.clone()).unwrap();
+        assert!(blank.order.is_empty() && blank.placements.is_empty());
+        model["features"] = fixture()["features"].clone();
+        assert!(check(model).is_err());
+    }
 
     #[test]
     fn simple_extrusion_in_microns() {

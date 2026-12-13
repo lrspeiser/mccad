@@ -3033,6 +3033,246 @@
         }
       }
     },
+    "/v2/workspace/capabilities": {
+      "post": {
+        "operationId": "workspaceCapabilities",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceCapabilities"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/projects/create": {
+      "post": {
+        "operationId": "projectCreate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/projects/configure": {
+      "post": {
+        "operationId": "projectConfigure",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectConfigure"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/requirements/read": {
+      "post": {
+        "operationId": "requirementsRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Read"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/requirements/update": {
+      "post": {
+        "operationId": "requirementsUpdate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequirementEdits"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/projects/list": {
       "post": {
         "operationId": "projectList",
@@ -8352,6 +8592,16 @@
             "maxProperties": 64,
             "title": "Properties"
           },
+          "parameters": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Quantity"
+              }
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
           "procurement": {
             "anyOf": [
               {
@@ -8529,6 +8779,33 @@
             "title": "Comparison"
           },
           "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quantity"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "required",
+                  "preferred"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Priority"
+          },
+          "tolerance": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Quantity"
@@ -13976,13 +14253,44 @@
         "title": "SketchSolve",
         "type": "object"
       },
-      "ProjectList": {
+      "WorkspaceCapabilities": {
+        "additionalProperties": false,
+        "properties": {},
+        "title": "WorkspaceCapabilities",
+        "type": "object"
+      },
+      "ProjectCreate": {
         "additionalProperties": false,
         "properties": {
-          "after": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/ProjectIntent"
+          }
+        },
+        "required": [
+          "project",
+          "key"
+        ],
+        "title": "ProjectCreate",
+        "type": "object"
+      },
+      "ProjectSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
             "anyOf": [
               {
-                "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+                "maxLength": 120,
+                "minLength": 1,
                 "type": "string"
               },
               {
@@ -13990,17 +14298,102 @@
               }
             ],
             "default": null,
-            "title": "After"
+            "title": "Title"
           },
-          "limit": {
-            "default": 24,
-            "maximum": 100,
-            "minimum": 1,
-            "title": "Limit",
-            "type": "integer"
+          "intent": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Intent"
+          },
+          "display_unit": {
+            "default": "mm",
+            "enum": [
+              "mm",
+              "in"
+            ],
+            "title": "Display Unit",
+            "type": "string"
+          },
+          "interfaces": {
+            "maxProperties": 32,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Interface"
+              }
+            },
+            "title": "Interfaces",
+            "type": "object"
+          },
+          "properties": {
+            "type": "object",
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "maxProperties": 64,
+            "title": "Properties"
+          },
+          "parameters": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Quantity"
+              }
+            },
+            "title": "Parameters",
+            "type": "object"
           }
         },
-        "title": "ProjectList",
+        "title": "ProjectSettings",
+        "type": "object"
+      },
+      "ProjectConfigure": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ProjectSettings"
+          }
+        },
+        "required": [
+          "project",
+          "base",
+          "key",
+          "settings"
+        ],
+        "title": "ProjectConfigure",
         "type": "object"
       },
       "Read": {
@@ -14035,6 +14428,85 @@
           "project"
         ],
         "title": "Read",
+        "type": "object"
+      },
+      "RequirementEdits": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "set": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Requirement"
+              }
+            },
+            "title": "Set",
+            "type": "object"
+          },
+          "remove": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Remove",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project",
+          "base",
+          "key"
+        ],
+        "title": "RequirementEdits",
+        "type": "object"
+      },
+      "ProjectList": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "After"
+          },
+          "limit": {
+            "default": 24,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ProjectList",
         "type": "object"
       },
       "ImportProject": {
@@ -17045,7 +17517,13 @@
             "pattern": "^[a-f0-9]{32}$"
           },
           "status": {
-            "const": "exploratory"
+            "enum": [
+              "exploratory",
+              "empty"
+            ]
+          },
+          "geometry": {
+            "const": "empty"
           },
           "sha256": {
             "type": "object",
@@ -17157,6 +17635,9 @@
           },
           "status": {
             "const": "preview"
+          },
+          "geometry": {
+            "const": "empty"
           },
           "sha256": {
             "type": "object",

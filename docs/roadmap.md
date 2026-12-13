@@ -31,6 +31,8 @@ The [tolerance pilot](tolerance.md) extends CAD-08 with revision-pinned linear s
 
 The [viewer comparison pilot](viewer-comparison.md) extends APP-02 and APP-03 with side-by-side signed models, a common camera, desktop view controls, and structured issue links. The demo compares an interfering preview with a clear repair and commits the checked candidate. Full keyboard control, persistent topology selections and broader diagnostic overlays remain open.
 
+The [blank project pilot](project-setup.md) extends CAD-01 with discovery, true empty projects, revisioned requirement edits and typed project settings. The fixture goes from a blank root to two verified STEP solids and retains its design intent across the repair and archive. Template authoring, named configurations, parameter bindings and interrupted edit recovery remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

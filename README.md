@@ -20,6 +20,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Side-by-side review** presents two signed designs with one camera, compares mass and occurrence changes, and jumps to the geometry behind an issue. [Watch the fixture comparison](examples/milestones/39-viewer-comparison.mp4) · [Download the competing STEP models](examples/viewer-comparison-fixture.zip) · [Viewer workflow](docs/viewer-comparison.md)
 
+**Start from empty** gives an agent a blank project, versioned requirements, and signed previews for accepting changes. The replay revises a service-gap requirement, creates its first solids, improves the fit and checks the exported STEP. [Watch the blank-to-STEP replay](examples/milestones/40-project-setup.mp4) · [Download the example STEP files and native history](examples/project-setup-fixture.zip) · [Project setup](docs/project-setup.md)
+
 **Tolerance stacks** propagate documented manufacturing variation through revision-pinned dimensions, explain the dominant contributors, and present worst-case and statistical fit results in McCAD. [Watch nominal fit fail at a tolerance corner](examples/milestones/38-tolerance.mp4) · [Download the STEP and corner evidence](examples/tolerance-fixture.zip) · [Tolerance workflow](docs/tolerance.md)
 
 **Exact geometry measurements** resolve holes, surfaces and design datums from checked solids, measure clearance and alignment, and carry stable geometry references through edits. [Watch the fixture measurement](examples/milestones/37-metrology.mp4) · [Download the STEP and evidence](examples/metrology-fixture.zip) · [Geometry review workflow](docs/metrology.md)

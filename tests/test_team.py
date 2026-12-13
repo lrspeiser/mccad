@@ -55,6 +55,19 @@ def test_team_members_and_signed_project_access(team):
             )
             assert sorted([a.status_code, b.status_code]) == [200, 401]
             viewer = next(r.json()["token"] for r in (a, b) if r.status_code == 200)
+            discovery = await post(client, viewer, "/v2/workspace/capabilities", {})
+            assert discovery.status_code == 200
+            assert discovery.json()["project"] == "fixture"
+            assert "requirements_read" in discovery.json()["tools"]
+            assert "requirements_update" not in discovery.json()["tools"]
+            denied = await post(
+                client, unrelated, "/v2/projects/create", {"project": "fixture", "key": "start"}
+            )
+            assert denied.status_code == 403
+            blank = await post(
+                client, owner, "/v2/projects/create", {"project": "fixture", "key": "start"}
+            )
+            assert blank.status_code == 200 and blank.json()["geometry"] == "empty"
             created = await post(
                 client,
                 owner,
@@ -62,6 +75,7 @@ def test_team_members_and_signed_project_access(team):
                 {
                     "project": "fixture",
                     "key": "initial",
+                    "base": blank.json()["revision"],
                     "source": fixture(),
                 },
             )

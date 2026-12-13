@@ -66,6 +66,8 @@ def pin_cad(source: CADSource):
     if isinstance(source, NativeCADSource):
         record = verified_record(source)
         model = record["plan"]["model"]
+        if not model["occurrences"]:
+            raise ValueError("EMPTY_PROJECT: add CAD geometry before starting an engineering check")
         pin = {
             "kind": source.kind,
             "project": source.project,

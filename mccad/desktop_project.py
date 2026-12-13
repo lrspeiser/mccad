@@ -40,6 +40,8 @@ def open_file(path, project, branch="main"):
                 project=outcome["project"], branch=branch, revision=outcome["imported_head"]
             )
         )
+        if built.get("geometry") == "empty":
+            return outcome | {"run": built["run"], "geometry": "empty"}
         desktop_present(Present(handle=built["handle"]))
     except (ValueError, RuntimeError) as exc:
         raise ValueError(

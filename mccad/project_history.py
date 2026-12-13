@@ -49,7 +49,10 @@ def summary(record):
 
 def project_open(request: Read):
     record = load(request)
-    result = summary(record) | {"metadata": record.get("metadata")}
+    result = summary(record) | {
+        "metadata": record.get("metadata"),
+        "geometry": "solid_model" if record["plan"]["placements"] else "empty",
+    }
     if request.branch != "main":
         result["branch"] = request.branch
     return result

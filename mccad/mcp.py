@@ -85,6 +85,17 @@ from .project_history import (
     projects,
 )
 from .project_history import project_open as open_native_project
+from .project_setup import (
+    ProjectConfigure,
+    ProjectCreate,
+    RequirementEdits,
+    WorkspaceCapabilities,
+    capabilities,
+    configure_project,
+    create_project,
+    read_requirements,
+    update_requirements,
+)
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
 from .release import Authorize
@@ -558,6 +569,36 @@ def design_schema() -> dict[str, object]:
 def sketch_solve(request: SketchSolve) -> dict[str, object]:
     """Solve an XY rectangle, circle or closed line-and-arc path. Return free coordinates, conflicting constraints or an editable extrusion feature in mm."""
     return solve(request)
+
+
+@server.tool()
+def workspace_capabilities(request: WorkspaceCapabilities) -> dict[str, object]:
+    """Discover callable workspace tools, units, exchange formats and compiler availability."""
+    return capabilities(request)
+
+
+@server.tool()
+def project_create(request: ProjectCreate) -> dict[str, object]:
+    """Create a genuinely blank native project with optional initial design intent."""
+    return create_project(request)
+
+
+@server.tool()
+def project_configure(request: ProjectConfigure) -> dict[str, object]:
+    """Stage selected project settings against a pinned base. Approve with change_commit."""
+    return configure_project(request)
+
+
+@server.tool()
+def requirements_read(request: Read) -> dict[str, object]:
+    """Read requirements and interfaces at a pinned native project revision."""
+    return read_requirements(request)
+
+
+@server.tool()
+def requirements_update(request: RequirementEdits) -> dict[str, object]:
+    """Stage additions, edits or removals by requirement ID. Approve with change_commit."""
+    return update_requirements(request)
 
 
 @server.tool()

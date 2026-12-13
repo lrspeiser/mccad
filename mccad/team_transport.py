@@ -9,6 +9,8 @@ READ = {
     "project_members": "/v2/team/members",
     "review_comment": "/v2/team/review",
     "project_open": "/v2/projects/open",
+    "workspace_capabilities": "/v2/workspace/capabilities",
+    "requirements_read": "/v2/requirements/read",
     "project_bundle": "/v2/projects/bundle",
     "revision_read": "/v2/read",
     "revision_list": "/v2/revisions/list",
@@ -28,6 +30,9 @@ READ = {
     "job_events": "/v2/jobs/events",
 }
 EDIT = {
+    "project_create": "/v2/projects/create",
+    "project_configure": "/v2/projects/configure",
+    "requirements_update": "/v2/requirements/update",
     "change_preview": "/v2/changes/preview",
     "change_commit": "/v2/changes/commit",
     "revision_branch": "/v2/revisions/branch",

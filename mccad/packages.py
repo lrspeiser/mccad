@@ -222,6 +222,32 @@ def verified_record(request: Materialize):
 
 def build_record(root, record, verify_spice=False):
     source = record["source"]
+    if not record["plan"]["placements"]:
+        if verify_spice:
+            raise ValueError("SPICE requires an enclosure circuit")
+        save(root, "source.json", source)
+        save(root, "plan.json", record["plan"])
+        save(
+            root,
+            "properties.json",
+            {
+                "interferences": [],
+                "mass_g": 0,
+                "center_mm": None,
+                "step_verified_solids": 0,
+                "cadquery": None,
+                "ocp": None,
+            },
+        )
+        return {
+            "status": "empty",
+            "geometry": "empty",
+            "warnings": [],
+            "interference_count": 0,
+            "mass_g": 0,
+            "center_mm": None,
+            "solids": 0,
+        }
     built = generate(
         root, source, record["plan"], verify_spice, record.get("metadata", {}).get("materials")
     )
