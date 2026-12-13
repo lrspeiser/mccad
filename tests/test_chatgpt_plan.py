@@ -301,6 +301,8 @@ def test_streamed_plan_tools_create_checked_step(tmp_path, monkeypatch):
             "design_schema",
             "model_tree",
             "feature_plan",
+            "assembly_tree",
+            "assembly_solve",
             "sketch_solve",
         }
         requests += 1

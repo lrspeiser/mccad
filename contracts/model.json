@@ -15,6 +15,12 @@
         "$ref": "#/$defs/Frame"
       }
     },
+    "mates": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Mate"
+      }
+    },
     "occurrences": {
       "type": "object",
       "additionalProperties": {
@@ -43,6 +49,38 @@
     "occurrences"
   ],
   "$defs": {
+    "Connector": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
+        "rotation": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "maxItems": 3,
+          "minItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "origin"
+      ]
+    },
     "Constraint": {
       "oneOf": [
         {
@@ -206,6 +244,32 @@
         }
       ]
     },
+    "Coordinate": {
+      "type": "object",
+      "properties": {
+        "limits": {
+          "description": "Optional inclusive bounds in the same units as value.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "value": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ]
+    },
     "Counterbore": {
       "type": "object",
       "properties": {
@@ -222,6 +286,22 @@
       "required": [
         "diameter",
         "depth"
+      ]
+    },
+    "Endpoint": {
+      "type": "object",
+      "properties": {
+        "connector": {
+          "type": "string"
+        },
+        "occurrence": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "occurrence",
+        "connector"
       ]
     },
     "Feature": {
@@ -614,6 +694,128 @@
         "origin"
       ]
     },
+    "Joint": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "fixed"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "angle": {
+              "$ref": "#/$defs/Coordinate"
+            },
+            "kind": {
+              "type": "string",
+              "const": "hinge"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "angle"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "axial": {
+              "$ref": "#/$defs/Coordinate"
+            },
+            "kind": {
+              "type": "string",
+              "const": "slider"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "axial"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "angle": {
+              "$ref": "#/$defs/Coordinate"
+            },
+            "axial": {
+              "$ref": "#/$defs/Coordinate"
+            },
+            "kind": {
+              "type": "string",
+              "const": "concentric"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "angle",
+            "axial"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "angle": {
+              "$ref": "#/$defs/Coordinate"
+            },
+            "kind": {
+              "type": "string",
+              "const": "planar"
+            },
+            "x": {
+              "$ref": "#/$defs/Coordinate"
+            },
+            "y": {
+              "$ref": "#/$defs/Coordinate"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "x",
+            "y",
+            "angle"
+          ]
+        }
+      ]
+    },
+    "Mate": {
+      "type": "object",
+      "properties": {
+        "check_only": {
+          "description": "Verify a fixed mate at the current configuration without driving a pose.",
+          "type": "boolean",
+          "default": false
+        },
+        "child": {
+          "$ref": "#/$defs/Endpoint"
+        },
+        "joint": {
+          "$ref": "#/$defs/Joint"
+        },
+        "parent": {
+          "$ref": "#/$defs/Endpoint"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "parent",
+        "child",
+        "joint"
+      ]
+    },
     "MirrorPlane": {
       "type": "string",
       "enum": [
@@ -806,6 +1008,12 @@
       "properties": {
         "body": {
           "type": "string"
+        },
+        "connectors": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Connector"
+          }
         },
         "density_kg_m3": {
           "type": "number",

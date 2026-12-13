@@ -19,6 +19,7 @@ from .chat_tools import Context, is_plate, turn_path
 from .chatgpt_account import AccountStore, manage_account, require_pilot
 from .chatgpt_chat import chatgpt_turn
 from .desktop_bridge import Present, desktop_present
+from .mate_inputs import DriveMate
 from .ollama_chat import ollama_turn
 from .packages import materialize, save
 from .revisions import Dimension, Materialize, ReorderSteps, ReplaceStep, SuppressStep
@@ -57,7 +58,9 @@ class FeaturePreview(Strict):
     action: Literal["feature"]
     turn: Token
     context: Context
-    edit: Annotated[SuppressStep | ReorderSteps | ReplaceStep, Field(discriminator="op")]
+    edit: Annotated[
+        SuppressStep | ReorderSteps | ReplaceStep | DriveMate, Field(discriminator="op")
+    ]
     label: str = Field(min_length=1, max_length=80)
 
 

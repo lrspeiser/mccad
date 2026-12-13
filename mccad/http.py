@@ -45,6 +45,9 @@ from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
 from .model_tree import ModelTree, feature_plan, page_tree
+from .native_assembly import Fit, Tree, check_fit
+from .native_assembly import solve as solve_mates
+from .native_assembly import tree as native_tree
 from .packages import Artifact, artifact, materialize
 from .project_archive import (
     CloneProject,
@@ -95,6 +98,10 @@ COMMANDS = {
     "/v2/assembly/revision": (AssemblyRevision, read_revision),
     "/v2/assembly/match": (AssemblyMatch, match),
     "/v2/assembly/layout": (AssemblyLayout, layout),
+    "/v2/assembly/tree": (Tree, native_tree),
+    "/v2/assembly/mates/solve": (Write, solve_mates),
+    "/v2/assembly/mates/preview": (Write, preview),
+    "/v2/assembly/fit": (Fit, check_fit),
     "/v2/assembly/sweep": (ContinuousSweep, sweep_joints),
     "/v2/assembly/jobs/start": (SubmitJob, submit),
     "/v2/assembly/jobs/status": (Job, job_status),

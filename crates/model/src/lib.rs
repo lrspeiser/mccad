@@ -5,8 +5,10 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod mates;
 pub mod sketch;
 mod stack;
+use mates::{Connector, Kinematics, Mate};
 use sketch::SketchExtrusion;
 use stack::Stack;
 
@@ -167,6 +169,8 @@ pub enum MirrorPlane {
 pub struct Part {
     pub body: String,
     pub density_kg_m3: f64,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub connectors: Map<Connector>,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -190,6 +194,8 @@ pub struct Model {
     pub occurrences: Map<Occurrence>,
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub frames: Map<Frame>,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub mates: Map<Mate>,
 }
 
 #[derive(Debug, Serialize)]
@@ -201,6 +207,8 @@ pub struct Compiled {
     pub frame_poses: Map<Pose>,
     #[serde(skip_serializing_if = "Map::is_empty")]
     pub sketch_points: Map<Map<[f64; 2]>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub kinematics: Option<Kinematics>,
     pub compiler: &'static str,
 }
 
@@ -458,7 +466,15 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
     let mut order = Vec::new();
     let mut marks = Map::new();
     let mut active = BTreeSet::new();
-    for (id, part) in &model.parts {
+    for (id, part) in &mut model.parts {
+        if !part.connectors.is_empty() {
+            names(&part.connectors, 32)?;
+            for (key, connector) in &mut part.connectors {
+                connector
+                    .normalize(factor)
+                    .map_err(|err| format!("{id}/{key}: {err}"))?;
+            }
+        }
         if !(0.001..=100_000.).contains(&part.density_kg_m3) {
             return Err(format!("INVALID_DENSITY: {id}"));
         }
@@ -471,7 +487,7 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
         )?;
         marks.insert(
             format!("part.{id}"),
-            hash((part, &marks[&format!("feature.{}", part.body)])),
+            hash((&*part, &marks[&format!("feature.{}", part.body)])),
         );
     }
     if order.len() != model.features.len() {
@@ -526,6 +542,28 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
     if used.len() != model.parts.len() {
         return Err("UNUSED_PART".into());
     }
+    let kinematics = if model.mates.is_empty() {
+        None
+    } else {
+        mates::normalize(&mut model.mates, factor)?;
+        let report = mates::solve(&model, &mut placements, &frame_poses)?;
+        for name in &report.drivers {
+            let mate = &model.mates[name];
+            let child = format!("occurrence.{}", mate.child.occurrence);
+            let parent = format!("occurrence.{}", mate.parent.occurrence);
+            let fingerprint = hash((&marks[&child], &marks[&parent], mate));
+            marks.insert(child, fingerprint);
+        }
+        for (name, mate) in &model.mates {
+            let parent = format!("occurrence.{}", mate.parent.occurrence);
+            let child = format!("occurrence.{}", mate.child.occurrence);
+            marks.insert(
+                format!("mate.{name}"),
+                hash((mate, &marks[&parent], &marks[&child])),
+            );
+        }
+        Some(report)
+    };
     Ok(Compiled {
         model,
         order,
@@ -533,6 +571,7 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
         placements,
         frame_poses,
         sketch_points,
+        kinematics,
         compiler: env!("CARGO_PKG_VERSION"),
     })
 }

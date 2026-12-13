@@ -66,6 +66,11 @@ def generate(root, source, plan, verify_spice):
             spice = verify_nominal(root, s, surface_c=thermal["surface_c"])
             save(root, "spice.json", spice)
     extra = {}
+    if solved := plan.get("kinematics"):
+        extra["mates"] = {
+            "degrees_of_freedom": solved["degrees_of_freedom"],
+            "joints": len(solved["joints"]),
+        }
     if instrument:
         from .installation import issue
 

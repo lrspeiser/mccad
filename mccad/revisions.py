@@ -17,6 +17,15 @@ from pydantic import Field, JsonValue, model_validator
 from .api import outputs
 from .enclosure import Enclosure, Grid, estimates, model, sweep
 from .instrument import Instrument
+from .mate_inputs import (
+    AssemblyOp,
+    DriveMate,
+    RemoveMate,
+    SetConnector,
+    SetMate,
+    allow_free_placement,
+    update_assembly_graph,
+)
 from .project_intent import ProjectIntent
 from .study import digest
 from .swerve_brief import SwerveInputs
@@ -142,7 +151,11 @@ class Write(Strict):
             | Dimension
             | SuppressStep
             | ReorderSteps
-            | ReplaceStep,
+            | ReplaceStep
+            | SetConnector
+            | SetMate
+            | DriveMate
+            | RemoveMate,
             Field(discriminator="op"),
         ]
     ] = Field(default_factory=list, max_length=64)
@@ -391,7 +404,11 @@ def edited(request, parent):
                 raise ValueError("change site-controlled interfaces via a new brief")
         return Instrument.model_validate(data)
     for op in request.operations:
-        if isinstance(op, (Replace, Place, Dimension, StackEdit)) and data["kind"] == "custom.v1":
+        if isinstance(op, AssemblyOp) and data["kind"] == "custom.v1":
+            update_assembly_graph(data["graph"], op)
+            data.pop("swerve", None)
+            data.pop("swerve_candidate", None)
+        elif isinstance(op, (Replace, Place, Dimension, StackEdit)) and data["kind"] == "custom.v1":
             entries = data["graph"]["occurrences" if isinstance(op, Place) else "features"]
             if op.id not in entries:
                 raise ValueError(f"unknown {op.op.split('.')[0]} {op.id}")
@@ -400,6 +417,7 @@ def edited(request, parent):
             if isinstance(op, Replace):
                 entries[op.id] = op.value
             elif isinstance(op, Place):
+                allow_free_placement(data["graph"], op.id)
                 entries[op.id]["origin"] = op.origin_mm
             elif isinstance(op, StackEdit):
                 edit_stack(entries[op.id], op)

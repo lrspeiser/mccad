@@ -165,13 +165,13 @@ def location(pose):
     return cq.Location(transform)
 
 
-def grouping(graph, parts, root):
+def grouping(graph, parts, root, solved=None):
     # The STEP tree uses local poses. Collision and mass workers use compiled world poses.
     def assemble(name):
         group = cq.Assembly(name=name or "mccad")
         for key, occ in graph["occurrences"].items():
             if occ.get("frame") == name:
-                group.add(parts[occ["part"]], name=key, loc=location(occ))
+                group.add(parts[occ["part"]], name=key, loc=location((solved or {}).get(key, occ)))
         for key, spec in graph.get("frames", {}).items():
             if spec.get("parent") == name:
                 child = assemble(key)
@@ -267,7 +267,7 @@ def produce(root: Path):
         shape = solids[part["body"]]
         parts[name] = shape
         cq.exporters.export(shape, str(root / f"part-{name}.step"))
-    assy = grouping(graph, parts, root)
+    assy = grouping(graph, parts, root, plan.get("kinematics", {}).get("local_poses"))
     objects = {}
     with (root / "bom.csv").open("w", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")

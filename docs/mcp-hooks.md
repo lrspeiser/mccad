@@ -1,12 +1,12 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 44 headless hooks, two desktop-only hooks and 70 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 48 headless hooks, two desktop-only hooks and 66 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
 | Workspace, model and revisions | `project_list`, `project_open`, `project_bundle`, `project_import`, `project_clone`, `revision_list`, `revision_diff`, `revision_branch_list`, `revision_branch`, `revision_merge_preview`, `revision_restore`, `design_schema`, `sketch_solve`, `model_tree`, `feature_plan`, `change_preview`, `change_commit`, `revision_read`, `revision_write`, `revision_build` | Empty project templates, general sketch constraints, arbitrary geometry references and live synchronization. |
 | Exchange and delivery | `artifact_register`, `cad_import`, `cad_export`, `cad_validate_exchange`, `assembly_review`, `assembly_match`, `artifact_read` | Geometry healing, artifact manifest discovery, more CAD formats, drawings and shop packets. |
-| Assembly and motion | `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_sweep`, `design_motion` | Mate solve, exact fit and tolerance analysis, service access and richer motion cases. |
+| Assembly and motion | `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_tree`, `assembly_solve`, `assembly_mate_plan`, `assembly_check_fit`, `assembly_sweep`, `design_motion` | Closed-loop mates, tolerance analysis, service access and continuous motion from native joints. |
 | Design studies and jobs | `design_synthesize`, `study_screen`, `candidate_build`, `enclosure_sweep`, `assembly_job_start`, `assembly_job_query`, `assembly_job_cancel` | Durable per-stage status, common job controls and budgeted architecture search. |
 | Catalog and procurement | `catalog_list`, `equipment_catalog` | Part/offer search and lock, make/buy BOM and itemized supplier order lists. |
 | Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay` | General analysis cases, linked evidence, release preflight, approval and immutable publication. |
@@ -34,4 +34,4 @@ The `status` and `milestone` columns separate live capabilities from proposed wo
 
 The [Mac pilot guide](mac-app.md) shows the current connection and viewer behavior. The [provider plan](chat-providers.md) covers subscription sign-in work.
 
-The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `change_preview` and the convenience tool `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.
+The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `model_tree`, `feature_plan`, `change_preview`, `assembly_tree`, `assembly_solve` and `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.

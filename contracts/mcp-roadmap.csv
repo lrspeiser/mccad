@@ -4,6 +4,10 @@ assembly_edit,available,Current,Assembly,variant,CAD-06 CAD-07,"Preview or publi
 assembly_revision,available,Current,Assembly,read,CAD-09,Read an immutable imported-assembly revision by signed identifier.
 assembly_match,available,Current,Exchange,preview,CAD-02 CAD-06,Propose occurrence identity mappings between imported revisions.
 assembly_layout,available,Current,Assembly,artifact,CAD-07,Capture explicit joints and keep-outs with sampled pose evidence.
+assembly_tree,available,Current,Assembly,read,CAD-07,Page native occurrences and frames with named connectors and solved poses.
+assembly_mate_plan,available,Current,Assembly,preview,CAD-07,Build a signed native assembly preview from explicit connector and mate edits.
+assembly_solve,available,Current,Assembly,preview,CAD-07 CAD-08,Solve draft native mates with joint coordinates and contradiction diagnostics.
+assembly_check_fit,available,Current,Assembly,artifact,CAD-08,Check exact distances and solid interference for named pairs at a pinned native pose.
 assembly_sweep,available,Current,Assembly,artifact,CAD-08,Compute swept envelopes against registered keep-outs.
 assembly_job_start,available,Current,Jobs,job,OPT-02,"Submit an idempotent, cancellable assembly edit."
 assembly_job_query,available,Current,Jobs,read,OPT-02,Read queued edit progress and result.
@@ -55,10 +59,6 @@ cad_heal,planned,M2,Exchange,preview,CAD-02 CAD-06,"Preview named repairs and qu
 geometry_query,planned,M1,Modeling,read,CAD-04 APP-02,"Resolve picked datums, topology, interfaces and geometry properties from a fixed revision."
 geometry_measure,planned,M1,Modeling,read,APP-02 CAD-08,"Return point and surface distances, angles, radii, bounds and units with selected references."
 reference_resolve,planned,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
-assembly_tree,planned,M2,Assembly,read,CAD-07,"Page actual nested occurrences, assembly configurations, mates, transforms and subassembly links."
-assembly_mate_plan,planned,M2,Assembly,preview,CAD-07,"Propose mate, limit and transform operations on specified persistent interfaces."
-assembly_solve,planned,M2,Assembly,preview,CAD-07 CAD-08,"Return solved poses, remaining degrees of freedom and contradictory mate constraints."
-assembly_check_fit,planned,M2,Assembly,job,CAD-08,"Check solid interference, clearances, maintainability, installation path and tool envelopes with selectable issue locations."
 tolerance_evaluate,planned,M2,Analysis,job,CAD-08,Evaluate defined fits and stacks with sensitivity and explicitly sourced uncertainty.
 viewer_open,planned,M1,Viewer,view,APP-02 APP-03,Show an authorized project and revision or a staged preview in an existing viewer.
 viewer_context,planned,M1,Viewer,read,APP-01 APP-02,"Report project, pinned revision, configuration, selected entities and viewport state when shared."

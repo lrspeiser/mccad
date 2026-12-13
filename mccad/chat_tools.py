@@ -12,6 +12,9 @@ from .api import outputs
 from .change import preview
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
+from .native_assembly import Tree
+from .native_assembly import solve as solve_mates
+from .native_assembly import tree as native_tree
 from .packages import save
 from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
@@ -126,6 +129,32 @@ def profile(path: Path):
         ):
             raise ValueError("Use the project and base attached to this turn and keep its branch")
         return compile_feature_plan(request)
+
+    @server.tool()
+    def assembly_tree(cursor: int = 0, limit: int = 24) -> dict[str, object]:
+        """Read connectors, nested occurrences and mates on the attached native revision."""
+        if not context.base:
+            raise ValueError("Attach an accepted native revision to inspect its assembly")
+        return native_tree(
+            Tree(
+                project=context.project,
+                revision=context.base,
+                branch=context.branch,
+                cursor=cursor,
+                limit=limit,
+            )
+        )
+
+    @server.tool()
+    def assembly_solve(request: Write) -> dict[str, object]:
+        """Solve native mates on the attached project before exact CAD preview."""
+        if (request.project, request.branch, request.base) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Use the project and base attached to this turn and keep its branch")
+        return solve_mates(request)
 
     def stage(request, label):
         if (request.project, request.branch, request.base) != (

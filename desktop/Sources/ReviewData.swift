@@ -201,11 +201,32 @@ struct FeatureRow: Identifiable {
     }
 }
 
+struct JointCoordinateRow: Identifiable {
+    let id: String
+    let unit: String
+    let value: Double
+    let limits: [Double]?
+
+    var symbol: String { unit == "deg" ? "°" : " mm" }
+}
+
+struct MateRow: Identifiable {
+    let id: String
+    let kind: String
+    let parent: String
+    let child: String
+    let checkOnly: Bool
+    let coordinates: [JointCoordinateRow]
+
+    var title: String { id.replacingOccurrences(of: "_", with: " ") }
+}
+
 struct CheckRow: Identifiable {
     let id: String
     let name: String
     let detail: String
     let passed: Bool
+    var occurrences: [String] = []
 }
 
 struct Purchase: Identifiable {
@@ -218,6 +239,8 @@ struct Purchase: Identifiable {
 
 struct ReviewEvidence {
     var checks: [CheckRow] = []
+    var mates: [MateRow] = []
+    var degreesOfFreedom: Int?
     var features: [FeatureRow] = []
     var purchase: [Purchase] = []
     var reportedClashes: [String] = []
@@ -236,6 +259,21 @@ struct ReviewEvidence {
         let members = source?["features"] as? [String: JSONObject] ?? [:]
         features = (plan["order"] as? [String] ?? members.keys.sorted()).map {
             FeatureRow(id: $0, member: members[$0] ?? [:])
+        }
+        let kinematics = plan["kinematics"] as? JSONObject
+        degreesOfFreedom = kinematics?["degrees_of_freedom"] as? Int
+        let joints = kinematics?["joints"] as? [String: JSONObject] ?? [:]
+        mates = joints.keys.sorted().compactMap { name in
+            guard let mate = joints[name], let kind = mate["kind"] as? String,
+                let parent = mate["parent"] as? String, let child = mate["child"] as? String
+            else { return nil }
+            let coordinates = (mate["coordinates"] as? [JSONObject] ?? []).compactMap { row -> JointCoordinateRow? in
+                guard let axis = row["axis"] as? String, let value = row["value"] as? Double,
+                    let unit = row["unit"] as? String else { return nil }
+                return JointCoordinateRow(id: axis, unit: unit, value: value, limits: row["limits"] as? [Double])
+            }
+            return MateRow(id: name, kind: kind, parent: parent, child: child,
+                           checkOnly: mate["check_only"] as? Bool ?? false, coordinates: coordinates)
         }
         let key = report["selected"] as? String
         let winner = (report["attempts"] as? [JSONObject] ?? []).first {
@@ -269,6 +307,16 @@ struct ReviewEvidence {
             reportedClashes += invalid
             checks.append(CheckRow(id: "import-validity", name: "Source geometry flags",
                 detail: invalid.count.formatted(), passed: false))
+        }
+        let fit = json(path.appendingPathComponent("fit.json"))
+        for (index, row) in (fit["pairs"] as? [JSONObject] ?? []).enumerated() {
+            guard let occurrences = row["occurrences"] as? [String], let distance = row["distance_mm"] as? Double,
+                let passed = row["passed"] as? Bool, let common = row["common_volume_mm3"] as? Double
+            else { continue }
+            let detail = common > 0 ? String(format: "%.3g mm³ overlap", common) :
+                String(format: "%.3g mm clearance", distance)
+            checks.append(CheckRow(id: "pair-\(index)", name: occurrences.joined(separator: " · "),
+                                   detail: detail, passed: passed, occurrences: occurrences))
         }
         mass = (manifest["mass_g"] ?? properties["mass_g"]) as? Double
         solids = manifest["solids"] as? Int

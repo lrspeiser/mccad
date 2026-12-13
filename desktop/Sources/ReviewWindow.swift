@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -16,6 +16,7 @@ struct ReviewWindow: View {
     @State private var connection = false
     @State private var showChat = false
     @State private var dimensionEdit: SketchDimensionEdit?
+    @State private var mateEdit: MatePositionEdit?
     @State private var pathEdit: CADPathAction?
     private let tick = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
 
@@ -42,11 +43,26 @@ struct ReviewWindow: View {
         .frame(minWidth: 1040, minHeight: 650)
         .onReceive(tick) { _ in state.refresh() }
         .onAppear(perform: state.refresh)
+        .onChange(of: state.active?.id) { _, _ in
+            if inspector == .mates && state.evidence.mates.isEmpty { inspector = .issues }
+        }
         .sheet(isPresented: $connection) { connectionSheet }
         .sheet(item: $dimensionEdit) { edit in
-            SketchDimensionEditor(edit: edit) { value in
+            PositionEditor(title: "Edit " + edit.dimension.title, detail: "Feature " + edit.feature,
+                           current: edit.dimension.value, unit: "mm") { value in
                 chat.previewDimension(project: edit.project, revision: edit.revision, branch: edit.branch,
                                       feature: edit.feature, dimension: edit.dimension, value: value)
+                showChat = true
+            }
+        }
+        .sheet(item: $mateEdit) { edit in
+            PositionEditor(title: "Edit " + edit.coordinate.id,
+                           detail: edit.mate.title, current: edit.coordinate.value,
+                           unit: edit.coordinate.unit, limits: edit.coordinate.limits) { value in
+                let operation: JSONObject = ["op": "assembly.mate.drive", "id": edit.mate.id,
+                                            "values": [edit.coordinate.id: value]]
+                chat.previewFeature(project: edit.project, revision: edit.revision, branch: edit.branch,
+                                    feature: "mate." + edit.mate.id, edit: operation, label: edit.mate.title)
                 showChat = true
             }
         }
@@ -203,29 +219,39 @@ struct ReviewWindow: View {
                 if let part = state.part {
                     Text(part).font(.system(size: 12, weight: .semibold, design: .monospaced))
                         .lineLimit(1).accessibilityIdentifier("selected-part")
-                    HStack(spacing: 7) {
-                        ForEach(0..<3) { axis in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(["X mm", "Y mm", "Z mm"][axis]).font(.caption2).foregroundStyle(.secondary)
-                                TextField("0", value: Binding(get: { state.delta[axis] },
-                                    set: { state.offset(axis, $0) }),
-                                    format: .number.precision(.fractionLength(0...2)))
-                                    .textFieldStyle(.roundedBorder).accessibilityLabel(["X", "Y", "Z"][axis] + " offset")
+                    if let mate = state.evidence.mates.first(where: { $0.child == part && !$0.checkOnly }) {
+                        HStack {
+                            Button(mate.title) { inspector = .mates }.buttonStyle(.link)
+                            Spacer()
+                            Button(state.hidden.contains(part) ? "Show" : "Hide") { state.toggleHide() }
+                        }.controlSize(.small)
+                    } else {
+                        HStack(spacing: 7) {
+                            ForEach(0..<3) { axis in
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(["X mm", "Y mm", "Z mm"][axis]).font(.caption2).foregroundStyle(.secondary)
+                                    TextField("0", value: Binding(get: { state.delta[axis] },
+                                        set: { state.offset(axis, $0) }),
+                                        format: .number.precision(.fractionLength(0...2)))
+                                        .textFieldStyle(.roundedBorder).accessibilityLabel(["X", "Y", "Z"][axis] + " offset")
+                                }
                             }
                         }
+                        HStack {
+                            Button("Reset move") { state.resetPreview() }
+                            Button(state.hidden.contains(part) ? "Show" : "Hide") { state.toggleHide() }
+                            Spacer(minLength: 2)
+                            Button("Copy change") { state.copyChange() }.tint(accent)
+                        }.controlSize(.small)
                     }
-                    HStack {
-                        Button("Reset move") { state.resetPreview() }
-                        Button(state.hidden.contains(part) ? "Show" : "Hide") { state.toggleHide() }
-                        Spacer(minLength: 2)
-                        Button("Copy change") { state.copyChange() }.tint(accent)
-                    }.controlSize(.small)
                 } else {
                     Text("Select a part to inspect or preview a move.")
                         .foregroundStyle(.secondary).font(.subheadline)
                 }
                 Picker("Inspector view", selection: $inspector) {
-                    ForEach(Inspector.allCases) { tab in Text(tab.rawValue).tag(tab) }
+                    ForEach(Inspector.allCases.filter { $0 != .mates || !state.evidence.mates.isEmpty }) { tab in
+                        Text(tab.rawValue).tag(tab)
+                    }
                 }.pickerStyle(.segmented).labelsHidden()
             }.padding(13)
             Divider()
@@ -234,6 +260,7 @@ struct ReviewWindow: View {
                     switch inspector {
                     case .issues: checks
                     case .features: features
+                    case .mates: mates
                     case .order: order
                     }
                 }.padding(13)
@@ -257,12 +284,58 @@ struct ReviewWindow: View {
                 .font(.subheadline).foregroundStyle(.secondary)
         } else {
             ForEach(state.evidence.checks) { item in
-                HStack(alignment: .firstTextBaseline, spacing: 7) {
-                    Image(systemName: item.passed ? "checkmark.circle" : "exclamationmark.triangle")
-                        .foregroundStyle(item.passed ? accent : .orange)
-                    Text(item.name).lineLimit(2)
-                    Spacer(minLength: 4)
-                    Text(item.detail).monospacedDigit().foregroundStyle(.secondary)
+                if item.occurrences.isEmpty {
+                    checkRow(item)
+                } else {
+                    Button { state.highlight(item.occurrences) } label: { checkRow(item) }
+                        .buttonStyle(.link)
+                }
+            }
+        }
+    }
+
+    private func checkRow(_ item: CheckRow) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Image(systemName: item.passed ? "checkmark.circle" : "exclamationmark.triangle")
+                .foregroundStyle(item.passed ? accent : .orange)
+            Text(item.name).lineLimit(2)
+            Spacer(minLength: 4)
+            Text(item.detail).monospacedDigit().foregroundStyle(.secondary)
+        }.font(.caption)
+    }
+
+    private var mates: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let count = state.evidence.degreesOfFreedom {
+                Text("\(count) motion coordinates").font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(state.evidence.mates) { mate in
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack {
+                        Text(mate.title).fontWeight(.semibold)
+                        Spacer()
+                        Text(mate.checkOnly ? "Position check" : mate.kind).foregroundStyle(.secondary)
+                    }
+                    Button { state.highlight([mate.parent, mate.child]) } label: {
+                        Text(mate.parent + " → " + mate.child)
+                    }.buttonStyle(.link)
+                    ForEach(mate.coordinates) { coordinate in
+                        HStack {
+                            Text(coordinate.id)
+                            Spacer()
+                            let value = coordinate.value.formatted(.number.precision(.fractionLength(0...3))) + coordinate.symbol
+                            if let active = state.active, let project = active.editableProject, let revision = active.revision {
+                                Button(value) {
+                                    mateEdit = MatePositionEdit(project: project, revision: revision, branch: active.branch,
+                                                                mate: mate, coordinate: coordinate)
+                                }.buttonStyle(.link).disabled(chat.running)
+                                    .accessibilityLabel("Edit \(coordinate.id) for \(mate.title), \(value)")
+                            } else {
+                                Text(value).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    Divider()
                 }.font(.caption)
             }
         }
@@ -442,37 +515,58 @@ private struct SketchDimensionEdit: Identifiable {
     let dimension: SketchDimensionRow
 }
 
-private struct SketchDimensionEditor: View {
-    let edit: SketchDimensionEdit
+private struct MatePositionEdit: Identifiable {
+    let id = UUID()
+    let project: String
+    let revision: String
+    let branch: String
+    let mate: MateRow
+    let coordinate: JointCoordinateRow
+}
+
+private struct PositionEditor: View {
+    let title: String
+    let detail: String
+    let unit: String
+    let limits: [Double]?
     let preview: (Double) -> Void
     @Environment(\.dismiss) private var dismiss
     @FocusState private var valueFocused: Bool
     @State private var input: String
 
-    init(edit: SketchDimensionEdit, preview: @escaping (Double) -> Void) {
-        self.edit = edit
+    init(title: String, detail: String, current: Double, unit: String, limits: [Double]? = nil,
+         preview: @escaping (Double) -> Void) {
+        self.title = title
+        self.detail = detail
+        self.unit = unit
+        self.limits = limits
         self.preview = preview
-        _input = State(initialValue: edit.dimension.value.formatted(
-            .number.grouping(.never).precision(.fractionLength(0...3))))
+        _input = State(initialValue: current.formatted(.number.grouping(.never).precision(.fractionLength(0...6))))
     }
 
     private var value: Double? {
         guard let value = try? FloatingPointFormatStyle<Double>.number
             .parseStrategy.parse(input.trimmingCharacters(in: .whitespacesAndNewlines)),
-              value.isFinite, abs(value) <= 5000,
-              abs(value * 1000 - (value * 1000).rounded()) < 0.000001
+              value.isFinite, abs(value) <= (unit == "mm" ? 5000 : 360)
         else { return nil }
+        if unit == "mm" && abs(value * 1000 - (value * 1000).rounded()) >= 0.000001 { return nil }
+        if let limits, limits.count == 2, !(limits[0]...limits[1]).contains(value) { return nil }
         return value
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Edit \(edit.dimension.title)").font(.headline)
-            Text("Feature \(edit.feature)").font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.headline)
+            Text(detail).font(.caption).foregroundStyle(.secondary)
             HStack {
-                TextField("Dimension", text: $input).textFieldStyle(.roundedBorder)
-                    .focused($valueFocused).accessibilityLabel("Dimension in millimetres")
-                Text("mm")
+                TextField("Value", text: $input).textFieldStyle(.roundedBorder)
+                    .focused($valueFocused)
+                    .accessibilityLabel(unit == "mm" ? "Dimension in millimetres" : "Angle in degrees")
+                Text(unit == "deg" ? "°" : "mm")
+            }
+            if let limits, limits.count == 2 {
+                Text(limits.map { $0.formatted() }.joined(separator: " to ")).font(.caption)
+                    .foregroundStyle(.secondary).accessibilityLabel("Limits \(limits[0]) to \(limits[1])")
             }
             HStack {
                 Spacer()

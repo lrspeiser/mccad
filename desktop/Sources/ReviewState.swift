@@ -145,6 +145,11 @@ final class ReviewState: ObservableObject {
         cameraReset += 1
     }
 
+    func highlight(_ occurrences: [String]) {
+        requested = Set(occurrences)
+        redraw()
+    }
+
     func redraw() {
         candidates = model?.update(active: part,
             cadOffset: SIMD3(Float(delta[0]), Float(delta[1]), Float(delta[2])),

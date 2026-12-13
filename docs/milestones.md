@@ -244,3 +244,9 @@ Two sensor plates go from a brief to two accepted revisions, then travel as edit
 [Watch the 23-second merge replay](../examples/milestones/24-branch-merge.mp4) · [Download the merged McCAD project and STEP](../examples/merged-fixture.zip) · [Branch and merge guide](branch-merge.md)
 
 Two workspaces edit the same fixture. One widens the plates and the other moves the rear plate. McCAD identifies a separate same-field conflict and catches 576 mm³ of overlap when combining the independent edits. The repaired merge preserves both parents. Gmsh reopens its two solids with an 8 mm gap.
+
+## 25 · Native mates and a checked guard assembly
+
+[Watch the sensor guard replay](../examples/milestones/25-native-mates.mp4) · [Download the editable project and STEP files](../examples/mated-sensor-guard.zip) · [Read the mate workflow](native-mates.md)
+
+A hinge and a nested slider position a guard arm and its sensor. The fixture exposes a contradictory fixed connector and a 45° stop interference. Moving the stop's datum resolves the same pose. The accepted 90° position has four verified STEP solids and two measured clearances.

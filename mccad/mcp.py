@@ -26,6 +26,9 @@ from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
+from .native_assembly import Fit, Tree, check_fit
+from .native_assembly import solve as solve_mates
+from .native_assembly import tree as native_tree
 from .packages import Artifact, artifact, materialize
 from .project_archive import (
     CloneProject,
@@ -112,6 +115,30 @@ def assembly_revision(request: AssemblyRevision) -> dict[str, object]:
 def assembly_match(request: AssemblyMatch) -> dict[str, object]:
     """Compare installed STEP revisions and propose an occurrence mapping for agent approval."""
     return match(request)
+
+
+@server.tool()
+def assembly_tree(request: Tree) -> dict[str, object]:
+    """Read a native assembly's nested occurrences, named connectors, resolved poses and mates."""
+    return native_tree(request)
+
+
+@server.tool()
+def assembly_solve(request: Write) -> dict[str, object]:
+    """Solve a native source or mate edit without building solids. Return motion coordinates or diagnostics."""
+    return solve_mates(request)
+
+
+@server.tool()
+def assembly_mate_plan(request: Write) -> dict[str, object]:
+    """Solve native mates and return a signed STEP and GLB preview with exact interference checks."""
+    return preview(request)
+
+
+@server.tool()
+def assembly_check_fit(request: Fit) -> dict[str, object]:
+    """Measure exact distances and common volume between specified pairs at one native revision."""
+    return check_fit(request)
 
 
 @server.tool()
