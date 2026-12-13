@@ -18,6 +18,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Branch and merge** combines independent edits from separate workspaces. Review field conflicts and exact fit before applying the merge. [Watch the merge replay](examples/milestones/24-branch-merge.mp4) · [Branch and merge guide](docs/branch-merge.md)
 
+**Tolerance stacks** propagate documented manufacturing variation through revision-pinned dimensions, explain the dominant contributors, and present worst-case and statistical fit results in McCAD. [Watch nominal fit fail at a tolerance corner](examples/milestones/38-tolerance.mp4) · [Download the STEP and corner evidence](examples/tolerance-fixture.zip) · [Tolerance workflow](docs/tolerance.md)
+
 **Exact geometry measurements** resolve holes, surfaces and design datums from checked solids, measure clearance and alignment, and carry stable geometry references through edits. [Watch the fixture measurement](examples/milestones/37-metrology.mp4) · [Download the STEP and evidence](examples/metrology-fixture.zip) · [Geometry review workflow](docs/metrology.md)
 
 **Private team review** gives collaborators scoped access to the same revision, records review comments and approvals, rejects stale changes, and checks out an editable offline copy. [Watch the shared fixture](examples/milestones/36-team-review.mp4) · [Download the STEP and project](examples/team-review-fixture.zip) · [Team setup](docs/team-review.md)

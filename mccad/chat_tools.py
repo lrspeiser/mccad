@@ -49,6 +49,8 @@ from .structural import case_plan as plan_analysis
 from .supplier_catalog import CatalogLock, CatalogSearch, catalog_lock_request
 from .supplier_catalog import catalog_part_get as get_catalog_part
 from .supplier_catalog import catalog_search as search_catalog
+from .tolerance import ToleranceEvaluate
+from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .validation import Strict
 
 
@@ -230,6 +232,17 @@ def profile(path: Path):
         """Measure checked CAD on the attached revision and present a published report in McCAD."""
         check_native_context(request)
         result = measure_geometry(request)
+        bundle = result.pop("bundle", None)
+        if bundle:
+            desktop_present(Present(handle=bundle["handle"]))
+            result["run"] = bundle["run"]
+        return result
+
+    @server.tool()
+    def tolerance_evaluate(request: ToleranceEvaluate) -> dict[str, object]:
+        """Check declared manufacturing variation on the attached native CAD revision."""
+        check_native_context(request)
+        result = evaluate_tolerances(request)
         bundle = result.pop("bundle", None)
         if bundle:
             desktop_present(Present(handle=bundle["handle"]))

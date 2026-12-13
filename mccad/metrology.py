@@ -154,16 +154,20 @@ def geometry_query(request: GeometryQuery):
         return _run(root, "query", request)
 
 
-def geometry_measure(request: GeometryMeasure):
-    pinned = pin_cad(request.source)
+def stage_measurements(root, pinned, request):
     for check in request.checks:
         for reference in (check.first, check.second):
             if isinstance(reference, GeometryRef):
                 _check_scope(reference, pinned)
+    built = _capture(root, pinned, request.publish)
+    return built, _run(root, "measure", request)
+
+
+def geometry_measure(request: GeometryMeasure):
+    pinned = pin_cad(request.source)
     with TemporaryDirectory(dir=_directory()) as stage:
         root = Path(stage)
-        built = _capture(root, pinned, request.publish)
-        report = _run(root, "measure", request)
+        built, report = stage_measurements(root, pinned, request)
         if not request.publish:
             return report
         summary = {

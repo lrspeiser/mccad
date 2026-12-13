@@ -4665,6 +4665,54 @@
         }
       }
     },
+    "/v2/analysis/tolerance": {
+      "post": {
+        "operationId": "toleranceEvaluate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToleranceEvaluate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/geometry/resolve": {
       "post": {
         "operationId": "referenceResolve",
@@ -15324,6 +15372,491 @@
           "checks"
         ],
         "title": "GeometryMeasure",
+        "type": "object"
+      },
+      "CADNominal": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "const": "cad",
+            "title": "Basis",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "distance",
+              "axis_offset",
+              "radius",
+              "diameter",
+              "span"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeometryRef"
+              },
+              {
+                "$ref": "#/components/schemas/PointValue"
+              }
+            ],
+            "title": "First"
+          },
+          "second": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeometryRef"
+              },
+              {
+                "$ref": "#/components/schemas/PointValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Second"
+          },
+          "axis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Axis"
+          }
+        },
+        "required": [
+          "basis",
+          "metric",
+          "first"
+        ],
+        "title": "CADNominal",
+        "type": "object"
+      },
+      "NormalProcess": {
+        "additionalProperties": false,
+        "properties": {
+          "distribution": {
+            "const": "normal",
+            "title": "Distribution",
+            "type": "string"
+          },
+          "mean_offset_mm": {
+            "maximum": 1000,
+            "minimum": -1000,
+            "title": "Mean Offset Mm",
+            "type": "number"
+          },
+          "sigma_mm": {
+            "maximum": 1000,
+            "minimum": 1e-09,
+            "title": "Sigma Mm",
+            "type": "number"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ToleranceEvidence"
+          }
+        },
+        "required": [
+          "distribution",
+          "mean_offset_mm",
+          "sigma_mm",
+          "evidence"
+        ],
+        "title": "NormalProcess",
+        "type": "object"
+      },
+      "SpecifiedNominal": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "const": "specified",
+            "title": "Basis",
+            "type": "string"
+          },
+          "nominal_mm": {
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Nominal Mm",
+            "type": "number"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ToleranceEvidence"
+          }
+        },
+        "required": [
+          "basis",
+          "nominal_mm",
+          "evidence"
+        ],
+        "title": "SpecifiedNominal",
+        "type": "object"
+      },
+      "ToleranceCorrelation": {
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "rho": {
+            "maximum": 1,
+            "minimum": -1,
+            "title": "Rho",
+            "type": "number"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ToleranceEvidence"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "rho",
+          "evidence"
+        ],
+        "title": "ToleranceCorrelation",
+        "type": "object"
+      },
+      "ToleranceEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "drawing",
+              "vendor",
+              "process",
+              "inspection",
+              "assumption"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "record": {
+            "maxLength": 480,
+            "minLength": 3,
+            "title": "Record",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "record"
+        ],
+        "title": "ToleranceEvidence",
+        "type": "object"
+      },
+      "ToleranceQuantity": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "nominal": {
+            "discriminator": {
+              "mapping": {
+                "cad": "#/components/schemas/CADNominal",
+                "specified": "#/components/schemas/SpecifiedNominal"
+              },
+              "propertyName": "basis"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CADNominal"
+              },
+              {
+                "$ref": "#/components/schemas/SpecifiedNominal"
+              }
+            ],
+            "title": "Nominal"
+          },
+          "lower_offset_mm": {
+            "maximum": 0,
+            "minimum": -1000,
+            "title": "Lower Offset Mm",
+            "type": "number"
+          },
+          "upper_offset_mm": {
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Upper Offset Mm",
+            "type": "number"
+          },
+          "tolerance_evidence": {
+            "$ref": "#/components/schemas/ToleranceEvidence"
+          },
+          "process": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "normal": "#/components/schemas/NormalProcess",
+                    "triangular": "#/components/schemas/TriangularProcess",
+                    "uniform": "#/components/schemas/UniformProcess"
+                  },
+                  "propertyName": "distribution"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/NormalProcess"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UniformProcess"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TriangularProcess"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Process"
+          }
+        },
+        "required": [
+          "id",
+          "nominal",
+          "lower_offset_mm",
+          "upper_offset_mm",
+          "tolerance_evidence"
+        ],
+        "title": "ToleranceQuantity",
+        "type": "object"
+      },
+      "ToleranceStack": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "coefficients": {
+            "maxProperties": 24,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "maximum": 1000,
+                "minimum": -1000,
+                "type": "number"
+              }
+            },
+            "title": "Coefficients",
+            "type": "object"
+          },
+          "constant_mm": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": -1000000.0,
+            "title": "Constant Mm",
+            "type": "number"
+          },
+          "min_mm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Mm"
+          },
+          "max_mm": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": -1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Mm"
+          }
+        },
+        "required": [
+          "id",
+          "coefficients"
+        ],
+        "title": "ToleranceStack",
+        "type": "object"
+      },
+      "ToleranceStatistics": {
+        "additionalProperties": false,
+        "properties": {
+          "dependence": {
+            "enum": [
+              "independent",
+              "correlated_normal"
+            ],
+            "title": "Dependence",
+            "type": "string"
+          },
+          "correlations": {
+            "items": {
+              "$ref": "#/components/schemas/ToleranceCorrelation"
+            },
+            "maxItems": 276,
+            "title": "Correlations",
+            "type": "array"
+          },
+          "seed": {
+            "default": 2026,
+            "maximum": 4294967295,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "samples": {
+            "default": 30000,
+            "maximum": 100000,
+            "minimum": 1000,
+            "title": "Samples",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dependence"
+        ],
+        "title": "ToleranceStatistics",
+        "type": "object"
+      },
+      "TriangularProcess": {
+        "additionalProperties": false,
+        "properties": {
+          "distribution": {
+            "const": "triangular",
+            "title": "Distribution",
+            "type": "string"
+          },
+          "mode_offset_mm": {
+            "maximum": 1000,
+            "minimum": -1000,
+            "title": "Mode Offset Mm",
+            "type": "number"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ToleranceEvidence"
+          }
+        },
+        "required": [
+          "distribution",
+          "mode_offset_mm",
+          "evidence"
+        ],
+        "title": "TriangularProcess",
+        "type": "object"
+      },
+      "UniformProcess": {
+        "additionalProperties": false,
+        "properties": {
+          "distribution": {
+            "const": "uniform",
+            "title": "Distribution",
+            "type": "string"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/ToleranceEvidence"
+          }
+        },
+        "required": [
+          "distribution",
+          "evidence"
+        ],
+        "title": "UniformProcess",
+        "type": "object"
+      },
+      "ToleranceEvaluate": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/ToleranceQuantity"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Quantities",
+            "type": "array"
+          },
+          "stacks": {
+            "items": {
+              "$ref": "#/components/schemas/ToleranceStack"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Stacks",
+            "type": "array"
+          },
+          "statistics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ToleranceStatistics"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "publish": {
+            "default": true,
+            "title": "Publish",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "quantities",
+          "stacks"
+        ],
+        "title": "ToleranceEvaluate",
         "type": "object"
       },
       "ReferenceResolve": {

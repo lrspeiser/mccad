@@ -63,7 +63,7 @@ struct ReviewWindow: View {
             else if state.shop != nil { inspector = .delivery }
             else if state.bom != nil { inspector = .order }
             else if state.mass != nil { inspector = .mass }
-            else if state.searchTrial != nil || state.geometry != nil { inspector = .issues }
+            else if state.searchTrial != nil || state.geometry != nil || state.tolerances != nil { inspector = .issues }
             else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || inspector == .electronics || inspector == .harness || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
@@ -310,6 +310,10 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var checks: some View {
+        if let review = state.tolerances {
+            toleranceChecks(review)
+            Divider()
+        }
         if let geometry = state.geometry {
             Text("Exact CAD measurements").font(.subheadline.weight(.semibold))
             ForEach(geometry.measurements) { row in
@@ -379,6 +383,40 @@ struct ReviewWindow: View {
                 }
             }
         }
+    }
+
+    private func toleranceChecks(_ review: ToleranceReview) -> some View {
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...4))
+        return VStack(alignment: .leading, spacing: 8) {
+            Label(review.worst_case_checks_passed ? "Tolerance limits pass" : "Worst-case tolerance fails",
+                  systemImage: review.worst_case_checks_passed ? "checkmark.seal" : "exclamationmark.triangle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(review.worst_case_checks_passed ? accent : .orange)
+            ForEach(review.stack_checks) { stack in
+                Button { state.highlight(review.occurrences(for: stack)) } label: {
+                    Text(stack.id.replacingOccurrences(of: "_", with: " ").capitalized)
+                        .font(.subheadline.weight(.medium))
+                }.buttonStyle(.link)
+                Text("Nominal \(stack.nominal_mm, format: format) mm")
+                Text("Worst case \(stack.worst_case.min_mm, format: format) to \(stack.worst_case.max_mm, format: format) mm")
+                if let lower = stack.limits.min_mm {
+                    Text("Minimum \(lower, format: format) mm")
+                }
+                if let upper = stack.limits.max_mm {
+                    Text("Maximum \(upper, format: format) mm")
+                }
+                Text("Worst-case margin \(stack.worst_case.margin_mm, format: format) mm")
+                    .foregroundStyle(stack.worst_case.passed ? Color.secondary : Color.orange)
+                if let stats = stack.statistics {
+                    Text("Modeled in spec " + stats.display)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(Array(stack.sensitivity.prefix(4))) { term in
+                    Text("\(term.quantity.replacingOccurrences(of: "_", with: " ").capitalized) contributes \(term.span_mm, format: format) mm of spread")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }.font(.caption).monospacedDigit()
     }
 
     private func checkRow(_ item: CheckRow) -> some View {

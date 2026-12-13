@@ -397,6 +397,7 @@ def definition():
         ("/v2/team/audit", "auditList", "OperationResult"),
         ("/v2/geometry/query", "geometryQuery", "OperationResult"),
         ("/v2/geometry/measure", "geometryMeasure", "OperationResult"),
+        ("/v2/analysis/tolerance", "toleranceEvaluate", "OperationResult"),
         ("/v2/geometry/resolve", "referenceResolve", "OperationResult"),
     ):
         req = COMMANDS[name][0].__name__

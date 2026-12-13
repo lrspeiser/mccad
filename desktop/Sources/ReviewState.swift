@@ -34,6 +34,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var mass: MassReview?
     @Published private(set) var searchTrial: SearchTrialReview?
     @Published private(set) var geometry: GeometryReview?
+    @Published private(set) var tolerances: ToleranceReview?
     private var geometryMeasurement: GeometryReview.Measurement?
     private var hitPoint: [Double]?
     @Published private(set) var structural: StructuralReview?
@@ -94,6 +95,7 @@ final class ReviewState: ObservableObject {
             let bill = try BOMReview.load(item)
             let trial = try SearchTrialReview.load(item)
             let exact = try GeometryReview.load(item)
+            let stackReview = try ToleranceReview.load(item)
             let analysis = try StructuralReview.load(item)
             let weighing = try MassReview.load(item)
             let delivery = try ShopReview.load(item)
@@ -102,6 +104,7 @@ final class ReviewState: ObservableObject {
             model = scene
             searchTrial = trial
             geometry = exact
+            tolerances = stackReview
             geometryMeasurement = nil
             hitPoint = nil
             structural = analysis

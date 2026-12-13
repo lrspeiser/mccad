@@ -1,6 +1,6 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 91 headless hooks, three desktop-only hooks, six team-service hooks and 18 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 92 headless hooks, three desktop-only hooks, six team-service hooks and 17 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
@@ -46,6 +46,8 @@ Use `study_define` and `study_submit` to run a signed design brief. Poll with `j
 
 The `--team-mcp` connector advertises the tools allowed by the member’s project role. It adds invitation management, project review, audit retrieval and checksummed offline checkout. The server checks permissions on each request. [Team setup and replay](team-review.md)
 
-## Exact geometry review
+## Exact geometry and tolerance review
 
 Resolve named occurrences, exact subshapes and native design datums with `geometry_query`. Use `geometry_measure` to measure trimmed distance, bounds, radii, supporting angles and axis offsets, with optional limits and a signed viewer report. `reference_resolve` follows supported identities across revisions and returns candidates when a match needs review. The Mac connector adds `viewer_measure_selection` to snap a clicked point to exact CAD. [Geometry review workflow](metrology.md)
+
+`tolerance_evaluate` binds dimension chains to exact CAD measurements and source records for each variation. It provides worst-case bounds, contributor sensitivity and optional statistical results in a signed Mac review bundle. [Tolerance workflow](tolerance.md)

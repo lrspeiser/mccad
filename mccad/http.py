@@ -173,6 +173,7 @@ from .team import (
 )
 from .team import review as review_comments
 from .team_transport import REDEEM, SESSION, can_call, session
+from .tolerance import ToleranceEvaluate, tolerance_evaluate
 from .travel import Travel, analyze
 
 COMMANDS = {
@@ -269,6 +270,7 @@ COMMANDS = {
     "/v2/team/audit": (TeamPage, audit_list),
     "/v2/geometry/query": (GeometryQuery, geometry_query),
     "/v2/geometry/measure": (GeometryMeasure, geometry_measure),
+    "/v2/analysis/tolerance": (ToleranceEvaluate, tolerance_evaluate),
     "/v2/geometry/resolve": (ReferenceResolve, reference_resolve),
 }
 

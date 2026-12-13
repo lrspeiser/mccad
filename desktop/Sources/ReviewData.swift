@@ -130,7 +130,10 @@ struct ReviewItem: Identifiable, Equatable {
         let geometryLabel = (manifest["geometry_review"] as? JSONObject).map { _ in
             "Geometry measurements · " + String((rev ?? "").prefix(8))
         }
-        let labels: [String?] = [demo["subtitle"] as? String, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
+        let toleranceLabel = (manifest["tolerance_review"] as? JSONObject).map { _ in
+            "Tolerance review · " + String((rev ?? "").prefix(8))
+        }
+        let labels: [String?] = [demo["subtitle"] as? String, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, massLabel, revisionLabel]
         let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
@@ -158,6 +161,69 @@ struct ReviewItem: Identifiable, Equatable {
         let actual = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         guard actual == expected else { throw ReviewError.invalid("The file no longer matches the bundle checksum.") }
         return bytes
+    }
+}
+
+struct ToleranceReview: Decodable {
+    struct Stack: Decodable, Identifiable {
+        struct Limits: Decodable {
+            let min_mm: Double?
+            let max_mm: Double?
+        }
+        struct Interval: Decodable {
+            let min_mm: Double
+            let max_mm: Double
+            let margin_mm: Double
+            let passed: Bool
+        }
+        struct Statistics: Decodable {
+            let within_limits_fraction: Double
+            let standard_deviation_mm: Double
+
+            var display: String {
+                if standard_deviation_mm > 0 {
+                    if within_limits_fraction > 0.99999 { return "> 99.999%" }
+                    if within_limits_fraction < 0.00001 { return "< 0.001%" }
+                }
+                return String(format: "%.3f%%", 100 * within_limits_fraction)
+            }
+        }
+        struct Contribution: Decodable, Identifiable {
+            let quantity: String
+            let span_mm: Double
+            var id: String { quantity }
+        }
+
+        let id: String
+        let nominal_mm: Double
+        let limits: Limits
+        let worst_case: Interval
+        let statistics: Statistics?
+        let sensitivity: [Contribution]
+    }
+
+    struct Quantity: Decodable {
+        let id: String
+        let measurement: GeometryReview.Measurement?
+    }
+
+    let stack_checks: [Stack]
+    let quantities: [Quantity]
+    let worst_case_checks_passed: Bool
+
+    func occurrences(for stack: Stack) -> [String] {
+        let ids = Set(stack.sensitivity.map(\.quantity))
+        return Array(quantities.filter { ids.contains($0.id) }
+            .reduce(into: Set<String>()) { result, quantity in
+                if let measured = quantity.measurement { result.formUnion(measured.occurrences) }
+            }).sorted()
+    }
+
+    static func load(_ item: ReviewItem) throws -> ToleranceReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["tolerance_review"] != nil else { return nil }
+        return try JSONDecoder().decode(Self.self,
+            from: item.checkedFile(item.folder.appendingPathComponent("tolerance-review.json")))
     }
 }
 

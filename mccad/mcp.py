@@ -129,6 +129,8 @@ from .supplier_catalog import catalog_offer as read_catalog_offer
 from .supplier_catalog import catalog_part_get as get_catalog_part
 from .supplier_catalog import catalog_search as search_catalog
 from .synthesis import Synthesize, synthesize
+from .tolerance import ToleranceEvaluate
+from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .travel import Travel, analyze
 
 server = FastMCP("mccad")
@@ -638,6 +640,12 @@ def geometry_query(request: GeometryQuery) -> dict[str, object]:
 def geometry_measure(request: GeometryMeasure) -> dict[str, object]:
     """Measure trimmed CAD distance, analytic angle or radius, axis offset and exact bounds."""
     return measure_geometry(request)
+
+
+@server.tool()
+def tolerance_evaluate(request: ToleranceEvaluate) -> dict[str, object]:
+    """Evaluate revision-pinned dimension chains, worst-case limits and stated process uncertainty."""
+    return evaluate_tolerances(request)
 
 
 @server.tool()

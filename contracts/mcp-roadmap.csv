@@ -59,7 +59,7 @@ cad_heal,planned,M2,Exchange,preview,CAD-02 CAD-06,"Preview named repairs and qu
 geometry_query,available,M1,Modeling,read,CAD-04 APP-02,"Resolve picked datums, topology, interfaces and geometry properties from a fixed revision."
 geometry_measure,available,M1,Modeling,read,APP-02 CAD-08,"Return point and surface distances, angles, radii, bounds and units with selected references."
 reference_resolve,available,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
-tolerance_evaluate,planned,M2,Analysis,job,CAD-08,Evaluate defined fits and stacks with sensitivity and explicitly sourced uncertainty.
+tolerance_evaluate,available,M2,Analysis,artifact,CAD-08,Evaluate pinned affine tolerance stacks with exact bounds and documented process distributions.
 viewer_open,planned,M1,Viewer,view,APP-02 APP-03,Show an authorized project and revision or a staged preview in an existing viewer.
 viewer_context,planned,M1,Viewer,read,APP-01 APP-02,"Report project, pinned revision, configuration, selected entities and viewport state when shared."
 viewer_highlight,planned,M1,Viewer,view,APP-02 APP-03,"Isolate, mark or compare named entities, conflicts and reference locations."
