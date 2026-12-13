@@ -1,77 +1,81 @@
-# Implementation plan and decision gates
+# Roadmap to primary CAD use
 
-**First product** — a small instrument enclosure with a populated board, one connector, a mounting interface and a specified environment. It requires a drawing, sourcing, fit, heat, mechanical checks and an assembly package. It bounds the vocabulary while exercising the whole system. No UI milestone is needed.
+McCAD should take a project from a brief or imported model to editable solid geometry, checked assemblies, purchasing and shop files. A user can drive that work from the Mac app or an external agent. The API and MCP server use the same engine, and each accepted change becomes a revision the user can reopen, share and export.
 
-The sequence below is an engineering proposal. Counts and tolerances are initial development targets, distinct from customer acceptance requirements. Re-estimate after the kernel corpus and the first characterized physical assembly. A small team should assign ownership for geometry, service and execution, electrical design, simulation and hardware validation. Combine roles where necessary. Have someone independent of each generator review its fixtures.
+Use the [full MCP hook inventory](mcp-hooks.md) to scope implementation and [in-app chat and subscriptions](chat-providers.md) for provider work. The [32-task Mixtape backlog](mixtape-backlog.md) remains an FRC qualification benchmark. The product milestones also require independent non-FRC projects.
 
-## Current implementation
+## Starting point
 
-Release 0.13 adds [general assembly revision and STEP readback](assembly-edit.md). Source files can supply donors for cross-assembly operations. The service returns immutable STEP and GLB artifacts after readback.
-
-Release 0.12 added [STEP assembly review and a single-turret study](mixtape.md). The [engineering backlog](mixtape-backlog.md) prioritizes exchange fidelity, reusable edits, calibrated contact simulation and an equal-input comparison.
-
-Release 0.11 added [the fitted base](outfit.md) and general side drilling. The fitted option connects mounting patterns, a wiring list and an estimated assembly mass to the CAD build. Next steps include production device verification, harness routing, bumper impact testing and a measured first article.
-
-Release 0.10 added [WCP swerve base synthesis](swerve.md). The frame and shop packet can be rebuilt via MCP or HTTP. The detailed path registers and checks pinned vendor CAD. The original frame supports bare mechanical builds.
-
-Release 0.9 added [assembled loads and automatic redesign](service.md) to instrument and equipment-panel synthesis. The check couples rigid device masses to flexible plates, ranks failures by demand relative to the specified limits and compares support patterns or stock. Weight, price and motion change together. Validate prototype bending and load sharing, characterize the supporting structure and obtain measured joint data before relying on the predictions.
-
-Release 0.8 added [selection and inspection of riveted joints](splice.md). The solver selects hardware and joint geometry, tests the loss of each fastener on two meshes and can compare supplied dimensions with a signed build. The next validation step is to measure real coupons and compare their force, displacement and failure modes with predictions. Three-dimensional contact, joint fatigue and qualification remain open.
-
-Release 0.7 added [motion across a single hinge or slide](motion.md) and [structural and joint load cases](strength.md). Agents can request a moving cover or check motion on an existing assembly. Multi-joint planning, hardware strength qualification, tolerance analysis and physical validation remain open.
-
-Release 0.6 added [inverse design of aluminum plates](topology.md), editable polygon extrusions, mesh replay from plate STEP and load-case feedback into selection. The search supports a bounded planar domain. Full joint behavior, out-of-plane effects and physical testing remain open.
-
-Release 0.5 added [display risers and grouped comparisons](stand.md). For each major design milestone, show a [short film](milestones.md) from blank workspace through modeled assembly. Show the evidence behind the selection, label diagnostic faults and distinguish physical validation from CAD checks.
-
-Release 0.4 added [nested assembly frames and installed electronics](installed.md). The solver now transfers a housing's placement and mounting pattern to the panel, selects a tolerance-aware fastener stack, reopens the assembly and checks access. Measured component data and full build qualification remain open.
-
-Release 0.3 added [functional synthesis](synthesis.md) with parallel verification, rejection and retry for structural, thermal, circuit and equipment-placement problems. A shared mounting solver handles both robotics and general equipment. It includes nominal interfaces for three devices and four sheet products.
-
-Release 0.2 completes the first local revision workflow. The [Rust compiler](../crates/model/src/lib.rs) normalizes units, validates a bounded graph and tracks dependency changes. A Python service owns SQLite history, atomic edits, idempotency and signed artifact handles. The [revision guide](revisions.md) describes the supported operations. The [second benchmark](enclosure.md) covers assembly geometry, coupled board placement, simple thermal screening and replay. Synthetic stock and proxy hardware remain in use.
-
-This covers the local core of stage 1 and selected work from stages 2 through 4. The carrier solid migrates to the new graph. Full typed interfaces and physical cases, multi-user authorization, general constraint solving, topology history, independent format testing and release checks remain open. The table below defines the intended exit conditions.
+The 0.16 engine covers bounded synthesis, revisioned modeling, signed artifacts, imported assembly edits, STEP readback and selected engineering checks. The Mac pilot adds a local viewer with model selection, move previews, an issue inspector, a feature list, a purchasing list and an external agent connection. The [Mac pilot](mac-app.md), [STEP edit workflow](assembly-edit.md) and [robot trial](robot-trial.md) show the shipped paths. Generic constraint solving, release-quality drawings, sharing roles and built-in chat are open work.
 
 ## Milestones
 
-| Stage | Work to ship | Exit test and fallback |
+| ID | Milestone | What a user can do at exit |
 |---|---|---|
-| 0 · Reference path, present | Local Python HTTP and MCP, four section families, catalog fixture, mass and DC screen, OCCT exports, optional Metal, elasticity and ngspice. | [Run tests](demo.md). Reproduce the baseline. No release claims. |
-| 1 · Generalize the data model | Rust schema and validation crate, canonical units, revision ledger, feature DAG, typed operations, signed asset handles, provenance and replay. Keep the Python service as a comparison fixture. | Same semantics through HTTP and MCP. Reapply an edit twice without double mutation. Reject incompatible units, cycles, unauthorized reads and stale patches. Preserve old revisions. |
-| 2 · Mechanical compiler | OCCT worker, constrained sketches, holes, pockets, extrusions, fillets, patterns, repeated occurrences, mating frames, topology history and mass integrals. | Corpus of 30 parts and five assemblies with at least ten edits each. Require no silent face reassignment. Compare analytic cases and reimport STEP in a second implementation. Log unsupported operations. Benchmark another kernel only against recorded failures. |
-| 3 · Board and sourcing | Typed nets and component library, emitted KiCad schematic and board, placement and constrained traces, enclosure openings, vendor broker, locked offers and normalized BOM. | Move a port and regenerate both sides. Catch a swapped pin, mirrored board, cable conflict and stale quote. Require schematic parity and zero unwaived ERC/DRC errors. Demonstrate one authorized lookup before enabling live procurement data. |
-| 4 · Analysis | Explicit raw-file cases, named boundary sets, structural, thermal, SPICE, tolerance and motion adapters, energy and reaction audits. | Reference problems and physical deflection, mass, voltage and temperature measurements with stated uncertainty. Define an error budget per quantity. If missing, label the evidence exploratory. |
-| 5 · Distributed exploration | Durable work queue, cancellation and leases, CPU/GPU capability detection, shared intermediates, mixed-variable proposals, bounded resource spending. | Attempt 256 distinct architectures and record the actual unique and feasible counts. Fault-inject worker loss, duplicate completion, GPU exhaustion and a license bottleneck. Compare quality per unit cost and time against stratified random search on held-out cases. |
-| 6 · Deliverable qualification | Rebuild locked finalists, automate drawing layouts, fabrication packages, read-back and role-scoped approval. Add native translators in order of customer demand. | Independent CAD, CAM and board-tool import, drawing dimension checks, prototype build, critical fit and stress or thermal tests. Reject any unsupported or incomplete requested profile. |
+| M1 | Brief to edited part | Start with a blank project, create a constrained part, fix a flagged problem, compare alternatives and export the same accepted revision as native source and STEP. Do it through the Mac viewer and an external agent. Pilot the same flow in the app's chat pane. |
+| M2 | Mechanical CAD replacement | Design or import a multi-part assembly, change features and mates, verify fits and loads, prepare drawings and BOMs, and export a checked shop packet from one revision. This is the first primary-CAD release gate. |
+| M3 | Electromechanical design and simulation | Work from a board or machine brief through mechanical fit, circuit design, harnesses and validated simulation. Regenerate the mechanical and electronic deliverables after a connector or mounting change. |
+| M4 | Team workflows and design search | Share the same revision with collaborators, review and merge edits, run hundreds of alternatives across workers and retain enough evidence to repeat the trade study. |
 
-## First ten engineering tickets
+All unchecked work below has gaps. The first mechanical release targets Apple silicon Mac, the headless service and mechanical parts and assemblies that fit the published release profiles. Publish the ECAD and team profiles when they clear their own gates.
 
-1. Freeze the carrier fixture as an integration test and add a second benchmark with a connector penetrating an enclosure. Preserve expected failures as well as good examples.
-2. Define `Quantity`, `Frame`, `PartDef`, `Occurrence`, `Feature`, `Interface`, `Requirement`, `Case` and `Evidence` as versioned schemas. Publish generated validators and migrations.
-3. Replace hardcoded rectangles with typed profile, extrusion, hole and pocket nodes. Compile the old four families into that vocabulary. Assert identical area, moments and volume.
-4. Add two-stage face references, edit propagation and a failure corpus. Track semantic selections across splits, suppressed features and parameter reversals.
-5. Create the base, lid, board, spacers and connector with a real mounting scheme. Calculate per-component mass, center and inertia. Return interference pairs and assembly sequence diagnostics.
-6. Implement the schematic and board compiler for one approved circuit. Export manufacturing checks in an independent KiCad worker. Bind resistor and connector IDs through BOM, circuit and solid.
-7. Add a private catalog service and an offline lock reader. Test revoked rights, expired models, missing quotes and an electrically incompatible substitution. Keep credentials outside agents.
-8. Generalize the companion case to named sets and per-region physics. Validate a raw STEP import independently of the feature compiler. Reject intentionally swapped loads and missing constraints.
-9. Add durable studies, idempotency, reconciliation, per-stage metrics and a worker kill test. Make local and distributed modes use the same evidence schema.
-10. Run blinded comparisons on held-out enclosures. Measure exact geometry acceptance, wall time, cost, false rejection, family diversity, deviation from physical tests and release file compatibility.
+## Product backlog
 
-## Repository layout as it grows
+### Project model, interoperability and editing
 
-```text
-mccad/                 local Python application and workers
-examples/              portable inputs, saved results and timing experiments
-tests/                 integration tests and numerical checks
-docs/                  technical decisions and research
-contracts/             model schema generated from Rust
-crates/model/          Rust graph validation and compilation
-workers/{occt,eda,fea}  proposed isolated native and Python toolchains
-corpus/                 proposed redistributable CAD and engineering reference cases
-```
+| ID | Target | Open work and acceptance |
+|---|---|---|
+| CAD-01 | M1 | Create, reopen, archive and clone a portable project. Store intent, requirements, dimensions with units, custom properties, materials, interfaces, configurations and coordinates. Recover an interrupted edit or migrate an old project while preserving its history. |
+| CAD-02 | M1 | Bring STEP, IGES and BREP ingest into the common API with retained source bytes, unit and placement checks, instance identity, healing and a repair report. Add an independent STEP AP242 readback that compares named occurrences, transforms, validity, volume and key dimensions. |
+| CAD-03 | M1 | Support sketch lines, arcs, circles, construction geometry and projected references, with dimensional and geometric constraints and named parameters. Report degrees of freedom, inconsistent constraints and the edits that resolve them. Rebuild an existing part when a sketch dimension changes. |
+| CAD-04 | M1 | Model ordered extrudes, cuts, bores, counterbores, patterns, rounds, chamfers, mirrors and shells. Make features editable, suppressible and reorderable with dependency validation. Track face/edge references through rebuilds and require explicit remapping when identity is ambiguous. |
+| CAD-05 | M2 | Add common revolved, swept and lofted shapes, draft, tap callouts, surface trim and stitch, multi-body operations and sheet-metal flat patterns with bend rules. Exercise cast, bent, machined, routed and printed parts against independent checks. |
+| CAD-06 | M2 | Edit imported solids through face moves, cuts, hole/fillet recognition and explicit replacement. Preserve unknown imported geometry, provenance and edits through re-export. Publish format/version/loss coverage for mesh, DXF and native translators as each is qualified. |
+| CAD-07 | M2 | Assemble nested reusable parts with mate connectors, fixed, planar, concentric, hinge, slider and joint-limit constraints. Measure transforms, fit and remaining motion, including within subassemblies and variants. Model manufacturing and service configuration separately where needed. |
+| CAD-08 | M2 | Check exact interference, pairwise distance, installation and tooling envelopes, ordered assembly and cable paths. Add worst-case and specified statistical tolerance stacks and continuous sweeps for common multi-joint mechanisms. Make each result selectable in the display. |
+| CAD-09 | M2 | Support revision history, branches, compare, undo/redo by restoring content as a revision and three-way merge of disjoint changes. Concurrent writes return structured conflict information. Add design diffs for requirements, geometry, features and BOM. |
 
-## Acceptance policy
+### Mac app and agent workflow
 
-Keep fast unit tests and deterministic regeneration in every change. Run native cross-reader tests on pinned worker images, GPU parity on actual hardware and long ablations on a fixed budget. Use tolerances on engineering invariants instead of byte equality for timestamped exports. An old design with a new kernel gets a new evidence record. Require explicit approval of any new format loss or numerical regression.
+| ID | Target | Open work and acceptance |
+|---|---|---|
+| APP-01 | M1 | Add a chat pane and provider adapter lifecycle. Send a prompt with the selected project, base revision and explicit selection. Stream the answer, tool progress and proposals. Cancel a turn, reopen the session and keep access to CAD if a provider is unavailable. [Provider plan](chat-providers.md) |
+| APP-02 | M1 | Make orbit, pan, fit, view presets, wireframe, show/hide, isolate, section and dimension inspection usable from keyboard and mouse. Support face, edge, feature and occurrence picks and share stable references with the agent. |
+| APP-03 | M1 | Display actual model alternatives with the same camera, constraints, metrics and changed parts. Open a structured issue to select the affected geometry, explain the check and preview a repair. Commit or discard and show what exact geometry changed. |
+| APP-04 | M2 | Add dimension and constraint fields, direct manipulation with snapping and explicit edit acceptance, a feature tree with dependency errors, filterable check lists and linked feature/part/BOM drill-down. Use the same commands and history from chat and the viewport. |
+| APP-05 | M2 | Run a signed and notarized desktop release across supported Macs. Check launch, updates, migration, restore, offline access, crash recovery, performance, accessibility, keyboard navigation and reduced-motion behavior. Publish client compatibility for stdio and the secured remote path as each ships. |
 
-The most important technical risks are silent reference drift, misplaced solver boundaries, hidden assumptions in supplier data, overconfident search proxies and incomplete ECAD/MCAD synchronization. A reproducible failure with a diagnostic is preferable to a plausible artifact attached to the wrong requirement.
+### Engineering and release
+
+| ID | Target | Open work and acceptance |
+|---|---|---|
+| ENG-01 | M2 | Maintain sourced, versioned material and stock properties with units, uncertainty and process assumptions. Compute mass, center of gravity and inertia from density and exact solids. Flag missing density, overweight configurations and uncharacterized stock. |
+| ENG-02 | M2 | Evaluate fasteners and joints for shear, tensile load, bearing, pullout, thread engagement, slip, clamp force and tool access. Compare bolt grade, screw size, spacing, torque assumptions and missing/loose fastener cases. Report demand, capacity, governing failure mode and source per joint. |
+| ENG-03 | M2 | Run basic structural cases from native CAD and imported STEP. Preserve mesh, load coordinates, supports, contacts, solver settings, convergence and stress/displacement results. Reopen results on the affected geometry. Use rated material data and analytic or published benchmark checks for the supported load cases. |
+| ENG-04 | M3 | Extend result adapters to modal, fatigue, buckling, contact, heat transfer, multibody and electrical simulation. Produce portable models and replayable cases with named inputs, assumptions, sensitivities and an evidence level. Attach independent or measured results where the release profile requires them. |
+| BUY-01 | M2 | Build a supplier adapter for permissioned McMaster-Carr access and add WCP, electronics distributors and user imports by need. Resolve part numbers, equivalent interfaces and permitted CAD with hashes, license terms, stock, quote age, pack size and landed price. Prove the offline BOM path when credentials or quotes are missing. |
+| BUY-02 | M2 | Generate part, assembly, cut, make/buy and purchasing lists from the accepted revision. Carry quantities, revisions, alternates, verified fit, cost and lead time. Flag discrepancies between geometry, stock, BOM and drawing quantities. Export order lists for review. |
+| REL-01 | M2 | Generate dimensioned orthographic, ISO, section, detail and assembly drawings. Support datums, GD&T, tolerance classes, threads, bend notes, materials, finishes, title blocks and revision notes. Verify drawing values against the source geometry and record unmapped dimensions. |
+| REL-02 | M2 | Export whole-assembly and per-part STEP, review GLB, native editable project, PDF, machining DXF, cut list and inspection plan as one manifest. Include origin, units, links, hashes and readiness. Validate profile-specific router, mill and lathe handoff before marking it shop-ready. |
+| REL-03 | M4 | Add stock, setup, fixturing and toolpath simulation for supported CAM profiles. Check collisions, travel, tool and machine limits before a user can authorize a specific machine postprocessor output. Independent review and a signed approval bind to the exact artifact. |
+| REL-04 | M2 | Run preflight for each requested release profile. Require resolved geometry, verified exports, approved and traceable exceptions and recorded authorization. Evidence from numerical checks, physical tests and vendor data has distinct requirements. An engineering reviewer can open, challenge and sign off a specific evidence set. |
+
+### Electronics, search and teams
+
+| ID | Target | Open work and acceptance |
+|---|---|---|
+| EDA-01 | M3 | Create or import versioned KiCad schematics and PCB layouts, netlists, libraries and board constraints. Bind parts, pinouts, footprints and 3D bodies. Validate ERC/DRC, pin mapping, board outlines and electrical/mechanical identities before release. |
+| EDA-02 | M3 | Generate and revise placement, clearance, connector access, routing rules, wires and harness geometry with pin, gauge, bend and termination data. Produce SPICE inputs, board STEP, Gerber/drill, pick-and-place, schematic drawings and electrical BOM from the same configuration. |
+| OPT-01 | M4 | Generate distinct architectures and parameter choices under hard constraints. Rank feasible designs by cost, mass, stiffness, reliability, fabrication time and other defined objectives. Compare 256 unique candidates with duplicate elimination and a fixed-budget baseline on held-out briefs. Retain failure reasons and seeds. |
+| OPT-02 | M4 | Run a durable queue on local CPU and optional Metal, CUDA or remote workers where benchmarked. Use GPU screening and meshing when suitable and exact geometry checks on finalists. Measure worker cost, failure recovery and parity before enabling each backend. Preserve execution limits, per-user quotas and cancellation. |
+| TEAM-01 | M4 | Share a project with viewer, editor and release approver roles. Support comments pinned to geometry/revisions, read-only links, offline exports and concurrent edits. Audit invite, access, revoke, download and approval events with scoped project and artifact authorization. |
+| TEAM-02 | M4 | Provide a local-first install and an optional private team service with HTTPS, identity, access controls, retention, logs and backup/restore. Separate compute from project storage for larger jobs. Publish a migration and an export path that works if the service is offline. |
+
+## Release acceptance
+
+- **M1 pilot.** From an empty workspace, create a constrained non-FRC bracket or fixture, show sketch and solid stages, introduce and fix a clash, compare two real options, change a dimension by selecting its feature, and reopen the accepted STEP in a second CAD tool. Reopen the project after quitting the app. Run the same design workflow with an external MCP client. Exercise one eligible in-app provider with a disposable project before calling chat live.
+- **M2 primary-CAD gate.** Run at least 30 redistributable parts and five assemblies across three non-FRC briefs and an FRC benchmark, including an enclosure, display mount and precision fixture. Exercise at least 50 feature and assembly changes. Require every unsupported operation and ambiguous reference to be surfaced, every requested release file to open in a second appropriate tool and every injected fit, tolerance, stock and revision error to appear in the right inspection view.
+- **M3 electromechanical gate.** Move a connector and regenerate the board, enclosure opening, bracket, harness, electrical/manufacturing files and linked simulation. Inject a mirrored footprint, swapped pin and trapped cable. Check a published reference circuit and mechanical/thermal solver benchmark. Keep physical tests linked to the supported case where required.
+- **M4 team and search gate.** Recover a failed worker, reject an over-budget run, compare exact finalists with the baseline, and replay a search from pinned inputs. Test concurrent edits, revoked access, cross-project artifact reads, restore and the same shared revision on two separate Macs.
+- **Product adoption.** Before promoting a profile as a primary CAD workflow, independent users complete a new design, a supplier or dimension change, and shop handoff using McCAD for authoring. Log every step requiring another authoring tool. Readback tools, reference simulations and published fixtures support software qualification without requiring measurements from the existing robot.
+- **Milestone videos.** Publish a short [model-backed film](milestones.md) for each gate showing the brief, sketches or source geometry, exact solids, a diagnosed issue, the change, final checks and exported files. Link the replayable input and the signed model evidence.

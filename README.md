@@ -1,12 +1,16 @@
 # McCAD
 
-**Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
+**Headless electromechanical CAD for agents with a native Mac review app.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design.
 
 **McCAD 0.16** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles a cargo robot, an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
 
 ## Review designs in McCAD for Mac
 
 Open an actual model, choose between revisions, preview a part move and inspect checks, features and purchasing. An MCP-capable chat client shares the app’s local workspace and can present generated revisions in the window. The Apple silicon pilot bundles the viewer, local engine and two robot examples. [Mac app and connection guide](docs/mac-app.md)
+
+## Roadmap to primary CAD use
+
+Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)
 
 ## Design and revise a robot from scratch
 

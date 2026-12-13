@@ -1,0 +1,35 @@
+# MCP hook inventory
+
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 24 headless hooks, two desktop-only hooks and 87 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+
+| Family | Available today | Next user-visible capability |
+|---|---|---|
+| Workspace, model and revisions | `design_schema`, `revision_read`, `revision_write`, `revision_build` | Project and requirements discovery, sketch constraints, feature plans, structured preview and commit, branch and merge. |
+| Exchange and delivery | `assembly_review`, `assembly_match`, `artifact_read` | Controlled upload/import, healing, artifact manifests, general CAD export/readback, drawings and shop packets. Local Open CAD install already works through the app. |
+| Assembly and motion | `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_sweep`, `design_motion` | Mate solve, exact fit and tolerance analysis, service access and richer motion cases. |
+| Design studies and jobs | `design_synthesize`, `study_screen`, `candidate_build`, `enclosure_sweep`, `assembly_job_start`, `assembly_job_query`, `assembly_job_cancel` | Durable per-stage status, common job controls and budgeted architecture search. |
+| Catalog and procurement | `catalog_list`, `equipment_catalog` | Part/offer search and lock, make/buy BOM and itemized supplier order lists. |
+| Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay` | General analysis cases, linked evidence, release preflight, approval and immutable publication. |
+| Viewer | `desktop_context`, `desktop_present` | Stable selections, highlights, options and metrics compared in the viewport. |
+| Electronics, CAM and team sharing | Specialized deliverables within the current synthesis workflows | General ECAD editing and validation, machine postprocessor controls, scoped team access and pinned design review. |
+
+The `status` and `milestone` columns separate live capabilities from proposed work. `roadmap_ids` ties each row to a requirement. `effect` identifies what a call can do. `variant` marks existing tools whose effect depends on the operation input.
+
+## Proposed contract rules
+
+- Return structured schemas with version, units, frame, capability profile and affected entity IDs. Page large results and use signed handles for geometry, analysis and downloadable artifacts. Preserve the same semantics through MCP, HTTP and the native app.
+- Accept JSON data scoped to a project and a pinned revision. Read selections from the viewer as stable references plus revision and configuration. Return stale, missing or ambiguous references as actionable diagnostics.
+- Route changes through a typed plan, exact verified preview and checked commit. A preview records its base, operation digest, issues and proposed outputs. Commit checks the base, approved digest and authorization and deduplicates retries. Approval and release are explicit separate operations.
+- Return a job ID for long-running work and durable results by signed handle. Expose queued/running/cancelling/completed/failed state, progress, structured errors and retry behavior. A successful cancellation preserves any already committed revision.
+- Grant only relevant tools for the active workspace and actor. Reviewers can inspect and compare with scoped read access, editors can commit within their branch, and release approvers can authorize a pinned evidence set. Use per-project credentials on a local or private server. Provider sign-in and tokens stay in the app's connection layer.
+- Discover the installed set with MCP `tools/list`. Keep the Mac viewport tools optional for headless use. A user selection or completed job can update the app through local events with a polling fallback. Clients can start with a smaller task-specific set of CAD operations.
+
+## First vertical slice
+
+1. Discover capabilities, create a project and capture dimensioned requirements. Attach supplier geometry through a scoped upload if needed.
+2. Solve a sketch, compile a feature plan, preview the solids and return exact measures or issues. Review the sketch, solid and clearances in the viewer.
+3. Compare alternatives, highlight the issue and propose the repair as a new checked preview.
+4. Commit the exact selected preview against its base. Generate STEP and viewer files from the accepted revision, validate readback and return the export manifest.
+5. Reopen the same revision by handle. In a separate run, inject a stale base, failed worker and ambiguous geometry reference and verify that the user can resolve each through the same interface.
+
+The [Mac pilot guide](mac-app.md) shows the current connection and viewer behavior. The [provider plan](chat-providers.md) covers account and conversation controls for the proposed native chat pane.

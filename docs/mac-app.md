@@ -6,6 +6,8 @@ McCAD for Mac is a native review window for the local CAD engine and an MCP-capa
 
 Open **Connect agent** to copy the local MCP configuration for your chat client. It launches the app executable with the `--mcp` argument. Your chat client remains the place where you describe what to design. McCAD's native window opens results automatically while **Follow agent** is on.
 
+The [in-app chat plan](chat-providers.md) tracks subscription-backed connections for typing directly into McCAD. The [primary CAD roadmap](roadmap.md) covers the viewer and editor features needed for daily use.
+
 The engine and viewer share the same McCAD workspace under `~/Library/Application Support/McCAD/Workspace`. A local MCP session can use `desktop_present` to bring a signed viewer bundle forward and highlight specific occurrences. Use `desktop_context` to read the user's selection, translation and possible overlap candidates. The MCP configuration includes the installed app path. Copy the configuration again after moving the app.
 
 Try this prompt once the client is connected.
