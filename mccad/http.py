@@ -43,6 +43,8 @@ from .change import Accept, accept, preview, preview_merge
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
+from .joint_check import JointCase
+from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
 from .model_tree import ModelTree, feature_plan, page_tree
@@ -109,6 +111,7 @@ COMMANDS = {
     "/v2/motion/run": (MotionCase, run_native_motion),
     "/v2/drawings/plan": (Drawings, plan_drawing),
     "/v2/drawings/generate": (Drawings, generate_drawing),
+    "/v2/analysis/joint": (JointCase, run_joint_check),
     "/v2/assembly/sweep": (ContinuousSweep, sweep_joints),
     "/v2/assembly/jobs/start": (SubmitJob, submit),
     "/v2/assembly/jobs/status": (Job, job_status),

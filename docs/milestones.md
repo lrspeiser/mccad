@@ -262,3 +262,9 @@ Both end poses pass, but the original stop and arm share 217.2 mm³ halfway thro
 [Watch the 26-second replay](../examples/milestones/27-shop-drawing.mp4) · [Download PDF, STEP and section DXF](../examples/counterbore-shop-drawing.zip) · [Drawing workflow](shop-drawings.md)
 
 The mounting fixture starts with two 10 mm blanks. The drawing plan flags the 12 mm requirement. The edited native plates measure 12 mm and show the four counterbored openings on each part. McCAD generates assembly and part views, the opening table, and a section through the seats. The DXF section reopens as closed geometry.
+
+## 28 · Static fastener fit and degraded load cases
+
+[Watch the 26-second replay](../examples/milestones/28-bolt-joint.mp4) · [Download native STEP and case reports](../examples/inspection-rail-joint.zip) · [Joint check workflow](bolted-joints.md)
+
+The rail joint starts with four M4-size bolts. The intact case screens within the supplied limits, and removing one bolt puts a neighbor above the assumed slip limit. M5-size bolts on the original pattern still exceed the revised limit. Widening the pattern reduces the one-bolt-loss demand to 913 N versus the 975 N input. The replay uses the exact checked CAD and hides the selected bolt and nut when illustrating the missing-site case.

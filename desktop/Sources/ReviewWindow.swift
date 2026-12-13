@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -13,6 +13,7 @@ struct ReviewWindow: View {
     @ObservedObject var chat: CADChatState
     @State private var inspector = Inspector.issues
     @State private var filter = ""
+    @State private var jointIndex = 0
     @State private var connection = false
     @State private var showChat = false
     @State private var dimensionEdit: SketchDimensionEdit?
@@ -44,8 +45,10 @@ struct ReviewWindow: View {
         .onReceive(tick) { _ in state.refresh() }
         .onAppear(perform: state.refresh)
         .onChange(of: state.active?.id) { _, _ in
+            jointIndex = 0
             if state.motion != nil { inspector = .motion }
-            else if inspector == .motion || (inspector == .mates && state.evidence.mates.isEmpty) {
+            else if state.joint != nil { inspector = .joint }
+            else if inspector == .motion || inspector == .joint || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
         }
@@ -254,7 +257,7 @@ struct ReviewWindow: View {
                 Picker("Inspector view", selection: $inspector) {
                     ForEach(Inspector.allCases.filter {
                         ($0 != .mates || !state.evidence.mates.isEmpty) &&
-                            ($0 != .motion || state.motion != nil)
+                            ($0 != .motion || state.motion != nil) && ($0 != .joint || state.joint != nil)
                     }) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
@@ -268,6 +271,7 @@ struct ReviewWindow: View {
                     case .features: features
                     case .mates: mates
                     case .motion: motionPanel
+                    case .joint: jointPanel
                     case .order: order
                     }
                 }.padding(13)
@@ -347,6 +351,60 @@ struct ReviewWindow: View {
                 Button("End STEP") { state.showSTEP("motion-end.step") }
             }.controlSize(.small)
         }
+    }
+
+    @ViewBuilder private var jointPanel: some View {
+        if let joint = state.joint {
+            let passed = joint.status == "within_inputs"
+            Label(JointReview.title(joint.status),
+                systemImage: passed ? "checkmark.circle" : "exclamationmark.triangle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(passed ? accent : .orange)
+            if let grip = joint.fit.grip_mm {
+                Text("\(joint.fit.sites.count) bolt sites · \(grip.formatted()) mm grip")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(Array(joint.issues.enumerated()), id: \.offset) { _, issue in
+                Button(issue.title) { state.highlight(issue.occurrences) }
+                    .buttonStyle(.link).foregroundStyle(.orange)
+            }
+            if joint.cases.indices.contains(jointIndex) {
+                Divider()
+                Picker("Load case", selection: $jointIndex) {
+                    ForEach(joint.cases.indices, id: \.self) { index in
+                        Text(joint.cases[index].title).tag(index)
+                    }
+                }
+                let result = joint.cases[jointIndex]
+                Text(JointReview.title(result.status))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(result.status == "within_inputs" ? accent : .orange)
+                if !result.missing.isEmpty {
+                    let absent = joint.fit.sites.filter { result.missing.contains($0.id) }.map(\.bolt)
+                    Button("Highlight lost fastener") { state.highlight(absent) }.buttonStyle(.link)
+                }
+                ForEach(result.sites, id: \.site) { row in
+                    if let check = row.controlling { jointSite(row, check) }
+                }
+            }
+        }
+    }
+
+    private func jointSite(_ row: JointReview.ResultSite, _ check: JointReview.Check) -> some View {
+        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2))
+        let targets = [row.bolt] + (check.occurrence.map { [$0] } ?? [])
+        return Button {
+            state.select(row.bolt)
+            state.highlight(targets)
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(row.bolt + " · " + check.title)
+                    .font(.caption.weight(.medium)).lineLimit(2)
+                Text("\(check.demand, format: format) / \(check.capacity, format: format) \(check.units)")
+                    .font(.caption).monospacedDigit()
+                    .foregroundStyle(check.passed ? Color.secondary : Color.orange)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }.buttonStyle(.link)
     }
 
     private var mates: some View {

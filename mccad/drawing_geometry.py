@@ -12,9 +12,9 @@ from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt
 from OCP.HLRAlgo import HLRAlgo_Projector
 from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
 
-from .exchange import components, read
+from .cad_reopen import reopen
 from .packages import save, sha
-from .solids import extents, readback
+from .solids import extents
 from .study import digest
 
 AXES = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
@@ -188,39 +188,6 @@ def section_dxf(path, section):
     }
 
 
-def native_solids(root):
-    from .solids import location
-
-    plan = json.loads((root / "plan.json").read_text())
-    graph = plan["model"]
-    parts = {}
-    for name in graph["parts"]:
-        imported = cq.importers.importStep(str(root / f"part-{name}.step")).solids().vals()
-        if len(imported) != 1 or not imported[0].isValid():
-            raise ValueError(f"Native part {name} has no unique valid STEP solid")
-        parts[name] = imported[0]
-    expected = {
-        name: parts[occ["part"]].moved(location(plan["placements"][name]))
-        for name, occ in graph["occurrences"].items()
-    }
-    return parts, readback(root / "assembly.step", expected)
-
-
-def exchange_solids(root):
-    tree = json.loads((root / "edit-tree.json").read_text())
-    known = {row["id"] for row in tree["instances"]}
-    parts, placements = {}, {}
-    for _, _, names, world, shape in components(read(root / "assembly.step")):
-        key = names[-1].split(" ", 1)[0]
-        if key not in known or key in parts:
-            raise ValueError("Unexpected STEP occurrence after exchange verification")
-        parts[key] = shape
-        placements[key] = shape.moved(world)
-    if set(parts) != known:
-        raise ValueError("STEP occurrence count changed since exchange verification")
-    return parts, placements
-
-
 def analyze(spec, index, parts, placed):
     key = spec["part"]
     if key:
@@ -272,7 +239,7 @@ def analyze(spec, index, parts, placed):
 def draw(root):
     payload = json.loads((root / "drawing-request.json").read_text())
     pin, sheets = payload["pin"], payload["sheets"]
-    parts, placed = (native_solids if pin["kind"] == "native" else exchange_solids)(root)
+    parts, placed = reopen(root, pin["kind"])
     analyzed = [analyze(spec, i, parts, placed) for i, spec in enumerate(sheets, 1)]
     measured = [info for info, _, _ in analyzed]
     plan_sha = digest(

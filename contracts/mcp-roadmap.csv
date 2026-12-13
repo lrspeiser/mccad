@@ -70,7 +70,7 @@ issue_list,planned,M1,Checks,read,APP-03 REL-04,"Return categorized issues with 
 material_lookup,planned,M2,Materials,read,ENG-01,"Find locked properties or stock by process, grade and thickness with provenance."
 material_assign,planned,M2,Materials,preview,ENG-01,Propose revision-scoped material and finish assignment and affected analyses.
 mass_properties,planned,M2,Analysis,read,ENG-01,"Calculate exact solid mass, centroid and inertia per part and assembly with missing data flagged."
-joint_check,planned,M2,Analysis,job,ENG-02,"Evaluate fastener loads, failure modes, fit, demand/capacity and intact versus degraded cases."
+joint_check,available,Current,Analysis,artifact,ENG-02,"Check STEP-backed bolted joint fit, static capacities, retained clamp, access and lost or loose fastener cases."
 analysis_case_plan,planned,M2,Analysis,preview,ENG-03 ENG-04,"Build typed load, boundary, material and mesh definitions from native or imported geometry."
 analysis_run,planned,M2,Analysis,job,ENG-03 ENG-04,"Execute a supported pinned case with declared units, solver, limits and convergence checks."
 analysis_result,planned,M2,Analysis,read,ENG-03 ENG-04,"Read metrics, per-entity fields, convergence checks, assumptions and replay artifacts."

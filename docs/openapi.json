@@ -1144,6 +1144,51 @@
         }
       }
     },
+    "/v2/analysis/joint": {
+      "post": {
+        "operationId": "jointCheck",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JointCase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/assembly/sweep": {
       "post": {
         "operationId": "assemblySweep",
@@ -4796,6 +4841,27 @@
         "title": "MotionCase",
         "type": "object"
       },
+      "CheckedSTEPSource": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "exchange",
+            "title": "Kind",
+            "type": "string"
+          },
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "handle"
+        ],
+        "title": "CheckedSTEPSource",
+        "type": "object"
+      },
       "DrawingSection": {
         "additionalProperties": false,
         "properties": {
@@ -4941,28 +5007,7 @@
         "title": "DrawingSpan",
         "type": "object"
       },
-      "ExchangeDrawingSource": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {
-            "const": "exchange",
-            "title": "Kind",
-            "type": "string"
-          },
-          "handle": {
-            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
-            "title": "Handle",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "handle"
-        ],
-        "title": "ExchangeDrawingSource",
-        "type": "object"
-      },
-      "NativeDrawingSource": {
+      "NativeCADSource": {
         "additionalProperties": false,
         "properties": {
           "project": {
@@ -4992,7 +5037,7 @@
           "revision",
           "kind"
         ],
-        "title": "NativeDrawingSource",
+        "title": "NativeCADSource",
         "type": "object"
       },
       "Drawings": {
@@ -5001,17 +5046,17 @@
           "source": {
             "discriminator": {
               "mapping": {
-                "exchange": "#/components/schemas/ExchangeDrawingSource",
-                "native": "#/components/schemas/NativeDrawingSource"
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
               },
               "propertyName": "kind"
             },
             "oneOf": [
               {
-                "$ref": "#/components/schemas/NativeDrawingSource"
+                "$ref": "#/components/schemas/NativeCADSource"
               },
               {
-                "$ref": "#/components/schemas/ExchangeDrawingSource"
+                "$ref": "#/components/schemas/CheckedSTEPSource"
               }
             ],
             "title": "Source"
@@ -5044,6 +5089,614 @@
           "sheets"
         ],
         "title": "Drawings",
+        "type": "object"
+      },
+      "BoltProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Designation",
+            "type": "string"
+          },
+          "diameter_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Diameter Mm",
+            "type": "number"
+          },
+          "diameter_plus_mm": {
+            "default": 0,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Diameter Plus Mm",
+            "type": "number"
+          },
+          "net_shear_area_mm2": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Net Shear Area Mm2",
+            "type": "number"
+          },
+          "tensile_area_mm2": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Tensile Area Mm2",
+            "type": "number"
+          },
+          "shear_allowable_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Shear Allowable Mpa",
+            "type": "number"
+          },
+          "tensile_allowable_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Tensile Allowable Mpa",
+            "type": "number"
+          },
+          "threads": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JointThreads"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "basis": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation",
+          "diameter_mm",
+          "net_shear_area_mm2",
+          "tensile_area_mm2",
+          "shear_allowable_mpa",
+          "tensile_allowable_mpa",
+          "basis"
+        ],
+        "title": "BoltProperties",
+        "type": "object"
+      },
+      "BoltSite": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "bolt": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Bolt",
+            "type": "string"
+          },
+          "nut": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Nut"
+          },
+          "xy_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Xy Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "bolt",
+          "xy_mm"
+        ],
+        "title": "BoltSite",
+        "type": "object"
+      },
+      "ClampInterval": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "retained_clamp",
+            "title": "Kind",
+            "type": "string"
+          },
+          "minimum_n": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Minimum N",
+            "type": "number"
+          },
+          "maximum_n": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Maximum N",
+            "type": "number"
+          },
+          "basis": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "minimum_n",
+          "maximum_n",
+          "basis"
+        ],
+        "title": "ClampInterval",
+        "type": "object"
+      },
+      "FrictionScreen": {
+        "additionalProperties": false,
+        "properties": {
+          "clamp": {
+            "discriminator": {
+              "mapping": {
+                "retained_clamp": "#/components/schemas/ClampInterval",
+                "torque_estimate": "#/components/schemas/TorqueInterval"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ClampInterval"
+              },
+              {
+                "$ref": "#/components/schemas/TorqueInterval"
+              }
+            ],
+            "title": "Clamp"
+          },
+          "minimum_coefficient": {
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Minimum Coefficient",
+            "type": "number"
+          },
+          "require_no_slip": {
+            "default": true,
+            "title": "Require No Slip",
+            "type": "boolean"
+          },
+          "basis": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "clamp",
+          "minimum_coefficient",
+          "basis"
+        ],
+        "title": "FrictionScreen",
+        "type": "object"
+      },
+      "JointDegradation": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Missing",
+            "type": "array"
+          },
+          "clamp_fraction": {
+            "maxProperties": 16,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "title": "Clamp Fraction",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "JointDegradation",
+        "type": "object"
+      },
+      "JointFrame": {
+        "additionalProperties": false,
+        "properties": {
+          "origin_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "x_axis": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "X Axis",
+            "type": "array"
+          },
+          "normal": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Normal",
+            "type": "array"
+          }
+        },
+        "title": "JointFrame",
+        "type": "object"
+      },
+      "JointLoad": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "at_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "At Mm",
+            "type": "array"
+          },
+          "force_n": {
+            "description": "Force in local joint X, Y and normal axes.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Force N",
+            "type": "array"
+          },
+          "factor": {
+            "default": 1,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Factor",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "at_mm",
+          "force_n"
+        ],
+        "title": "JointLoad",
+        "type": "object"
+      },
+      "JointMember": {
+        "additionalProperties": false,
+        "properties": {
+          "occurrence": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "bearing_allowable_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Bearing Allowable Mpa",
+            "type": "number"
+          },
+          "min_ligament_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Min Ligament Mm",
+            "type": "number"
+          },
+          "thickness_minus_mm": {
+            "default": 0,
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Thickness Minus Mm",
+            "type": "number"
+          },
+          "bore_diameter_minus_mm": {
+            "default": 0,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Bore Diameter Minus Mm",
+            "type": "number"
+          },
+          "radial_position_error_mm": {
+            "default": 0,
+            "maximum": 5,
+            "minimum": 0,
+            "title": "Radial Position Error Mm",
+            "type": "number"
+          },
+          "basis": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurrence",
+          "bearing_allowable_mpa",
+          "min_ligament_mm",
+          "basis"
+        ],
+        "title": "JointMember",
+        "type": "object"
+      },
+      "JointThreads": {
+        "additionalProperties": false,
+        "properties": {
+          "thread_from_tip_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Thread From Tip Mm",
+            "type": "number"
+          },
+          "axial_allowance_mm": {
+            "default": 0,
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Axial Allowance Mm",
+            "type": "number"
+          },
+          "minimum_engagement_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Minimum Engagement Mm",
+            "type": "number"
+          },
+          "pullout_allowable_n": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Pullout Allowable N",
+            "type": "number"
+          },
+          "basis": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread_from_tip_mm",
+          "minimum_engagement_mm",
+          "pullout_allowable_n",
+          "basis"
+        ],
+        "title": "JointThreads",
+        "type": "object"
+      },
+      "JointTool": {
+        "additionalProperties": false,
+        "properties": {
+          "radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Radius Mm",
+            "type": "number"
+          },
+          "height_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Height Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "radius_mm",
+          "height_mm"
+        ],
+        "title": "JointTool",
+        "type": "object"
+      },
+      "TorqueInterval": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "torque_estimate",
+            "title": "Kind",
+            "type": "string"
+          },
+          "minimum_nm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Minimum Nm",
+            "type": "number"
+          },
+          "maximum_nm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Maximum Nm",
+            "type": "number"
+          },
+          "minimum_nut_factor": {
+            "exclusiveMinimum": 0,
+            "maximum": 2,
+            "title": "Minimum Nut Factor",
+            "type": "number"
+          },
+          "maximum_nut_factor": {
+            "exclusiveMinimum": 0,
+            "maximum": 2,
+            "title": "Maximum Nut Factor",
+            "type": "number"
+          },
+          "retained_min_fraction": {
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Retained Min Fraction",
+            "type": "number"
+          },
+          "basis": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "minimum_nm",
+          "maximum_nm",
+          "minimum_nut_factor",
+          "maximum_nut_factor",
+          "retained_min_fraction",
+          "basis"
+        ],
+        "title": "TorqueInterval",
+        "type": "object"
+      },
+      "JointCase": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "frame": {
+            "$ref": "#/components/schemas/JointFrame"
+          },
+          "lower": {
+            "$ref": "#/components/schemas/JointMember"
+          },
+          "upper": {
+            "$ref": "#/components/schemas/JointMember"
+          },
+          "sites": {
+            "items": {
+              "$ref": "#/components/schemas/BoltSite"
+            },
+            "maxItems": 16,
+            "minItems": 2,
+            "title": "Sites",
+            "type": "array"
+          },
+          "bolts": {
+            "$ref": "#/components/schemas/BoltProperties"
+          },
+          "loads": {
+            "items": {
+              "$ref": "#/components/schemas/JointLoad"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          },
+          "friction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrictionScreen"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "head_tool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JointTool"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "min_radial_clearance_mm": {
+            "default": 0,
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Min Radial Clearance Mm",
+            "type": "number"
+          },
+          "include_single_losses": {
+            "default": true,
+            "title": "Include Single Losses",
+            "type": "boolean"
+          },
+          "degraded": {
+            "items": {
+              "$ref": "#/components/schemas/JointDegradation"
+            },
+            "maxItems": 8,
+            "title": "Degraded",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source",
+          "lower",
+          "upper",
+          "sites",
+          "bolts",
+          "loads"
+        ],
+        "title": "JointCase",
         "type": "object"
       },
       "ContinuousSweep": {

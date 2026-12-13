@@ -91,7 +91,11 @@ struct ReviewItem: Identifiable, Equatable {
         let runLabel = study.map { "Motion " + $0 + " · " + String((rev ?? "").prefix(8)) }
         let drawing = files["drawing.pdf"].map { _ in folder.appendingPathComponent("drawing.pdf") }
         let drawingLabel = drawing.map { _ in "Drawing review · " + String((rev ?? "").prefix(8)) }
-        let subtitle = demo["subtitle"] as? String ?? runLabel ?? drawingLabel ?? revisionLabel ?? "Imported model"
+        let jointLabel = (manifest["joint_check"] as? JSONObject).map { _ in
+            "Fastener review · " + String((rev ?? "").prefix(8))
+        }
+        let subtitle = demo["subtitle"] as? String ?? runLabel ?? drawingLabel ?? jointLabel ??
+            revisionLabel ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
@@ -185,6 +189,85 @@ struct MotionReview {
               trace.frames.contains(where: { $0.at_s == (report.witness ?? report.tightest_sample).at_s })
         else { throw ReviewError.invalid("The motion trace does not match the CAD revision.") }
         return MotionReview(frames: trace.frames, report: report)
+    }
+}
+
+struct JointReview: Decodable {
+    struct Issue: Decodable, Identifiable {
+        let code: String
+        let occurrences: [String]
+        var id: String { ([code] + occurrences).joined(separator: "/") }
+        var title: String { JointReview.title(code) }
+    }
+
+    struct FitSite: Decodable, Identifiable {
+        let id: String
+        let bolt: String
+        let issues: [Issue]
+    }
+
+    struct Fit: Decodable {
+        let grip_mm: Double?
+        let issues: [Issue]
+        let sites: [FitSite]
+    }
+
+    struct Check: Decodable {
+        let mode: String
+        let demand: Double
+        let capacity: Double
+        let units: String
+        let utilization: Double?
+        let passed: Bool
+        let required: Bool
+        let occurrence: String?
+        var title: String { JointReview.title(mode) }
+    }
+
+    struct ResultSite: Decodable, Identifiable {
+        let site: String
+        let bolt: String
+        let modes: [Check]
+        var id: String { site }
+        var controlling: Check? {
+            modes.filter(\.required).max {
+                ($0.utilization ?? .infinity) < ($1.utilization ?? .infinity)
+            }
+        }
+    }
+
+    struct Result: Decodable, Identifiable {
+        let load: String
+        let scenario: String
+        let status: String
+        let missing: [String]
+        let sites: [ResultSite]
+        var id: String { scenario + "/" + load }
+        var title: String { JointReview.title(scenario) + " · " + JointReview.title(load) }
+    }
+
+    let status: String
+    let fit: Fit
+    let cases: [Result]
+    var issues: [Issue] { fit.issues + fit.sites.flatMap(\.issues) }
+
+    static func title(_ label: String) -> String {
+        switch label {
+        case "within_inputs": return "Within supplied limits"
+        case "over_limit": return "Capacity exceeded"
+        case "fit_failed": return "Fit check flagged"
+        case "retention_unverified": return "Retention unverified"
+        case "linear_shear_tension": return "Combined shear and tension"
+        default: return label.replacingOccurrences(of: "_", with: " ").capitalized
+        }
+    }
+
+    static func load(_ item: ReviewItem) throws -> JointReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["joint_check"] != nil else { return nil }
+        let file = item.folder.appendingPathComponent("joint-check.json")
+        let bytes = try item.checkedFile(file)
+        return try JSONDecoder().decode(JointReview.self, from: bytes)
     }
 }
 

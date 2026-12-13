@@ -23,6 +23,8 @@ from .change import Accept, accept, preview, preview_merge
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
+from .joint_check import JointCase
+from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
 from .model_tree import ModelTree, page_tree
@@ -166,6 +168,12 @@ def drawing_plan(request: Drawings) -> dict[str, object]:
 def drawing_generate(request: Drawings) -> dict[str, object]:
     """Publish checked STEP, vector PDF review drawings and optional verified closed section DXF."""
     return generate_drawing(request)
+
+
+@server.tool()
+def joint_check(request: JointCase) -> dict[str, object]:
+    """Check bolt fit, static loads and degradation on a pinned CAD assembly."""
+    return run_joint_check(request)
 
 
 @server.tool()

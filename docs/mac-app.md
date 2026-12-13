@@ -66,3 +66,7 @@ Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the
 ## Review shop drawings
 
 Ask CAD Chat for assembly or part drawings of the accepted native revision. Provide any thickness or other overall requirements you want checked and the coordinate of a section if needed. Select the resulting **Drawing review** bundle and click **Open drawing** to view the checked PDF. The Checks inspector shows the model spans alongside their targets, and **Show STEP** reveals the source CAD. [Drawing workflow and sample files](shop-drawings.md)
+
+## Review a bolted joint
+
+Ask CAD Chat for a joint check on the attached revision and supply the plate, bolt and nut occurrences, loads and sourced allowables. Select the resulting **Fastener review** bundle, then choose a load and scenario in **Fasteners**. Click a result row to highlight the bolt and the affected member or nut. [Joint check workflow and sample](bolted-joints.md)

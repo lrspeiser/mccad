@@ -26,6 +26,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var model: ReviewScene?
     @Published private(set) var evidence = ReviewEvidence()
     @Published private(set) var motion: MotionReview?
+    @Published private(set) var joint: JointReview?
     @Published private(set) var motionIndex = 0
     @Published private(set) var part: String?
     @Published private(set) var hidden: Set<String> = []
@@ -78,8 +79,10 @@ final class ReviewState: ObservableObject {
         do {
             let scene = try ReviewScene(data: item.checkedViewer())
             let motionReview = try MotionReview.load(item, names: scene.names)
+            let jointReview = try JointReview.load(item)
             model = scene
             motion = motionReview
+            joint = jointReview
             motionIndex = 0
             if let first = motionReview?.frames.first {
                 scene.applyMotion(first)

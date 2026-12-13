@@ -89,6 +89,7 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                 "motion_run",
                 "drawing_plan",
                 "drawing_generate",
+                "joint_check",
                 "sketch_solve",
                 "plate_preview",
             }

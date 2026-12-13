@@ -325,6 +325,7 @@ def definition():
         ("/v2/motion/run", "motionRun", "NativeMotionPackage"),
         ("/v2/drawings/plan", "drawingPlan", "OperationResult"),
         ("/v2/drawings/generate", "drawingGenerate", "OperationResult"),
+        ("/v2/analysis/joint", "jointCheck", "OperationResult"),
         ("/v2/assembly/sweep", "assemblySweep", "OperationResult"),
         ("/v2/assembly/jobs/start", "assemblyJobStart", "OperationResult"),
         ("/v2/assembly/jobs/status", "assemblyJobStatus", "OperationResult"),

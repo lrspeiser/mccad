@@ -9,9 +9,12 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
 from .api import outputs
+from .cad_evidence import NativeCADSource
 from .change import preview
 from .desktop_bridge import Present, desktop_present
-from .drawings import Drawings, NativeDrawingSource, generate_drawing, plan_drawing
+from .drawings import Drawings, generate_drawing, plan_drawing
+from .joint_check import JointCase
+from .joint_check import joint_check as run_joint_check
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Tree
@@ -182,11 +185,11 @@ def profile(path: Path):
         desktop_present(Present(handle=result["handle"]))
         return {key: result[key] for key in ("run", "revision", "native_motion")}
 
-    def check_drawing_context(request):
+    def check_native_context(request):
         source = request.source
         if (
             not context.base
-            or not isinstance(source, NativeDrawingSource)
+            or not isinstance(source, NativeCADSource)
             or (source.project, source.branch, source.revision)
             != (context.project, context.branch, context.base)
         ):
@@ -195,16 +198,24 @@ def profile(path: Path):
     @server.tool()
     def drawing_plan(request: Drawings) -> dict[str, object]:
         """Measure drawing dimensions and validate selected sheets on the attached CAD revision."""
-        check_drawing_context(request)
+        check_native_context(request)
         return plan_drawing(request)
 
     @server.tool()
     def drawing_generate(request: Drawings) -> dict[str, object]:
         """Generate the native review drawings and present the resulting bundle in the viewer."""
-        check_drawing_context(request)
+        check_native_context(request)
         result = generate_drawing(request)
         desktop_present(Present(handle=result["handle"]))
         return {key: result[key] for key in ("run", "revision", "drawings", "warnings")}
+
+    @server.tool()
+    def joint_check(request: JointCase) -> dict[str, object]:
+        """Review static fastener fit and strength on the attached native CAD revision."""
+        check_native_context(request)
+        result = run_joint_check(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "revision", "joint_check", "warnings")}
 
     def stage(request, label):
         if (request.project, request.branch, request.base) != (
