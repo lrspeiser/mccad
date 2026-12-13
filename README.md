@@ -6,6 +6,8 @@
 
 ## Installed assemblies
 
+**[Watch the 16-second assembly film](examples/milestones/04-installed.mp4)** · [How to reproduce it](docs/milestones.md)
+
 An agent specifies frame dimensions, cable direction, electrical and cooling requirements, mass and budget. The solver designs one or two enclosed boards, derives the plate, selects attachment hardware and checks the exported assembly. The [installed instrument guide](docs/installed.md) explains both examples and their limits.
 
 ![Installed lab instrument with exploded housing and fastener stack](examples/installed/results/lab-assembly.svg)

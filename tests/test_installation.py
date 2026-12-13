@@ -21,6 +21,7 @@ from mccad.http import app
 from mccad.instrument import Instrument
 from mccad.packages import materialize, sha
 from mccad.revisions import Materialize, Read, Write, commit, compile_model, read
+from mccad.sequence import assemble, placement_hash, sample
 from mccad.synthesis import Synthesize, rank, synthesize
 
 
@@ -48,6 +49,14 @@ def inspect_bundle(tmp_path, result, count):
     root = tmp_path / "v2" / bundle["run"]
     for key, value in bundle["sha256"].items():
         assert sha(root / key) == value
+    sequence = json.loads((root / "sequence.json").read_text())
+    plan = json.loads((root / "plan.json").read_text())
+    assert sequence["placements_sha256"] == placement_hash(plan)
+    assert set(sequence["tracks"]) == set(plan["placements"])
+    for track in sequence["tracks"].values():
+        assert sample(track, 0) is None
+        assert sample(track, track["start_s"])[0] == tuple(track["from_mm"])
+        assert sample(track, sequence["duration_s"] - 1 / 24) == ((0, 0, 0), 0)
     report = json.loads((root / "installation.json").read_text())
     assert report["assembly_step_sha256"] == sha(root / "assembly.step")
     assert all(c["passed"] for c in report["checks"])
@@ -297,3 +306,17 @@ def test_portable_assemblies():
                 assert hashlib.sha256(z.read(key)).hexdigest() == expected_hash
                 if key in ("assembly.svg", "buy.csv", "make.csv", "drill.csv"):
                     assert z.read(key) == (base / f"{name}-{key}").read_bytes()
+
+
+def test_reject_invalid_timeline():
+    plan = {
+        "model": {"occurrences": {"case": {}, "pin": {}}},
+        "placements": {"case": {}, "pin": {}},
+    }
+    stage = ("Case", 0.5, 1, [([["case"]], (0, 0, 100), 0, 0)])
+    with pytest.raises(ValueError, match="cover"):
+        assemble(plan, [stage], 3)
+    with pytest.raises(ValueError, match="duplicate"):
+        assemble(plan, [stage, ("Again", 1, 2, stage[3])], 3)
+    with pytest.raises(ValueError, match="chronological"):
+        assemble(plan, [stage, stage], 3)

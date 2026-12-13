@@ -11,6 +11,7 @@ from .instrument import FLANGE, Instrument, Site, flange_mass, plate_mass
 from .joints import PITCH_MM, SCREWS, joint, orders
 from .packages import save, sha
 from .requirements import Candidate, Check, Requirement
+from .sequence import instrument_sequence
 from .stock import SHEETS
 
 
@@ -154,6 +155,7 @@ def issue(spec: Instrument, root, prop, plan):
         listed = sum(int(r["subtotal_usd_cents"]) for r in csv.DictReader(fp))
     if listed != layout.candidate.parameters["purchase_usd_cents"]:
         raise ArithmeticError("procurement total changed")
+    save(root, "sequence.json", instrument_sequence(plan))
     units = site.channels * spec.quantity
     summary = {
         "channels": site.channels,
