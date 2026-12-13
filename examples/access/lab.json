@@ -1,0 +1,16 @@
+{
+  "project": "lab-service-cover",
+  "requirement": {
+    "kind": "clear_aperture.v1",
+    "opening_width_mm": 120,
+    "opening_depth_mm": 70,
+    "material": "6061_t6",
+    "min_sheet_mm": 3,
+    "max_mass_g": 330,
+    "min_clearance_mm": 3,
+    "keepouts": [
+      {"name": "sample_rack", "x_mm": 39, "y_mm": 112, "width_mm": 15, "depth_mm": 18}
+    ]
+  },
+  "parallel_trials": 2
+}

@@ -1,0 +1,16 @@
+{
+  "scope": "Illustrative design requirements only. No supplier strength or preload claims.",
+  "stand": {
+    "nominal": {"payload_factor": 1, "push_n": 20},
+    "double": {"payload_factor": 2, "push_n": 20}
+  },
+  "robot": {
+    "original": {"y_mm": [12,84], "limits": {}},
+    "narrow": {"y_mm": [32,64], "limits": {}},
+    "bearing": {"y_mm": [12,84], "limits": {"max_plate_bearing_mpa": 12}}
+  },
+  "survive_one_missing_anchor": {
+    "allowable_y_patterns_mm": [[12,84],[12,48,84],[12,30,66,84]],
+    "limits": {"check_anchor_loss": true, "max_fastener_force_n": 300}
+  }
+}

@@ -99,3 +99,29 @@ def sample(track, time_s):
     return tuple(d * remaining for d in track["from_mm"]), 2 * math.pi * track["spin_turns"] * (
         1 - smooth((t - 0.38) / 0.62)
     )
+
+
+def access_sequence(plan, report):
+    stages = []
+    for title, key, start, end, offset, spin in [
+        ("Frame", "frame", 0.25, 1.35, (0, -380, -60), 0),
+        ("Thrust washer", "thrust", 1.35, 2.18, (0, 0, 170), 0),
+        ("Sleeve", "sleeve", 2.18, 3.02, (0, 0, 175), 0),
+        ("Cover", "leaf", 3.05, 4.15, (0, 0, 210), 0),
+        ("Retaining washer", "retainer", 4.16, 4.93, (0, 0, 170), 0),
+        ("M4 screw", "bolt", 4.95, 5.8, (0, 0, 165), 0),
+        ("Lower washer", "lower", 6.4, 7.2, (0, 0, -195), 0),
+        ("Nut", "nut", 7.2, 8, (0, 0, -200), -2),
+    ]:
+        stages.append((title, start, end, [([[key]], offset, 0, spin)]))
+    return assemble(plan, stages, 12) | {
+        "joint": {
+            "start_s": 9.4,
+            "end_s": 11.4,
+            "moving": ["leaf"],
+            "pivot_mm": report["pivot_mm"],
+            "travel_deg": report["travel_deg"],
+            "profile": "quintic",
+            "simulation_duration_s": report["dynamics"]["duration_s"],
+        }
+    }

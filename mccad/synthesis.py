@@ -10,6 +10,7 @@ from typing import Annotated
 
 from pydantic import Field
 
+from .access import Access
 from .api import outputs
 from .housing import Housing
 from .installation import Installation
@@ -28,7 +29,7 @@ class Synthesize(Strict):
     project: Project
     base: Sha | None = None
     requirement: Annotated[
-        Support | Housing | MountingPlate | Installation | Riser | Transfer,
+        Support | Housing | MountingPlate | Installation | Riser | Transfer | Access,
         Field(discriminator="kind"),
     ]
     max_attempts: int = Field(default=6, ge=1, le=12)
@@ -102,6 +103,8 @@ def verify_trial(task, trial, root):
         "failed": failures,
         "assembly_step_sha256": sha(root / "assembly.step"),
     }
+    if "motion" in built:
+        attempt["motion"] = built["motion"]
     return attempt, root, source, built
 
 

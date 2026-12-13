@@ -1,6 +1,6 @@
 # From a functional requirement to CAD
 
-An agent can now ask McCAD to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. McCAD searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. A [display riser](stand.md) compares different geometries and materials against a common fit target. The [load-transfer solver](topology.md) generates its own plate profiles from boundary conditions. All six use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
+An agent can now ask McCAD to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. McCAD searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. A [display riser](stand.md) compares different geometries and materials against a common fit target. The [load-transfer solver](topology.md) generates its own plate profiles from boundary conditions. The [service cover](motion.md) chooses a pivot and a travel direction. All seven use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
 
 The system currently solves bounded engineering problems. A language agent still needs to turn a request such as “build a robot” into requirements and choose supported operations. There is no general mechanism planner or physical qualification yet.
 
@@ -8,6 +8,7 @@ The system currently solves bounded engineering problems. A language agent still
 
 | Brief | Passed the fast screen | Selected result | Files |
 |---|---:|---|---|
+| [Service cover](../examples/access/lab.json) | 6 of 16 | A rack blocks a candidate at 45°. The opposite direction clears. | [CAD, purchase list and motion model](../examples/access/results/lab.zip) |
 | [Load transfer](../examples/topology/robot.json) | 11 of 20 | A tighter motion limit forced a new profile. Load cases use the exported plate. | [Selected CAD](../examples/topology/results/precision.zip) · [Both applications](topology.md) |
 | [Display riser](../examples/stand/studio.json) | 972 of 10,944 | Three stand geometries, three woods, 170 mm selected rise, 15.64 mm remaining gap. | [Three CAD packages](../examples/stand/display-stand.zip) · [Analysis](stand.md) |
 | [FRC control plate](../examples/synthesis/robot.json) | 2 of 32 | Two REV hub patterns. 271.1 × 230.7 mm, 224.24 g. Five plates fit on two sheets. | [CAD and evidence](../examples/synthesis/results/robot.zip) · [Purchase list](../examples/synthesis/results/robot-buy.csv) |
@@ -102,6 +103,10 @@ The [small catalog](../mccad/stock.py) records public reference observations on 
 | [Raspberry Pi 4 drawing](https://datasheets.raspberrypi.com/rpi4/raspberry-pi-4-mechanical-drawing.pdf) and [Adafruit 4296](https://www.adafruit.com/product/4296) | 58 × 49 mm pitch and 2.5 mm assumed shanks. PCB rectangle plus service allowance, without a detailed connector model. |
 
 The drawings establish nominal hole locations. The assumed shank sizes and 10 mm default margin are illustrative design choices. The [REV radio module drawing](https://www.revrobotics.com/content/docs/REV-11-1856-DR.pdf) has two evident positions and a four-hole callout. It is excluded pending clarification.
+
+### Stand and transfer-plate checks
+
+The [strength study](strength.md) demonstrates extra load cases, shear, nominal bearing pressure, fastener group reactions, assumed slip limits and one missing anchor at a time. Strength limits must come from the brief. The [motion API](motion.md) also analyzes existing revisions independently of synthesis.
 
 ### Structural support
 

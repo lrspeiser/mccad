@@ -3,7 +3,7 @@
 import json
 import sys
 from collections import Counter
-from math import dist, isclose
+from math import dist, isclose, pi
 from pathlib import Path
 
 import cadquery as cq
@@ -104,7 +104,19 @@ def inspect(root):
             raise ValueError("unseated washer")
         if not isclose(screw.distance(plate), 0.25, abs_tol=1e-5):
             raise ValueError("shank clearance")
-        details.append({"center_mm": site.xy, "engagement_mm": engagement, "radial_gap_mm": 0.25})
+        # Measure the smooth shaft through the plate inside the STEP model.
+        slab = cq.Solid.makeBox(12, 12, t, (axis[0] - 6, axis[1] - 6, 0))
+        shaft = screw.intersect(slab)
+        xx, yy, _, uu, vv, _ = extents(shaft)
+        require_close([uu - xx, vv - yy, shaft.Volume()], [4, 4, 4 * pi * t], "shaft section")
+        details.append(
+            {
+                "shank_mm": uu - xx,
+                "center_mm": site.xy,
+                "engagement_mm": engagement,
+                "radial_gap_mm": 0.25,
+            }
+        )
     gaps = []
     for o in task.keepouts:
         column = cq.Solid.makeCylinder(o.radius_mm, 60, (*o.xy, -20))
@@ -116,6 +128,7 @@ def inspect(root):
         root,
         "fit.json",
         {
+            "thickness_mm": z1 - z,
             "assembly_sha256": sha(root / "assembly.step"),
             "dxf": check_dxf(dxf, plan, task),
             "joints": len(details),

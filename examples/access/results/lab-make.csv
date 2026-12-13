@@ -1,0 +1,4 @@
+part,quantity,stock,thickness_mm,geometry,note
+frame,1,am-5673,3.175,frame.dxf,"cut through, deburr and check fit"
+leaf,1,am-5673,3.175,leaf.dxf,"cut through, deburr and check fit"
+sleeve,1,steel,3.475,part-sleeve.step,"turn OD 6 ID 4.3 mm, unpriced"

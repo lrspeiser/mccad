@@ -1,0 +1,5 @@
+vendor,sku,unit,quantity,price_usd_cents,subtotal_usd_cents,url,observed,status
+AndyMark,am-0980,sheet,1,3200,3200,https://andymark.com/products/24-in-x-24-in-polycarbonate-sheets?variant=44495446081708,2026-12-12,"reference price only, recheck price, availability, dimensions and tolerances"
+goBILDA,2800-0004-0014,pack of 25,1,369,369,https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-14mm-length/,2026-12-12,"reference only, check dimensions, availability and price"
+goBILDA,2801-0004-0008,pack of 25,1,199,199,https://www.gobilda.com/2801-series-zinc-plated-steel-washer-4mm-id-x-8mm-od/,2026-12-12,"reference only, check dimensions, availability and price"
+goBILDA,2811-0004-0007,pack of 25,1,249,249,https://www.gobilda.com/2811-series-zinc-plated-steel-hex-nut-m4-x-0-7mm-7mm-hex-25-pack/,2026-12-12,"reference only, check dimensions, availability and price"

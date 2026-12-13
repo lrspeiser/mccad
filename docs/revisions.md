@@ -1,6 +1,6 @@
 # Design, edit and build through agents
 
-McCAD 0.6 adds [generated plate topologies](topology.md) and simple polygon extrusion. McCAD 0.5 added [cross-material design comparisons, display stands and assembly films](stand.md). McCAD 0.4 introduced [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
+McCAD 0.7 adds [joint motion](motion.md), [stand stress and per-fastener analysis](strength.md). McCAD 0.6 added [generated plate topologies](topology.md) and simple polygon extrusion. McCAD 0.5 added [cross-material design comparisons, display stands and assembly films](stand.md). McCAD 0.4 introduced [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
 
 ## Install
 
@@ -13,7 +13,7 @@ cargo test --locked --release
 uv run --locked --all-extras python -m pytest -q
 ```
 
-The service invokes the binary in `target/release`. Keep the default Cargo target directory. Optional tests use the FEA and Metal extras, plus a system ngspice on PATH. Metal tests need an Apple GPU. Generation of the circuit deck works without ngspice. The earlier carrier API can run without compiling Rust.
+The service invokes the binary in `target/release`. Keep the default Cargo target directory. Optional tests use the FEA, motion and Metal extras, plus a system ngspice on PATH. Metal tests need an Apple GPU. Generation of the circuit deck works without ngspice. The earlier carrier API can run without compiling Rust.
 
 ## Full agent request cycle
 
@@ -71,12 +71,15 @@ For loopback HTTP set a fresh `MCCAD_TOKEN` and run `uv run --locked python -m m
 |---|---|---|---|
 | GET `/v2/catalog` | `equipment_catalog` | `parts_catalog()` | Reference footprints, stock and supplier links |
 | POST `/v2/synthesize` | `design_synthesize` | `synthesize(Synthesize(...))` | Search results, decision, optional signed bundle |
+| POST `/v2/motion` | `design_motion` | `analyze(Travel(...))` | Sweep a saved revision, return diagnostic poses, clearance evidence and ideal dynamics |
 | GET `/v2/model` | `design_schema` | `model_schema()` | Machine-readable graph schema |
 | POST `/v2/revisions` | `revision_write` | `commit(Write(...))` | New revision or original response to an identical retry |
 | POST `/v2/read` | `revision_read` | `read(Read(...))` | Pinned revision, or head if omitted |
 | POST `/v2/sweep` | `enclosure_sweep` | `explore_enclosure(Sweep(...))` | Enclosure tradeoffs, counts, input revision and selection |
 | POST `/v2/build` | `revision_build` | `materialize(Materialize(...))` | STEP read-back, mass, warnings, digests and signed handle |
 | POST `/v2/artifact` | `artifact_read` | `artifact(Artifact(...))` | Base64 chunk, total bytes, next offset and SHA-256 |
+
+For the mechanism and plate examples add `--extra motion --extra fea` to `uv run` before the Python command.
 
 HTTP POST bodies are bare request objects. MCP tools wrap them in `request`. For example, call `revision_write` with the following arguments.
 

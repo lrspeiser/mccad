@@ -1,5 +1,7 @@
 # Design a stand to see both displays
 
+[Test twice the payload and check shear](strength.md#display-stand-under-load) · [Check laptop lid travel](motion.md#the-studio-display-study)
+
 [Watch the 34-second design review](../examples/milestones/05-stand.mp4) · [Functional brief](../examples/stand/studio.json) · [Results for nine combinations](../examples/stand/results/comparison.json) · [Download all three designs](../examples/stand/display-stand.zip)
 
 Keep the original display pedestal. Put a freestanding riser under it. Place the open laptop in front. A useful answer needs the lowest stand that clears the laptop, a comparison of materials and shapes, and geometry that can be inspected independently.

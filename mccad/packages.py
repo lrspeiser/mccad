@@ -123,7 +123,7 @@ def publish(root, record, built):
     return {**manifest, "handle": handle}
 
 
-def materialize(request: Materialize):
+def verified_record(request: Materialize):
     record = load(request)
     source = record["source"]
     s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
@@ -137,6 +137,12 @@ def materialize(request: Materialize):
             )
     if s and digest(compile_model(model(s))["model"]) != record["model_sha256"]:
         raise RuntimeError("enclosure generator changed, recompile as a new revision")
+    return record
+
+
+def materialize(request: Materialize):
+    record = verified_record(request)
+    source = record["source"]
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
         built = generate(root, source, record["plan"], request.verify_spice)

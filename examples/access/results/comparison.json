@@ -1,0 +1,177 @@
+{
+  "lab": {
+    "evaluated": 16,
+    "screen_passed": 6,
+    "control_revision": "fa07205a9d608276b60ed99bd2bc2f5a0832ffb8e104a8fa22816a647005cacc",
+    "revision": "4d0b94138997cea2db25132a0c0fbec09c82ded9fc92f9f69ef6fde801853dc1",
+    "turn_deg": -90,
+    "pivot_mm": [
+      -12.5,
+      -12.5
+    ],
+    "failed": [
+      {
+        "id": "3c1ed71fe8b8a9d7a5ebd589",
+        "blocked": {
+          "sample_rack": {
+            "status": "overlap",
+            "at_deg": 45.0,
+            "projected_gap_mm": -28.049206511167654,
+            "closed_mm": 22.0,
+            "open_mm": 43.999999999999986,
+            "actual_overlap_mm3": 857.25,
+            "actual_gap_mm": 0.0
+          }
+        }
+      }
+    ],
+    "mass_g": 292.6286525438235,
+    "listed_usd_cents": 20617,
+    "access_gap_mm": 5.0,
+    "ideal_peak_nm": 0.014394456770157184,
+    "archive_sha256": "1ee953d6e755fc60b5e7b7d61d50c49f659a3cbf3114608071f8815a69add8d2"
+  },
+  "robot": {
+    "evaluated": 16,
+    "screen_passed": 3,
+    "control_revision": null,
+    "revision": "1d1b0197e19989d711e10134b89671db111fd588da951880ab092e3ed21e45bf",
+    "turn_deg": 90,
+    "pivot_mm": [
+      -12.5,
+      68.5
+    ],
+    "failed": [],
+    "mass_g": 89.64400555036539,
+    "listed_usd_cents": 4017,
+    "access_gap_mm": 5.0,
+    "ideal_peak_nm": 0.0022543971670997065,
+    "archive_sha256": "e82194bff735501fa574afd57dbf49b5cc87bf86a545596167e67e753281cc36"
+  },
+  "slide": {
+    "witness": {
+      "pair": [
+        "sensor",
+        "guard"
+      ],
+      "at": 18.75,
+      "gap_mm": 0.0,
+      "overlap_mm3": 33.0
+    },
+    "archive_sha256": "ac51628d2826d20f693e455d74cf6faeba984f7e45bd7eb8c1f312bae5ff8494"
+  },
+  "laptop": {
+    "brief": {
+      "start_offset_mm": 50,
+      "step_mm": 5,
+      "max_offset_mm": 110,
+      "travel_deg": 115,
+      "clearance_mm": 5,
+      "duration_s": 2
+    },
+    "trials": [
+      {
+        "offset_mm": 50,
+        "revision": "2ebfc258d7b297d32a4f19cd30d8218d04391c38577e54b94b7081a5923b4a6f",
+        "status": "blocked",
+        "witness": {
+          "pair": [
+            "lid",
+            "deck"
+          ],
+          "at": 115.0,
+          "gap_mm": 0.0,
+          "overlap_mm3": 37284.79494862106
+        },
+        "query_count": 2,
+        "archive_sha256": "851b5825d4857e877c6126ae43bba044fda8c73acb3f8e77808c5aa2b1673142"
+      },
+      {
+        "offset_mm": 55,
+        "revision": "f53137a88e9054d5fe1a9db327ea9661f0fc9ef8ef9093d9c3a9f9786dc8f38f",
+        "status": "blocked",
+        "witness": {
+          "pair": [
+            "lid",
+            "deck"
+          ],
+          "at": 115.0,
+          "gap_mm": 0.0,
+          "overlap_mm3": 37284.79494862104
+        },
+        "query_count": 2
+      },
+      {
+        "offset_mm": 60,
+        "revision": "304577b07d05d05438e23e16aafac446a65ce41db104cdb7a9d3d6581715396e",
+        "status": "blocked",
+        "witness": {
+          "pair": [
+            "lid",
+            "deck"
+          ],
+          "at": 115.0,
+          "gap_mm": 0.0,
+          "overlap_mm3": 33991.70415207297
+        },
+        "query_count": 2
+      },
+      {
+        "offset_mm": 65,
+        "revision": "d24688643a29ea8798b36d7ea7aaffed0bdc6cef1d3cad2a09e1203b068bb9b6",
+        "status": "blocked",
+        "witness": {
+          "pair": [
+            "lid",
+            "deck"
+          ],
+          "at": 115.0,
+          "gap_mm": 0.0,
+          "overlap_mm3": 15486.035906843952
+        },
+        "query_count": 2
+      },
+      {
+        "offset_mm": 70,
+        "revision": "7ea9808b44d4ad44e91f442fbc0275f6ce605f9d1685f3ef6f1f9f2078b7a48f",
+        "status": "blocked",
+        "witness": {
+          "pair": [
+            "lid",
+            "deck"
+          ],
+          "at": 115.0,
+          "gap_mm": 0.0,
+          "overlap_mm3": 789.0424152199054
+        },
+        "query_count": 2
+      },
+      {
+        "offset_mm": 75,
+        "revision": "17802edd251f3edff685844db2a51ee9ffaba12f2692e1999e547c72c46cdee8",
+        "status": "blocked",
+        "witness": {
+          "pair": [
+            "lid",
+            "deck"
+          ],
+          "at": 115.0,
+          "gap_mm": 3.227966329073629,
+          "overlap_mm3": 0
+        },
+        "query_count": 2
+      },
+      {
+        "offset_mm": 80,
+        "revision": "a166876fd0f842fcda5289191bdb97a00bc78e34c1b6bf2ae81e743365b3982a",
+        "status": "clear",
+        "witness": null,
+        "query_count": 86,
+        "lower_bound_mm": 5.3875059844093505,
+        "end_gap_mm": 7.759505264256895,
+        "archive_sha256": "cfa0ebf79f8367b0dce34c5468dac76cbe513c09e0e99b798e324a21aa624b57"
+      }
+    ],
+    "scope": "Illustrative lid and display envelopes. Hinge arc and thickness assumed. Base omitted. Moving mass normalized to 1 kg. No Apple hinge data or physical test."
+  }
+}

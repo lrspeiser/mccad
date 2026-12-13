@@ -2,6 +2,7 @@
 
 import json
 import sys
+from copy import deepcopy
 from math import pi
 from pathlib import Path
 
@@ -105,6 +106,7 @@ def solve(root, case, size, circle, store=False):
     if not np.allclose(basis.doflocs[:, ix], basis.doflocs[:, iy]):
         raise ArithmeticError("vector dof mismatch")
     x, y = basis.doflocs[:, ix]
+    nodes = [np.isin(ix, basis.get_dofs(facets=hole(mesh, a)).all()) for a in task.anchors]
     fields = {"xy": mesh.p.T, "triangles": mesh.t.T}
     results = []
     for index, load in enumerate(task.loads):
@@ -143,6 +145,11 @@ def solve(root, case, size, circle, store=False):
             and motion > 0
         ):
             raise ArithmeticError("unbalanced or invalid solution")
+        # Radius of the largest Mohr circle, including the zero out-of-plane principal stress.
+        center = (sx + sy) / 2
+        radius = np.hypot((sx - sy) / 2, tau)
+        shear = (np.maximum(center + radius, 0) - np.minimum(center - radius, 0)) / 2
+        fields[f"max_shear_mpa_{index}"] = shear.max(axis=1)
         fields[f"vm_mpa_{index}"] = vm.max(axis=1)
         fields[f"u_mm_{index}"] = u[basis.nodal_dofs].T
         results.append(
@@ -150,6 +157,22 @@ def solve(root, case, size, circle, store=False):
                 "at_mm": load.xy,
                 "load_n": [load.fx_n, load.fy_n],
                 "motion_mm": float(motion),
+                "peak_xy_shear_mpa": float(np.abs(tau).max()),
+                "peak_max_shear_mpa": float(shear.max()),
+                "anchors": [
+                    {
+                        "center_mm": a.xy,
+                        "reaction_n": [
+                            float(reaction[ix[mask]].sum()),
+                            float(reaction[iy[mask]].sum()),
+                        ],
+                        "local_moment_nmm": float(
+                            (x[mask] - a.x_mm) @ reaction[iy[mask]]
+                            - (y[mask] - a.y_mm) @ reaction[ix[mask]]
+                        ),
+                    }
+                    for a, mask in zip(task.anchors, nodes, strict=True)
+                ],
                 "peak_mpa": float(vm.max()),
                 "force_imbalance": float(imbalance),
                 "moment_imbalance": float(moment_error),
@@ -179,6 +202,23 @@ def simulate(root):
         "skfem": fem.__version__,
         "input_hash": sha(root / "load.json"),
     }
+    task = Transfer.model_validate(case["requirement"])
+    if task.joint_limits.check_anchor_loss:
+        if len(task.anchors) < 3:
+            raise ValueError("too few anchors for a removal analysis")
+        result["missing_anchors"] = []
+        for i in range(len(task.anchors)):
+            # Only release the support boundary condition. Keep the actual hole
+            # and every original plate feature, including the local stress raiser.
+            released = deepcopy(case)
+            released["requirement"]["anchors"].pop(i)
+            result["missing_anchors"].append(
+                {
+                    "missing": f"screw_{i}",
+                    "coarse": solve(root, released, 3.2, 24),
+                    "fine": solve(root, released, 1.8, 40),
+                }
+            )
     save(root, "plane.json", result)
     return result
 

@@ -2,7 +2,17 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.6** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.7** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Check motion, loads and fasteners
+
+**[Watch the bracket and fasteners](examples/milestones/07-joints.mp4)** · [Strength calculations and limitations](docs/strength.md) · [Four-anchor package](examples/strength/results/loss-4.zip) · [Stand under double payload](examples/strength/results/double.zip)
+
+The same 100 N force puts about 195 N on each mounting screw in one layout and 428 N in another. McCAD checks the plate and each fastener separately, and can release one anchor at a time on both finite-element meshes. A separate display stand study changes the wood thickness from 19 to 22 mm when the sag limit must hold at twice the payload. These calculations predict demand. Actual strength and reliability still require material and joint data.
+
+**[Watch the cover and laptop sweep](examples/milestones/07-motion.mp4)** · [Motion API and evidence](docs/motion.md) · [Cover STEP and simulator](examples/access/results/lab.zip) · [Laptop layout](examples/access/results/laptop-80.zip)
+
+McCAD can select a cover that opens around a rack, or test a hinge or slide on an existing assembly. The rack clears both end poses but collides at 45°. On the display stand, opening an illustrative laptop lid to 115° requires moving the hinge from 50 to 80 mm ahead of the deck on the tested grid. The archive includes three STEP poses, a continuous clearance check and a replayable rigid-body model.
 
 ## Generate geometry from loads
 

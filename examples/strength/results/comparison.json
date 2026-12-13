@@ -1,0 +1,1217 @@
+{
+  "scope": "Illustrative design requirements only. No supplier strength or preload claims.",
+  "nominal": {
+    "status": "selected",
+    "screen_passed": 972,
+    "rejected_by": {
+      "deck_sag_mm": 3021,
+      "depth_margin_mm": 2736,
+      "depth_mm": 2736,
+      "loaded_gap_mm": 5799,
+      "mass_g": 20,
+      "width_margin_mm": 2736,
+      "width_mm": 2736
+    },
+    "archive_sha256": "9903f3cd0e7076de74062bee11481e1b1df91647ce1ad28d79b4e73c691bf232",
+    "revision": "7562b81da21f9ae5d40591053b91711b86a8711e521d10b213006ed9c50173b6",
+    "mass_g": 1942.2888,
+    "parameters": {
+      "style": "bridge",
+      "wood": "walnut",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 19,
+      "side_height_mm": 155,
+      "span_mm": 591,
+      "radius_mm": 0
+    },
+    "stress": {
+      "version": "stand-stress.v1",
+      "dimensions": {
+        "mass_g": 1942.2887999999998,
+        "d": 200.0,
+        "g": 19.0,
+        "net": 15.0,
+        "span": 591.0,
+        "h": 170.0,
+        "modulus": 11590,
+        "density": 610
+      },
+      "inputs": {
+        "payload_factor": 1.0,
+        "max_bending_mpa": null,
+        "max_deck_shear_mpa": null,
+        "max_seat_bearing_mpa": null,
+        "push_n": 20.0,
+        "min_static_friction": null,
+        "max_mean_bond_shear_mpa": null
+      },
+      "required_case": {
+        "payload_factor": 1.0,
+        "payload_kg": 6.3,
+        "span_weight_n": 13.434502487700001,
+        "reaction_n": 37.60819874385,
+        "moment_nmm": 10120.748857528837,
+        "sag_mm": 0.46293399140575403,
+        "bending_mpa": 1.349433181003845,
+        "deck_shear_mpa": 0.018804099371925,
+        "seat_bearing_mpa": 0.009896894406276315
+      },
+      "vertical_cases": [
+        {
+          "payload_factor": 1,
+          "payload_kg": 6.3,
+          "span_weight_n": 13.434502487700001,
+          "reaction_n": 37.60819874385,
+          "moment_nmm": 10120.748857528837,
+          "sag_mm": 0.46293399140575403,
+          "bending_mpa": 1.349433181003845,
+          "deck_shear_mpa": 0.018804099371925,
+          "seat_bearing_mpa": 0.009896894406276315,
+          "within_sag_target": true,
+          "beam_reactions_n": [
+            37.6081987438004,
+            37.60819874385679
+          ]
+        },
+        {
+          "payload_factor": 1.5,
+          "payload_kg": 9.45,
+          "span_weight_n": 13.434502487700001,
+          "reaction_n": 53.053672493849994,
+          "moment_nmm": 14684.886350653836,
+          "sag_mm": 0.6667069128560712,
+          "bending_mpa": 1.957984846753845,
+          "deck_shear_mpa": 0.026526836246924996,
+          "seat_bearing_mpa": 0.013961492761539473,
+          "within_sag_target": false,
+          "beam_reactions_n": [
+            53.05367249376768,
+            53.05367249385863
+          ]
+        },
+        {
+          "payload_factor": 2,
+          "payload_kg": 12.6,
+          "span_weight_n": 13.434502487700001,
+          "reaction_n": 68.49914624384999,
+          "moment_nmm": 19249.023843778836,
+          "sag_mm": 0.8704798343063882,
+          "bending_mpa": 2.566536512503845,
+          "deck_shear_mpa": 0.034249573121924996,
+          "seat_bearing_mpa": 0.01802609111680263,
+          "within_sag_target": false,
+          "beam_reactions_n": [
+            68.49914624378043,
+            68.49914624386774
+          ]
+        }
+      ],
+      "front_push_at_nominal_load": {
+        "push_n": 20.0,
+        "system_weight_n": 80.82924146051998,
+        "overturning_nmm": 3400.0,
+        "restoring_nmm": 8082.924146051998,
+        "required_static_friction": 0.24743520585639475,
+        "mean_bond_shear_mpa": 0.002631578947368421
+      },
+      "additional_checks": [
+        {
+          "metric": "overturning_nmm",
+          "actual": 3400.0,
+          "operator": "<=",
+          "limit": 8082.924146051998,
+          "passed": true
+        }
+      ],
+      "unprovided_limits": [
+        "max_bending_mpa",
+        "max_deck_shear_mpa",
+        "max_seat_bearing_mpa",
+        "min_static_friction",
+        "max_mean_bond_shear_mpa"
+      ],
+      "hardware_qualified": false,
+      "clear_specimen_reference_only": {
+        "species": "walnut",
+        "moisture_pct": 12,
+        "rupture_mpa": 101,
+        "shear_parallel_mpa": 9.4,
+        "perpendicular_proportional_limit_mpa": 7,
+        "source": "https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr190/chapter_05.pdf#page=4"
+      },
+      "scope": "Static span only. Mean bearing and nominal full-area bond shear. No strength rating, notch concentration, peel, racking, creep, impact, delamination or measured friction. Push assumes a rigid assembly and centered load.",
+      "assembly_step_sha256": "fa7c01d24b6313e38cd18d34abe7a6100086245e410fc94671b6c24c6f49c64a"
+    }
+  },
+  "double": {
+    "status": "selected",
+    "screen_passed": 621,
+    "rejected_by": {
+      "deck_sag_mm": 3021,
+      "depth_margin_mm": 2736,
+      "depth_mm": 2736,
+      "factored_gap_mm": 5925,
+      "factored_sag_mm": 5928,
+      "loaded_gap_mm": 5799,
+      "mass_g": 20,
+      "width_margin_mm": 2736,
+      "width_mm": 2736
+    },
+    "archive_sha256": "0f4da276c26e5a34de7c560da5a4f4fc4ab13d5ade8d63ab8437393bce743c0c",
+    "revision": "825342cb2685b207b52ca12aae7efa7aebb0e237626e61dd622b22afcd5969cf",
+    "mass_g": 2242.8772799999997,
+    "parameters": {
+      "style": "bridge",
+      "wood": "walnut",
+      "width_mm": 660,
+      "depth_mm": 200,
+      "lift_mm": 170,
+      "stock_mm": 22,
+      "side_height_mm": 152,
+      "span_mm": 588,
+      "radius_mm": 0
+    },
+    "stress": {
+      "version": "stand-stress.v1",
+      "dimensions": {
+        "mass_g": 2242.8772799999997,
+        "d": 200.0,
+        "g": 22.0,
+        "net": 18.0,
+        "span": 588.0,
+        "h": 170.0,
+        "modulus": 11590,
+        "density": 610
+      },
+      "inputs": {
+        "payload_factor": 2.0,
+        "max_bending_mpa": null,
+        "max_deck_shear_mpa": null,
+        "max_seat_bearing_mpa": null,
+        "push_n": 20.0,
+        "min_static_friction": null,
+        "max_mean_bond_shear_mpa": null
+      },
+      "required_case": {
+        "payload_factor": 2.0,
+        "payload_kg": 12.6,
+        "span_weight_n": 15.4767765768,
+        "reaction_n": 69.5202832884,
+        "moment_nmm": 19301.420208394797,
+        "sag_mm": 0.5009162874888142,
+        "bending_mpa": 1.787168537814333,
+        "deck_shear_mpa": 0.0289667847035,
+        "seat_bearing_mpa": 0.01580006438372727
+      },
+      "vertical_cases": [
+        {
+          "payload_factor": 1,
+          "payload_kg": 6.3,
+          "span_weight_n": 15.4767765768,
+          "reaction_n": 38.6293357884,
+          "moment_nmm": 10219.4816433948,
+          "sag_mm": 0.26864139646350504,
+          "bending_mpa": 0.9462483003143334,
+          "deck_shear_mpa": 0.0160955565785,
+          "seat_bearing_mpa": 0.008779394497363636,
+          "within_sag_target": true,
+          "beam_reactions_n": [
+            38.629335788445196,
+            38.629335788428826
+          ]
+        },
+        {
+          "payload_factor": 1.5,
+          "payload_kg": 9.45,
+          "span_weight_n": 15.4767765768,
+          "reaction_n": 54.0748095384,
+          "moment_nmm": 14760.450925894798,
+          "sag_mm": 0.38477884197615964,
+          "bending_mpa": 1.3667084190643333,
+          "deck_shear_mpa": 0.022531170641,
+          "seat_bearing_mpa": 0.012289729440545454,
+          "within_sag_target": true,
+          "beam_reactions_n": [
+            54.074809538394284,
+            54.07480953843612
+          ]
+        },
+        {
+          "payload_factor": 2,
+          "payload_kg": 12.6,
+          "span_weight_n": 15.4767765768,
+          "reaction_n": 69.5202832884,
+          "moment_nmm": 19301.420208394797,
+          "sag_mm": 0.5009162874888142,
+          "bending_mpa": 1.787168537814333,
+          "deck_shear_mpa": 0.0289667847035,
+          "seat_bearing_mpa": 0.01580006438372727,
+          "within_sag_target": true,
+          "beam_reactions_n": [
+            69.52028328849617,
+            69.52028328845252
+          ]
+        }
+      ],
+      "front_push_at_nominal_load": {
+        "push_n": 20.0,
+        "system_weight_n": 83.77700747791198,
+        "overturning_nmm": 3400.0,
+        "restoring_nmm": 8377.700747791198,
+        "required_static_friction": 0.23872898545908375,
+        "mean_bond_shear_mpa": 0.0022727272727272726
+      },
+      "additional_checks": [
+        {
+          "metric": "factored_sag_mm",
+          "actual": 0.5009162874888142,
+          "operator": "<=",
+          "limit": 0.6,
+          "passed": true
+        },
+        {
+          "metric": "factored_gap_mm",
+          "actual": 15.59908371251121,
+          "operator": ">=",
+          "limit": 15.0,
+          "passed": true
+        },
+        {
+          "metric": "overturning_nmm",
+          "actual": 3400.0,
+          "operator": "<=",
+          "limit": 8377.700747791198,
+          "passed": true
+        }
+      ],
+      "unprovided_limits": [
+        "max_bending_mpa",
+        "max_deck_shear_mpa",
+        "max_seat_bearing_mpa",
+        "min_static_friction",
+        "max_mean_bond_shear_mpa"
+      ],
+      "hardware_qualified": false,
+      "clear_specimen_reference_only": {
+        "species": "walnut",
+        "moisture_pct": 12,
+        "rupture_mpa": 101,
+        "shear_parallel_mpa": 9.4,
+        "perpendicular_proportional_limit_mpa": 7,
+        "source": "https://www.fpl.fs.usda.gov/documnts/fplgtr/fplgtr190/chapter_05.pdf#page=4"
+      },
+      "scope": "Static span only. Mean bearing and nominal full-area bond shear. No strength rating, notch concentration, peel, racking, creep, impact, delamination or measured friction. Push assumes a rigid assembly and centered load.",
+      "assembly_step_sha256": "02ae64cf6b921f120cce9db8bbf4920762ff7869d3ffbd346df87b98cd4159f8"
+    }
+  },
+  "original": {
+    "status": "selected",
+    "screen_passed": 11,
+    "rejected_by": {
+      "installed_mass_g": 3,
+      "no_connected_profile": 6
+    },
+    "archive_sha256": "0b2fac19129fee72b247524b4ea300ed6cb219fb5015f0deb666b390ce5cc9b3",
+    "revision": "a160f6bdb63a9271f4ce9ece7c658d178f6b5f61cf31252b90c6b82e1ad52862",
+    "mass_g": 50.94437842284094,
+    "parameters": {
+      "fraction_pct": 32,
+      "cutoff": 0.4,
+      "sheet_sku": "am-5673",
+      "thickness_mm": 3.175,
+      "screw_mm": 10,
+      "profile_sha256": "d4bbdb459fac10099523f78405203eb0c5321f664b962f479bd94b9f0645e4b5",
+      "area_mm2": 5211.359396073604,
+      "windows": 3,
+      "obstacle_gap_mm": 3.4153955171861448
+    },
+    "peak_group_n": 195.39450438965525,
+    "peak_rigid_hole_n": 190.7848195428935,
+    "peak_screen_n": 195.39450438965525,
+    "peak_bearing_mpa": 15.385394046429548,
+    "gross_shank_shear_mpa": 15.549000613302338,
+    "lost_anchor": [
+      {
+        "missing": "screw_0",
+        "status": "unrestrained_moment",
+        "moment_nmm": -13600.0
+      },
+      {
+        "missing": "screw_1",
+        "status": "unrestrained_moment",
+        "moment_nmm": -13600.0
+      }
+    ],
+    "plate": {
+      "at_mm": [
+        148,
+        48
+      ],
+      "load_n": [
+        0.0,
+        -100.0
+      ],
+      "motion_mm": 0.023289486778390857,
+      "peak_xy_shear_mpa": 5.829376017885049,
+      "peak_max_shear_mpa": 6.6445241272699525,
+      "anchors": [
+        {
+          "center_mm": [
+            12,
+            12
+          ],
+          "reaction_n": [
+            184.10233135907083,
+            50.051762767851855
+          ],
+          "local_moment_nmm": 169.88514183945557
+        },
+        {
+          "center_mm": [
+            12,
+            84
+          ],
+          "reaction_n": [
+            -184.10233135907256,
+            49.94823723239462
+          ],
+          "local_moment_nmm": 174.747000341813
+        }
+      ],
+      "peak_mpa": 11.728606706426724,
+      "force_imbalance": 2.46480049884918e-12,
+      "moment_imbalance": 2.3419488570652904e-12,
+      "support_n": [
+        -1.7337242752546445e-12,
+        100.00000000024649
+      ]
+    }
+  },
+  "narrow": {
+    "status": "selected",
+    "screen_passed": 9,
+    "rejected_by": {
+      "installed_mass_g": 3,
+      "no_connected_profile": 8
+    },
+    "archive_sha256": "b041ef265686d8e217aa19f895a820c1935645488a16cb7a98e08bcf0ebb6546",
+    "revision": "0997b589b9e9353ca8f05ab05ce0c9d0e9bb81a4484d1aef43ad4298ece5a409",
+    "mass_g": 53.46809898562599,
+    "parameters": {
+      "fraction_pct": 42,
+      "cutoff": 0.56,
+      "sheet_sku": "am-5673",
+      "thickness_mm": 3.175,
+      "screw_mm": 10,
+      "profile_sha256": "7b6f17d2504dcd27cfd878537a3f445d6beee0c918c4ef3bdda863af38acc39b",
+      "area_mm2": 5505.756662073607,
+      "windows": 3,
+      "obstacle_gap_mm": 3.414342366430464
+    },
+    "peak_group_n": 427.93106921559223,
+    "peak_rigid_hole_n": 391.592936969052,
+    "peak_screen_n": 427.93106921559223,
+    "peak_bearing_mpa": 33.6953597807553,
+    "gross_shank_shear_mpa": 34.05367248413076,
+    "lost_anchor": [
+      {
+        "missing": "screw_0",
+        "status": "unrestrained_moment",
+        "moment_nmm": -13600.0
+      },
+      {
+        "missing": "screw_1",
+        "status": "unrestrained_moment",
+        "moment_nmm": -13600.0
+      }
+    ],
+    "plate": {
+      "at_mm": [
+        148,
+        48
+      ],
+      "load_n": [
+        0.0,
+        -100.0
+      ],
+      "motion_mm": 0.04142575814590356,
+      "peak_xy_shear_mpa": 14.422860868049794,
+      "peak_max_shear_mpa": 14.692161686919059,
+      "anchors": [
+        {
+          "center_mm": [
+            12,
+            32
+          ],
+          "reaction_n": [
+            388.36985287699815,
+            50.13866432551568
+          ],
+          "local_moment_nmm": 585.2828044358711
+        },
+        {
+          "center_mm": [
+            12,
+            64
+          ],
+          "reaction_n": [
+            -388.36985287712776,
+            49.86133567463279
+          ],
+          "local_moment_nmm": 586.8819035251278
+        }
+      ],
+      "peak_mpa": 25.51089344829667,
+      "force_imbalance": 1.9705391660601265e-12,
+      "moment_imbalance": 2.1885853129788303e-12,
+      "support_n": [
+        -1.2957279693637247e-10,
+        100.00000000014846
+      ]
+    }
+  },
+  "bearing": {
+    "status": "selected",
+    "screen_passed": 4,
+    "rejected_by": {
+      "installed_mass_g": 3,
+      "load_0.bearing_mpa": 7,
+      "no_connected_profile": 6
+    },
+    "archive_sha256": "8b059c9efa16eb011db4b2a80684c6a3d9be8cdf99096e737640feabb8a864ef",
+    "revision": "6128dc193d34adba2514c54c02e4b6948949765b2b7e15ac25bf5227f2341005",
+    "mass_g": 96.51875684568188,
+    "parameters": {
+      "fraction_pct": 32,
+      "cutoff": 0.4,
+      "sheet_sku": "am-5675",
+      "thickness_mm": 6.35,
+      "screw_mm": 14,
+      "profile_sha256": "d4bbdb459fac10099523f78405203eb0c5321f664b962f479bd94b9f0645e4b5",
+      "area_mm2": 5211.359396073604,
+      "windows": 3,
+      "obstacle_gap_mm": 3.4153955171861448
+    },
+    "peak_group_n": 195.39450438965525,
+    "peak_rigid_hole_n": 190.78481954207152,
+    "peak_screen_n": 195.39450438965525,
+    "peak_bearing_mpa": 7.692697023214774,
+    "gross_shank_shear_mpa": 15.549000613302338,
+    "lost_anchor": [
+      {
+        "missing": "screw_0",
+        "status": "unrestrained_moment",
+        "moment_nmm": -13600.0
+      },
+      {
+        "missing": "screw_1",
+        "status": "unrestrained_moment",
+        "moment_nmm": -13600.0
+      }
+    ],
+    "plate": {
+      "at_mm": [
+        148,
+        48
+      ],
+      "load_n": [
+        0.0,
+        -100.0
+      ],
+      "motion_mm": 0.011644743389146046,
+      "peak_xy_shear_mpa": 2.914688008929118,
+      "peak_max_shear_mpa": 3.322262063619634,
+      "anchors": [
+        {
+          "center_mm": [
+            12,
+            12
+          ],
+          "reaction_n": [
+            184.1023313582919,
+            50.05176276758378
+          ],
+          "local_moment_nmm": 169.88514183867818
+        },
+        {
+          "center_mm": [
+            12,
+            84
+          ],
+          "reaction_n": [
+            -184.10233135823833,
+            49.948237232144265
+          ],
+          "local_moment_nmm": 174.7470003409613
+        }
+      ],
+      "peak_mpa": 5.864303353186302,
+      "force_imbalance": 2.7717890663849875e-12,
+      "moment_imbalance": 1.9441586118773556e-12,
+      "support_n": [
+        5.354650056688115e-11,
+        99.99999999972805
+      ]
+    }
+  },
+  "loss-2": {
+    "status": "no_screen_match",
+    "screen_passed": 0,
+    "rejected_by": {
+      "installed_mass_g": 3,
+      "no_connected_profile": 6,
+      "remaining_anchors": 14
+    }
+  },
+  "loss-3": {
+    "status": "no_screen_match",
+    "screen_passed": 0,
+    "rejected_by": {
+      "installed_mass_g": 3,
+      "load_0.fastener_force_n": 12,
+      "no_connected_profile": 8
+    }
+  },
+  "loss-4": {
+    "status": "selected",
+    "screen_passed": 11,
+    "rejected_by": {
+      "installed_mass_g": 3,
+      "no_connected_profile": 6
+    },
+    "archive_sha256": "8b13b2bcb8cb49277151b568c3668f31bb91d72e77bd28c8535fae8bcf3831c1",
+    "revision": "f60f7d7d76ce3bc5b8dbc92622b03572a91b4475da23c88b4884222a469943de",
+    "mass_g": 51.47027176416038,
+    "parameters": {
+      "fraction_pct": 32,
+      "cutoff": 0.4,
+      "sheet_sku": "am-5673",
+      "thickness_mm": 3.175,
+      "screw_mm": 10,
+      "profile_sha256": "8c18a11eaea3d123d0eac29436963c4885d9fbe9bdf706a55c9727538d5a3155",
+      "area_mm2": 4785.100234956008,
+      "windows": 0,
+      "obstacle_gap_mm": 3.4199264268222613
+    },
+    "peak_group_n": 153.16516543011525,
+    "peak_rigid_hole_n": 230.27874438583723,
+    "peak_screen_n": 275.9151577920471,
+    "peak_bearing_mpa": 21.725602975751745,
+    "gross_shank_shear_mpa": 21.95663061829229,
+    "lost_anchor": [
+      {
+        "missing": "screw_0",
+        "status": "balanced",
+        "center_mm": [
+          12.0,
+          60.0
+        ],
+        "moment_nmm": -13600.0,
+        "support_n": [
+          [
+            269.8412698412699,
+            33.333333333333336
+          ],
+          [
+            -53.968253968253975,
+            33.333333333333336
+          ],
+          [
+            -215.8730158730159,
+            33.333333333333336
+          ]
+        ],
+        "peak_n": 271.8922985681281,
+        "released_hole": {
+          "coarse": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.07270137016481241,
+            "peak_xy_shear_mpa": 38.080230766704126,
+            "peak_max_shear_mpa": 38.87585997728646,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  30
+                ],
+                "reaction_n": [
+                  118.668309571545,
+                  37.38465857367222
+                ],
+                "local_moment_nmm": 3664.6907679254455
+              },
+              {
+                "center_mm": [
+                  12,
+                  66
+                ],
+                "reaction_n": [
+                  156.9390481399705,
+                  70.02013045272335
+                ],
+                "local_moment_nmm": 210.95219119578184
+              },
+              {
+                "center_mm": [
+                  12,
+                  84
+                ],
+                "reaction_n": [
+                  -275.60735771164184,
+                  -7.40478902584078
+                ],
+                "local_moment_nmm": 491.3654575254567
+              }
+            ],
+            "peak_mpa": 67.45123593232381,
+            "force_imbalance": 5.689779060870058e-12,
+            "moment_imbalance": 2.9281181923579425e-12,
+            "support_n": [
+              -1.2628875722953126e-10,
+              100.00000000055478
+            ]
+          },
+          "fine": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.07255711102222534,
+            "peak_xy_shear_mpa": 39.28829517783747,
+            "peak_max_shear_mpa": 39.480460487974234,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  30
+                ],
+                "reaction_n": [
+                  118.65763293230253,
+                  37.43253336493188
+                ],
+                "local_moment_nmm": 3668.6498625341846
+              },
+              {
+                "center_mm": [
+                  12,
+                  66
+                ],
+                "reaction_n": [
+                  156.647056162534,
+                  69.98091485262178
+                ],
+                "local_moment_nmm": 211.2807976766128
+              },
+              {
+                "center_mm": [
+                  12,
+                  84
+                ],
+                "reaction_n": [
+                  -275.30468909520766,
+                  -7.41344821635242
+                ],
+                "local_moment_nmm": 492.9101506553801
+              }
+            ],
+            "peak_mpa": 68.54050885206847,
+            "force_imbalance": 1.2572812435303152e-11,
+            "moment_imbalance": 1.135720140155172e-11,
+            "support_n": [
+              -3.7115377438112773e-10,
+              100.00000000120123
+            ]
+          }
+        }
+      },
+      {
+        "missing": "screw_1",
+        "status": "balanced",
+        "center_mm": [
+          12.0,
+          54.0
+        ],
+        "moment_nmm": -13600.0,
+        "support_n": [
+          [
+            203.41880341880344,
+            33.333333333333336
+          ],
+          [
+            -58.119658119658126,
+            33.333333333333336
+          ],
+          [
+            -145.2991452991453,
+            33.333333333333336
+          ]
+        ],
+        "peak_n": 206.13180418229717,
+        "released_hole": {
+          "coarse": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.03892654816959522,
+            "peak_xy_shear_mpa": 22.202729253528737,
+            "peak_max_shear_mpa": 23.468719457587373,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  12
+                ],
+                "reaction_n": [
+                  118.39906157845384,
+                  44.55644658559855
+                ],
+                "local_moment_nmm": 2106.7935184820444
+              },
+              {
+                "center_mm": [
+                  12,
+                  66
+                ],
+                "reaction_n": [
+                  130.67614043254258,
+                  58.80525922427923
+                ],
+                "local_moment_nmm": 185.20339669820095
+              },
+              {
+                "center_mm": [
+                  12,
+                  84
+                ],
+                "reaction_n": [
+                  -249.07520201097054,
+                  -3.3617058095092025
+                ],
+                "local_moment_nmm": 431.1001234135483
+              }
+            ],
+            "peak_mpa": 40.87471054176582,
+            "force_imbalance": 3.69496131242747e-12,
+            "moment_imbalance": 1.9051640265388413e-12,
+            "support_n": [
+              2.589217729109805e-11,
+              100.00000000036859
+            ]
+          },
+          "fine": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.03887955674627741,
+            "peak_xy_shear_mpa": 22.90364800401015,
+            "peak_max_shear_mpa": 24.132338939769443,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  12
+                ],
+                "reaction_n": [
+                  118.3862489771711,
+                  44.58437899837939
+                ],
+                "local_moment_nmm": 2109.457182531065
+              },
+              {
+                "center_mm": [
+                  12,
+                  66
+                ],
+                "reaction_n": [
+                  130.47786724604958,
+                  58.791764227632584
+                ],
+                "local_moment_nmm": 185.54599508316753
+              },
+              {
+                "center_mm": [
+                  12,
+                  84
+                ],
+                "reaction_n": [
+                  -248.8641162232679,
+                  -3.376143225256683
+                ],
+                "local_moment_nmm": 432.5852856863396
+              }
+            ],
+            "peak_mpa": 41.80235914615086,
+            "force_imbalance": 7.567518064789378e-12,
+            "moment_imbalance": 6.175923772389069e-12,
+            "support_n": [
+              -4.721245616678971e-11,
+              100.00000000075528
+            ]
+          }
+        }
+      },
+      {
+        "missing": "screw_2",
+        "status": "balanced",
+        "center_mm": [
+          12.0,
+          42.0
+        ],
+        "moment_nmm": -13600.0,
+        "support_n": [
+          [
+            145.2991452991453,
+            33.333333333333336
+          ],
+          [
+            58.119658119658126,
+            33.333333333333336
+          ],
+          [
+            -203.41880341880344,
+            33.333333333333336
+          ]
+        ],
+        "peak_n": 206.13180418229717,
+        "released_hole": {
+          "coarse": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.03892078059916757,
+            "peak_xy_shear_mpa": 22.107869760140133,
+            "peak_max_shear_mpa": 23.552722827317794,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  12
+                ],
+                "reaction_n": [
+                  249.16161975799355,
+                  -3.1205824174484293
+                ],
+                "local_moment_nmm": 430.5795029122156
+              },
+              {
+                "center_mm": [
+                  12,
+                  30
+                ],
+                "reaction_n": [
+                  -130.7820473349074,
+                  58.57522596745841
+                ],
+                "local_moment_nmm": 185.03664318558145
+              },
+              {
+                "center_mm": [
+                  12,
+                  84
+                ],
+                "reaction_n": [
+                  -118.37957242315113,
+                  44.54535645036397
+                ],
+                "local_moment_nmm": 2106.9777874343276
+              }
+            ],
+            "peak_mpa": 41.055513934559464,
+            "force_imbalance": 3.795583626004808e-12,
+            "moment_imbalance": 2.0381776266731323e-12,
+            "support_n": [
+              -6.499334403997636e-11,
+              100.00000000037394
+            ]
+          },
+          "fine": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.03887318291805238,
+            "peak_xy_shear_mpa": 22.857929577496286,
+            "peak_max_shear_mpa": 23.993051980070387,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  12
+                ],
+                "reaction_n": [
+                  248.95057016445156,
+                  -3.1372745362128605
+                ],
+                "local_moment_nmm": 432.07168016593613
+              },
+              {
+                "center_mm": [
+                  12,
+                  30
+                ],
+                "reaction_n": [
+                  -130.58436967240021,
+                  58.564087179746394
+                ],
+                "local_moment_nmm": 185.389744008766
+              },
+              {
+                "center_mm": [
+                  12,
+                  84
+                ],
+                "reaction_n": [
+                  -118.36620049216049,
+                  44.573187357255236
+                ],
+                "local_moment_nmm": 2109.653486378816
+              }
+            ],
+            "peak_mpa": 41.657364537736214,
+            "force_imbalance": 7.962708864285673e-12,
+            "moment_imbalance": 6.4405867306049914e-12,
+            "support_n": [
+              -1.0912160064435739e-10,
+              100.00000000078877
+            ]
+          }
+        }
+      },
+      {
+        "missing": "screw_3",
+        "status": "balanced",
+        "center_mm": [
+          12.0,
+          36.0
+        ],
+        "moment_nmm": -13600.0,
+        "support_n": [
+          [
+            215.8730158730159,
+            33.333333333333336
+          ],
+          [
+            53.968253968253975,
+            33.333333333333336
+          ],
+          [
+            -269.8412698412699,
+            33.333333333333336
+          ]
+        ],
+        "peak_n": 271.8922985681281,
+        "released_hole": {
+          "coarse": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.0727839621178331,
+            "peak_xy_shear_mpa": 38.21465659550545,
+            "peak_max_shear_mpa": 38.78498252344698,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  12
+                ],
+                "reaction_n": [
+                  275.82259217429083,
+                  -7.146463857397306
+                ],
+                "local_moment_nmm": 490.9780093963258
+              },
+              {
+                "center_mm": [
+                  12,
+                  30
+                ],
+                "reaction_n": [
+                  -157.19154520808286,
+                  69.80106658233612
+                ],
+                "local_moment_nmm": 210.90283411077127
+              },
+              {
+                "center_mm": [
+                  12,
+                  66
+                ],
+                "reaction_n": [
+                  -118.6310469663373,
+                  37.34539727540162
+                ],
+                "local_moment_nmm": 3662.5948065959205
+              }
+            ],
+            "peak_mpa": 67.28163584233296,
+            "force_imbalance": 3.6419698526416025e-12,
+            "moment_imbalance": 2.272372512379661e-12,
+            "support_n": [
+              -1.293725127027301e-10,
+              100.00000000034044
+            ]
+          },
+          "fine": {
+            "at_mm": [
+              148,
+              48
+            ],
+            "load_n": [
+              0.0,
+              -100.0
+            ],
+            "motion_mm": 0.07263894240002676,
+            "peak_xy_shear_mpa": 38.88710674098809,
+            "peak_max_shear_mpa": 40.01501040170986,
+            "anchors": [
+              {
+                "center_mm": [
+                  12,
+                  12
+                ],
+                "reaction_n": [
+                  275.5202039970661,
+                  -7.158644387820363
+                ],
+                "local_moment_nmm": 492.53398256049957
+              },
+              {
+                "center_mm": [
+                  12,
+                  30
+                ],
+                "reaction_n": [
+                  -156.90107478714054,
+                  69.76546193792066
+                ],
+                "local_moment_nmm": 211.24353921794346
+              },
+              {
+                "center_mm": [
+                  12,
+                  66
+                ],
+                "reaction_n": [
+                  -118.61912920996534,
+                  37.39318245131072
+                ],
+                "local_moment_nmm": 3666.570154868668
+              }
+            ],
+            "peak_mpa": 69.35448167970908,
+            "force_imbalance": 1.4116054574210917e-11,
+            "moment_imbalance": 1.0698499863792677e-11,
+            "support_n": [
+              -3.978772866730651e-11,
+              100.00000000141102
+            ]
+          }
+        }
+      }
+    ],
+    "plate": {
+      "at_mm": [
+        148,
+        48
+      ],
+      "load_n": [
+        0.0,
+        -100.0
+      ],
+      "motion_mm": 0.02954220573617069,
+      "peak_xy_shear_mpa": 9.712253913793678,
+      "peak_max_shear_mpa": 10.044558869171645,
+      "anchors": [
+        {
+          "center_mm": [
+            12,
+            12
+          ],
+          "reaction_n": [
+            230.27536388666857,
+            -1.2477591034074016
+          ],
+          "local_moment_nmm": 391.3365549376476
+        },
+        {
+          "center_mm": [
+            12,
+            30
+          ],
+          "reaction_n": [
+            -113.79568478219021,
+            51.25835882487972
+          ],
+          "local_moment_nmm": 167.76405757224435
+        },
+        {
+          "center_mm": [
+            12,
+            66
+          ],
+          "reaction_n": [
+            113.69003200812992,
+            51.45365781332107
+          ],
+          "local_moment_nmm": 167.89679180600507
+        },
+        {
+          "center_mm": [
+            12,
+            84
+          ],
+          "reaction_n": [
+            -230.16971111266514,
+            -1.464257534274815
+          ],
+          "local_moment_nmm": 391.72279799647185
+        }
+      ],
+      "peak_mpa": 17.483347842410666,
+      "force_imbalance": 5.2168397001855514e-12,
+      "moment_imbalance": 4.4733496906701474e-12,
+      "support_n": [
+        -5.689004822784227e-11,
+        100.00000000051855
+      ]
+    }
+  },
+  "loss_selection": "loss-4"
+}

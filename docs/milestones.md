@@ -81,3 +81,18 @@ After generating the packages with `uv run --locked --extra fea python -m exampl
 .tools/film/bin/python -m examples.film.transfer .tools/transfer out/transfer.mp4 --results out/topology
 .tools/film/bin/python -m examples.film.transfer_poster .tools/transfer out/topology/comparison.jpg --results out/topology
 ```
+
+## 07 · Motion and joint loads
+
+[Watch motion and the Mac stand](../examples/milestones/07-motion.mp4) · [Watch the fastener study](../examples/milestones/07-joints.mp4) · [Motion evidence](motion.md) · [Stress evidence](strength.md)
+
+The first film assembles the lab cover, replays the rejected direction against a reserved rack volume and opens the same leaf the other way. The laptop section uses the original walnut riser, simplified device models and the side section through the deck. The laptop base and rack are illustration aids. The simulated lid motion uses the moving frame from the verified package. The second film assembles the plate, shows maximum shear over the intact fine mesh on the same scale for three trials, and assembles the four-anchor alternative. Physical finishes, insertion paths and playback speed are illustrative.
+
+Use the film environment above, from the repository root. Add `--device METAL` to each render command on a compatible Mac. If you change a model, use a fresh frame directory.
+
+```sh
+.tools/film/bin/python -m examples.film.access_render .tools/film07
+.tools/film/bin/python -m examples.film.access .tools/film07 examples/milestones/07-motion.mp4
+.tools/film/bin/python -m examples.film.joints_render .tools/film07
+.tools/film/bin/python -m examples.film.joints .tools/film07 examples/milestones/07-joints.mp4
+```

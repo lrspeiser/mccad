@@ -16,6 +16,7 @@ from .revisions import (
 )
 from .stock import parts_catalog
 from .synthesis import Synthesize, synthesize
+from .travel import Travel, analyze
 
 server = FastMCP("mccad")
 
@@ -28,7 +29,7 @@ def equipment_catalog() -> dict[str, object]:
 
 @server.tool()
 def design_synthesize(request: Synthesize) -> dict[str, object]:
-    """Design supports, enclosures, equipment plates, instruments, risers or load-bearing profiles.
+    """Design supports, enclosures, equipment plates, instruments, risers, plates or swinging access covers.
     Supply engineering limits. Use screen_only for a dry run. A selected trial creates
     an editable revision and a signed bundle. Use artifact_read to retrieve its files.
     Set base to the current revision when changing an existing project.
@@ -52,6 +53,14 @@ def study_screen(request: Request) -> dict[str, object]:
 def candidate_build(request: Build) -> dict[str, object]:
     """Write to MCCAD_OUT/<run> or out/<run>. Omit candidate_id for lightest feasible."""
     return build(request)
+
+
+@server.tool()
+def design_motion(request: Travel) -> dict[str, object]:
+    """Check hinge or slide travel on an immutable revision. Supply a moving frame or
+    occurrence IDs and a world-space axis. Returns signed STEP poses, clearance
+    evidence and a MuJoCo model. Inspect motion.status before using the design."""
+    return analyze(request)
 
 
 @server.tool()

@@ -1,6 +1,6 @@
 [project]
 name = "mccad"
-version = "0.6.0"
+version = "0.7.0"
 description = "Local, agent-driven electromechanical design study"
 requires-python = ">=3.11,<3.13"
 dependencies = [
@@ -15,6 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+motion = ["mujoco==4.1.0"]
 metal = ["mlx>=0.30,<0.33; platform_system == 'Darwin' and platform_machine == 'arm64'"]
 fea = ["gmsh==4.15.2", "scikit-fem==12.0.2", "scipy>=1.15,<2", "shapely==2.1.2"]
 
@@ -26,7 +27,7 @@ package = false
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
-markers = ["fea: optional independent tetrahedral analysis", "metal: optional Apple GPU checks"]
+markers = ["motion: optional MuJoCo rigid-body checks", "fea: optional independent tetrahedral analysis", "metal: optional Apple GPU checks"]
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,8 @@
+{
+  "start_offset_mm":50,
+  "step_mm":5,
+  "max_offset_mm":110,
+  "travel_deg":115,
+  "clearance_mm":5,
+  "duration_s":2
+}

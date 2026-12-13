@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from .api import worker
+from .fastener_loads import JointLimits, joint_report, point_checks
 from .joints import SCREWS, WASHER, add_hardware
 from .packages import save, sha
 from .requirements import Candidate, Check, Requirement
@@ -68,6 +69,13 @@ class Transfer(Requirement):
         gt=0,
         le=200,
         description="Limit on sampled elastic von Mises stress, including hole regions.",
+    )
+    joint_limits: JointLimits = Field(default_factory=JointLimits)
+    max_shear_mpa: float | None = Field(
+        default=None,
+        gt=0,
+        le=1000,
+        description="Limit on maximum sampled shear across all orientations including the out-of-plane principal direction.",
     )
     min_engagement_mm: float = Field(default=5, ge=1, le=12)
     tapped_depth_mm: float = Field(default=8, ge=2, le=20)
@@ -151,6 +159,7 @@ class Transfer(Requirement):
                         "obstacle_gap_mm": profile.clearance,
                     }
                     checks = [
+                        *point_checks(self, gauge),
                         Check("installed_mass_g", mass, self.max_mass_g),
                         Check("engagement_mm", grip - STACK_TOL, self.min_engagement_mm, True),
                         Check("required_tap_mm", grip + STACK_TOL, self.tapped_depth_mm),
@@ -232,26 +241,45 @@ class Transfer(Requirement):
             Check("obstructions", fit["obstructions"], 0),
             Check("seated_joints", fit["joints"], len(self.sites), True),
         ]
-        for i, (a, b) in enumerate(
-            zip(analysis["coarse"]["cases"], analysis["fine"]["cases"], strict=True)
-        ):
-            checks.extend(
-                [
-                    Check(
-                        f"load_{i}.motion_mm",
-                        max(a["motion_mm"], b["motion_mm"]),
-                        self.max_motion_mm,
-                    ),
-                    Check(
-                        f"load_{i}.peak_mpa", max(a["peak_mpa"], b["peak_mpa"]), self.max_stress_mpa
-                    ),
-                    Check(
-                        f"load_{i}.motion_mesh_change",
-                        abs(a["motion_mm"] / b["motion_mm"] - 1),
-                        0.03,
-                    ),
-                ]
-            )
+        for scenario in (analysis, *analysis.get("missing_anchors", [])):
+            prefix = "without_" + scenario["missing"] + "." if "missing" in scenario else ""
+            for i, (a, b) in enumerate(
+                zip(scenario["coarse"]["cases"], scenario["fine"]["cases"], strict=True)
+            ):
+                checks.extend(
+                    [
+                        Check(
+                            f"{prefix}load_{i}.motion_mm",
+                            max(a["motion_mm"], b["motion_mm"]),
+                            self.max_motion_mm,
+                        ),
+                        Check(
+                            f"{prefix}load_{i}.peak_mpa",
+                            max(a["peak_mpa"], b["peak_mpa"]),
+                            self.max_stress_mpa,
+                        ),
+                        Check(
+                            f"{prefix}load_{i}.motion_mesh_change",
+                            abs(a["motion_mm"] / b["motion_mm"] - 1),
+                            0.03,
+                        ),
+                    ]
+                )
+                if self.max_shear_mpa is not None:
+                    checks.append(
+                        Check(
+                            f"{prefix}load_{i}.max_shear_mpa",
+                            max(a["peak_max_shear_mpa"], b["peak_max_shear_mpa"]),
+                            self.max_shear_mpa,
+                        )
+                    )
+        joints, extra = joint_report(self, fit, analysis)
+        checks.extend(extra)
+        joints.update(
+            plate_sha256=sha(root / "part-web.step"), assembly_sha256=fit["assembly_sha256"]
+        )
+        save(root, "joints.json", joints)
+        built["joints"] = joints
         plan = json.loads((root / "plan.json").read_text())
         save(
             root,

@@ -1,0 +1,28 @@
+{
+  "write": {
+    "project":"transport", "key":"example",
+    "source":{"kind":"custom.v1","graph":{
+      "version":"model.v1","unit":"mm",
+      "frames":{
+        "carriage":{"origin":[0,10,0],"rotation":[[0,-1,0],[1,0,0],[0,0,1]]},
+        "payload":{"origin":[0,0,5],"parent":"carriage"}
+      },
+      "features":{
+        "foot":{"op":"box","size":[8,4,5],"origin":[0,0,0]},
+        "sensor":{"op":"box","size":[4,3,6],"origin":[0,0,0]},
+        "guard":{"op":"box","size":[3,3,4],"origin":[0,0,0]}
+      },
+      "parts":{
+        "foot":{"body":"foot","density_kg_m3":2700},
+        "sensor":{"body":"sensor","density_kg_m3":1200},
+        "guard":{"body":"guard","density_kg_m3":7850}
+      },
+      "occurrences":{
+        "foot":{"part":"foot","origin":[0,0,0],"frame":"carriage"},
+        "sensor":{"part":"sensor","origin":[2,0,0],"frame":"payload"},
+        "guard":{"part":"guard","origin":[16,12,6]}
+      }
+    }}
+  },
+  "motion":{"frame":"carriage","joint":{"kind":"slide","axis":[1,0,0],"travel_mm":100},"duration_s":0.5,"clearance_mm":0.5}
+}

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "servers": [
     {
@@ -228,6 +228,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Decision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/motion": {
+      "post": {
+        "operationId": "designMotion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Travel"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MotionPackage"
                 }
               }
             }
@@ -1371,6 +1416,94 @@
         "title": "Artifact",
         "type": "object"
       },
+      "Access": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "clear_aperture.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "opening_width_mm": {
+            "maximum": 350,
+            "minimum": 30,
+            "title": "Opening Width Mm",
+            "type": "integer"
+          },
+          "opening_depth_mm": {
+            "maximum": 350,
+            "minimum": 30,
+            "title": "Opening Depth Mm",
+            "type": "integer"
+          },
+          "material": {
+            "enum": [
+              "clear_pc",
+              "6061_t6"
+            ],
+            "title": "Material",
+            "type": "string"
+          },
+          "min_sheet_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 8,
+            "title": "Min Sheet Mm",
+            "type": "number"
+          },
+          "min_clearance_mm": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 0.1,
+            "title": "Min Clearance Mm",
+            "type": "number"
+          },
+          "duration_s": {
+            "default": 1,
+            "maximum": 60,
+            "minimum": 0.05,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "max_ideal_torque_nm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.01,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Ideal Torque Nm"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/KeepOut"
+            },
+            "maxItems": 12,
+            "title": "Keepouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "opening_width_mm",
+          "opening_depth_mm",
+          "material",
+          "min_sheet_mm"
+        ],
+        "title": "Access",
+        "type": "object"
+      },
       "BoardDuty": {
         "additionalProperties": false,
         "properties": {
@@ -1725,6 +1858,152 @@
         "title": "Installation",
         "type": "object"
       },
+      "JointLimits": {
+        "additionalProperties": false,
+        "properties": {
+          "max_fastener_force_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Fastener Force N"
+          },
+          "effective_shear_area_mm2": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 12.566370614359172,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Verified net area at shear plane. Omit when thread geometry is unknown.",
+            "title": "Effective Shear Area Mm2"
+          },
+          "max_fastener_shear_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Fastener Shear Mpa"
+          },
+          "max_plate_bearing_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Plate Bearing Mpa"
+          },
+          "min_retained_clamp_n": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Retained Clamp N"
+          },
+          "min_slip_coefficient": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 3,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Slip Coefficient"
+          },
+          "require_no_slip": {
+            "default": false,
+            "title": "Require No Slip",
+            "type": "boolean"
+          },
+          "check_anchor_loss": {
+            "default": false,
+            "title": "Check Anchor Loss",
+            "type": "boolean"
+          }
+        },
+        "title": "JointLimits",
+        "type": "object"
+      },
+      "KeepOut": {
+        "additionalProperties": false,
+        "description": "Reserved XY column above the top of the mounting frame.",
+        "properties": {
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,31}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "x_mm": {
+            "maximum": 1000,
+            "minimum": -1000,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "maximum": 1000,
+            "minimum": -1000,
+            "title": "Y Mm",
+            "type": "number"
+          },
+          "width_mm": {
+            "exclusiveMinimum": 0.01,
+            "maximum": 1000,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "depth_mm": {
+            "exclusiveMinimum": 0.01,
+            "maximum": 1000,
+            "title": "Depth Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "x_mm",
+          "y_mm",
+          "width_mm",
+          "depth_mm"
+        ],
+        "title": "KeepOut",
+        "type": "object"
+      },
       "Mount": {
         "additionalProperties": false,
         "properties": {
@@ -2003,6 +2282,9 @@
             "title": "Max Depth Mm",
             "type": "number"
           },
+          "loads": {
+            "$ref": "#/components/schemas/StandLoads"
+          },
           "style": {
             "default": "any",
             "enum": [
@@ -2064,6 +2346,99 @@
           "y_mm"
         ],
         "title": "SiteXY",
+        "type": "object"
+      },
+      "StandLoads": {
+        "additionalProperties": false,
+        "properties": {
+          "payload_factor": {
+            "default": 1,
+            "description": "Required static payload multiple, deck weight unchanged",
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Payload Factor",
+            "type": "number"
+          },
+          "max_bending_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Bending Mpa"
+          },
+          "max_deck_shear_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Deck Shear Mpa"
+          },
+          "max_seat_bearing_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Seat Bearing Mpa"
+          },
+          "push_n": {
+            "default": 0,
+            "description": "Separate horizontal load at deck height toward the front, with nominal payload",
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Push N",
+            "type": "number"
+          },
+          "min_static_friction": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 3,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Static Friction"
+          },
+          "max_mean_bond_shear_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Mean Bond Shear Mpa"
+          }
+        },
+        "title": "StandLoads",
         "type": "object"
       },
       "Support": {
@@ -2214,6 +2589,24 @@
             "title": "Max Stress Mpa",
             "type": "number"
           },
+          "joint_limits": {
+            "$ref": "#/components/schemas/JointLimits"
+          },
+          "max_shear_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Limit on maximum sampled shear across all orientations including the out-of-plane principal direction.",
+            "title": "Max Shear Mpa"
+          },
           "min_engagement_mm": {
             "default": 5,
             "maximum": 12,
@@ -2273,6 +2666,7 @@
           "requirement": {
             "discriminator": {
               "mapping": {
+                "clear_aperture.v1": "#/components/schemas/Access",
                 "house_reference_board.v1": "#/components/schemas/Housing",
                 "install_instruments.v1": "#/components/schemas/Installation",
                 "mount_equipment.v1": "#/components/schemas/MountingPlate",
@@ -2300,6 +2694,9 @@
               },
               {
                 "$ref": "#/components/schemas/Transfer"
+              },
+              {
+                "$ref": "#/components/schemas/Access"
               }
             ],
             "title": "Requirement"
@@ -2330,6 +2727,229 @@
           "requirement"
         ],
         "title": "Synthesize",
+        "type": "object"
+      },
+      "ForbiddenBox": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "origin_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "size_mm": {
+            "items": {
+              "exclusiveMinimum": 0.01,
+              "maximum": 5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Size Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "origin_mm",
+          "size_mm"
+        ],
+        "title": "ForbiddenBox",
+        "type": "object"
+      },
+      "Hinge": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "description": "Unit vector in the assembly coordinate system",
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "kind": {
+            "const": "hinge",
+            "title": "Kind",
+            "type": "string"
+          },
+          "pivot_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Pivot Mm",
+            "type": "array"
+          },
+          "travel_deg": {
+            "maximum": 360,
+            "minimum": -360,
+            "title": "Travel Deg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "axis",
+          "kind",
+          "pivot_mm",
+          "travel_deg"
+        ],
+        "title": "Hinge",
+        "type": "object"
+      },
+      "Motion": {
+        "additionalProperties": false,
+        "properties": {
+          "joint": {
+            "discriminator": {
+              "mapping": {
+                "hinge": "#/components/schemas/Hinge",
+                "slide": "#/components/schemas/Slide"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Hinge"
+              },
+              {
+                "$ref": "#/components/schemas/Slide"
+              }
+            ],
+            "title": "Joint"
+          },
+          "moving": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Moving",
+            "type": "array"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Frame"
+          },
+          "clearance_mm": {
+            "default": 0.5,
+            "maximum": 100,
+            "minimum": 0.01,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "duration_s": {
+            "default": 1,
+            "maximum": 60,
+            "minimum": 0.05,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/ForbiddenBox"
+            },
+            "maxItems": 12,
+            "title": "Keepouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "joint"
+        ],
+        "title": "Motion",
+        "type": "object"
+      },
+      "Slide": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "description": "Unit vector in the assembly coordinate system",
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "kind": {
+            "const": "slide",
+            "title": "Kind",
+            "type": "string"
+          },
+          "travel_mm": {
+            "maximum": 3000,
+            "minimum": -3000,
+            "title": "Travel Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "axis",
+          "kind",
+          "travel_mm"
+        ],
+        "title": "Slide",
+        "type": "object"
+      },
+      "Travel": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "verify_spice": {
+            "default": false,
+            "title": "Verify Spice",
+            "type": "boolean"
+          },
+          "motion": {
+            "$ref": "#/components/schemas/Motion"
+          }
+        },
+        "required": [
+          "project",
+          "revision",
+          "motion"
+        ],
+        "title": "Travel",
         "type": "object"
       },
       "ScreenResult": {
@@ -2856,8 +3476,69 @@
             "items": {
               "type": "string"
             }
+          },
+          "motion": {
+            "type": "object"
+          },
+          "stress": {
+            "type": "object"
+          },
+          "joints": {
+            "type": "object"
           }
         }
+      },
+      "MotionPackage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Package"
+          },
+          {
+            "type": "object",
+            "required": [
+              "motion"
+            ],
+            "properties": {
+              "motion": {
+                "type": "object",
+                "required": [
+                  "status",
+                  "moving",
+                  "witness",
+                  "query_count",
+                  "dynamics"
+                ],
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "clear",
+                      "blocked",
+                      "unresolved"
+                    ]
+                  },
+                  "moving": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "witness": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "query_count": {
+                    "type": "integer"
+                  },
+                  "dynamics": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        ]
       },
       "Decision": {
         "type": "object",

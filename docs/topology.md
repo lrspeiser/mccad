@@ -1,5 +1,7 @@
 # Generate a bracket from a load path
 
+[Compare fastener loads, plate shear and a missing anchor](strength.md)
+
 [Watch the 33-second film](../examples/milestones/06-topology.mp4) · [Robot brief](../examples/topology/robot.json) · [Two-port fixture brief](../examples/topology/lab.json) · [Trial results](../examples/topology/results/comparison.json)
 
 The input describes where a part may exist, which holes attach it, where loads enter, and where material must stay out. The agent supplies limits for weight, stress, displacement and thread engagement. McCAD generates a plate outline and internal windows, then chooses stock and hardware. The solver has no robot or laboratory branch.

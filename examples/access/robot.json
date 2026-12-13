@@ -1,0 +1,17 @@
+{
+  "project": "robot-service-cover",
+  "requirement": {
+    "kind": "clear_aperture.v1",
+    "opening_width_mm": 78,
+    "opening_depth_mm": 56,
+    "material": "clear_pc",
+    "min_sheet_mm": 2,
+    "max_mass_g": 105,
+    "min_clearance_mm": 2,
+    "keepouts": [
+      {"name": "left_rail", "x_mm": -120, "y_mm": -30, "width_mm": 70, "depth_mm": 100},
+      {"name": "front_rail", "x_mm": -30, "y_mm": -115, "width_mm": 140, "depth_mm": 72}
+    ]
+  },
+  "parallel_trials": 2
+}

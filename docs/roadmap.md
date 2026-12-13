@@ -6,11 +6,13 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.6 adds [inverse design of aluminum plates](topology.md), editable polygon extrusions, mesh replay from plate STEP and load-case feedback into selection. The search supports a bounded planar domain. Mechanisms, full joint behavior, out-of-plane effects and physical testing remain open.
+Release 0.7 adds [motion across a single hinge or slide](motion.md) and [structural and joint load cases](strength.md). Agents can request a moving cover or check motion on an existing assembly. Multi-joint planning, hardware strength qualification, tolerance analysis and physical validation remain open.
+
+Release 0.6 added [inverse design of aluminum plates](topology.md), editable polygon extrusions, mesh replay from plate STEP and load-case feedback into selection. The search supports a bounded planar domain. Full joint behavior, out-of-plane effects and physical testing remain open.
 
 Release 0.5 added [display risers and grouped comparisons](stand.md). For each major design milestone, show a [short film](milestones.md) from blank workspace through modeled assembly. Show the evidence behind the selection, label diagnostic faults and distinguish physical validation from CAD checks.
 
-Release 0.4 added [nested assembly frames and installed electronics](installed.md). The solver now transfers a housing's placement and mounting pattern to the panel, selects a tolerance-aware fastener stack, reopens the assembly and checks access. Moving joints, structural load transfer, measured component data and full build qualification are open.
+Release 0.4 added [nested assembly frames and installed electronics](installed.md). The solver now transfers a housing's placement and mounting pattern to the panel, selects a tolerance-aware fastener stack, reopens the assembly and checks access. Measured component data and full build qualification remain open.
 
 Release 0.3 added [functional synthesis](synthesis.md) with parallel verification, rejection and retry for structural, thermal, circuit and equipment-placement problems. A shared mounting solver handles both robotics and general equipment. It includes nominal interfaces for three devices and four sheet products.
 

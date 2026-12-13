@@ -6,11 +6,12 @@ from .api import Build, Request
 from .packages import Artifact
 from .revisions import ROOT, Materialize, Read, Sweep, Write
 from .synthesis import Synthesize
+from .travel import Travel
 
 
 def definition():
     schemas = {}
-    for cls in (Request, Build, Write, Read, Sweep, Materialize, Artifact, Synthesize):
+    for cls in (Request, Build, Write, Read, Sweep, Materialize, Artifact, Synthesize, Travel):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
         schemas[cls.__name__] = schema
@@ -81,6 +82,29 @@ def definition():
             "sha256": {**obj, "additionalProperties": sha},
             "warnings": {"type": "array", "items": {"type": "string"}},
         },
+    }
+    schemas["Package"]["properties"].update(motion=obj, stress=obj, joints=obj)
+    schemas["MotionPackage"] = {
+        "allOf": [
+            {"$ref": "#/components/schemas/Package"},
+            {
+                **obj,
+                "required": ["motion"],
+                "properties": {
+                    "motion": {
+                        **obj,
+                        "required": ["status", "moving", "witness", "query_count", "dynamics"],
+                        "properties": {
+                            "status": {"enum": ["clear", "blocked", "unresolved"]},
+                            "moving": {"type": "array", "items": {"type": "string"}},
+                            "witness": {"type": ["object", "null"]},
+                            "query_count": {"type": "integer"},
+                            "dynamics": obj,
+                        },
+                    }
+                },
+            },
+        ]
     }
     schemas["Decision"] = {
         **obj,
@@ -160,6 +184,7 @@ def definition():
         ("/v1/screen", "studyScreen", "Request", "ScreenResult"),
         ("/v1/build", "candidateBuild", "Build", "Manifest"),
         ("/v2/synthesize", "designSynthesize", "Synthesize", "Decision"),
+        ("/v2/motion", "designMotion", "Travel", "MotionPackage"),
         ("/v2/revisions", "revisionWrite", "Write", "Revision"),
         ("/v2/read", "revisionRead", "Read", "Revision"),
         ("/v2/sweep", "enclosureSweep", "Sweep", "SweepResult"),
@@ -185,7 +210,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.6.0"},
+        "info": {"title": "McCAD local study API", "version": "0.7.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

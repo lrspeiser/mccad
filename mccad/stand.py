@@ -12,6 +12,7 @@ from .api import worker
 from .packages import save
 from .requirements import Candidate, Check, Requirement
 from .revisions import Custom
+from .strength import StandLoads, evaluate
 from .study import G
 
 # Reference averages, longitudinal elastic modulus in MPa and density in kg/m³.
@@ -44,6 +45,7 @@ class Riser(Requirement):
     max_sag_mm: float = Field(gt=0, le=5)
     max_width_mm: float = Field(gt=0, le=1500)
     max_depth_mm: float = Field(gt=0, le=800)
+    loads: StandLoads = Field(default_factory=StandLoads)
     style: Literal["any", "panel", "round", "bridge"] = "any"
     wood: Literal["any", "walnut", "ash", "maple"] = "any"
     compare_by = ("style", "wood")
@@ -106,8 +108,21 @@ class Riser(Requirement):
                         "span_mm": span,
                         "radius_mm": radius if style == "round" else 0,
                     }
+                    _, _, extra = evaluate(
+                        self,
+                        mass_g=mass,
+                        d=d,
+                        g=g,
+                        net=g - SEAT,
+                        span=span,
+                        h=h,
+                        modulus=modulus,
+                        density=rho,
+                    )
                     yield Candidate(
-                        params, [*checks, Check("mass_g", mass, self.max_mass_g)], (h, mass, sag)
+                        params,
+                        [*checks, *extra, Check("mass_g", mass, self.max_mass_g)],
+                        (h, mass, sag),
                     )
 
     def source(self, trial):
@@ -179,6 +194,12 @@ class Riser(Requirement):
         worker("stand_check", root)
         result = json.loads((root / "fit.json").read_text())
         built["fit"] = result
+        stress = json.loads((root / "stress.json").read_text())
+        built["stress"] = stress
+        extra = [
+            Check(row["metric"], row["actual"], row["limit"], row["operator"] == ">=")
+            for row in stress["additional_checks"]
+        ]
         with (root / "cut-list.csv").open("w", newline="") as out:
             wr = csv.writer(out, lineterminator="\n")
             wr.writerow(
@@ -207,6 +228,7 @@ class Riser(Requirement):
                 ]
             )
         return [
+            *extra,
             Check("mass_error_g", abs(built["mass_g"] - trial.score[1]), 1e-4),
             Check("beam_error_mm", abs(result["sag_mm"] - trial.score[2]), 1e-6),
             Check("loaded_gap_mm", result["loaded_gap_mm"], self.min_gap_mm, True),

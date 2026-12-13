@@ -29,8 +29,10 @@ from .revisions import (
 )
 from .stock import parts_catalog
 from .synthesis import Synthesize, synthesize
+from .travel import Travel, analyze
 
 COMMANDS = {
+    "/v2/motion": (Travel, analyze),
     "/v2/synthesize": (Synthesize, synthesize),
     "/v1/screen": (Request, explore),
     "/v1/build": (Build, build),

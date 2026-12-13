@@ -13,6 +13,7 @@ from .packages import save, sha
 from .sequence import assemble
 from .solids import extents, location, readback
 from .stand import ALLOW, SEAT, Riser
+from .strength import report
 from .study import G
 
 
@@ -97,6 +98,29 @@ def verify(root):
         case["density_kg_m3"],
         task.display_mass_kg,
     )
+    if not isclose(
+        sum(s.Volume() for s in shapes.values()) * case["density_kg_m3"] * 1e-6,
+        json.loads((root / "properties.json").read_text())["mass_g"],
+        abs_tol=1e-5,
+    ):
+        raise ValueError("stand material or mass mismatch")
+    dim = {
+        "mass_g": sum(s.Volume() for s in shapes.values()) * case["density_kg_m3"] * 1e-6,
+        "d": d,
+        "g": g,
+        "net": g - SEAT,
+        "span": supports[1] - supports[0],
+        "h": h,
+        "modulus": case["longitudinal_mpa"],
+        "density": case["density_kg_m3"],
+    }
+    stress = report(
+        task,
+        case["design"]["wood"],
+        dim,
+        lambda payload: beam(dim["span"], d, g, dim["modulus"], dim["density"], payload),
+    )
+    save(root, "stress.json", stress | {"assembly_step_sha256": sha(step)})
     gap = h + task.housing_bottom_mm - task.laptop_top_mm
     result.update(
         assembly_step_sha256=sha(step),
