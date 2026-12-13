@@ -1,0 +1,218 @@
+"""Preserve the STEP product tree and tessellate each unique body once (millimetres)."""
+
+import cadquery as cq
+import numpy as np
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.IFSelect import IFSelect_RetDone
+from OCP.Quantity import Quantity_ColorRGBA
+from OCP.STEPCAFControl import STEPCAFControl_Reader
+from OCP.TCollection import TCollection_ExtendedString as Str
+from OCP.TDataStd import TDataStd_Name
+from OCP.TDF import TDF_Label, TDF_LabelSequence
+from OCP.TDocStd import TDocStd_Document
+from OCP.XCAFDoc import XCAFDoc_ColorType
+from OCP.XCAFDoc import XCAFDoc_DocumentTool as D
+from OCP.XCAFDoc import XCAFDoc_ShapeTool as S
+
+from .packages import save, sha
+from .solids import extents
+
+
+def label(node):
+    n = TDataStd_Name()
+    return n.Get().ToExtString() if node.FindAttribute(TDataStd_Name.GetID_s(), n) else ""
+
+
+def color(colors, shape):
+    c = Quantity_ColorRGBA()
+    for target in [shape, *shape.Faces()[:1]]:
+        for layer in (XCAFDoc_ColorType.XCAFDoc_ColorSurf, XCAFDoc_ColorType.XCAFDoc_ColorGen):
+            if colors.GetColor(target.wrapped, layer, c):
+                rgb = c.GetRGB()
+                return [rgb.Red(), rgb.Green(), rgb.Blue(), c.Alpha()]
+    return None
+
+
+def read(path):
+    doc = TDocStd_Document(Str("BinXCAF"))
+    reader = STEPCAFControl_Reader()
+    if reader.ReadFile(str(path)) != IFSelect_RetDone or not reader.Transfer(doc):
+        raise ValueError("STEP transfer failed")
+    return doc
+
+
+def components(doc):
+    tool = D.ShapeTool_s(doc.Main())
+    roots = TDF_LabelSequence()
+    tool.GetFreeShapes(roots)
+    if not roots.Length():
+        raise ValueError("STEP contains no root")
+
+    def visit(node, key, loc, names, stack):
+        if len(stack) > 64:
+            raise ValueError("assembly nesting limit")
+        name = label(node)
+        loc = loc * cq.Location(S.GetLocation_s(node))
+        if S.IsReference_s(node):
+            ref = TDF_Label()
+            if not S.GetReferredShape_s(node, ref):
+                raise ValueError("broken reference")
+            node = ref
+            if name.startswith("=>[") or not name:
+                name = label(node)
+        definition = node.Tag()
+        if definition in stack:
+            raise ValueError("cyclic assembly")
+        names = [*names, name or f"component-{definition}"]
+        seq = TDF_LabelSequence()
+        S.GetComponents_s(node, seq)
+        if seq.Length():
+            for i in range(1, seq.Length() + 1):
+                yield from visit(seq.Value(i), key + "." + str(i), loc, names, stack + [definition])
+        else:
+            obj = cq.Shape.cast(S.GetShape_s(node)).located(cq.Location())
+            yield key, definition, names, loc, obj
+
+    for i in range(1, roots.Length() + 1):
+        yield from visit(roots.Value(i), str(i), cq.Location(), [], [])
+
+
+def transform(loc):
+    tr = loc.wrapped.Transformation()
+    return [[tr.Value(i, j) for j in range(1, 5)] for i in range(1, 4)] + [[0, 0, 0, 1]]
+
+
+def placement(matrix):
+    from OCP.gp import gp_Trsf
+
+    tr = gp_Trsf()
+    tr.SetValues(*[v for row in matrix[:3] for v in row])
+    return cq.Location(tr)
+
+
+def bodies(obj):
+    solids = obj.Solids()
+    if not solids:
+        return [obj]
+    return solids
+
+
+def collect(doc, root):
+    colors = D.ColorTool_s(doc.Main())
+    occ = []
+    defs = {}
+    for key, d, names, loc, obj in components(doc):
+        for i, body in enumerate(bodies(obj)):
+            ref = f"{d}_{i}"
+            if ref not in defs:
+                kind = body.ShapeType()
+                defs[ref] = {"kind": kind, "rgba": color(colors, body)}
+                body.exportBin(str(root / (ref + ".bin")))
+            occ.append(
+                {
+                    "id": key + ":" + str(i),
+                    "ref": ref,
+                    "names": names,
+                    "matrix": transform(loc),
+                    "bounds": list(extents(body.moved(loc))),
+                }
+            )
+            if len(occ) > 100000:
+                raise ValueError("occurrence limit")
+    save(root, "tree.json", {"definitions": defs, "instances": occ})
+    return defs, occ
+
+
+def mesh(root, ref, body):
+    mesher = BRepMesh_IncrementalMesh(body.wrapped, 0.14, False, 0.27, True)
+    if not mesher.IsDone():
+        raise ValueError(f"cannot mesh {ref}")
+    v, t = body.tessellate(0.14, 0.27)
+    if not t:
+        return 0
+    np.savez(
+        root / (ref + ".npz"),
+        v=np.array([x.toTuple() for x in v], dtype=np.float32),
+        f=np.array(t, dtype=np.int32),
+    )
+    return len(t)
+
+
+def audit(root, defs, occ):
+    for j, (k, meta) in enumerate(defs.items()):
+        obj = cq.Shape.importBin(str(root / (k + ".bin")))
+        meta.update(valid=obj.isValid(), triangles=mesh(root, k, obj))
+        if j % 80 == 0:
+            print("body", j, len(defs), flush=True)
+    save(root, "tree.json", {"definitions": defs, "instances": occ})
+
+
+def write_step(cache, data, items, created, path):
+    assembly = cq.Assembly(name="McCAD variant")
+    blocks = {}
+    parts = {}
+    for p in items:
+        k = p["ref"]
+        if k not in parts:
+            parts[k] = cq.Shape.importBin(str(cache / (k + ".bin")))
+        loc = placement(p["matrix"])
+        group = p["names"][1] if len(p["names"]) > 1 else p["names"][0]
+        if group not in blocks:
+            blocks[group] = cq.Assembly(name=group)
+        value = data["definitions"][k].get("rgba")
+        blocks[group].add(
+            parts[k],
+            name=p["id"] + " " + p["names"][-1].replace("/", "-"),
+            loc=loc,
+            color=cq.Color(*value) if value else None,
+        )
+    for a in blocks.values():
+        assembly.add(a)
+    if created:
+        custom = cq.Assembly(name="McCAD changes")
+        for name, body in created.items():
+            custom.add(body, name=name, color=cq.Color(*review_color(name)))
+        assembly.add(custom)
+    assembly.export(str(path))
+
+
+def review_color(name):
+    if name.startswith("window"):
+        return [0.45, 0.66, 0.76, 0.35]
+    if name in ("gate", "drive", "idler"):
+        return [1.0, 0.42, 0.035, 1.0]
+    if name == "belt":
+        return [0.026, 0.085, 0.13, 1.0]
+    return [0.02, 0.44, 0.43, 1.0]
+
+
+def verify_step(path, expected):
+    import time
+
+    start = time.perf_counter()
+    obj = cq.importers.importStep(str(path)).val()
+    solids = obj.Solids()
+    if len(solids) != len(expected):
+        raise ValueError(f"expected {len(expected)} solids, read {len(solids)}")
+    # One-to-one bound matching. Take the closest remaining box for each body.
+    boxes = np.array(expected)
+    errors = []
+    invalid = []
+    indices = []
+    for j, s in enumerate(solids):
+        bb = extents(s)
+        e = np.abs(boxes - bb).max(axis=1)
+        i = e.argmin()
+        errors.append(float(e[i]))
+        boxes[i] = np.inf
+        if not s.isValid():
+            invalid.append(j)
+            indices.append(int(i))
+    return {
+        "solids": len(solids),
+        "invalid": invalid,
+        "matched_indices": indices,
+        "max_difference_mm": max(errors),
+        "time_s": time.perf_counter() - start,
+        "sha256": sha(path),
+    }

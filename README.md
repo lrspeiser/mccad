@@ -2,7 +2,15 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.11** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.12** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Import a complete machine and try a redesign
+
+[Watch the 28-second assembly](examples/milestones/12-mixtape.mp4) · [Run the study](docs/mixtape.md) · [32 engineering tasks](docs/mixtape-backlog.md) · [CSV](examples/mixtape/results/backlog.csv)
+
+McCAD imported 2,110 body placements from Team 971’s Mixtape. The new `assembly_review` MCP tool returns placed geometry, audit results and artifact handles. A source-specific change replaces one turret with a two-ball tray and a transverse belt. The modified STEP reopens with 1,495 solids. Six additional validity failures and an unverified roller handoff keep this design under review.
+
+![Original Team 971 assembly and single-turret proposal](examples/mixtape/results/comparison.png)
 
 ## Build the swerve base with controls and bumpers
 

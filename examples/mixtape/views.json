@@ -1,0 +1,111 @@
+[
+  {
+    "name": "dual",
+    "camera": [
+      -125,
+      37,
+      1750
+    ]
+  },
+  {
+    "name": "single",
+    "camera": [
+      -125,
+      37,
+      1750
+    ],
+    "single": true
+  },
+  {
+    "name": "loaded",
+    "camera": [
+      -125,
+      37,
+      1750
+    ],
+    "single": true,
+    "balls": true
+  },
+  {
+    "name": "compare-a",
+    "camera": [
+      -90,
+      89.99,
+      1350
+    ]
+  },
+  {
+    "name": "compare-b",
+    "camera": [
+      -90,
+      89.99,
+      1350
+    ],
+    "single": true,
+    "balls": true
+  },
+  {
+    "name": "isolated",
+    "camera": [
+      -55,
+      27,
+      1170
+    ],
+    "single": true,
+    "show": [
+      "added-"
+    ],
+    "balls": true,
+    "target": [
+      0,
+      0,
+      270
+    ]
+  },
+  {
+    "name": "conversion",
+    "camera": [
+      -125,
+      37,
+      1750
+    ],
+    "single": true,
+    "show": [
+      "1."
+    ]
+  },
+  {
+    "name": "pocket",
+    "camera": [
+      -105,
+      54,
+      940
+    ],
+    "single": true,
+    "balls": true,
+    "target": [
+      -42,
+      -86,
+      340
+    ]
+  },
+  {
+    "name": "transfer",
+    "camera": [
+      -76,
+      22,
+      1000
+    ],
+    "single": true,
+    "show": [
+      "added-",
+      "1.4.",
+      "1.11.30."
+    ],
+    "target": [
+      0,
+      -10,
+      261
+    ]
+  }
+]

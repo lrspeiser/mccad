@@ -152,3 +152,23 @@ uv run --locked python -m examples.film.swerve mesh out/wcp-x2-fitted .tools/fil
 .tools/film/bin/python -m examples.film.outfit out/wcp-x2-fitted .tools/film11 --device METAL
 .tools/film/bin/python -m examples.film.outfit out/wcp-x2-fitted .tools/film11 --encode examples/milestones/11-outfit.mp4
 ```
+## 12 · Mixtape
+
+[Watch the film](../examples/milestones/12-mixtape.mp4) · [Read the verification report](mixtape.md)
+
+The first 16 seconds assemble Team 971’s geometry, remove the second station and seat the new parts and two ball proxies. The ending separates the clearance correction, the isolated tray experiment and the STEP validity check. The inserted parts use CAD transforms. The animation stages motion for inspection. It does not simulate assembly order, fasteners or ball motion.
+
+Use the film environment above and the exact installed source. Set `src` and build the two packages as described in the [guide](mixtape.md). Use a fresh working directory. Render CPU by default or append `--device METAL` to the two assembly commands.
+
+```sh
+work=.tools/film12
+mkdir -p "$work"
+ln -s "$PWD/out/assemblies/$src/library" "$work/library"
+uv run --locked --extra motion python -m examples.mixtape_runs "$work/chosen"
+uv run --locked python -m examples.check_mixtape "$work/chosen" --meshes
+.tools/film/bin/python -m examples.film.assembly "$work/library" "$work/final-motion" film --samples 3
+.tools/film/bin/python -m examples.film.assembly "$work/library" "$work/final-render" examples/mixtape/views.json --samples 12
+.tools/film/bin/python -m examples.film.mixtape "$work"
+```
+
+The original render used tessellations made before STEP export. The replay reconstructs the added meshes from the individual STEP files. Use the published camera and captions only with this version of the study. Verify 336 frames at 12 fps and inspect the before and after views.

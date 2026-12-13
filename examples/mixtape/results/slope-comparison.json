@@ -1,0 +1,867 @@
+{
+  "cases": [
+    {
+      "grade": 0.11,
+      "highest_ball_mm": 536.2567294612614,
+      "trials": [
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.934,
+            0.659
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            1.229,
+            0.868
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.931,
+            0.656
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            1.246,
+            0.877
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.925,
+            0.651
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            1.235,
+            0.865
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        }
+      ],
+      "open_both_exited": 6,
+      "closed_both_retained": 9,
+      "mujoco": "4.1.0",
+      "limits": "Rigid 215 g spheres released from rest on the CAD slope. Nine assumed friction pairs, 1.8 s cutoff. Exit when center passes lip. Gate installed or absent throughout. No side impacts, active gate, loading, foam compliance, hopper crowding, transfer or throughput."
+    },
+    {
+      "grade": 0.14,
+      "highest_ball_mm": 544.9059892575458,
+      "trials": [
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.825,
+            0.582
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            1.001,
+            0.706
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            1.335
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.824,
+            0.581
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            1.015,
+            0.715
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.82,
+            0.578
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            1.011,
+            0.71
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        }
+      ],
+      "open_both_exited": 6,
+      "closed_both_retained": 9,
+      "mujoco": "4.1.0",
+      "limits": "Rigid 215 g spheres released from rest on the CAD slope. Nine assumed friction pairs, 1.8 s cutoff. Exit when center passes lip. Gate installed or absent throughout. No side impacts, active gate, loading, foam compliance, hopper crowding, transfer or throughput."
+    },
+    {
+      "grade": 0.16,
+      "highest_ball_mm": 550.7086583964223,
+      "trials": [
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.772,
+            0.545
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.905,
+            0.639
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.379,
+            0.973
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.771,
+            0.544
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.918,
+            0.648
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.688,
+            1.188
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.768,
+            0.541
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.916,
+            0.645
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.741,
+            1.217
+          ]
+        }
+      ],
+      "open_both_exited": 9,
+      "closed_both_retained": 9,
+      "mujoco": "4.1.0",
+      "limits": "Rigid 215 g spheres released from rest on the CAD slope. Nine assumed friction pairs, 1.8 s cutoff. Exit when center passes lip. Gate installed or absent throughout. No side impacts, active gate, loading, foam compliance, hopper crowding, transfer or throughput."
+    },
+    {
+      "grade": 0.21,
+      "highest_ball_mm": 565.3411519757595,
+      "trials": [
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.676,
+            0.477
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.753,
+            0.532
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            0.939,
+            0.663
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.676,
+            0.477
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.765,
+            0.54
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.053,
+            0.742
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.674,
+            0.475
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.765,
+            0.539
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.071,
+            0.754
+          ]
+        }
+      ],
+      "open_both_exited": 9,
+      "closed_both_retained": 9,
+      "mujoco": "4.1.0",
+      "limits": "Rigid 215 g spheres released from rest on the CAD slope. Nine assumed friction pairs, 1.8 s cutoff. Exit when center passes lip. Gate installed or absent throughout. No side impacts, active gate, loading, foam compliance, hopper crowding, transfer or throughput."
+    },
+    {
+      "grade": 0.18,
+      "highest_ball_mm": 556.5402308145125,
+      "trials": [
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.728,
+            0.514
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.833,
+            0.588
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.25,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.139,
+            0.804
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.728,
+            0.513
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.846,
+            0.597
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.55,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.319,
+            0.93
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.0005,
+          "exit_s": [
+            0.726,
+            0.511
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.004,
+          "exit_s": [
+            0.845,
+            0.595
+          ]
+        },
+        {
+          "gate_closed": true,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            null,
+            null
+          ]
+        },
+        {
+          "gate_closed": false,
+          "sliding": 0.85,
+          "rolling_m": 0.01,
+          "exit_s": [
+            1.349,
+            0.947
+          ]
+        }
+      ],
+      "open_both_exited": 9,
+      "closed_both_retained": 9,
+      "mujoco": "4.1.0",
+      "limits": "Rigid 215 g spheres released from rest on the CAD slope. Nine assumed friction pairs, 1.8 s cutoff. Exit when center passes lip. Gate installed or absent throughout. No side impacts, active gate, loading, foam compliance, hopper crowding, transfer or throughput."
+    }
+  ],
+  "selected_grade": 0.18,
+  "criterion": "Lowest tested rise emptying both balls in all nine open runs within 1.5 s. Confirm on real foam. Only the selected tray is in final CAD.",
+  "criterion_met": true
+}

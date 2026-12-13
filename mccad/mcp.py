@@ -3,6 +3,7 @@
 from mcp.server.fastmcp import FastMCP
 
 from .api import Build, Request, build, catalog, explore
+from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .packages import Artifact, artifact, materialize
 from .revisions import (
@@ -20,6 +21,12 @@ from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
 
 server = FastMCP("mccad")
+
+
+@server.tool()
+def assembly_review(request: AssemblyReview) -> dict[str, object]:
+    """Inspect installed STEP assemblies by SHA. Page instances, transforms and validity. Request mixtape-single for the registered 971 study. Use artifact_read for STEP, GLB and reports."""
+    return review(request)
 
 
 @server.tool()

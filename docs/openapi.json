@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.11.0"
+    "version": "0.12.0"
   },
   "servers": [
     {
@@ -273,6 +273,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InspectionReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly": {
+      "post": {
+        "operationId": "assemblyReview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssemblyReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssemblyResult"
                 }
               }
             }
@@ -3834,6 +3879,50 @@
         "title": "Travel",
         "type": "object"
       },
+      "AssemblyReview": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "description": "SHA-256 of a STEP file installed by the server operator.",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "variant": {
+            "default": "source",
+            "enum": [
+              "source",
+              "mixtape-single"
+            ],
+            "title": "Variant",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "pattern": "^[a-zA-Z0-9.:_-]{0,70}$",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "AssemblyReview",
+        "type": "object"
+      },
       "Reading": {
         "additionalProperties": false,
         "properties": {
@@ -3898,6 +3987,40 @@
         ],
         "title": "Inspect",
         "type": "object"
+      },
+      "AssemblyResult": {
+        "type": "object",
+        "required": [
+          "handle",
+          "status",
+          "summary",
+          "items",
+          "matches",
+          "sha256"
+        ],
+        "properties": {
+          "handle": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object"
+          },
+          "status": {
+            "const": "review_only"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "matches": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "object"
+          }
+        }
       },
       "ScreenResult": {
         "type": "object",

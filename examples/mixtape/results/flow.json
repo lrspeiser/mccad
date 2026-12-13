@@ -1,0 +1,311 @@
+{
+  "handoff": {
+    "segments": [
+      {
+        "start": [
+          -211,
+          96,
+          425.14323081451244
+        ],
+        "end": [
+          -211,
+          120,
+          420.82323081451244
+        ],
+        "margin_mm": -0.0,
+        "nearest": "floor"
+      },
+      {
+        "start": [
+          -211,
+          120,
+          420.82323081451244
+        ],
+        "end": [
+          -211,
+          190,
+          392
+        ],
+        "margin_mm": 0.6053,
+        "nearest": "floor"
+      },
+      {
+        "start": [
+          -211,
+          190,
+          392
+        ],
+        "end": [
+          -211,
+          190,
+          262
+        ],
+        "margin_mm": 14.3442,
+        "nearest": "1.11.30.84:0"
+      },
+      {
+        "start": [
+          -211,
+          190,
+          262
+        ],
+        "end": [
+          -211,
+          179,
+          246
+        ],
+        "margin_mm": 6.6754,
+        "nearest": "1.11.30.84:0"
+      },
+      {
+        "start": [
+          -211,
+          179,
+          246
+        ],
+        "end": [
+          -211,
+          155,
+          237
+        ],
+        "margin_mm": 5.1937,
+        "nearest": "1.11.30.15:0"
+      },
+      {
+        "start": [
+          -211,
+          155,
+          237
+        ],
+        "end": [
+          -211,
+          133,
+          222
+        ],
+        "margin_mm": -0.8037,
+        "nearest": "1.11.32:5"
+      },
+      {
+        "start": [
+          -211,
+          133,
+          222
+        ],
+        "end": [
+          -211,
+          115,
+          206
+        ],
+        "margin_mm": -8.1061,
+        "nearest": "1.11.32:5"
+      },
+      {
+        "start": [
+          -211,
+          115,
+          206
+        ],
+        "end": [
+          -211,
+          98,
+          185
+        ],
+        "margin_mm": -8.109,
+        "nearest": "1.11.32:5"
+      },
+      {
+        "start": [
+          -211,
+          98,
+          185
+        ],
+        "end": [
+          -211,
+          83,
+          178
+        ],
+        "margin_mm": -4.9507,
+        "nearest": "1.11.32:5"
+      },
+      {
+        "start": [
+          -211,
+          83,
+          178
+        ],
+        "end": [
+          -211,
+          62,
+          171.5
+        ],
+        "margin_mm": -5.2173,
+        "nearest": "1.11.32:5"
+      },
+      {
+        "start": [
+          -211,
+          62,
+          171.5
+        ],
+        "end": [
+          -211,
+          40,
+          170.8
+        ],
+        "margin_mm": -4.754,
+        "nearest": "1.11.30.77:0"
+      },
+      {
+        "start": [
+          -211,
+          40,
+          170.8
+        ],
+        "end": [
+          -211,
+          15.057,
+          173.1
+        ],
+        "margin_mm": -4.754,
+        "nearest": "1.11.30.77:0"
+      }
+    ],
+    "minimum_margin_mm": -8.109,
+    "rigid_clear": false,
+    "limits": "Proposed centerline from tray lip to cross-feed start with gate removed. No contact dynamics or claim that a free ball will follow this path."
+  },
+  "ball_mm": 150.114,
+  "slope_deg": 10.203973721731684,
+  "seat_separation_mm": 159.52312559625955,
+  "paths": {
+    "rear-seat": {
+      "start": [
+        -211,
+        -217,
+        481.48323081451247
+      ],
+      "end": [
+        -211,
+        -217,
+        481.48323081451247
+      ],
+      "before": {
+        "margin_mm": -75.057,
+        "nearest": "1.9.131.33:0"
+      },
+      "after": {
+        "margin_mm": 0.0,
+        "nearest": "floor"
+      }
+    },
+    "front-seat": {
+      "start": [
+        -211,
+        -60,
+        453.2232308145124
+      ],
+      "end": [
+        -211,
+        -60,
+        453.2232308145124
+      ],
+      "before": {
+        "margin_mm": -30.1025,
+        "nearest": "1.9.118:0"
+      },
+      "after": {
+        "margin_mm": -0.0,
+        "nearest": "floor"
+      }
+    },
+    "tray-out": {
+      "start": [
+        -211,
+        -217,
+        481.48323081451247
+      ],
+      "end": [
+        -211,
+        96,
+        425.14323081451244
+      ],
+      "before": {
+        "margin_mm": -75.057,
+        "nearest": "1.9.18:0"
+      },
+      "after": {
+        "margin_mm": -0.0,
+        "nearest": "floor"
+      }
+    },
+    "cross-feed": {
+      "start": [
+        -211,
+        15.057,
+        173.1
+      ],
+      "end": [
+        209.55,
+        15.057,
+        173.1
+      ],
+      "before": {
+        "margin_mm": -75.057,
+        "nearest": "1.11.31.10.1:0"
+      },
+      "after": {
+        "margin_mm": 0.0,
+        "nearest": "belt"
+      },
+      "rigid_excluding_belt": {
+        "margin_mm": 0.4464,
+        "nearest": "1.11.30.77:0"
+      },
+      "rejected_line": {
+        "margin_mm": -14.5307,
+        "nearest": "1.4.6:0"
+      }
+    },
+    "under-top-roller": {
+      "start": [
+        209.55,
+        93,
+        180
+      ],
+      "end": [
+        209.55,
+        15.057,
+        173.1
+      ],
+      "before": {
+        "margin_mm": -9.8883,
+        "nearest": "1.11.32:5"
+      },
+      "after": {
+        "margin_mm": -9.8883,
+        "nearest": "1.11.32:5"
+      }
+    },
+    "ramp-entry": {
+      "start": [
+        209.55,
+        15.057,
+        173.1
+      ],
+      "end": [
+        209.55,
+        -90,
+        166
+      ],
+      "before": {
+        "margin_mm": -10.1389,
+        "nearest": "1.11.32:6"
+      },
+      "after": {
+        "margin_mm": -10.1389,
+        "nearest": "1.11.32:6"
+      }
+    }
+  },
+  "limits": "Rigid sphere to nominal CAD surfaces. Negative margin means interference or required compression. Seats use closed gate. Tray-out and transfers use gate removed. Independent segments, no dynamic throughput, travel or jam test."
+}

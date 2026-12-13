@@ -6,7 +6,9 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.11 adds [the fitted base](outfit.md) and general side drilling. The fitted option connects mounting patterns, a wiring list and an estimated assembly mass to the CAD build. Next steps include production device verification, harness routing, bumper impact testing and a measured first article.
+Release 0.12 adds [STEP assembly review and a single-turret study](mixtape.md). The [engineering backlog](mixtape-backlog.md) prioritizes exchange fidelity, reusable edits, calibrated contact simulation and an equal-input comparison.
+
+Release 0.11 added [the fitted base](outfit.md) and general side drilling. The fitted option connects mounting patterns, a wiring list and an estimated assembly mass to the CAD build. Next steps include production device verification, harness routing, bumper impact testing and a measured first article.
 
 Release 0.10 added [WCP swerve base synthesis](swerve.md). The frame and shop packet can be rebuilt via MCP or HTTP. The detailed path registers and checks pinned vendor CAD. The original frame supports bare mechanical builds.
 

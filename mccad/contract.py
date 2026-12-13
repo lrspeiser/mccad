@@ -3,6 +3,7 @@
 import json
 
 from .api import Build, Request
+from .imports import AssemblyReview
 from .inspection import Inspect
 from .packages import Artifact
 from .revisions import ROOT, Materialize, Read, Sweep, Write
@@ -22,12 +23,25 @@ def definition():
         Artifact,
         Synthesize,
         Travel,
+        AssemblyReview,
         Inspect,
     ):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
         schemas[cls.__name__] = schema
     obj = {"type": "object"}
+    schemas["AssemblyResult"] = {
+        "type": "object",
+        "required": ["handle", "status", "summary", "items", "matches", "sha256"],
+        "properties": {
+            "handle": {"type": "string"},
+            "summary": obj,
+            "status": {"const": "review_only"},
+            "items": {"type": "array", "items": obj},
+            "matches": {"type": "integer"},
+            "sha256": obj,
+        },
+    }
     sha = {"type": "string", "pattern": "^[a-f0-9]{64}$"}
     run = {"type": "string", "pattern": "^[a-f0-9]{32}$"}
     schemas["ScreenResult"] = {
@@ -222,6 +236,7 @@ def definition():
         ("/v1/build", "candidateBuild", "Build", "Manifest"),
         ("/v2/synthesize", "designSynthesize", "Synthesize", "Decision"),
         ("/v2/inspect", "designInspect", "Inspect", "InspectionReport"),
+        ("/v2/assembly", "assemblyReview", "AssemblyReview", "AssemblyResult"),
         ("/v2/motion", "designMotion", "Travel", "MotionPackage"),
         ("/v2/revisions", "revisionWrite", "Write", "Revision"),
         ("/v2/read", "revisionRead", "Read", "Revision"),
@@ -248,7 +263,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.11.0"},
+        "info": {"title": "McCAD local study API", "version": "0.12.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

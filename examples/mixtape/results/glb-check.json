@@ -1,0 +1,16 @@
+[
+  {
+    "file": "original.glb",
+    "version": "5.2.5",
+    "placements": 2110,
+    "max_bounds_error_mm": 0.06927001953124545,
+    "sha256": "7b6b0ade52d27f0e3566d34a350d887d7bcf00cd8128d5e0ce3b0f61628ad722"
+  },
+  {
+    "file": "single.glb",
+    "version": "5.2.5",
+    "placements": 1495,
+    "max_bounds_error_mm": 0.06927001953124545,
+    "sha256": "5ddeeb0848dc348856dbb3fa3cc904930fe7f56e21128f296a79e83a47a03a05"
+  }
+]
