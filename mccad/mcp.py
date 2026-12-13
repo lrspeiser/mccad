@@ -18,6 +18,10 @@ from .assembly_edit import (
 from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
+from .bom import BOM, CompareBOM, OrderWorksheet
+from .bom import bom_compare as compare_bom
+from .bom import bom_generate as generate_bom
+from .bom import order_list_export as export_order_worksheet
 from .cad_ingest import ImportCAD, RegisterCAD, import_cad, register
 from .change import Accept, accept, preview, preview_merge
 from .drawings import Drawings, generate_drawing, plan_drawing
@@ -67,11 +71,59 @@ from .revisions import (
     read,
 )
 from .sketch import SketchSolve, solve
+from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
+from .supplier_catalog import CatalogLock, CatalogOffer, CatalogSearch
+from .supplier_catalog import catalog_lock as lock_catalog
+from .supplier_catalog import catalog_offer as read_catalog_offer
+from .supplier_catalog import catalog_part_get as get_catalog_part
+from .supplier_catalog import catalog_search as search_catalog
 from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
 
 server = FastMCP("mccad")
+
+
+@server.tool()
+def catalog_search(request: CatalogSearch) -> dict[str, object]:
+    """Search local supplier references by vendor, part number and description."""
+    return search_catalog(request)
+
+
+@server.tool()
+def catalog_part_get(request: ProductKey) -> dict[str, object]:
+    """Read a local supplier part reference, order units and available interface metadata."""
+    return get_catalog_part(request)
+
+
+@server.tool()
+def catalog_offer(request: CatalogOffer) -> dict[str, object]:
+    """Read a local reference or an explicitly selected authorized McMaster-Carr price response."""
+    return read_catalog_offer(request)
+
+
+@server.tool()
+def catalog_lock(request: CatalogLock) -> dict[str, object]:
+    """Preview revision-specific make, buy and stockroom assignments for accepted native parts."""
+    return lock_catalog(request)
+
+
+@server.tool()
+def bom_generate(request: BOM) -> dict[str, object]:
+    """Publish an exact occurrence BOM, make list and pack-rounded vendor worksheet for pinned CAD."""
+    return generate_bom(request)
+
+
+@server.tool()
+def bom_compare(request: CompareBOM) -> dict[str, object]:
+    """Page the quantity, geometry, sourcing, price and delivery changes between signed bills."""
+    return compare_bom(request)
+
+
+@server.tool()
+def order_list_export(request: OrderWorksheet) -> dict[str, object]:
+    """Export the vendor review worksheet from a signed BOM."""
+    return export_order_worksheet(request)
 
 
 @server.tool()

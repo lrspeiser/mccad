@@ -27,6 +27,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var evidence = ReviewEvidence()
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
+    @Published private(set) var bom: BOMReview?
     @Published private(set) var motionIndex = 0
     @Published private(set) var part: String?
     @Published private(set) var hidden: Set<String> = []
@@ -80,7 +81,9 @@ final class ReviewState: ObservableObject {
             let scene = try ReviewScene(data: item.checkedViewer())
             let motionReview = try MotionReview.load(item, names: scene.names)
             let jointReview = try JointReview.load(item)
+            let bill = try BOMReview.load(item)
             model = scene
+            bom = bill
             motion = motionReview
             joint = jointReview
             motionIndex = 0
@@ -117,6 +120,12 @@ final class ReviewState: ObservableObject {
     func openDrawing() {
         guard let active, let drawing = active.drawing, operation == nil else { return }
         openVerified(drawing, in: active, label: "Checking drawing", reveal: false)
+    }
+
+    func showBOMFile(_ name: String) {
+        guard let active, bom != nil, operation == nil else { return }
+        openVerified(active.folder.appendingPathComponent(name), in: active,
+                     label: "Checking worksheet", reveal: true)
     }
 
     private func openVerified(_ file: URL, in item: ReviewItem, label: String, reveal: Bool) {

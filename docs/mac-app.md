@@ -70,3 +70,7 @@ Ask CAD Chat for assembly or part drawings of the accepted native revision. Prov
 ## Review a bolted joint
 
 Ask CAD Chat for a joint check on the attached revision and supply the plate, bolt and nut occurrences, loads and sourced allowables. Select the resulting **Fastener review** bundle, then choose a load and scenario in **Fasteners**. Click a result row to highlight the bolt and the affected member or nut. [Joint check workflow and sample](bolted-joints.md)
+
+## Review a bill of materials
+
+Ask CAD Chat to prepare the bill from the accepted revision with a batch size and known inventory. In **Buy list**, inspect the pieces needed, available stock and order packs. Click a part or a purchase line to highlight its occurrences. **Show BOM CSV** and **Show order CSV** reveal the signed worksheets. [Catalog and purchasing workflow](vendor-bom.md)

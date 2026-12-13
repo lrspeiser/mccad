@@ -49,9 +49,11 @@ PROJECT_ROOT = ContextVar("mccad_project_root", default=None)
 
 def worker_env():
     private = {"MCCAD_TOKEN", "MCCAD_PROJECTS"}
-    return {key: value for key, value in os.environ.items() if key not in private} | {
-        "MCCAD_OUT": str(outputs())
-    }
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if key not in private and not key.startswith("MCCAD_MCMASTER_")
+    } | {"MCCAD_OUT": str(outputs())}
 
 
 def worker(name, root, *extra, timeout_s=None):

@@ -9,6 +9,8 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import Field
 
 from .api import outputs
+from .bom import BOM
+from .bom import bom_generate as generate_bom
 from .cad_evidence import NativeCADSource
 from .change import preview
 from .desktop_bridge import Present, desktop_present
@@ -25,6 +27,10 @@ from .native_motion import run as run_native_motion
 from .packages import save
 from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
+from .sourcing_inputs import ProductKey
+from .supplier_catalog import CatalogLock, CatalogSearch, catalog_lock_request
+from .supplier_catalog import catalog_part_get as get_catalog_part
+from .supplier_catalog import catalog_search as search_catalog
 from .validation import Strict
 
 
@@ -216,6 +222,35 @@ def profile(path: Path):
         result = run_joint_check(request)
         desktop_present(Present(handle=result["handle"]))
         return {key: result[key] for key in ("run", "revision", "joint_check", "warnings")}
+
+    @server.tool()
+    def catalog_search(request: CatalogSearch) -> dict[str, object]:
+        """Find local supplier references by vendor, part number and description."""
+        return search_catalog(request)
+
+    @server.tool()
+    def catalog_part_get(request: ProductKey) -> dict[str, object]:
+        """Read a local supplier reference and its order unit."""
+        return get_catalog_part(request)
+
+    @server.tool()
+    def catalog_lock(request: CatalogLock, label: str) -> dict[str, object]:
+        """Preview make/buy and supplier assignments for user approval."""
+        if (request.project, request.branch, request.base) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Use the project and base attached to this turn")
+        return stage(catalog_lock_request(request), label)
+
+    @server.tool()
+    def bom_generate(request: BOM) -> dict[str, object]:
+        """Build a checked bill of materials and purchasing worksheet on the attached native revision."""
+        check_native_context(request)
+        result = generate_bom(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "revision", "bom", "warnings")}
 
     def stage(request, label):
         if (request.project, request.branch, request.base) != (

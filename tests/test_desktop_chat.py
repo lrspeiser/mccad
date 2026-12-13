@@ -90,6 +90,10 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                 "drawing_plan",
                 "drawing_generate",
                 "joint_check",
+                "catalog_search",
+                "catalog_part_get",
+                "catalog_lock",
+                "bom_generate",
                 "sketch_solve",
                 "plate_preview",
             }

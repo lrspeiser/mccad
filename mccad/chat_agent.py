@@ -11,6 +11,10 @@ LABELS = {
     "drawing_plan": "Measuring the attached parts for drawings",
     "drawing_generate": "Generating dimensioned CAD review drawings",
     "joint_check": "Checking fit, loads and degradation for the attached bolts",
+    "catalog_search": "Searching local supplier references",
+    "catalog_part_get": "Reading the supplier reference",
+    "catalog_lock": "Previewing part sourcing assignments",
+    "bom_generate": "Counting pieces and preparing the vendor worksheet",
     "sketch_solve": "Solving the sketch",
     "revision_read": "Reading the attached revision",
     "plate_preview": "Building and checking a plate option",
@@ -34,6 +38,8 @@ def instructions(request):
         "Use drawing_plan and drawing_generate for review drawings from the attached accepted revision. "
         "Use joint_check for static bolt-group checks with declared material, load and clamp inputs. "
         "Identify unsupported checks and distinguish assumed capacities from supplier or test evidence. "
+        "Use catalog_search and catalog_part_get to resolve supplier references. Use catalog_lock to "
+        "preview make/buy mappings and bom_generate after the reviewed revision is accepted. "
         "The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"
@@ -50,6 +56,6 @@ async def call_tool(session, name, arguments, emit):
             (part.text for part in answer.content if part.type == "text"), "CAD tool failed"
         )
     }
-    if not answer.isError and name in {"change_preview", "plate_preview"}:
+    if not answer.isError and name in {"catalog_lock", "change_preview", "plate_preview"}:
         emit("option", option=result)
     return result

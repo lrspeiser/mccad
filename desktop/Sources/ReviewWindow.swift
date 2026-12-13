@@ -48,6 +48,7 @@ struct ReviewWindow: View {
             jointIndex = 0
             if state.motion != nil { inspector = .motion }
             else if state.joint != nil { inspector = .joint }
+            else if state.bom != nil { inspector = .order }
             else if inspector == .motion || inspector == .joint || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
@@ -537,7 +538,9 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var order: some View {
-        if state.evidence.purchase.isEmpty {
+        if let bom = state.bom {
+            purchasingReview(bom)
+        } else if state.evidence.purchase.isEmpty {
             Text("This bundle has no purchase list.").foregroundStyle(.secondary).font(.subheadline)
         } else {
             ForEach(state.evidence.purchase) { item in
@@ -556,6 +559,79 @@ struct ReviewWindow: View {
                     Divider().padding(.top, 4)
                 }
             }
+        }
+    }
+
+    private func purchasingReview(_ bom: BOMReview) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("\(bom.summary.batch) assemblies · \(bom.summary.occurrences_per_unit) occurrences each")
+                .font(.caption.weight(.semibold))
+            if bom.summary.issue_count + bom.summary.orders_needing_review > 0 {
+                Text("\(bom.summary.issue_count) part issues · \(bom.summary.orders_needing_review) vendor lines to review")
+                    .font(.caption).foregroundStyle(.orange)
+            }
+            HStack {
+                Button("Show BOM CSV") { state.showBOMFile("bom.csv") }
+                Button("Show order CSV") { state.showBOMFile("order-list.csv") }
+            }.controlSize(.small).disabled(state.operation != nil)
+            if !bom.orders.isEmpty { Divider() }
+            ForEach(bom.orders) { row in orderRow(row, bom: bom) }
+            if !bom.parts.isEmpty {
+                Divider()
+                Text("Assembly parts").font(.caption.weight(.semibold))
+            }
+            ForEach(bom.parts) { part in
+                Button {
+                    state.highlight(part.occurrences)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(part.name.replacingOccurrences(of: "_", with: " "))
+                            Spacer()
+                            Text("\(part.method.capitalized) · \(part.quantity)").foregroundStyle(.secondary)
+                        }.font(.caption)
+                        if !part.issues.isEmpty {
+                            Text(part.issues.map { $0.replacingOccurrences(of: "_", with: " ") }
+                                .joined(separator: " · "))
+                                .font(.caption2).foregroundStyle(.orange)
+                        }
+                    }
+                }.buttonStyle(.link)
+            }
+        }
+    }
+
+    private func orderRow(_ row: BOMReview.Order, bom: BOMReview) -> some View {
+        let bought = row.inputs.filter { $0.purpose == "part" }.map(\.ref)
+        let pools = Set(row.inputs.filter { $0.purpose == "stock" }.map(\.ref))
+        let produced = (bom.stock ?? []).filter { pools.contains($0.id) }.flatMap(\.part_ids)
+        let partIDs = Set(bought + produced)
+        let occurrences = bom.parts.filter { partIDs.contains($0.id) }.flatMap(\.occurrences)
+        let countLabel = row.pieces_needed == 1 ? "piece" : "pieces"
+        return VStack(alignment: .leading, spacing: 5) {
+            Button(row.offer.item) { state.highlight(occurrences) }
+                .buttonStyle(.link).font(.caption.weight(.semibold)).disabled(occurrences.isEmpty)
+            Text("\(row.pieces_needed) \(countLabel) needed · \(row.on_hand_pieces) on hand")
+                .font(.caption).monospacedDigit()
+            HStack {
+                if row.offer.product_url.scheme == "https" {
+                    Link(row.supplier + " · " + row.sku, destination: row.offer.product_url)
+                        .font(.caption)
+                }
+                Spacer(minLength: 3)
+                if let packs = row.order_packs, let size = row.offer.pack_qty {
+                    Text("\(packs) × \(size)").font(.caption).monospacedDigit()
+                }
+            }
+            if let money = row.cost_minor, let currency = row.offer.currency {
+                Text("Observed " + (Double(money) / 100).formatted(.currency(code: currency)))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            if !row.flags.isEmpty {
+                Text(row.flags.map { $0.replacingOccurrences(of: "_", with: " ") }.joined(separator: " · "))
+                    .font(.caption2).foregroundStyle(.orange)
+            }
+            Divider()
         }
     }
 

@@ -94,8 +94,11 @@ struct ReviewItem: Identifiable, Equatable {
         let jointLabel = (manifest["joint_check"] as? JSONObject).map { _ in
             "Fastener review · " + String((rev ?? "").prefix(8))
         }
+        let bomLabel = (manifest["bom"] as? JSONObject).map { _ in
+            "BOM review · " + String((rev ?? "").prefix(8))
+        }
         let subtitle = demo["subtitle"] as? String ?? runLabel ?? drawingLabel ?? jointLabel ??
-            revisionLabel ?? "Imported model"
+            bomLabel ?? revisionLabel ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
@@ -268,6 +271,72 @@ struct JointReview: Decodable {
         let file = item.folder.appendingPathComponent("joint-check.json")
         let bytes = try item.checkedFile(file)
         return try JSONDecoder().decode(JointReview.self, from: bytes)
+    }
+}
+
+struct BOMReview: Decodable {
+    struct Summary: Decodable {
+        let batch: Int
+        let occurrences_per_unit: Int
+        let issue_count: Int
+        let orders_needing_review: Int
+    }
+
+    struct Part: Decodable, Identifiable {
+        let id: String
+        let name: String
+        let quantity: Int
+        let method: String
+        let occurrences: [String]
+        let issues: [String]
+    }
+
+    struct Offer: Decodable {
+        let item: String
+        let product_url: URL
+        let currency: String?
+        let pack_qty: Int?
+        let lead_days: Int?
+    }
+
+    struct Demand: Decodable {
+        let ref: String
+        let purpose: String
+    }
+
+    struct Order: Decodable, Identifiable {
+        let vendor: String
+        let sku: String
+        let offer: Offer
+        let pieces_needed: Int
+        let on_hand_pieces: Int
+        let order_packs: Int?
+        let cost_minor: Int?
+        let flags: [String]
+        let inputs: [Demand]
+        var id: String { vendor + "/" + sku }
+        var supplier: String {
+            ["gobilda": "goBILDA", "andymark": "AndyMark", "mcmaster": "McMaster-Carr",
+             "wcp": "WestCoast Products", "rev": "REV Robotics", "adafruit": "Adafruit"][vendor]
+                ?? vendor.capitalized
+        }
+    }
+
+    struct StockPool: Decodable {
+        let id: String
+        let part_ids: [String]
+    }
+
+    let summary: Summary
+    let parts: [Part]
+    let orders: [Order]
+    let stock: [StockPool]?
+
+    static func load(_ item: ReviewItem) throws -> BOMReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["bom"] != nil else { return nil }
+        let file = item.folder.appendingPathComponent("bom.json")
+        return try JSONDecoder().decode(BOMReview.self, from: item.checkedFile(file))
     }
 }
 

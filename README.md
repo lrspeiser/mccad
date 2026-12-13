@@ -18,6 +18,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Branch and merge** combines independent edits from separate workspaces. Review field conflicts and exact fit before applying the merge. [Watch the merge replay](examples/milestones/24-branch-merge.mp4) · [Branch and merge guide](docs/branch-merge.md)
 
+**Revision-pinned purchasing** rolls actual CAD occurrences into make/buy lists, flags stale part bindings, and computes vendor pack quantities against stock on hand. [Watch the purchasing replay](examples/milestones/29-vendor-bom.mp4) · [BOM and catalog workflow](docs/vendor-bom.md)
+
 **Static fastener checks** measure bolted joint fit on the checked CAD and compare intact, missing-bolt and reduced-clamp cases. [Watch the fixture replay](examples/milestones/28-bolt-joint.mp4) · [Joint check workflow](docs/bolted-joints.md)
 
 **STEP-backed shop drawings** derive assembly and part views, dimensions, circular opening coordinates and section DXF from a pinned CAD revision. [Watch the drawing replay](examples/milestones/27-shop-drawing.mp4) · [Drawing workflow](docs/shop-drawings.md)

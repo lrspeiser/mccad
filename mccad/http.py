@@ -30,6 +30,7 @@ from .assembly_edit import (
 from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
+from .bom import BOM, CompareBOM, OrderWorksheet, bom_compare, bom_generate, order_list_export
 from .cad_ingest import (
     ImportCAD,
     RegisterCAD,
@@ -89,11 +90,28 @@ from .revisions import (
     read,
 )
 from .sketch import SketchSolve, solve
+from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
+from .supplier_catalog import (
+    CatalogLock,
+    CatalogOffer,
+    CatalogSearch,
+    catalog_lock,
+    catalog_offer,
+    catalog_part_get,
+    catalog_search,
+)
 from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
 
 COMMANDS = {
+    "/v2/catalog/search": (CatalogSearch, catalog_search),
+    "/v2/catalog/part": (ProductKey, catalog_part_get),
+    "/v2/catalog/lock": (CatalogLock, catalog_lock),
+    "/v2/catalog/offer": (CatalogOffer, catalog_offer),
+    "/v2/bom/generate": (BOM, bom_generate),
+    "/v2/bom/compare": (CompareBOM, bom_compare),
+    "/v2/bom/order-list": (OrderWorksheet, order_list_export),
     "/v2/artifacts/register": (RegisterCAD, register),
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),

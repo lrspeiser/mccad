@@ -424,6 +424,321 @@
         }
       }
     },
+    "/v2/catalog/search": {
+      "post": {
+        "operationId": "catalogSearch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogSearch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/catalog/part": {
+      "post": {
+        "operationId": "catalogPartGet",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductKey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/catalog/offer": {
+      "post": {
+        "operationId": "catalogOffer",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogOffer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/catalog/lock": {
+      "post": {
+        "operationId": "catalogLock",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogLock"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/bom/generate": {
+      "post": {
+        "operationId": "bomGenerate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BOM"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/bom/compare": {
+      "post": {
+        "operationId": "bomCompare",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareBOM"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/bom/order-list": {
+      "post": {
+        "operationId": "orderListExport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderWorksheet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/artifacts/register": {
       "post": {
         "operationId": "artifactRegister",
@@ -2458,6 +2773,814 @@
       }
     },
     "schemas": {
+      "CatalogSearch": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Query",
+            "type": "string"
+          },
+          "vendor": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Vendor"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 4096,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 24,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "CatalogSearch",
+        "type": "object"
+      },
+      "ProductKey": {
+        "additionalProperties": false,
+        "properties": {
+          "vendor": {
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+            "title": "Vendor",
+            "type": "string"
+          },
+          "sku": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+            "title": "Sku",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendor",
+          "sku"
+        ],
+        "title": "ProductKey",
+        "type": "object"
+      },
+      "BuyPart": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "const": "buy",
+            "title": "Method",
+            "type": "string"
+          },
+          "offer": {
+            "$ref": "#/components/schemas/SupplierOffer"
+          },
+          "alternates": {
+            "items": {
+              "$ref": "#/components/schemas/EquivalentOffer"
+            },
+            "maxItems": 6,
+            "title": "Alternates",
+            "type": "array"
+          },
+          "review_basis": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Review Basis",
+            "type": "string"
+          },
+          "geometry_fingerprint": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Geometry Fingerprint"
+          }
+        },
+        "required": [
+          "method",
+          "offer",
+          "review_basis"
+        ],
+        "title": "BuyPart",
+        "type": "object"
+      },
+      "EquivalentOffer": {
+        "additionalProperties": false,
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/SupplierOffer"
+          },
+          "disposition": {
+            "enum": [
+              "candidate",
+              "reviewed"
+            ],
+            "title": "Disposition",
+            "type": "string"
+          },
+          "interface_basis": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Interface Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer",
+          "disposition",
+          "interface_basis"
+        ],
+        "title": "EquivalentOffer",
+        "type": "object"
+      },
+      "MakePart": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "const": "make",
+            "title": "Method",
+            "type": "string"
+          },
+          "material": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Material",
+            "type": "string"
+          },
+          "process": {
+            "enum": [
+              "router",
+              "mill",
+              "lathe",
+              "sheet",
+              "print",
+              "other"
+            ],
+            "title": "Process",
+            "type": "string"
+          },
+          "stock_sku": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stock Sku"
+          },
+          "blank_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMinimum": 0,
+                  "maximum": 10000,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Blank Mm"
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finish"
+          },
+          "geometry_fingerprint": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Geometry Fingerprint"
+          }
+        },
+        "required": [
+          "method",
+          "material",
+          "process"
+        ],
+        "title": "MakePart",
+        "type": "object"
+      },
+      "StockPart": {
+        "additionalProperties": false,
+        "properties": {
+          "method": {
+            "const": "stock",
+            "title": "Method",
+            "type": "string"
+          },
+          "stockroom_id": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Stockroom Id",
+            "type": "string"
+          },
+          "geometry_fingerprint": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Geometry Fingerprint"
+          }
+        },
+        "required": [
+          "method",
+          "stockroom_id"
+        ],
+        "title": "StockPart",
+        "type": "object"
+      },
+      "SupplierOffer": {
+        "additionalProperties": false,
+        "properties": {
+          "vendor": {
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+            "title": "Vendor",
+            "type": "string"
+          },
+          "sku": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+            "title": "Sku",
+            "type": "string"
+          },
+          "item": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Item",
+            "type": "string"
+          },
+          "product_url": {
+            "maxLength": 800,
+            "title": "Product Url",
+            "type": "string"
+          },
+          "pack_qty": {
+            "anyOf": [
+              {
+                "maximum": 1000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pack Qty"
+          },
+          "pack_price_minor": {
+            "anyOf": [
+              {
+                "maximum": 1000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pack Price Minor"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "enum": [
+                  "USD",
+                  "CAD",
+                  "EUR",
+                  "GBP"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "minimum_packs": {
+            "default": 1,
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Minimum Packs",
+            "type": "integer"
+          },
+          "pack_multiple": {
+            "default": 1,
+            "maximum": 1000000,
+            "minimum": 1,
+            "title": "Pack Multiple",
+            "type": "integer"
+          },
+          "available_packs": {
+            "anyOf": [
+              {
+                "maximum": 1000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Available Packs"
+          },
+          "lead_days": {
+            "anyOf": [
+              {
+                "maximum": 2000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Lead Days"
+          },
+          "observed_on": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expires On"
+          },
+          "basis": {
+            "enum": [
+              "catalog_reference",
+              "supplier_quote",
+              "vendor_api",
+              "user_snapshot"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "provenance": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Provenance",
+            "type": "string"
+          },
+          "rev": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rev"
+          },
+          "geometry_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Geometry Sha256"
+          }
+        },
+        "required": [
+          "vendor",
+          "sku",
+          "item",
+          "product_url",
+          "observed_on",
+          "basis",
+          "provenance"
+        ],
+        "title": "SupplierOffer",
+        "type": "object"
+      },
+      "CatalogLock": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "parts": {
+            "maxProperties": 64,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "discriminator": {
+                  "mapping": {
+                    "buy": "#/components/schemas/BuyPart",
+                    "make": "#/components/schemas/MakePart",
+                    "stock": "#/components/schemas/StockPart"
+                  },
+                  "propertyName": "method"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/BuyPart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MakePart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StockPart"
+                  }
+                ]
+              }
+            },
+            "title": "Parts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "project",
+          "base",
+          "key",
+          "parts"
+        ],
+        "title": "CatalogLock",
+        "type": "object"
+      },
+      "CatalogOffer": {
+        "additionalProperties": false,
+        "properties": {
+          "vendor": {
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+            "title": "Vendor",
+            "type": "string"
+          },
+          "sku": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+            "title": "Sku",
+            "type": "string"
+          },
+          "source": {
+            "default": "local",
+            "enum": [
+              "local",
+              "authorized_mcmaster"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendor",
+          "sku"
+        ],
+        "title": "CatalogOffer",
+        "type": "object"
+      },
+      "CheckedSTEPSource": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "exchange",
+            "title": "Kind",
+            "type": "string"
+          },
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "handle"
+        ],
+        "title": "CheckedSTEPSource",
+        "type": "object"
+      },
+      "ConsumedItem": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "offer": {
+            "$ref": "#/components/schemas/SupplierOffer"
+          },
+          "quantity_per_unit": {
+            "maximum": 100000,
+            "minimum": 1,
+            "title": "Quantity Per Unit",
+            "type": "integer"
+          },
+          "note": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "offer",
+          "quantity_per_unit",
+          "note"
+        ],
+        "title": "ConsumedItem",
+        "type": "object"
+      },
+      "Inventory": {
+        "additionalProperties": false,
+        "properties": {
+          "vendor": {
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+            "title": "Vendor",
+            "type": "string"
+          },
+          "sku": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+            "title": "Sku",
+            "type": "string"
+          },
+          "pieces": {
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Pieces",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "vendor",
+          "sku",
+          "pieces"
+        ],
+        "title": "Inventory",
+        "type": "object"
+      },
+      "NativeCADSource": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "kind": {
+            "const": "native",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "revision",
+          "kind"
+        ],
+        "title": "NativeCADSource",
+        "type": "object"
+      },
+      "BOM": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "batch": {
+            "default": 1,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Batch",
+            "type": "integer"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "As Of"
+          },
+          "max_offer_age_days": {
+            "default": 30,
+            "maximum": 365,
+            "minimum": 0,
+            "title": "Max Offer Age Days",
+            "type": "integer"
+          },
+          "inventory": {
+            "items": {
+              "$ref": "#/components/schemas/Inventory"
+            },
+            "maxItems": 128,
+            "title": "Inventory",
+            "type": "array"
+          },
+          "assignments": {
+            "maxProperties": 128,
+            "patternProperties": {
+              "^[A-Za-z0-9_.:-]{1,200}$": {
+                "discriminator": {
+                  "mapping": {
+                    "buy": "#/components/schemas/BuyPart",
+                    "make": "#/components/schemas/MakePart",
+                    "stock": "#/components/schemas/StockPart"
+                  },
+                  "propertyName": "method"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/BuyPart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MakePart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StockPart"
+                  }
+                ]
+              }
+            },
+            "title": "Assignments",
+            "type": "object"
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumedItem"
+            },
+            "maxItems": 48,
+            "title": "Extras",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "BOM",
+        "type": "object"
+      },
+      "CompareBOM": {
+        "additionalProperties": false,
+        "properties": {
+          "before": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Before",
+            "type": "string"
+          },
+          "after": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "After",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 32,
+            "maximum": 128,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "CompareBOM",
+        "type": "object"
+      },
+      "OrderWorksheet": {
+        "additionalProperties": false,
+        "properties": {
+          "bom": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Bom",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bom"
+        ],
+        "title": "OrderWorksheet",
+        "type": "object"
+      },
       "RegisterCAD": {
         "additionalProperties": false,
         "properties": {
@@ -3895,6 +5018,49 @@
         "title": "Planar",
         "type": "object"
       },
+      "Procurement": {
+        "additionalProperties": false,
+        "properties": {
+          "parts": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "discriminator": {
+                  "mapping": {
+                    "buy": "#/components/schemas/BuyPart",
+                    "make": "#/components/schemas/MakePart",
+                    "stock": "#/components/schemas/StockPart"
+                  },
+                  "propertyName": "method"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/BuyPart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MakePart"
+                  },
+                  {
+                    "$ref": "#/components/schemas/StockPart"
+                  }
+                ]
+              }
+            },
+            "title": "Parts",
+            "type": "object"
+          },
+          "extras": {
+            "items": {
+              "$ref": "#/components/schemas/ConsumedItem"
+            },
+            "maxItems": 48,
+            "title": "Extras",
+            "type": "array"
+          }
+        },
+        "title": "Procurement",
+        "type": "object"
+      },
       "ProjectIntent": {
         "additionalProperties": false,
         "properties": {
@@ -3966,6 +5132,17 @@
             },
             "maxProperties": 64,
             "title": "Properties"
+          },
+          "procurement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Procurement"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "title": "ProjectIntent",
@@ -4841,27 +6018,6 @@
         "title": "MotionCase",
         "type": "object"
       },
-      "CheckedSTEPSource": {
-        "additionalProperties": false,
-        "properties": {
-          "kind": {
-            "const": "exchange",
-            "title": "Kind",
-            "type": "string"
-          },
-          "handle": {
-            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
-            "title": "Handle",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "handle"
-        ],
-        "title": "CheckedSTEPSource",
-        "type": "object"
-      },
       "DrawingSection": {
         "additionalProperties": false,
         "properties": {
@@ -5005,39 +6161,6 @@
           "tolerance_mm"
         ],
         "title": "DrawingSpan",
-        "type": "object"
-      },
-      "NativeCADSource": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {
-            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
-            "title": "Project",
-            "type": "string"
-          },
-          "branch": {
-            "default": "main",
-            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
-            "title": "Branch",
-            "type": "string"
-          },
-          "revision": {
-            "pattern": "^[a-f0-9]{64}$",
-            "title": "Revision",
-            "type": "string"
-          },
-          "kind": {
-            "const": "native",
-            "title": "Kind",
-            "type": "string"
-          }
-        },
-        "required": [
-          "project",
-          "revision",
-          "kind"
-        ],
-        "title": "NativeCADSource",
         "type": "object"
       },
       "Drawings": {

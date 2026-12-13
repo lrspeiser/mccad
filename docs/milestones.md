@@ -268,3 +268,9 @@ The mounting fixture starts with two 10 mm blanks. The drawing plan flags the 12
 [Watch the 26-second replay](../examples/milestones/28-bolt-joint.mp4) · [Download native STEP and case reports](../examples/inspection-rail-joint.zip) · [Joint check workflow](bolted-joints.md)
 
 The rail joint starts with four M4-size bolts. The intact case screens within the supplied limits, and removing one bolt puts a neighbor above the assumed slip limit. M5-size bolts on the original pattern still exceed the revised limit. Widening the pattern reduces the one-bolt-loss demand to 913 N versus the 975 N input. The replay uses the exact checked CAD and hides the selected bolt and nut when illustrating the missing-site case.
+
+## 29 · Revision-pinned parts and vendor worksheet
+
+[Watch the 24-second replay](../examples/milestones/29-vendor-bom.mp4) · [Download STEP, BOM and order worksheets](../examples/sensor-fixture-purchasing.zip) · [Catalog workflow](vendor-bom.md)
+
+A fifth mount increases screw demand from 24 to 30 pieces across six fixtures. The BOM retains the unchanged hardware references and flags the two changed plate definitions for stock review. After that review, the order worksheet accounts for two screws on hand and computes two 25-piece packs. The film uses the exact assemblies and the saved order quantities.
