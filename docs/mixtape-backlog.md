@@ -28,7 +28,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Kernel · 4 h · after MC-01<br>
   Report exact OCCT error and affected faces for 17 original definitions, 31 placements and the non-solid. Record repair, replace or explicit exclusion. Block collision and mass sign-off on affected bodies.
 
-- [ ] **MC-05 · Verify display fidelity independently**<br>
+- [x] **MC-05 · Verify display fidelity independently**<br>
   P0 · QA · 4 h · after MC-01<br>
   Compare front, side and top masks against native views with intake and turrets in identical poses. Compare per-part transforms and sampled surface distances. List missing geometry and each fallback material with a review image.
 
@@ -46,7 +46,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Platform · 6 h · after MC-07<br>
   Add typed select, suppress, replace, insert and transform operations with preview, dependency checks and rollback. Repeat on the non-FRC fixture without Mixtape logic. Verify a non-robot example and the full robot. Reject invalid handles and missing explicitly required parts. [Editor and fixture](assembly-edit.md).
 
-- [ ] **MC-09 · Preserve hierarchy and expose constraints**<br>
+- [x] **MC-09 · Preserve hierarchy and expose constraints**<br>
   P1 · Exchange · 5 h · after MC-08<br>
   Reopen nested exports and compare instance names and world transforms. Store explicit joints and keep-outs separately. Flag inferred mates and unsupported source features. Replay moves on both fixtures.
 
@@ -58,7 +58,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P1 · Platform · 4 h · after MC-10<br>
   Check project authorization for installed assemblies and signed reads. Test tampering, expiry policy, tenant isolation, interrupted transfer and byte-exact resume. Run through HTTP and stdio.
 
-- [ ] **MC-12 · Measure reuse at scale**<br>
+- [x] **MC-12 · Measure reuse at scale**<br>
   P1 · Performance · 5 h · after MC-10<br>
   Record cold and warm wall time, peak RAM, cache size and invalidations for both fixtures. Compare CPU and GPU candidate filtering on 100 edits. Confirm identical exact interference decisions with no missed pairs.
 
@@ -102,11 +102,11 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · Simulation · 5 h · after MC-19<br>
   Add walls, actual opening motion, off-center releases and frame acceleration. Compare retention, exit times and drop trajectories with held-out trials. Report prediction error and uncertainty. Reject a grade that fails physical retention or clearance.
 
-- [ ] **MC-22 · Build a continuous contact model**<br>
+- [x] **MC-22 · Build a continuous contact model**<br>
   P0 · Simulation · 6 h · after MC-14, MC-15, MC-20<br>
   Start with the original intake, powered separator, hopper floor and both inlets. Add the alternative tray, belt and single ramp. Log every ball from entry to exit, stall location, compression and loss. Conserve ball count and flag numerical penetration.
 
-- [ ] **MC-23 · Verify numerical stability**<br>
+- [x] **MC-23 · Verify numerical stability**<br>
   P1 · Simulation · 4 h · after MC-22<br>
   Halve the time step and refine contact proxies. Compare transit and stall decisions on the same seeds. Flag changed decisions and trace each simulated surface back to an occurrence and CAD revision.
 
@@ -128,7 +128,7 @@ These are 32 proposed tasks in six workdays of focus, totaling about 152 person-
   P0 · QA · 4 h · after MC-25, MC-26<br>
   Run finalists and the stock robot on untouched cases. Report absolute and relative changes with confidence intervals. Separate improved routing from the throughput lost with a second outlet removed. Keep the baseline if evidence is inconclusive.
 
-- [ ] **MC-28 · Make failures inspectable by agents**<br>
+- [x] **MC-28 · Make failures inspectable by agents**<br>
   P1 · Evidence · 3 h · after MC-27<br>
   Publish matched camera views, motion traces, first-contact IDs, worst clearance and jam replay with model and seed hashes. Stage the assembly separately from measured or simulated motion. Reproduce the worst case from one MCP request.
 

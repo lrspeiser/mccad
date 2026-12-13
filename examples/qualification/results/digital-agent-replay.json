@@ -1,0 +1,266 @@
+{
+  "largest_overlap": {
+    "request": {
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "seed": 971,
+      "case": "transport",
+      "transport": {
+        "design": "cassette",
+        "seed": 971,
+        "load": "tray",
+        "scenario": "nominal",
+        "friction": 0.65,
+        "roller_surface_m_s": 0.65,
+        "belt_surface_m_s": 0.6,
+        "compliance_s": 0.012
+      }
+    },
+    "scope": "Uncalibrated contact study. The overlap is a solver signal.",
+    "mcp_tools": [
+      "assembly_sweep",
+      "qualification_replay",
+      "artifact_read"
+    ],
+    "http_routes": [
+      "/v2/assembly/sweep",
+      "/v2/qualification/replay"
+    ],
+    "api_and_mcp_report_hashes_equal": true,
+    "verified_artifact_sha256": {
+      "trace.json": "47030fa5bdf04839862ddb9e466b73a822f93c32a3add3138dff3aac181efa5c",
+      "model.xml": "fba5e55c6ecd46a875a2e8a2e245217d2a97b87a256862607ed9482812366db6",
+      "contact-geometry.json": "f9df6dec277426e95e2d6377ce51c67acf50aa5256be49f7ab0d6ccf0387645a",
+      "stability.json": "3397dd4e0baca2d6e5b103539abc41ff415dab2694b69f27abc8acea39015d3f"
+    },
+    "case": {
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "case_sha256": "14bce495ede7813e0adb7241ff6069f163dfaa59756e7b4b59af0c4e21275d09",
+      "model_sha256": "fba5e55c6ecd46a875a2e8a2e245217d2a97b87a256862607ed9482812366db6",
+      "final": [
+        {
+          "event": "jam",
+          "contact": {
+            "geoms": [
+              "fuel_0",
+              "floor_7"
+            ],
+            "occurrences": [
+              "fuel_0",
+              "1.11.30.77:0"
+            ],
+            "time_s": 6.579,
+            "xyz_m": [
+              0.07148785006912528,
+              0.032129599886243865,
+              0.09936708488578594
+            ],
+            "normal_n": 3.725936047771361,
+            "solver_overlap_mm": 0.06195306154252456
+          },
+          "piece": 0,
+          "time_s": 6.579,
+          "xyz_m": [
+            0.07149588090748915,
+            0.014956839767208416,
+            0.17241412450566196
+          ]
+        },
+        {
+          "event": "jam",
+          "contact": {
+            "geoms": [
+              "fuel_1",
+              "guide"
+            ],
+            "occurrences": [
+              "fuel_1",
+              "cassette/support-guide"
+            ],
+            "time_s": 6.224,
+            "xyz_m": [
+              0.2095788706038464,
+              0.0100912406766853,
+              0.09796229555656091
+            ],
+            "normal_n": 1.3241461382405202,
+            "solver_overlap_mm": 0.11028146492925162
+          },
+          "piece": 1,
+          "time_s": 6.224,
+          "xyz_m": [
+            0.2383283604725277,
+            -0.036484578799737044,
+            0.14924107884415747
+          ]
+        }
+      ],
+      "worst_contact": {
+        "geoms": [
+          "fuel_1",
+          "floor_3"
+        ],
+        "occurrences": [
+          "fuel_1",
+          "1.11.30.84:0"
+        ],
+        "time_s": 1.94,
+        "xyz_m": [
+          -0.20793541351724926,
+          0.23500931919080936,
+          0.17952634832218145
+        ],
+        "normal_n": 17.989045145581965,
+        "solver_overlap_mm": 8.047931941432719
+      },
+      "stability": {
+        "same_terminal_decisions": false,
+        "maximum_event_delta_s": 0.40949999999999953,
+        "within_tolerance": false,
+        "timing_tolerance_s": 0.15
+      },
+      "scope": "Uncalibrated dynamic proxies with free rigid balls and soft contacts. Rotor speeds, traction and foam response require guarded measurements."
+    }
+  },
+  "largest_stable_jam": {
+    "request": {
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "seed": 1301,
+      "case": "transport",
+      "transport": {
+        "design": "stock",
+        "seed": 1301,
+        "load": "crowded",
+        "scenario": "nominal",
+        "friction": 0.65,
+        "roller_surface_m_s": 0.65,
+        "belt_surface_m_s": 0.6,
+        "compliance_s": 0.012
+      }
+    },
+    "scope": "Uncalibrated contact study. The overlap is a solver signal.",
+    "mcp_tools": [
+      "assembly_sweep",
+      "qualification_replay",
+      "artifact_read"
+    ],
+    "http_routes": [
+      "/v2/assembly/sweep",
+      "/v2/qualification/replay"
+    ],
+    "api_and_mcp_report_hashes_equal": true,
+    "verified_artifact_sha256": {
+      "trace.json": "4b33bd5a129cc0697fc7057f4d43e101347added8bdb2b6cfc6c33435c6d7ccd",
+      "model.xml": "50cae5938545e23e682a069208dcfd2edd0929068e931e7df2b64776de8a2711",
+      "contact-geometry.json": "a1d84ad6cbaa3fc00c7c62150ba5f5a9686007f5714db0c8c79699661b1ad9df",
+      "stability.json": "edf3209136eaef831a448f4572bfa521ecd0c37d58ae19e3003e7efa7d9cf363"
+    },
+    "case": {
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "case_sha256": "7352d4f8fcf8d939a14fc5cd4d2d7ebcd6df90d6b094c58ef048938403a972d9",
+      "model_sha256": "50cae5938545e23e682a069208dcfd2edd0929068e931e7df2b64776de8a2711",
+      "final": [
+        {
+          "event": "jam",
+          "contact": {
+            "geoms": [
+              "fuel_0",
+              "hopper_floor"
+            ],
+            "occurrences": [
+              "fuel_0",
+              "1.11.30.84:0"
+            ],
+            "time_s": 3.011,
+            "xyz_m": [
+              -0.20528667699999995,
+              0.013649157541637258,
+              0.08576634399689842
+            ],
+            "normal_n": 1.3938072572131888,
+            "solver_overlap_mm": 0.09849183696199193
+          },
+          "piece": 0,
+          "time_s": 3.011,
+          "xyz_m": [
+            -0.205286677,
+            -0.031573100739740095,
+            0.14561307466405946
+          ]
+        },
+        {
+          "event": "jam",
+          "contact": {
+            "geoms": [
+              "fuel_1",
+              "hopper_floor"
+            ],
+            "occurrences": [
+              "fuel_1",
+              "1.11.30.84:0"
+            ],
+            "time_s": 2.735,
+            "xyz_m": [
+              0.20749409199999994,
+              0.013621039506761023,
+              0.08580356041705198
+            ],
+            "normal_n": 1.8407682674165091,
+            "solver_overlap_mm": 0.00520334222646468
+          },
+          "piece": 1,
+          "time_s": 2.735,
+          "xyz_m": [
+            0.207494092,
+            -0.03162272619972205,
+            0.14567328159767381
+          ]
+        },
+        {
+          "event": "lost",
+          "piece": 2,
+          "time_s": 0.984,
+          "xyz_m": [
+            -0.205963183,
+            0.7937103108773967,
+            -0.09025874961532902
+          ]
+        },
+        {
+          "event": "lost",
+          "piece": 3,
+          "time_s": 0.979,
+          "xyz_m": [
+            0.20982338,
+            0.793806482231959,
+            -0.09140443911853235
+          ]
+        }
+      ],
+      "worst_contact": {
+        "geoms": [
+          "fuel_0",
+          "pinch_0"
+        ],
+        "occurrences": [
+          "fuel_0",
+          "1.11.32:5"
+        ],
+        "time_s": 1.242,
+        "xyz_m": [
+          -0.20528667700000003,
+          0.05362431421270713,
+          0.24508721236939582
+        ],
+        "normal_n": 75.19553797187966,
+        "solver_overlap_mm": 5.854851738104489
+      },
+      "stability": {
+        "same_terminal_decisions": true,
+        "maximum_event_delta_s": 0.03049999999999997,
+        "within_tolerance": true,
+        "timing_tolerance_s": 0.15
+      },
+      "scope": "Uncalibrated dynamic proxies with free rigid balls and soft contacts. Rotor speeds, traction and foam response require guarded measurements."
+    }
+  }
+}

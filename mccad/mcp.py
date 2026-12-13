@@ -9,6 +9,8 @@ from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
+from .joint_sweep import ContinuousSweep
+from .joint_sweep import sweep as sweep_joints
 from .packages import Artifact, artifact, materialize
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
@@ -57,6 +59,12 @@ def assembly_match(request: AssemblyMatch) -> dict[str, object]:
 def assembly_layout(request: AssemblyLayout) -> dict[str, object]:
     """Store explicit joints and keep-outs with sampled pose evidence in a signed bundle."""
     return layout(request)
+
+
+@server.tool()
+def assembly_sweep(request: ContinuousSweep) -> dict[str, object]:
+    """Test continuous swept CAD envelopes for imported parts or groups against keep-outs."""
+    return sweep_joints(request)
 
 
 @server.tool()

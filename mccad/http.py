@@ -20,6 +20,8 @@ from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
+from .joint_sweep import ContinuousSweep
+from .joint_sweep import sweep as sweep_joints
 from .packages import Artifact, artifact, materialize
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
@@ -45,6 +47,7 @@ COMMANDS = {
     "/v2/assembly/revision": (AssemblyRevision, read_revision),
     "/v2/assembly/match": (AssemblyMatch, match),
     "/v2/assembly/layout": (AssemblyLayout, layout),
+    "/v2/assembly/sweep": (ContinuousSweep, sweep_joints),
     "/v2/assembly/jobs/start": (SubmitJob, submit),
     "/v2/assembly/jobs/status": (Job, job_status),
     "/v2/assembly/jobs/cancel": (Job, cancel),

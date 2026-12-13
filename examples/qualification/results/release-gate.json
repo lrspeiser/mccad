@@ -25,8 +25,9 @@
       "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
       "method": "simulated",
       "verdict": "inconclusive",
-      "detail": "One turret bounds sweep covers the chosen CAD datum.",
+      "detail": "Continuous bounds cover documented independent stock turret commands. Installed zero, hard stops and remaining motion need evidence.",
       "files": {
+        "digital-joints.json": "d63afde16473b8208ffa08137eaaf966283ccdcf408d650cdb31fb32e3b7a0ac",
         "mixtape-turret-sweep.json": "3634882e02f8fe345ac2fa1aff5d3d6afbebc285aa0ec6914a8d7fcf6ff4f5e7"
       }
     },
@@ -37,8 +38,9 @@
       "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
       "method": "verified",
       "verdict": "failed",
-      "detail": "The assumed worst case gives negative clearance.",
+      "detail": "The exact guide search still leaves negative clearance under the assumed stack.",
       "files": {
+        "digital-handoff.json": "14820fbe5052b726e645d672ad4bd0d56868039e65580d7d9b81b67181759e26",
         "mixtape-tolerance-screen.json": "02a253e36a693e1525788d0093a2e1308ae503d0f38f7cc8096e8e47a4aa74da"
       }
     },
@@ -61,9 +63,10 @@
       "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
       "method": "simulated",
       "verdict": "inconclusive",
-      "detail": "The baseline is an exploratory centerline simulation.",
+      "detail": "Two levels of stock simulation are available. The full contact stock control requires refinement and physical validation.",
       "files": {
-        "flow-proxy-summary.json": "e433fc286d9000501d63e16da913a2877edd3ddb4d3a6911e19e616b77580582"
+        "flow-proxy-summary.json": "e433fc286d9000501d63e16da913a2877edd3ddb4d3a6911e19e616b77580582",
+        "transport-contact-summary.json": "767417e19ef78a0c33145e96d112e5d964c592ab1629ab62d684abbeb2f449f9"
       }
     },
     {
@@ -85,9 +88,49 @@
       "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
       "method": "verified",
       "verdict": "inconclusive",
-      "detail": "The strip model is a screen with unresolved joints and fatigue.",
+      "detail": "Included cassette stock has CAD mass properties. Pending purchased parts, attachment loads and fatigue remain open.",
       "files": {
+        "digital-prototype-audit.json": "b410450bea3676fd8f58bdfe3e2b06e02b5c37064ccc09afab7791bff2218090",
         "mixtape-structural-screen.json": "8e09be0a5a7271637185910fd8890ec7d48452f4b419e8f76938f0893180df58"
+      }
+    },
+    {
+      "subject": "display_fidelity",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "9ff449a2053102a83f494d065ece1e8172b5a776330c7feb68317d54595ba21c",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "verified",
+      "verdict": "inconclusive",
+      "detail": "The stock source passed the full-frame comparison. The review design still requires its own display sign-off.",
+      "files": {
+        "full-frame-comparison.json": "25bddcc2bf3ef4ac243952c2db0069d65bc0bfcda4c0c924f973045404957003",
+        "mixtape-display-samples.json": "5099de31723d1bb8a720018121c94d628d0fbe1fb8af8a06f8f91a0be76d6f20"
+      }
+    },
+    {
+      "subject": "load_paths",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "9ff449a2053102a83f494d065ece1e8172b5a776330c7feb68317d54595ba21c",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "verified",
+      "verdict": "inconclusive",
+      "detail": "The CAD audit flags the hanger side ligament. Final chassis engagement and return retention remain unknown.",
+      "files": {
+        "digital-prototype-audit.json": "b410450bea3676fd8f58bdfe3e2b06e02b5c37064ccc09afab7791bff2218090",
+        "mixtape-structural-screen.json": "8e09be0a5a7271637185910fd8890ec7d48452f4b419e8f76938f0893180df58"
+      }
+    },
+    {
+      "subject": "manufacturing",
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "design": "9ff449a2053102a83f494d065ece1e8172b5a776330c7feb68317d54595ba21c",
+      "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
+      "method": "verified",
+      "verdict": "inconclusive",
+      "detail": "Assembly solids and DXF profiles match the review BOM. Final tolerance and fastening specifications are pending.",
+      "files": {
+        "digital-prototype-audit.json": "b410450bea3676fd8f58bdfe3e2b06e02b5c37064ccc09afab7791bff2218090",
+        "cassette-fit-summary.json": "9246087fa8236784a66a7aa1d5cec6367c4fea12e620845b704770e53f65a7e6"
       }
     }
   ],
@@ -100,8 +143,7 @@
       },
       {
         "subject": "display_fidelity",
-        "reason": "missing",
-        "required_method": "verified"
+        "reason": "inconclusive"
       },
       {
         "subject": "joint_travel",
@@ -110,8 +152,7 @@
       },
       {
         "subject": "load_paths",
-        "reason": "missing",
-        "required_method": "verified"
+        "reason": "inconclusive"
       },
       {
         "subject": "tolerance_stack",
@@ -148,8 +189,7 @@
       },
       {
         "subject": "manufacturing",
-        "reason": "missing",
-        "required_method": "verified"
+        "reason": "inconclusive"
       },
       {
         "subject": "prototype",
@@ -161,6 +201,6 @@
     "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
     "design": "9ff449a2053102a83f494d065ece1e8172b5a776330c7feb68317d54595ba21c",
     "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
-    "evidence_count": 7
+    "evidence_count": 10
   }
 }

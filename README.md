@@ -6,7 +6,7 @@
 
 ## Qualify a CAD prototype
 
-[Watch the cassette and tray study](examples/milestones/15-mixtape-qualification.mp4) · [Engineering evidence](docs/mixtape-qualification.md) · [32-task status](docs/mixtape-status.md)
+[Watch the digital validation film](examples/milestones/16-digital-validation.mp4) · [Digital validation](docs/mixtape-digital.md) · [Engineering evidence](docs/mixtape-qualification.md) · [32-task status](docs/mixtape-status.md)
 
 McCAD now reports inherited shape defects, matches imported revisions, queues cancellable assembly edits, and publishes simulated contact traces and evidence-gated release decisions. Mixtape's revised feed cassette passes nominal and take-up endpoint fit checks. The tolerance stack and physical testing remain open.
 

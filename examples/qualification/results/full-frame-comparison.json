@@ -1,0 +1,45 @@
+{
+  "method": "Orthographic native Onshape viewport against the same installed STEP poses. White background and alpha masks registered with uniform scale and translation. Full silhouettes fit within each mask frame.",
+  "scope": "Display fidelity of this three-view source pose. Other joint positions, finishes and part identity require separate checks.",
+  "views": {
+    "front": {
+      "native_capture_sha256": "ae777878d4f0b6d036bd407afb1bbd449308fdc7ddd05d9173adbe0bdca1449f",
+      "mccad_render_sha256": "a630e2a700d54e044ca1a46af650995123164d5381c78cdf199b792dcf811d6b",
+      "native_margin_px": 17,
+      "mccad_margin_px": 18,
+      "mask_iou": 0.9809992027637523,
+      "two_pixel_boundary_agreement": 1.0,
+      "scale_and_offsets": [
+        1.3764159116826313,
+        24.825292878287936,
+        27.29094200994865
+      ]
+    },
+    "right": {
+      "native_capture_sha256": "5c977e52ab7e53b864591c2e9444b0fcecd97917a1bea9d53ebd50cdc0fab680",
+      "mccad_render_sha256": "8e2e63aeadf9a25ea529254a697838a1c104bdf433e8798e7c2997f701da361c",
+      "native_margin_px": 25,
+      "mccad_margin_px": 25,
+      "mask_iou": 0.9464167738794812,
+      "two_pixel_boundary_agreement": 1.0,
+      "scale_and_offsets": [
+        1.2928255419794716,
+        23.077142729543702,
+        27.157234503986807
+      ]
+    },
+    "top": {
+      "native_capture_sha256": "eb30582675d37f53a5fcb0580168ae7c478ca3006b6b1805e56ffe2ae191b629",
+      "mccad_render_sha256": "eed44a2df4fde507b534520a789c1609cdb27d435de9561963021de57dff30bc",
+      "native_margin_px": 19,
+      "mccad_margin_px": 19,
+      "mask_iou": 0.9565109343936382,
+      "two_pixel_boundary_agreement": 1.0,
+      "scale_and_offsets": [
+        0.9038811346692541,
+        22.388314190619983,
+        26.57790549615683
+      ]
+    }
+  }
+}

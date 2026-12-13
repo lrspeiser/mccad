@@ -9,6 +9,7 @@ from .assembly_layout import AssemblyLayout
 from .assembly_match import AssemblyMatch
 from .imports import AssemblyReview
 from .inspection import Inspect
+from .joint_sweep import ContinuousSweep
 from .packages import Artifact
 from .qualification import GateRequest
 from .qualification_replay import Replay
@@ -34,6 +35,7 @@ def definition():
         AssemblyRevision,
         AssemblyMatch,
         AssemblyLayout,
+        ContinuousSweep,
         SubmitJob,
         Job,
         GateRequest,
@@ -269,6 +271,7 @@ def definition():
         ("/v2/assembly/revision", "assemblyRevision", "AssemblyRevision", "AssemblyEditResult"),
         ("/v2/assembly/match", "assemblyMatch", "AssemblyMatch", "OperationResult"),
         ("/v2/assembly/layout", "assemblyLayout", "AssemblyLayout", "OperationResult"),
+        ("/v2/assembly/sweep", "assemblySweep", "ContinuousSweep", "OperationResult"),
         ("/v2/assembly/jobs/start", "assemblyJobStart", "SubmitJob", "OperationResult"),
         ("/v2/assembly/jobs/status", "assemblyJobStatus", "Job", "OperationResult"),
         ("/v2/assembly/jobs/cancel", "assemblyJobCancel", "Job", "OperationResult"),
@@ -300,7 +303,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.14.0"},
+        "info": {"title": "McCAD local study API", "version": "0.15.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

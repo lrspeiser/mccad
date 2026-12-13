@@ -102,6 +102,7 @@ def test_stdio(tmp_path):
                 "assembly_review",
                 "assembly_match",
                 "assembly_layout",
+                "assembly_sweep",
                 "assembly_job_start",
                 "assembly_job_query",
                 "assembly_job_cancel",

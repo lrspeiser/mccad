@@ -1,0 +1,113 @@
+{
+  "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "radius_mm": 75.057,
+  "required_assumed_margin_mm": 2.3,
+  "segments_checked": 289,
+  "straight": {
+    "from_mm": [
+      -211.0,
+      15.057000000000002,
+      173.1
+    ],
+    "to_mm": [
+      209.55,
+      15.057000000000002,
+      173.1
+    ],
+    "nearest_valid": [
+      "1.11.30.77:0"
+    ],
+    "rigid_margin_mm": 0.4464493483667695,
+    "unresolved_invalid": [
+      "1.11.21:0",
+      "1.11.27:0",
+      "1.11.30.81:0",
+      "1.11.30.83:0",
+      "1.11.32:7"
+    ]
+  },
+  "best": {
+    "rigid_margin_mm": 0.4464493483667695,
+    "margin_with_allowance_mm": -1.8535506516332303,
+    "segments": [
+      {
+        "from_mm": [
+          -211.0,
+          15.057000000000002,
+          173.1
+        ],
+        "to_mm": [
+          100,
+          15.057000000000002,
+          173.1
+        ],
+        "nearest_valid": [
+          "1.11.30.77:0"
+        ],
+        "rigid_margin_mm": 0.4464493483667695,
+        "unresolved_invalid": [
+          "1.11.32:7"
+        ]
+      },
+      {
+        "from_mm": [
+          100,
+          15.057000000000002,
+          173.1
+        ],
+        "to_mm": [
+          115.0,
+          15.057,
+          173.1
+        ],
+        "nearest_valid": [
+          "1.11.30.77:0"
+        ],
+        "rigid_margin_mm": 0.4464493483667695,
+        "unresolved_invalid": []
+      },
+      {
+        "from_mm": [
+          115.0,
+          15.057,
+          173.1
+        ],
+        "to_mm": [
+          155.0,
+          15.057,
+          173.1
+        ],
+        "nearest_valid": [
+          "1.11.30.77:0"
+        ],
+        "rigid_margin_mm": 0.4464493483667695,
+        "unresolved_invalid": []
+      },
+      {
+        "from_mm": [
+          155.0,
+          15.057,
+          173.1
+        ],
+        "to_mm": [
+          209.55,
+          15.057000000000002,
+          173.1
+        ],
+        "nearest_valid": [
+          "1.11.30.77:0"
+        ],
+        "rigid_margin_mm": 0.4464493483667695,
+        "unresolved_invalid": [
+          "1.11.21:0",
+          "1.11.27:0",
+          "1.11.30.81:0",
+          "1.11.30.83:0"
+        ]
+      }
+    ]
+  },
+  "geometry_rule": "Exact center segment distance to every eligible BREP. The belt and support guide are intended contacts excluded from the distance metric. Nearby invalid bodies stay unresolved.",
+  "constraints": "Fixed cassette belt tangent, installed idler center and stock ramp datum. Only two downstream guide positions vary. The result is a design-space bound for this sampled graph.",
+  "acceptance": "review_only"
+}

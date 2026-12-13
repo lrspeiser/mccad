@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.14.0"
+    "version": "0.15.0"
   },
   "servers": [
     {
@@ -487,6 +487,51 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AssemblyLayout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/sweep": {
+      "post": {
+        "operationId": "assemblySweep",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinuousSweep"
               }
             }
           }
@@ -4786,6 +4831,54 @@
         "title": "AssemblyLayout",
         "type": "object"
       },
+      "ContinuousSweep": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "joints": {
+            "items": {
+              "$ref": "#/components/schemas/Joint"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Joints",
+            "type": "array"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/Keepout"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Keepouts",
+            "type": "array"
+          },
+          "intervals": {
+            "default": 12,
+            "maximum": 80,
+            "minimum": 1,
+            "title": "Intervals",
+            "type": "integer"
+          },
+          "requirement": {
+            "const": "screen",
+            "default": "screen",
+            "title": "Requirement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "joints",
+          "keepouts"
+        ],
+        "title": "ContinuousSweep",
+        "type": "object"
+      },
       "SubmitJob": {
         "additionalProperties": false,
         "properties": {
@@ -4854,6 +4947,78 @@
         "title": "GateRequest",
         "type": "object"
       },
+      "TransportTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "design": {
+            "default": "stock",
+            "enum": [
+              "stock",
+              "cassette"
+            ],
+            "title": "Design",
+            "type": "string"
+          },
+          "seed": {
+            "default": 971,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "load": {
+            "default": "pair",
+            "enum": [
+              "single",
+              "pair",
+              "crowded",
+              "tray"
+            ],
+            "title": "Load",
+            "type": "string"
+          },
+          "scenario": {
+            "default": "nominal",
+            "enum": [
+              "nominal",
+              "rim_stop",
+              "reverse"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          },
+          "friction": {
+            "default": 0.65,
+            "maximum": 1.3,
+            "minimum": 0.1,
+            "title": "Friction",
+            "type": "number"
+          },
+          "roller_surface_m_s": {
+            "default": 0.65,
+            "maximum": 2,
+            "minimum": 0.1,
+            "title": "Roller Surface M S",
+            "type": "number"
+          },
+          "belt_surface_m_s": {
+            "default": 0.6,
+            "maximum": 2,
+            "minimum": 0.1,
+            "title": "Belt Surface M S",
+            "type": "number"
+          },
+          "compliance_s": {
+            "default": 0.012,
+            "maximum": 0.03,
+            "minimum": 0.008,
+            "title": "Compliance S",
+            "type": "number"
+          }
+        },
+        "title": "TransportTrial",
+        "type": "object"
+      },
       "Replay": {
         "additionalProperties": false,
         "properties": {
@@ -4873,7 +5038,8 @@
             "enum": [
               "discharge",
               "abrupt_stop",
-              "retention"
+              "retention",
+              "transport"
             ],
             "title": "Case",
             "type": "string"
@@ -4891,6 +5057,17 @@
             "minimum": 0,
             "title": "Rolling M",
             "type": "number"
+          },
+          "transport": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TransportTrial"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [

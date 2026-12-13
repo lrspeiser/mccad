@@ -13,4 +13,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv run --locked --extra motion python -m pytest -q tests/test_exchange.py tests/test_assembly_edit.py tests/test_qualification.py
+      - run: uv run --locked --extra motion python -m pytest -q tests/test_exchange.py tests/test_assembly_edit.py tests/test_qualification.py tests/test_digital_checks.py

@@ -1,0 +1,69 @@
+{
+  "fixture": "971 Final Championship Robot.step",
+  "input_bytes": 113566915,
+  "cold": {
+    "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+    "install_wall_s": 554.4418238330036,
+    "placements": 2114,
+    "definitions": 792,
+    "cache_bytes": 199307001,
+    "published_glb": "668c87a568cd0e9452f656676045bbe5a207bdee57703eb66e359babb036bc46",
+    "geometry_cache": "463d7c89df13f90f1394c26cc4af26701529bf144b03d4848bf6112320edcb0f",
+    "self_peak_rss_bytes": 594755584,
+    "child_peak_rss_bytes": 2151628800,
+    "process_wall_s": 558.7485582910012
+  },
+  "warm": [
+    {
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "install_wall_s": 0.07951800000591902,
+      "placements": 2114,
+      "definitions": 792,
+      "cache_bytes": 199307001,
+      "published_glb": "668c87a568cd0e9452f656676045bbe5a207bdee57703eb66e359babb036bc46",
+      "geometry_cache": "463d7c89df13f90f1394c26cc4af26701529bf144b03d4848bf6112320edcb0f",
+      "self_peak_rss_bytes": 498974720,
+      "child_peak_rss_bytes": 0,
+      "process_wall_s": 3.968016124999849
+    },
+    {
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "install_wall_s": 0.0727562499960186,
+      "placements": 2114,
+      "definitions": 792,
+      "cache_bytes": 199307001,
+      "published_glb": "668c87a568cd0e9452f656676045bbe5a207bdee57703eb66e359babb036bc46",
+      "geometry_cache": "463d7c89df13f90f1394c26cc4af26701529bf144b03d4848bf6112320edcb0f",
+      "self_peak_rss_bytes": 498614272,
+      "child_peak_rss_bytes": 0,
+      "process_wall_s": 4.252956290998554
+    },
+    {
+      "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+      "install_wall_s": 0.08330270799342543,
+      "placements": 2114,
+      "definitions": 792,
+      "cache_bytes": 199307001,
+      "published_glb": "668c87a568cd0e9452f656676045bbe5a207bdee57703eb66e359babb036bc46",
+      "geometry_cache": "463d7c89df13f90f1394c26cc4af26701529bf144b03d4848bf6112320edcb0f",
+      "self_peak_rss_bytes": 494878720,
+      "child_peak_rss_bytes": 0,
+      "process_wall_s": 4.0925104999987525
+    }
+  ],
+  "header_invalidated": {
+    "source": "0ca4b93ea5efc7e76c3f450f59d78b696559ae4d2a8f41ce0c7174faadaceee9",
+    "install_wall_s": 872.0643622920034,
+    "placements": 2114,
+    "definitions": 792,
+    "cache_bytes": 199307001,
+    "published_glb": "668c87a568cd0e9452f656676045bbe5a207bdee57703eb66e359babb036bc46",
+    "geometry_cache": "463d7c89df13f90f1394c26cc4af26701529bf144b03d4848bf6112320edcb0f",
+    "self_peak_rss_bytes": 652165120,
+    "child_peak_rss_bytes": 1961607168,
+    "process_wall_s": 875.8405769579986
+  },
+  "platform": "darwin",
+  "cache_invalidation": "One file-name change makes a new digest and rebuilds the complete cache. Warm installs use the existing digest and bundle.",
+  "memory": "Separate process peak RSS for the calling process and its largest CAD child."
+}

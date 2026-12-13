@@ -190,3 +190,9 @@ The nested fixture assembles, then loses its shipping guard. The carriage and pi
 [Watch the 21-second milestone](../examples/milestones/15-mixtape-qualification.mp4) · [Evidence and task status](mixtape-qualification.md)
 
 The cassette assembly uses exported STEP geometry. The final top-down sequence displays rigid-ball positions from the worst recorded development replay. The program renders the staged CAD separately from the timed simulation trace.
+
+## 16 · Mixtape digital validation
+
+[Watch the 23-second milestone](../examples/milestones/16-digital-validation.mp4) · [Validation evidence](mixtape-digital.md)
+
+The film builds the cassette from real STEP-derived geometry, compares the three full-frame Onshape views, and follows recorded ball positions from matched MuJoCo runs. Circles mark solver contact positions and a cross marks a recorded jam. The final shot records the digital clearance deficit and the numerical sensitivity. The physical build is still in review.
