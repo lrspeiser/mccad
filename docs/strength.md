@@ -4,6 +4,8 @@
 
 McCAD estimates loads on individual screws and the plate around them. It checks glued wooden stands separately. Both run inside `design_synthesize` and `POST /v2/synthesize`. The default reports quantify demand. An agent can add explicit limits that reject designs, including after STEP readback. An absent allowable stays unknown. The packages say `hardware_qualified: false`.
 
+For two overlapping sheets, the [blind rivet solver](splice.md) also selects a catalog part and changes its pattern if the modeled shear ratio falls short. The M4 screws below still require their own strength data. The stand uses a glued connection model.
+
 ## How spacing changed the robot bracket
 
 A downward 100 N force acts on the right hole, 136 mm horizontally from the center of the two left anchors. Its moment is 13,600 N·mm. Each anchor carries 50 N vertically in the equal-stiffness model. With 72 mm spacing, each also carries 188.9 N horizontally in opposite directions. Combining the two components gives **195.4 N per anchor**. At 32 mm spacing the horizontal component becomes 425 N. The resulting demand is over twice as high.

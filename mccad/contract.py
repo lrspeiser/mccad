@@ -3,6 +3,7 @@
 import json
 
 from .api import Build, Request
+from .inspection import Inspect
 from .packages import Artifact
 from .revisions import ROOT, Materialize, Read, Sweep, Write
 from .synthesis import Synthesize
@@ -11,7 +12,18 @@ from .travel import Travel
 
 def definition():
     schemas = {}
-    for cls in (Request, Build, Write, Read, Sweep, Materialize, Artifact, Synthesize, Travel):
+    for cls in (
+        Request,
+        Build,
+        Write,
+        Read,
+        Sweep,
+        Materialize,
+        Artifact,
+        Synthesize,
+        Travel,
+        Inspect,
+    ):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
         schemas[cls.__name__] = schema
@@ -83,7 +95,7 @@ def definition():
             "warnings": {"type": "array", "items": {"type": "string"}},
         },
     }
-    schemas["Package"]["properties"].update(motion=obj, stress=obj, joints=obj)
+    schemas["Package"]["properties"].update(motion=obj, stress=obj, joints=obj, splice=obj)
     schemas["MotionPackage"] = {
         "allOf": [
             {"$ref": "#/components/schemas/Package"},
@@ -105,6 +117,29 @@ def definition():
                 },
             },
         ]
+    }
+    schemas["InspectionReport"] = {
+        **obj,
+        "required": [
+            "status",
+            "missing",
+            "results",
+            "basis",
+            "sample",
+            "assembly_sha256",
+            "plan_sha256",
+            "hardware_qualified",
+        ],
+        "properties": {
+            "status": {"enum": ["outside_limits", "uncertain", "incomplete", "within_limits"]},
+            "missing": {"type": "array", "items": {"type": "string"}},
+            "results": {"type": "array", "items": obj},
+            "basis": {"enum": ["simulated", "physical"]},
+            "sample": {"type": "string"},
+            "assembly_sha256": sha,
+            "plan_sha256": sha,
+            "hardware_qualified": {"const": False},
+        },
     }
     schemas["Decision"] = {
         **obj,
@@ -184,6 +219,7 @@ def definition():
         ("/v1/screen", "studyScreen", "Request", "ScreenResult"),
         ("/v1/build", "candidateBuild", "Build", "Manifest"),
         ("/v2/synthesize", "designSynthesize", "Synthesize", "Decision"),
+        ("/v2/inspect", "designInspect", "Inspect", "InspectionReport"),
         ("/v2/motion", "designMotion", "Travel", "MotionPackage"),
         ("/v2/revisions", "revisionWrite", "Write", "Revision"),
         ("/v2/read", "revisionRead", "Read", "Revision"),
@@ -210,7 +246,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.7.0"},
+        "info": {"title": "McCAD local study API", "version": "0.8.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

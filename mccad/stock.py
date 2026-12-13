@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass
 
 from .joints import NUT, SCREWS, WASHER
+from .rivets import RIVETS
 
 # Measured in millimetres. Plan conservatively for undersize stock and edge trimming.
 SHEET_RESERVE_MM = 7
@@ -150,6 +151,7 @@ def parts_catalog():
     return {
         "scope": "Plate stock and nominal equipment patterns. Recheck price, fit and inventory.",
         "sheets": [s.record() for s in SHEETS],
+        "blind_rivets": [item.record() for item in RIVETS.values()],
         "hardware": [item.record() for item in [*SCREWS.values(), WASHER, NUT]],
         "devices": [d.record() for d in DEVICES.values()],
     }

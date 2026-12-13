@@ -14,6 +14,7 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
 from .api import Build, Request, build, catalog, explore, outputs
+from .inspection import Inspect, inspect
 from .packages import Artifact, artifact, materialize
 from .revisions import (
     Conflict,
@@ -32,6 +33,7 @@ from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
 
 COMMANDS = {
+    "/v2/inspect": (Inspect, inspect),
     "/v2/motion": (Travel, analyze),
     "/v2/synthesize": (Synthesize, synthesize),
     "/v1/screen": (Request, explore),

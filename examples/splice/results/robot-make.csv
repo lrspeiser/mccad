@@ -1,0 +1,3 @@
+part,quantity,material,source,length_mm,width_mm,thickness_mm,outline,operation
+upper,1,6061-T6,on hand,132.0,86,2.0,upper.dxf,"cut blank, fixture together, match drill per drill.csv, deburr"
+lower,1,6061-T6,am-5673,132.0,86,3.175,lower.dxf,"cut blank, fixture together, match drill per drill.csv, deburr"

@@ -18,6 +18,7 @@ from .mounting import MountingPlate
 from .packages import generate, publish, save, sha
 from .requirements import Check, Requirement
 from .revisions import Materialize, Project, Sha, Write, commit, load, prepare
+from .splice import Splice
 from .stand import Riser
 from .study import digest
 from .support import Support
@@ -29,7 +30,7 @@ class Synthesize(Strict):
     project: Project
     base: Sha | None = None
     requirement: Annotated[
-        Support | Housing | MountingPlate | Installation | Riser | Transfer | Access,
+        Support | Housing | MountingPlate | Installation | Riser | Transfer | Access | Splice,
         Field(discriminator="kind"),
     ]
     max_attempts: int = Field(default=6, ge=1, le=12)
@@ -105,6 +106,8 @@ def verify_trial(task, trial, root):
     }
     if "motion" in built:
         attempt["motion"] = built["motion"]
+    if "splice" in built:
+        attempt["splice"] = built["splice"]
     return attempt, root, source, built
 
 

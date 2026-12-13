@@ -1,0 +1,25 @@
+{
+  "project": "robot-side-splice",
+  "requirement": {
+    "kind": "join_panels.v1",
+    "span_mm": 220, "width_mm": 86,
+    "upper_mm": 2.0,
+    "min_overlap_mm": 24, "max_overlap_mm": 60,
+    "max_mass_g": 220,
+    "loads": [{"fx_n": 450, "fy_n": -120}, {"fx_n": 0, "fy_n": 210}],
+    "min_strength_ratio": 3.3,
+    "max_bearing_mpa": 100,
+    "max_displacement_mm": 0.18,
+    "max_plate_stress_mpa": 150,
+    "check_rivet_loss": true,
+    "sheet_tolerance_mm": 0.08,
+    "hole_tolerance_mm": 0.02,
+    "position_tolerance_mm": 0.2,
+    "mismatch_mm": 0.01,
+    "tool_radius_mm": 9,
+    "blind_space_mm": 11,
+    "reach_allowance_mm": 0.5,
+    "keepouts": [{"x_mm": 110, "y_mm": 43, "radius_mm": 9}]
+  },
+  "parallel_trials": 2
+}

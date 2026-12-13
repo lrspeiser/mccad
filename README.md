@@ -2,7 +2,15 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.7** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.8** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## What if a fastener is missing?
+
+**[Watch the 32-second assembly and stress test](examples/milestones/08-splice.mp4)** · [Methods and limits](docs/splice.md) · [Robot panel STEP package](examples/splice/results/robot.zip) · [Buy list](examples/splice/results/robot-buy.csv) · [Duct panel package](examples/splice/results/duct.zip)
+
+For a robot panel, McCAD selected two rivets with all connections intact. Requiring the joint to carry the same loads with any one rivet missing changed the choice to four. A tighter shear target led to wider spacing. In the final model, losing the lower-left rivet raised the peak fastener load from 232 to 421 N under the same force. The agent can also check measured hole positions against the selected assembly. The published measurements are simulated.
+
+![Selected robot panel with four matched holes, two blank sizes and reserved tool space](examples/splice/results/robot-layout.svg)
 
 ## Check motion, loads and fasteners
 

@@ -1,6 +1,6 @@
 # From a functional requirement to CAD
 
-An agent can now ask McCAD to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. McCAD searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. A [display riser](stand.md) compares different geometries and materials against a common fit target. The [load-transfer solver](topology.md) generates its own plate profiles from boundary conditions. The [service cover](motion.md) chooses a pivot and a travel direction. All seven use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
+An agent can now ask McCAD to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. McCAD searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. A [display riser](stand.md) compares different geometries and materials against a common fit target. The [load-transfer solver](topology.md) generates its own plate profiles from boundary conditions. The [service cover](motion.md) chooses a pivot and a travel direction. The [panel solver](splice.md) picks a rivet and hole pattern for overlapping sheets. All eight use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
 
 The system currently solves bounded engineering problems. A language agent still needs to turn a request such as “build a robot” into requirements and choose supported operations. There is no general mechanism planner or physical qualification yet.
 
@@ -8,6 +8,7 @@ The system currently solves bounded engineering problems. A language agent still
 
 | Brief | Passed the fast screen | Selected result | Files |
 |---|---:|---|---|
+| [Riveted robot panel](../examples/splice/robot.json) | 14 of 14,240 | Four rivets, 44 mm overlap. The 40 mm option missed the shear target when one rivet was lost. | [STEP and inspection package](../examples/splice/results/robot.zip) · [Comparison](splice.md) |
 | [Service cover](../examples/access/lab.json) | 6 of 16 | A rack blocks a candidate at 45°. The opposite direction clears. | [CAD, purchase list and motion model](../examples/access/results/lab.zip) |
 | [Load transfer](../examples/topology/robot.json) | 11 of 20 | A tighter motion limit forced a new profile. Load cases use the exported plate. | [Selected CAD](../examples/topology/results/precision.zip) · [Both applications](topology.md) |
 | [Display riser](../examples/stand/studio.json) | 972 of 10,944 | Three stand geometries, three woods, 170 mm selected rise, 15.64 mm remaining gap. | [Three CAD packages](../examples/stand/display-stand.zip) · [Analysis](stand.md) |

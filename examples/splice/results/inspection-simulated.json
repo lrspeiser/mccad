@@ -1,0 +1,1168 @@
+{
+  "nominal": {
+    "shift_x_mm": 0,
+    "status": "within_limits",
+    "missing": [],
+    "evaluated": 28,
+    "total": 28,
+    "results": [
+      {
+        "name": "upper_0_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_0",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_0",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_0",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_1_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_1",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_1",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_1",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_2",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_2",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_2",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_3",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_3",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_3",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      }
+    ],
+    "hardware_qualified": false,
+    "basis": "simulated",
+    "sample": "nominal",
+    "plan_sha256": "6a547f642dc403735a7f4da48c34f9de33fd05e801a8f0189181d98188bd2d1f",
+    "assembly_sha256": "d53ce2a475731ac7693e6f5ba9c02c42bc8a7087ecb56008a3405261244cfc33",
+    "readings_sha256": "d2b750af25a1b025450109281d5cb53ce811d06e1a5a27ab5db7556ef0cabffb",
+    "scope": "All dimensions in mm. Measure both layers in one clamped assembly frame from the lower-left corner of the upper blank. Indices match drill.csv. t is local thickness and d is bore diameter. Independent bounded reading errors. Sample identity and physical origin are caller assertions. No material, strength or release certification."
+  },
+  "shifted": {
+    "shift_x_mm": 0.08,
+    "status": "outside_limits",
+    "missing": [],
+    "evaluated": 28,
+    "total": 28,
+    "results": [
+      {
+        "name": "upper_0_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_0",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_0",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.07799999999999829,
+          0.0820243866176378
+        ],
+        "status": "outside_limits"
+      },
+      {
+        "name": "stack_0",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_1_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_1",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_1",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_1",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_2",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_2",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_2",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_3",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_3",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_3",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      }
+    ],
+    "hardware_qualified": false,
+    "basis": "simulated",
+    "sample": "shifted",
+    "plan_sha256": "6a547f642dc403735a7f4da48c34f9de33fd05e801a8f0189181d98188bd2d1f",
+    "assembly_sha256": "d53ce2a475731ac7693e6f5ba9c02c42bc8a7087ecb56008a3405261244cfc33",
+    "readings_sha256": "36366b7898874b009393f39348452818b01518b2f1f2329088f20ec752693a7c",
+    "scope": "All dimensions in mm. Measure both layers in one clamped assembly frame from the lower-left corner of the upper blank. Indices match drill.csv. t is local thickness and d is bore diameter. Independent bounded reading errors. Sample identity and physical origin are caller assertions. No material, strength or release certification."
+  },
+  "borderline": {
+    "shift_x_mm": 0.01,
+    "status": "uncertain",
+    "missing": [],
+    "evaluated": 28,
+    "total": 28,
+    "results": [
+      {
+        "name": "upper_0_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_0",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_0",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.008000000000005116,
+          0.012165525060601486
+        ],
+        "status": "uncertain"
+      },
+      {
+        "name": "stack_0",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_1_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_1",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_1",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_1",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_2",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_2",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_2",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_3",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_3",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_3",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      }
+    ],
+    "hardware_qualified": false,
+    "basis": "simulated",
+    "sample": "borderline",
+    "plan_sha256": "6a547f642dc403735a7f4da48c34f9de33fd05e801a8f0189181d98188bd2d1f",
+    "assembly_sha256": "d53ce2a475731ac7693e6f5ba9c02c42bc8a7087ecb56008a3405261244cfc33",
+    "readings_sha256": "22d1ed932c4b3bca4e42d7cd1cb2909d12bf74edf44dcecf5ded7faf97d6be3e",
+    "scope": "All dimensions in mm. Measure both layers in one clamped assembly frame from the lower-left corner of the upper blank. Indices match drill.csv. t is local thickness and d is bore diameter. Independent bounded reading errors. Sample identity and physical origin are caller assertions. No material, strength or release certification."
+  },
+  "missing": {
+    "shift_x_mm": 0,
+    "status": "incomplete",
+    "missing": [
+      "upper_1_t"
+    ],
+    "evaluated": 26,
+    "total": 28,
+    "results": [
+      {
+        "name": "upper_0_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_0_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_0",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_0",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_0",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_1_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_1",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_1",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_2_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_2",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623760794
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_2",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_2",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_t",
+        "min_mm": 1.92,
+        "max_mm": 2.08,
+        "observed_mm": [
+          1.999,
+          2.001
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "upper_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_t",
+        "min_mm": 3.095,
+        "max_mm": 3.255,
+        "observed_mm": [
+          3.174,
+          3.1759999999999997
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "lower_3_d",
+        "min_mm": 4.908,
+        "max_mm": 4.948,
+        "observed_mm": [
+          4.927,
+          4.929
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "position_3",
+        "min_mm": 0,
+        "max_mm": 0.2,
+        "observed_mm": [
+          0.0,
+          0.0014142135623798477
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "registration_3",
+        "min_mm": 0,
+        "max_mm": 0.01,
+        "observed_mm": [
+          0.0,
+          0.00282842712474619
+        ],
+        "status": "within_limits"
+      },
+      {
+        "name": "stack_3",
+        "min_mm": 3.2004,
+        "max_mm": 6.35,
+        "observed_mm": [
+          5.173,
+          5.177
+        ],
+        "status": "within_limits"
+      }
+    ],
+    "hardware_qualified": false,
+    "basis": "simulated",
+    "sample": "missing",
+    "plan_sha256": "6a547f642dc403735a7f4da48c34f9de33fd05e801a8f0189181d98188bd2d1f",
+    "assembly_sha256": "d53ce2a475731ac7693e6f5ba9c02c42bc8a7087ecb56008a3405261244cfc33",
+    "readings_sha256": "0e53227e8522c287ce407d87357037f90b4480bc6d26160ed05b4209971b26c7",
+    "scope": "All dimensions in mm. Measure both layers in one clamped assembly frame from the lower-left corner of the upper blank. Indices match drill.csv. t is local thickness and d is bore diameter. Independent bounded reading errors. Sample identity and physical origin are caller assertions. No material, strength or release certification."
+  }
+}

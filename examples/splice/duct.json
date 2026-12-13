@@ -1,0 +1,33 @@
+{
+  "project": "duct-seam",
+  "requirement": {
+    "kind": "join_panels.v1",
+    "span_mm": 160,
+    "width_mm": 64,
+    "upper_mm": 1.25,
+    "min_overlap_mm": 24,
+    "max_overlap_mm": 60,
+    "max_mass_g": 115,
+    "loads": [
+      {
+        "fx_n": 340,
+        "fy_n": 55
+      }
+    ],
+    "min_strength_ratio": 2.75,
+    "max_bearing_mpa": 100,
+    "max_displacement_mm": 0.18,
+    "max_plate_stress_mpa": 150,
+    "check_rivet_loss": false,
+    "sheet_tolerance_mm": 0.08,
+    "hole_tolerance_mm": 0.02,
+    "position_tolerance_mm": 0.2,
+    "mismatch_mm": 0.01,
+    "tool_radius_mm": 8,
+    "blind_space_mm": 8.0,
+    "reach_allowance_mm": 0.5,
+    "keepouts": [],
+    "quantity": 12
+  },
+  "parallel_trials": 2
+}

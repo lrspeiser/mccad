@@ -96,3 +96,16 @@ Use the film environment above, from the repository root. Add `--device METAL` t
 .tools/film/bin/python -m examples.film.joints_render .tools/film07
 .tools/film/bin/python -m examples.film.joints .tools/film07 examples/milestones/07-joints.mp4
 ```
+
+## 08 · What happens when one rivet is missing?
+
+[Watch the 32-second film](../examples/milestones/08-splice.mp4) · [Evidence and assumptions](splice.md) · [Selected assembly](../examples/splice/results/robot.zip)
+
+The film assembles the exported part meshes, releases one connection in the model, and shows plate stresses and individual fastener loads from the first force case. Both stress maps use the same 0–30 MPa scale. The comparison uses the actual 40 and 44 mm designs. The inspection uses synthetic measurements. The last assembly uses a second brief for a duct panel. Gold marks the clearance envelopes of the rivets before setting. The paths are illustrative. A real blind rivet is permanent.
+
+Use the film environment above and a fresh frame directory. Add `--device METAL` to the render command on a compatible Mac.
+
+```sh
+.tools/film/bin/python -m examples.film.splice_render .tools/film08
+.tools/film/bin/python -m examples.film.splice .tools/film08 examples/milestones/08-splice.mp4
+```

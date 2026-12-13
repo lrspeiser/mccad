@@ -1,0 +1,350 @@
+{
+  "pair": {
+    "revision": "0327c4939ea7ee61c4b34aa5a7b8b482b7560b77be8f57df5f9d6c941ba0ed51",
+    "parent": null,
+    "screened": 15040,
+    "screen_passed": 122,
+    "strength_target": 2.5,
+    "check_rivet_loss": false,
+    "selected": "1f57e7dbdf08771506af60fa",
+    "design": {
+      "rivet": "AD64ABS",
+      "sheet_sku": "am-5673",
+      "lower_mm": 3.175,
+      "overlap_mm": 24,
+      "length_mm": 122.0,
+      "pattern": "pair",
+      "holes_mm": [
+        [
+          110.0,
+          11.0
+        ],
+        [
+          110.0,
+          75.0
+        ]
+      ],
+      "count": 2,
+      "diameter_mm": 4.928,
+      "area_mm2": 10453.852922177262,
+      "screen_peak_n": 435.403907309064
+    },
+    "mass_g": 148.1406472865061,
+    "ratio": 3.207105417245668,
+    "checks": {
+      "peak_pin_n": 436.84251614130267,
+      "worst_case": {
+        "load_index": 0,
+        "removed": -1
+      },
+      "peak_vm_mpa": 27.625156975026865,
+      "max_motion_mm": 0.08737011578562748,
+      "motion_change": 3.8670606497537285e-05,
+      "peak_change": 4.9436384055301374e-06
+    },
+    "attempts": [
+      {
+        "id": "1f57e7dbdf08771506af60fa",
+        "failed": [],
+        "ratio": 3.207105417245668,
+        "rivet": "AD64ABS",
+        "count": 2,
+        "overlap_mm": 24,
+        "fea_peak_n": 436.84251614130267
+      },
+      {
+        "id": "3471162afdda18192e0d7e56",
+        "failed": [],
+        "ratio": 2.502082686541621,
+        "rivet": "AD64ABS",
+        "count": 2,
+        "overlap_mm": 24,
+        "fea_peak_n": 559.9335335861591
+      }
+    ],
+    "archive_sha256": "5d7d46327189ba49367cf91bbd182b5de690f16dac4ddb1faed0552acbeef749"
+  },
+  "redundant": {
+    "revision": "b17658806a1bf633d894d5a5d47157781c66ba47837e06c5a7c537ef8f06f33c",
+    "parent": "0327c4939ea7ee61c4b34aa5a7b8b482b7560b77be8f57df5f9d6c941ba0ed51",
+    "screened": 14240,
+    "screen_passed": 34,
+    "strength_target": 2.5,
+    "check_rivet_loss": true,
+    "selected": "225cd8d93b2992c2ed82618b",
+    "design": {
+      "rivet": "AD64ABS",
+      "sheet_sku": "am-5673",
+      "lower_mm": 3.175,
+      "overlap_mm": 40,
+      "length_mm": 130.0,
+      "pattern": "box",
+      "holes_mm": [
+        [
+          101.0,
+          11.0
+        ],
+        [
+          101.0,
+          75.0
+        ],
+        [
+          119.0,
+          11.0
+        ],
+        [
+          119.0,
+          75.0
+        ]
+      ],
+      "count": 4,
+      "diameter_mm": 4.928,
+      "area_mm2": 11103.705844354523,
+      "screen_peak_n": 415.85437824474735
+    },
+    "mass_g": 159.2949045730122,
+    "ratio": 3.2935906835203346,
+    "checks": {
+      "peak_pin_n": 425.37161858332365,
+      "worst_case": {
+        "load_index": 0,
+        "removed": 0
+      },
+      "peak_vm_mpa": 27.206851337703576,
+      "max_motion_mm": 0.08568602647049879,
+      "motion_change": 0.0002311866223509984,
+      "peak_change": 0.00022790527326765897
+    },
+    "attempts": [
+      {
+        "id": "225cd8d93b2992c2ed82618b",
+        "failed": [],
+        "ratio": 3.2935906835203346,
+        "rivet": "AD64ABS",
+        "count": 4,
+        "overlap_mm": 40,
+        "fea_peak_n": 425.37161858332365
+      },
+      {
+        "id": "0bb2fa989d710171d8cafc2e",
+        "failed": [],
+        "ratio": 2.844761347529146,
+        "rivet": "AD64ABS",
+        "count": 4,
+        "overlap_mm": 40,
+        "fea_peak_n": 492.4841942248887
+      }
+    ],
+    "archive_sha256": "a633366f9b76bbba16c7f7c2d93857dab4c0c16f4d872cce8a69be16f205a96d"
+  },
+  "robot": {
+    "revision": "a01fceba943c5011ce56047d348ee7af39ec259227ace6f1c5e64f5df8ec31df",
+    "parent": "b17658806a1bf633d894d5a5d47157781c66ba47837e06c5a7c537ef8f06f33c",
+    "screened": 14240,
+    "screen_passed": 14,
+    "strength_target": 3.3,
+    "check_rivet_loss": true,
+    "selected": "12d6bba176abe8408025e36b",
+    "design": {
+      "rivet": "AD64ABS",
+      "sheet_sku": "am-5673",
+      "lower_mm": 3.175,
+      "overlap_mm": 44,
+      "length_mm": 132.0,
+      "pattern": "box",
+      "holes_mm": [
+        [
+          99.0,
+          11.0
+        ],
+        [
+          99.0,
+          75.0
+        ],
+        [
+          121.0,
+          11.0
+        ],
+        [
+          121.0,
+          75.0
+        ]
+      ],
+      "count": 4,
+      "diameter_mm": 4.928,
+      "area_mm2": 11275.705844354523,
+      "screen_peak_n": 407.699408356483
+    },
+    "mass_g": 161.6981745730122,
+    "ratio": 3.3266152767838,
+    "checks": {
+      "peak_pin_n": 421.14879041693655,
+      "worst_case": {
+        "load_index": 0,
+        "removed": 0
+      },
+      "peak_vm_mpa": 27.0601908528532,
+      "max_motion_mm": 0.08521088890179154,
+      "motion_change": 0.00023735392995782867,
+      "peak_change": 0.00019406997809057192
+    },
+    "attempts": [
+      {
+        "id": "225cd8d93b2992c2ed82618b",
+        "failed": [
+          "strength_ratio"
+        ],
+        "ratio": 3.2935906835203346,
+        "rivet": "AD64ABS",
+        "count": 4,
+        "overlap_mm": 40,
+        "fea_peak_n": 425.37161858332365
+      },
+      {
+        "id": "12d6bba176abe8408025e36b",
+        "failed": [],
+        "ratio": 3.3266152767838,
+        "rivet": "AD64ABS",
+        "count": 4,
+        "overlap_mm": 44,
+        "fea_peak_n": 421.14879041693655
+      }
+    ],
+    "archive_sha256": "3f6bfcc35474c0817ff7409ef6c26bd90bde2dfaccd7dc5606ff17a09a02e416"
+  },
+  "duct": {
+    "revision": "4784a383e4c4f6b96cdbc4071b31ce7be1b41b4c529adbe6595601a80d6933d3",
+    "parent": null,
+    "screened": 15040,
+    "screen_passed": 461,
+    "strength_target": 2.75,
+    "check_rivet_loss": false,
+    "selected": "e83393e311691d0936d4b7ce",
+    "design": {
+      "rivet": "AD43ABS",
+      "sheet_sku": "am-5673",
+      "lower_mm": 3.175,
+      "overlap_mm": 24,
+      "length_mm": 92.0,
+      "pattern": "triangle",
+      "holes_mm": [
+        [
+          76.0,
+          8.0
+        ],
+        [
+          76.0,
+          56.0
+        ],
+        [
+          84.0,
+          32.0
+        ]
+      ],
+      "count": 3,
+      "diameter_mm": 3.328,
+      "area_mm2": 5861.903770003538,
+      "screen_peak_n": 202.1997887062764
+    },
+    "mass_g": 71.06143967057042,
+    "ratio": 3.3422593232805764,
+    "checks": {
+      "peak_pin_n": 206.14797756737673,
+      "worst_case": {
+        "load_index": 0,
+        "removed": -1
+      },
+      "peak_vm_mpa": 28.856699706987165,
+      "max_motion_mm": 0.02808487512945133,
+      "motion_change": 0.0001334728206079383,
+      "peak_change": 5.046898718941151e-06
+    },
+    "attempts": [
+      {
+        "id": "e83393e311691d0936d4b7ce",
+        "failed": [],
+        "ratio": 3.3422593232805764,
+        "rivet": "AD43ABS",
+        "count": 3,
+        "overlap_mm": 24,
+        "fea_peak_n": 206.14797756737673
+      },
+      {
+        "id": "2844e4f1fbb81c048ec1f64b",
+        "failed": [],
+        "ratio": 3.3878999803694536,
+        "rivet": "AD43ABS",
+        "count": 3,
+        "overlap_mm": 24,
+        "fea_peak_n": 196.0135407691655
+      }
+    ],
+    "archive_sha256": "2d0d29073748b72c6f6b68d71e42557333d5145e2e070895daf5053d97afe289"
+  },
+  "duct_7mm": {
+    "status": "no_screen_match",
+    "screen": {
+      "best_per_group": [],
+      "grouped_by": [
+        "count",
+        "rivet"
+      ],
+      "evaluated": 15040,
+      "screen_passed": 0,
+      "rejected_by": {
+        "bearing_mpa": 80,
+        "blind_space_mm": 11280,
+        "edge_mm": 9840,
+        "grip_max_mm": 4512,
+        "grip_min_mm": 4512,
+        "mass_g": 7520,
+        "pitch_mm": 800,
+        "strength_ratio": 1956
+      },
+      "objectives_minimize_in_order": [
+        "modeled_mass_g",
+        "count",
+        "screen_utilization",
+        "overlap_mm"
+      ],
+      "shortlist": [],
+      "fewest_violations_example": {
+        "parameters": {
+          "rivet": "AD43ABS",
+          "sheet_sku": "am-5673",
+          "lower_mm": 3.175,
+          "overlap_mm": 24,
+          "length_mm": 92.0,
+          "pattern": "triangle",
+          "holes_mm": [
+            [
+              76.0,
+              16.0
+            ],
+            [
+              76.0,
+              48.0
+            ],
+            [
+              84.0,
+              32.0
+            ]
+          ],
+          "count": 3,
+          "diameter_mm": 3.328,
+          "area_mm2": 5861.903770003538,
+          "screen_peak_n": 241.33517401046498
+        },
+        "failed": [
+          {
+            "metric": "blind_space_mm",
+            "actual": 7.234,
+            "operator": "<=",
+            "limit": 7.0,
+            "passed": false
+          }
+        ]
+      }
+    }
+  }
+}

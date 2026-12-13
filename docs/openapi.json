@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "servers": [
     {
@@ -228,6 +228,51 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Decision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/inspect": {
+      "post": {
+        "operationId": "designInspect",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Inspect"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionReport"
                 }
               }
             }
@@ -1504,6 +1549,36 @@
         "title": "Access",
         "type": "object"
       },
+      "AccessZone": {
+        "additionalProperties": false,
+        "properties": {
+          "x_mm": {
+            "maximum": 340,
+            "minimum": 0,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "maximum": 165,
+            "minimum": 0,
+            "title": "Y Mm",
+            "type": "number"
+          },
+          "radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 120,
+            "title": "Radius Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_mm",
+          "y_mm",
+          "radius_mm"
+        ],
+        "title": "AccessZone",
+        "type": "object"
+      },
       "BoardDuty": {
         "additionalProperties": false,
         "properties": {
@@ -1601,6 +1676,29 @@
           "supply"
         ],
         "title": "CatalogDevice",
+        "type": "object"
+      },
+      "EdgeLoad": {
+        "additionalProperties": false,
+        "properties": {
+          "fx_n": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Fx N",
+            "type": "number"
+          },
+          "fy_n": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Fy N",
+            "type": "number"
+          }
+        },
+        "required": [
+          "fx_n",
+          "fy_n"
+        ],
+        "title": "EdgeLoad",
         "type": "object"
       },
       "Footprint": {
@@ -2348,6 +2446,203 @@
         "title": "SiteXY",
         "type": "object"
       },
+      "Splice": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "join_panels.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "span_mm": {
+            "maximum": 340,
+            "minimum": 120,
+            "title": "Span Mm",
+            "type": "integer"
+          },
+          "width_mm": {
+            "maximum": 165,
+            "minimum": 42,
+            "title": "Width Mm",
+            "type": "integer"
+          },
+          "upper_mm": {
+            "description": "Thickness of 6061-T6 aluminum on hand",
+            "maximum": 3.175,
+            "minimum": 1,
+            "multipleOf": 0.001,
+            "title": "Upper Mm",
+            "type": "number"
+          },
+          "min_overlap_mm": {
+            "default": 24,
+            "maximum": 100,
+            "minimum": 24,
+            "title": "Min Overlap Mm",
+            "type": "integer"
+          },
+          "max_overlap_mm": {
+            "default": 72,
+            "maximum": 100,
+            "minimum": 24,
+            "title": "Max Overlap Mm",
+            "type": "integer"
+          },
+          "min_count": {
+            "default": 2,
+            "maximum": 6,
+            "minimum": 2,
+            "title": "Min Count",
+            "type": "integer"
+          },
+          "max_count": {
+            "default": 6,
+            "maximum": 6,
+            "minimum": 2,
+            "title": "Max Count",
+            "type": "integer"
+          },
+          "loads": {
+            "description": "Separate in-plane forces spread over the left edge. The right edge is fixed.",
+            "items": {
+              "$ref": "#/components/schemas/EdgeLoad"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          },
+          "min_strength_ratio": {
+            "description": "Required catalog shear strength divided by calculated pin force",
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Min Strength Ratio",
+            "type": "number"
+          },
+          "max_bearing_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Max Bearing Mpa",
+            "type": "number"
+          },
+          "max_displacement_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 5,
+            "title": "Max Displacement Mm",
+            "type": "number"
+          },
+          "max_plate_stress_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Max Plate Stress Mpa",
+            "type": "number"
+          },
+          "check_rivet_loss": {
+            "default": false,
+            "title": "Check Rivet Loss",
+            "type": "boolean"
+          },
+          "sheet_tolerance_mm": {
+            "description": "Absolute thickness tolerance on each blank",
+            "maximum": 0.4,
+            "minimum": 0,
+            "title": "Sheet Tolerance Mm",
+            "type": "number"
+          },
+          "hole_tolerance_mm": {
+            "description": "Absolute diameter tolerance",
+            "maximum": 0.5,
+            "minimum": 0,
+            "title": "Hole Tolerance Mm",
+            "type": "number"
+          },
+          "position_tolerance_mm": {
+            "description": "Common radial placement error for match-drilled holes",
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Position Tolerance Mm",
+            "type": "number"
+          },
+          "mismatch_mm": {
+            "description": "Maximum radial offset of the second hole from the first",
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Mismatch Mm",
+            "type": "number"
+          },
+          "tool_radius_mm": {
+            "description": "Circular nose clearance above the seated head",
+            "exclusiveMinimum": 0,
+            "maximum": 35,
+            "title": "Tool Radius Mm",
+            "type": "number"
+          },
+          "blind_space_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 150,
+            "title": "Blind Space Mm",
+            "type": "number"
+          },
+          "reach_allowance_mm": {
+            "description": "Added allowance on nominal blind-side projection",
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Reach Allowance Mm",
+            "type": "number"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/AccessZone"
+            },
+            "maxItems": 10,
+            "title": "Keepouts",
+            "type": "array"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 500,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "backend": {
+            "default": "cpu",
+            "enum": [
+              "cpu",
+              "metal"
+            ],
+            "title": "Backend",
+            "type": "string"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "span_mm",
+          "width_mm",
+          "upper_mm",
+          "loads",
+          "min_strength_ratio",
+          "max_bearing_mpa",
+          "max_displacement_mm",
+          "max_plate_stress_mpa",
+          "sheet_tolerance_mm",
+          "hole_tolerance_mm",
+          "position_tolerance_mm",
+          "mismatch_mm",
+          "tool_radius_mm",
+          "blind_space_mm",
+          "reach_allowance_mm"
+        ],
+        "title": "Splice",
+        "type": "object"
+      },
       "StandLoads": {
         "additionalProperties": false,
         "properties": {
@@ -2669,6 +2964,7 @@
                 "clear_aperture.v1": "#/components/schemas/Access",
                 "house_reference_board.v1": "#/components/schemas/Housing",
                 "install_instruments.v1": "#/components/schemas/Installation",
+                "join_panels.v1": "#/components/schemas/Splice",
                 "mount_equipment.v1": "#/components/schemas/MountingPlate",
                 "raise_display.v1": "#/components/schemas/Riser",
                 "support_load.v1": "#/components/schemas/Support",
@@ -2697,6 +2993,9 @@
               },
               {
                 "$ref": "#/components/schemas/Access"
+              },
+              {
+                "$ref": "#/components/schemas/Splice"
               }
             ],
             "title": "Requirement"
@@ -2950,6 +3249,71 @@
           "motion"
         ],
         "title": "Travel",
+        "type": "object"
+      },
+      "Reading": {
+        "additionalProperties": false,
+        "properties": {
+          "mm": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Mm",
+            "type": "number"
+          },
+          "uncertainty_mm": {
+            "description": "Absolute bound about this reading, not a standard deviation",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Uncertainty Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mm",
+          "uncertainty_mm"
+        ],
+        "title": "Reading",
+        "type": "object"
+      },
+      "Inspect": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}[.][0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "basis": {
+            "enum": [
+              "simulated",
+              "physical"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "sample": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "title": "Sample",
+            "type": "string"
+          },
+          "readings": {
+            "maxProperties": 256,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,63}$": {
+                "$ref": "#/components/schemas/Reading"
+              }
+            },
+            "title": "Readings",
+            "type": "object"
+          }
+        },
+        "required": [
+          "handle",
+          "basis",
+          "sample",
+          "readings"
+        ],
+        "title": "Inspect",
         "type": "object"
       },
       "ScreenResult": {
@@ -3485,6 +3849,9 @@
           },
           "joints": {
             "type": "object"
+          },
+          "splice": {
+            "type": "object"
           }
         }
       },
@@ -3539,6 +3906,61 @@
             }
           }
         ]
+      },
+      "InspectionReport": {
+        "type": "object",
+        "required": [
+          "status",
+          "missing",
+          "results",
+          "basis",
+          "sample",
+          "assembly_sha256",
+          "plan_sha256",
+          "hardware_qualified"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "outside_limits",
+              "uncertain",
+              "incomplete",
+              "within_limits"
+            ]
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "basis": {
+            "enum": [
+              "simulated",
+              "physical"
+            ]
+          },
+          "sample": {
+            "type": "string"
+          },
+          "assembly_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "plan_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "hardware_qualified": {
+            "const": false
+          }
+        }
       },
       "Decision": {
         "type": "object",

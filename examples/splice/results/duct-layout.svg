@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="812" viewBox="0 0 1300 812">
+<title>Aluminum lap joint · hole location and inspection datums</title>
+<rect width="1300" height="812" fill="#f6fafb"/>
+<text x="34" y="52" font-size="32" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="start">McCAD</text>
+<text x="195" y="50" font-size="25" font-family="Arial, sans-serif" font-weight="700" fill="#087e84" text-anchor="start">Matched panel holes</text>
+<text x="1262" y="49" font-size="16" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="end">ENGINEERING REVIEW    /    mm    /    DO NOT SCALE</text>
+<path d="M31 82L1269 82" stroke="#a4b8c3" stroke-width="1.5"/>
+<path d="M31 643L1269 643" stroke="#a4b8c3" stroke-width="1.5"/>
+<path d="M31 751L1269 751" stroke="#a4b8c3" stroke-width="1.5"/>
+<path d="M863 82L863 643" stroke="#a4b8c3" stroke-width="1.5"/>
+<text x="34" y="119" font-size="17" font-family="Arial, sans-serif" font-weight="700" fill="#087e84" text-anchor="start">01   /   PLAN VIEW</text>
+<rect x="68.0" y="213.0" width="310.25" height="292.0" fill="#d8edf0" stroke="#102e46" stroke-width="1.4"/>
+<rect x="378.25" y="213.0" width="109.5" height="292.0" fill="#b4d8d7" stroke="#102e46" stroke-width="1.4"/>
+<rect x="487.75" y="213.0" width="310.25" height="292.0" fill="#dfe6ee" stroke="#102e46" stroke-width="1.4"/>
+<path d="M68.0 191.0L798.0 191.0" stroke="#4f697a" stroke-width="1.5"/>
+<path d="M64.0 196.0L72.0 186.0" stroke="#4f697a" stroke-width="1.5"/>
+<path d="M794.0 196.0L802.0 186.0" stroke="#4f697a" stroke-width="1.5"/>
+<text x="433.0" y="180.0" font-size="16" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="middle">160 overall</text>
+<path d="M52.0 505.0L52.0 213.0" stroke="#4f697a" stroke-width="1.5"/>
+<path d="M47.0 213.0L56.0 213.0" stroke="#4f697a" stroke-width="1.5"/>
+<path d="M47.0 505.0L56.0 505.0" stroke="#4f697a" stroke-width="1.5"/>
+<text x="44.0" y="359.0" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="end">64</text>
+<path d="M378.25 551.0L487.75 551.0" stroke="#4f697a" stroke-width="1.5"/>
+<path d="M374.25 556.0L382.25 546.0" stroke="#4f697a" stroke-width="1.5"/>
+<path d="M483.75 556.0L491.75 546.0" stroke="#4f697a" stroke-width="1.5"/>
+<text x="433.0" y="540.0" font-size="16" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="middle">24 lap</text>
+<text x="223.125" y="359.0" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="middle">UPPER</text>
+<text x="642.875" y="359.0" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="middle">LOWER</text>
+<path d="M68.0 505.0l-6 10h12Z" fill="#102e46"/>
+<text x="54.0" y="523.0" font-size="16" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="start">A</text>
+<path d="M378.25 505.0l-6 10h12Z" fill="#102e46"/>
+<text x="364.25" y="523.0" font-size="16" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="start">B</text>
+<circle cx="414.75" cy="468.5" r="7.592" stroke="#102e46" fill="white" stroke-width="1.8"/>
+<path d="M404.158 468.5L425.342 468.5" stroke="#102e46" stroke-width="1.5"/>
+<path d="M414.75 457.908L414.75 479.092" stroke="#102e46" stroke-width="1.5"/>
+<text x="401.158" y="473.5" font-size="14" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="end">0</text>
+<circle cx="414.75" cy="249.5" r="7.592" stroke="#102e46" fill="white" stroke-width="1.8"/>
+<path d="M404.158 249.5L425.342 249.5" stroke="#102e46" stroke-width="1.5"/>
+<path d="M414.75 238.908L414.75 260.092" stroke="#102e46" stroke-width="1.5"/>
+<text x="401.158" y="254.5" font-size="14" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="end">1</text>
+<circle cx="451.25" cy="359.0" r="7.592" stroke="#102e46" fill="white" stroke-width="1.8"/>
+<path d="M440.658 359.0L461.842 359.0" stroke="#102e46" stroke-width="1.5"/>
+<path d="M451.25 348.408L451.25 369.592" stroke="#102e46" stroke-width="1.5"/>
+<text x="464.842" y="364.0" font-size="14" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="start">2</text>
+<text x="35" y="619" font-size="15" font-family="Arial, sans-serif" font-weight="400" fill="#4f697a" text-anchor="start">A  Upper origin      B  Lower origin      +X right      +Y up</text>
+<text x="888" y="119" font-size="17" font-family="Arial, sans-serif" font-weight="700" fill="#087e84" text-anchor="start">02   /   MATCH DRILL</text>
+<text x="888" y="157" font-size="21" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="start">3 × Ø3.328 ±0.02  THRU BOTH</text>
+<text x="905" y="205" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="middle">ID</text>
+<text x="1005" y="205" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="middle">X from A</text>
+<text x="1106" y="205" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="middle">X from B</text>
+<text x="1216" y="205" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="middle">Y both</text>
+<path d="M888 216L1258 216" stroke="#a4b8c3" stroke-width="1.5"/>
+<text x="905" y="241" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">0</text>
+<text x="1005" y="241" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">76</text>
+<text x="1106" y="241" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">8</text>
+<text x="1216" y="241" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">8</text>
+<path d="M888 252L1258 252" stroke="#a4b8c3" stroke-width="1.5"/>
+<text x="905" y="277" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">1</text>
+<text x="1005" y="277" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">76</text>
+<text x="1106" y="277" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">8</text>
+<text x="1216" y="277" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">56</text>
+<path d="M888 288L1258 288" stroke="#a4b8c3" stroke-width="1.5"/>
+<text x="905" y="313" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">2</text>
+<text x="1005" y="313" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">84</text>
+<text x="1106" y="313" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">16</text>
+<text x="1216" y="313" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="middle">32</text>
+<text x="888" y="479" font-size="17" font-family="Arial, sans-serif" font-weight="700" fill="#087e84" text-anchor="start">03   /   STOCK  ·  6061-T6</text>
+<text x="888" y="514" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="start">Upper      92 × 64 × 1.25   (t ±0.08)</text>
+<text x="888" y="546" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="start">Lower      92 × 64 × 3.175   (t ±0.08)</text>
+<text x="888" y="591" font-size="22" font-family="Arial, sans-serif" font-weight="700" fill="#102e46" text-anchor="start">3 ×  POP AD43ABS</text>
+<text x="888" y="619" font-size="16" font-family="Arial, sans-serif" font-weight="400" fill="#4f697a" text-anchor="start">Set from upper side. Check blind access.</text>
+<text x="35" y="684" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#102e46" text-anchor="start">Clamp panels at the indicated overlap. Match drill and deburr. Check position within 0.2 radial and layer mismatch ≤ 0.01.</text>
+<text x="35" y="720" font-size="17" font-family="Arial, sans-serif" font-weight="400" fill="#4f697a" text-anchor="start">Read inspection.csv in the common A frame. Confirm blank tolerances, material and tooling before manufacture.</text>
+<text x="35" y="789" font-size="14" font-family="Arial, sans-serif" font-weight="700" fill="#4f697a" text-anchor="start">ASSEMBLY STEP    /    SHA-256    110e592e7e57915144b416fa89fd6f7798bf152f7e4e75a03862551abe177d28</text>
+<text x="1260" y="789" font-size="15" font-family="Arial, sans-serif" font-weight="700" fill="#087e84" text-anchor="end">01   /   01</text>
+</svg>

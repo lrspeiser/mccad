@@ -1,6 +1,6 @@
 # Design, edit and build through agents
 
-McCAD 0.7 adds [joint motion](motion.md), [stand stress and per-fastener analysis](strength.md). McCAD 0.6 added [generated plate topologies](topology.md) and simple polygon extrusion. McCAD 0.5 added [cross-material design comparisons, display stands and assembly films](stand.md). McCAD 0.4 introduced [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
+McCAD 0.8 adds [riveted panel design and inspection](splice.md). McCAD 0.7 added [joint motion](motion.md) and [stand stress and per-fastener analysis](strength.md). McCAD 0.6 added [generated plate topologies](topology.md) and simple polygon extrusion. McCAD 0.5 added [cross-material design comparisons, display stands and assembly films](stand.md). McCAD 0.4 introduced [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
 
 ## Install
 
@@ -71,6 +71,7 @@ For loopback HTTP set a fresh `MCCAD_TOKEN` and run `uv run --locked python -m m
 |---|---|---|---|
 | GET `/v2/catalog` | `equipment_catalog` | `parts_catalog()` | Reference footprints, stock and supplier links |
 | POST `/v2/synthesize` | `design_synthesize` | `synthesize(Synthesize(...))` | Search results, decision, optional signed bundle |
+| POST `/v2/inspect` | `design_inspect` | `inspect(Inspect(...))` | Check readings and uncertainty against a signed panel inspection plan |
 | POST `/v2/motion` | `design_motion` | `analyze(Travel(...))` | Sweep a saved revision, return diagnostic poses, clearance evidence and ideal dynamics |
 | GET `/v2/model` | `design_schema` | `model_schema()` | Machine-readable graph schema |
 | POST `/v2/revisions` | `revision_write` | `commit(Write(...))` | New revision or original response to an identical retry |

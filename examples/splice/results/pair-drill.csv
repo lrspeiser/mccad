@@ -1,0 +1,3 @@
+pin,upper_x_mm,lower_x_mm,y_mm,diameter_mm,plus_minus_mm,max_mismatch_mm
+0,110.0,12.0,11.0,4.928,0.02,0.01
+1,110.0,12.0,75.0,4.928,0.02,0.01

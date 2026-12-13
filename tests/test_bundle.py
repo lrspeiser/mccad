@@ -102,6 +102,7 @@ def test_stdio(tmp_path):
                 "equipment_catalog",
                 "design_synthesize",
                 "design_motion",
+                "design_inspect",
                 "study_screen",
                 "candidate_build",
                 "revision_write",

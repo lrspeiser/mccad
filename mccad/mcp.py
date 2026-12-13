@@ -3,6 +3,7 @@
 from mcp.server.fastmcp import FastMCP
 
 from .api import Build, Request, build, catalog, explore
+from .inspection import Inspect, inspect
 from .packages import Artifact, artifact, materialize
 from .revisions import (
     Materialize,
@@ -23,13 +24,13 @@ server = FastMCP("mccad")
 
 @server.tool()
 def equipment_catalog() -> dict[str, object]:
-    """List reference equipment footprints, sheet stock, price observations and source links."""
+    """List equipment, sheet stock, fasteners, blind rivet strengths, price observations and sources."""
     return parts_catalog()
 
 
 @server.tool()
 def design_synthesize(request: Synthesize) -> dict[str, object]:
-    """Design supports, enclosures, equipment plates, instruments, risers, plates or swinging access covers.
+    """Design supports, enclosures, equipment plates, instruments, risers, plates, riveted joints or swinging covers.
     Supply engineering limits. Use screen_only for a dry run. A selected trial creates
     an editable revision and a signed bundle. Use artifact_read to retrieve its files.
     Set base to the current revision when changing an existing project.
@@ -53,6 +54,13 @@ def study_screen(request: Request) -> dict[str, object]:
 def candidate_build(request: Build) -> dict[str, object]:
     """Write to MCCAD_OUT/<run> or out/<run>. Omit candidate_id for lightest feasible."""
     return build(request)
+
+
+@server.tool()
+def design_inspect(request: Inspect) -> dict[str, object]:
+    """Check readings with uncertainty bounds against inspection.json on a signed design.
+    Use a sample ID and disclose simulated or physical origin. Does not release hardware."""
+    return inspect(request)
 
 
 @server.tool()
