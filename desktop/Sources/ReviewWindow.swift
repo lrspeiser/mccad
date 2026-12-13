@@ -762,6 +762,21 @@ struct ReviewWindow: View {
                 Button("Inspection CSV") { state.showShopFile("inspection-plan.csv") }
                 Button("BOM") { state.showShopFile("bom.csv") }
             }.controlSize(.small)
+            ForEach(packet.contents.evidence_claims ?? []) { claim in
+                Label(claim.id.replacingOccurrences(of: "_", with: " ").capitalized,
+                      systemImage: claim.satisfied ? "checkmark.circle" : "exclamationmark.circle")
+                    .font(.caption).foregroundStyle(claim.satisfied ? accent : .orange)
+            }
+            ForEach(packet.contents.engineering_records ?? []) { entry in
+                let target = entry.scope.id ?? "Assembly"
+                let disposition = entry.disposition.replacingOccurrences(of: "_", with: " ").capitalized
+                VStack(alignment: .leading, spacing: 3) {
+                    if let file = entry.files["evidence.json"] {
+                        Button(entry.title) { state.showShopFile(file) }.buttonStyle(.link)
+                    }
+                    Text(target + " · " + disposition).foregroundStyle(.secondary)
+                }.font(.caption)
+            }
             ForEach(Array(packet.contents.issues.enumerated()), id: \.offset) { _, issue in
                 let targets = packet.parts.first { $0.id == issue.target }?.occurrences ?? []
                 let title = [issue.title, issue.target].compactMap { $0 }.joined(separator: " · ")

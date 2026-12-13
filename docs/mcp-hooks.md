@@ -1,6 +1,6 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 99 headless hooks, eight desktop-only hooks, six team-service hooks and five planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 101 headless hooks, eight desktop-only hooks, six team-service hooks and three planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
@@ -10,7 +10,7 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertis
 | Design studies and jobs | `design_synthesize`, `study_screen`, `candidate_build`, `enclosure_sweep`, `study_define`, `study_submit`, `study_results`, `study_materialize`, `job_status`, `job_list`, `job_events`, `job_cancel`, `job_retry`, `assembly_job_start`, `assembly_job_query`, `assembly_job_cancel` | GPU and remote workers, broader architecture generation and unified job queries. |
 | Catalog and procurement | `catalog_list`, `equipment_catalog`, `catalog_search`, `catalog_part_get`, `catalog_offer`, `catalog_lock`, `bom_generate`, `bom_compare`, `order_list_export` | Supplier geometry retrieval, broader interface matching and account-qualified availability. |
 | Materials and mass | `material_lookup`, `material_assign`, `mass_properties` | Broader materials and stock with manufacturing-process evidence. |
-| Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `release_preflight`, `issue_list`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, broader evidence attachments and team release roles. |
+| Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `evidence_add`, `evidence_read`, `release_preflight`, `issue_list`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, more solver adapters and managed team release workflows. |
 | Viewer | `desktop_context`, `desktop_present`, `viewer_open`, `viewer_context`, `viewer_highlight`, `viewer_compare`, `viewer_set_view`, `viewer_measure_selection` | Persistent topology selection, broader overlays and richer comparison controls. |
 | Electronics | `eda_import`, `eda_design_read`, `eda_plan`, `eda_validate`, `mcad_ecad_check`, `eda_export`, `harness_plan` | General schematic and layout editing, branched harnesses and broader simulation. |
 | CAM and team sharing | `project_members`, `project_access_update`, `review_comment`, `audit_list`, `team_session`, `team_checkout` on the private team service. Specialized fabrication deliverables are available in local synthesis. | Machine postprocessor controls, in-app team review and service backup and restore. |

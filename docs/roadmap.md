@@ -35,6 +35,8 @@ The [blank project pilot](project-setup.md) extends CAD-01 with discovery, true 
 
 The [imported geometry repair pilot](cad-healing.md) extends CAD-02 and CAD-06 with signed solid and shell repairs and retained assembly identities. It measures shape deltas, checks finishes on STEP readback and lets an agent continue editing the repaired assembly. Broader surface reconstruction and continuous deviation checks remain open.
 
+The [engineering evidence pilot](engineering-evidence.md) extends REL-04 and ENG-04 with revision-pinned inspections, measurement claims, vendor records and signed solver results. The approval and release bundle retain the exact claim set and source files. More solver adapters and measured qualification of hardware cases remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

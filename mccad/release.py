@@ -76,6 +76,10 @@ def preflight(request: BundleRef):
         "evidence": packet["evidence"],
         "eligible": packet["summary"]["blocking_count"] == 0,
     }
+    if "engineering_records" in packet:
+        records, claims = packet["engineering_records"], packet["evidence_claims"]
+        challenge["evidence_set_sha256"] = digest({"records": records, "claims": claims})
+        decision.update(engineering_records=records, evidence_claims=claims)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
         save(root, "release-preflight.json", decision)
@@ -211,6 +215,8 @@ def publish(request: BundleRef):
             "exception_count": len(receipt["exceptions"]),
             "scope": "Approved for shop review of the listed documentation and evidence",
         }
+        if "evidence_set_sha256" in challenge:
+            released["evidence_set_sha256"] = challenge["evidence_set_sha256"]
         save(root, "shop-release.json", released)
         make_archive(root, root / "shop-release.zip")
         return publish_files(

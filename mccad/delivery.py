@@ -15,6 +15,7 @@ from pydantic import Field, model_validator
 from .api import outputs
 from .assembly_edit import Handle
 from .cad_evidence import NativeCADSource, pin_cad
+from .engineering_evidence import RequiredEvidence, collect_records
 from .packages import publish_files, save, sha, verified_manifest
 from .project_archive import write_archive
 from .validation import Strict
@@ -34,11 +35,17 @@ class FabricationPacket(Strict):
     bom: Handle
     required_evidence: list[Evidence] = Field(default_factory=list, max_length=3)
     evidence: dict[Evidence, Handle] = Field(default_factory=dict, max_length=3)
+    evidence_records: list[Handle] = Field(default_factory=list, max_length=16)
+    required_records: list[RequiredEvidence] = Field(default_factory=list, max_length=16)
 
     @model_validator(mode="after")
     def unique_evidence(self):
         if len(set(self.required_evidence)) != len(self.required_evidence):
             raise ValueError("Declare each required evidence kind once")
+        if len({record.id for record in self.required_records}) != len(self.required_records):
+            raise ValueError("Declare each required record ID once")
+        if len(set(self.evidence_records)) != len(self.evidence_records):
+            raise ValueError("Attach each evidence handle once")
         return self
 
 
@@ -275,6 +282,15 @@ def fabrication_packet(request: FabricationPacket):
         write_archive(request.source, root / "project.mccad")
         inspect_dimensions(root, drawing)
         evidence = collect_evidence(request, cad.pin, root, issues)
+        records, claims = collect_records(
+            request.evidence_records,
+            request.required_records,
+            cad.pin,
+            draw_hash,
+            bill,
+            root,
+            issues,
+        )
         summary = {
             "state": "blocked"
             if any(row["severity"] == "blocking" for row in issues)
@@ -296,6 +312,11 @@ def fabrication_packet(request: FabricationPacket):
                 "issues": issues,
                 "evidence": evidence,
                 "required_evidence": sorted(request.required_evidence),
+                **(
+                    {"engineering_records": records, "evidence_claims": claims}
+                    if records or claims
+                    else {}
+                ),
                 "files": file_records(root, {path.name: sha(path) for path in root.iterdir()}),
             },
         )

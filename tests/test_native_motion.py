@@ -73,6 +73,28 @@ def test_clear_endpoints_can_hide_a_nested_mate_collision(tmp_path, monkeypatch)
             adjusted = await client.post("/v2/motion/run", json=case)
             assert adjusted.status_code == 200
             assert adjusted.json()["native_motion"]["status"] == "clear"
+            evidence = await client.post(
+                "/v2/evidence/add",
+                json={
+                    "source": {"kind": "native", "project": PROJECT, "revision": clear["revision"]},
+                    "title": "Checked native mate travel",
+                    "record": {
+                        "kind": "simulation",
+                        "analysis": "motion",
+                        "result": adjusted.json()["handle"],
+                    },
+                },
+            )
+            assert evidence.status_code == 200, evidence.text
+            signed = evidence.json()
+            assert signed["record"]["assessment"]["status"] == "passed"
+            assert (
+                signed["record"]["selector"]["case_sha256"]
+                == adjusted.json()["sha256"]["motion-case.json"]
+            )
+            assert {"motion-frames.json", "motion-witness.step", "motion-end.step"} <= signed[
+                "sha256"
+            ].keys()
             frame_path = verified(adjusted.json(), "motion-frames.json")
             nonlinear = json.loads(frame_path.read_bytes())["frames"]
             assert nonlinear[1]["coordinates"]["sensor_slide"]["axial"] == pytest.approx(2.0625625)

@@ -133,7 +133,8 @@
                 "brep",
                 "mccad",
                 "kicad_pcb",
-                "kicad_sch"
+                "kicad_sch",
+                "evidence"
               ],
               "title": "Format",
               "type": "string"
@@ -1554,6 +1555,102 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/HealCAD"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/evidence/add": {
+      "post": {
+        "operationId": "evidenceAdd",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddEvidence"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/evidence/read": {
+      "post": {
+        "operationId": "evidenceRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadEvidence"
               }
             }
           }
@@ -5929,6 +6026,208 @@
         "title": "BundleRef",
         "type": "object"
       },
+      "EvidenceScope": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "default": "assembly",
+            "enum": [
+              "assembly",
+              "part",
+              "occurrence"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Id"
+          }
+        },
+        "title": "EvidenceScope",
+        "type": "object"
+      },
+      "InspectionSelector": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "inspection",
+            "title": "Kind",
+            "type": "string"
+          },
+          "sheet": {
+            "maximum": 128,
+            "minimum": 1,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sheet",
+          "axis"
+        ],
+        "title": "InspectionSelector",
+        "type": "object"
+      },
+      "MeasurementSelector": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "physical_measurement",
+            "title": "Kind",
+            "type": "string"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "MeasurementSelector",
+        "type": "object"
+      },
+      "RequiredEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/EvidenceScope"
+          },
+          "selector": {
+            "discriminator": {
+              "mapping": {
+                "inspection": "#/components/schemas/InspectionSelector",
+                "physical_measurement": "#/components/schemas/MeasurementSelector",
+                "simulation": "#/components/schemas/SimulationSelector",
+                "vendor": "#/components/schemas/VendorSelector"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InspectionSelector"
+              },
+              {
+                "$ref": "#/components/schemas/MeasurementSelector"
+              },
+              {
+                "$ref": "#/components/schemas/VendorSelector"
+              },
+              {
+                "$ref": "#/components/schemas/SimulationSelector"
+              }
+            ],
+            "title": "Selector"
+          }
+        },
+        "required": [
+          "id",
+          "selector"
+        ],
+        "title": "RequiredEvidence",
+        "type": "object"
+      },
+      "SimulationSelector": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "simulation",
+            "title": "Kind",
+            "type": "string"
+          },
+          "analysis": {
+            "enum": [
+              "structural",
+              "motion"
+            ],
+            "title": "Analysis",
+            "type": "string"
+          },
+          "case_sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Case Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "analysis",
+          "case_sha256"
+        ],
+        "title": "SimulationSelector",
+        "type": "object"
+      },
+      "VendorSelector": {
+        "additionalProperties": false,
+        "properties": {
+          "vendor": {
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+            "title": "Vendor",
+            "type": "string"
+          },
+          "sku": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+            "title": "Sku",
+            "type": "string"
+          },
+          "kind": {
+            "const": "vendor",
+            "title": "Kind",
+            "type": "string"
+          },
+          "document": {
+            "enum": [
+              "datasheet",
+              "quote",
+              "certificate"
+            ],
+            "title": "Document",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vendor",
+          "sku",
+          "kind",
+          "document"
+        ],
+        "title": "VendorSelector",
+        "type": "object"
+      },
       "FabricationPacket": {
         "additionalProperties": false,
         "properties": {
@@ -5981,6 +6280,23 @@
             },
             "title": "Evidence",
             "type": "object"
+          },
+          "evidence_records": {
+            "items": {
+              "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Evidence Records",
+            "type": "array"
+          },
+          "required_records": {
+            "items": {
+              "$ref": "#/components/schemas/RequiredEvidence"
+            },
+            "maxItems": 16,
+            "title": "Required Records",
+            "type": "array"
           }
         },
         "required": [
@@ -6077,7 +6393,8 @@
               "brep",
               "mccad",
               "kicad_pcb",
-              "kicad_sch"
+              "kicad_sch",
+              "evidence"
             ],
             "title": "Format",
             "type": "string"
@@ -7127,6 +7444,435 @@
           "tolerance_mm"
         ],
         "title": "HealCAD",
+        "type": "object"
+      },
+      "EvidenceAttachment": {
+        "additionalProperties": false,
+        "properties": {
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "format": {
+            "const": "evidence",
+            "default": "evidence",
+            "title": "Format",
+            "type": "string"
+          },
+          "size": {
+            "exclusiveMinimum": 0,
+            "maximum": 8388608,
+            "title": "Size",
+            "type": "integer"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "extension": {
+            "enum": [
+              "csv",
+              "json",
+              "pdf",
+              "txt"
+            ],
+            "title": "Extension",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256",
+          "size",
+          "label",
+          "extension"
+        ],
+        "title": "EvidenceAttachment",
+        "type": "object"
+      },
+      "InspectionEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "inspection",
+            "title": "Kind",
+            "type": "string"
+          },
+          "sheet": {
+            "maximum": 128,
+            "minimum": 1,
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "drawing": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Drawing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "sheet",
+          "axis",
+          "drawing"
+        ],
+        "title": "InspectionEvidence",
+        "type": "object"
+      },
+      "MeasurementEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "physical_measurement",
+            "title": "Kind",
+            "type": "string"
+          },
+          "requirement": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Requirement"
+          },
+          "origin": {
+            "enum": [
+              "observed",
+              "synthetic"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "observed_on": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "specimen": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Specimen",
+            "type": "string"
+          },
+          "operator": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Operator",
+            "type": "string"
+          },
+          "instrument": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Instrument",
+            "type": "string"
+          },
+          "calibration": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Calibration",
+            "type": "string"
+          },
+          "procedure": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Procedure",
+            "type": "string"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/Quantity"
+          },
+          "uncertainty": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000000.0,
+            "title": "Uncertainty",
+            "type": "number"
+          },
+          "uncertainty_basis": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Uncertainty Basis",
+            "type": "string"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAttachment"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Attachments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "origin",
+          "observed_on",
+          "specimen",
+          "operator",
+          "instrument",
+          "calibration",
+          "procedure",
+          "reading",
+          "uncertainty",
+          "uncertainty_basis",
+          "attachments"
+        ],
+        "title": "MeasurementEvidence",
+        "type": "object"
+      },
+      "Quantity": {
+        "additionalProperties": false,
+        "properties": {
+          "value": {
+            "maximum": 1000000000000.0,
+            "minimum": -1000000000000.0,
+            "title": "Value",
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "mm",
+              "in",
+              "m",
+              "g",
+              "kg",
+              "N",
+              "MPa",
+              "deg",
+              "W",
+              "V",
+              "A",
+              "s",
+              "count"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "unit"
+        ],
+        "title": "Quantity",
+        "type": "object"
+      },
+      "SimulationEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "simulation",
+            "title": "Kind",
+            "type": "string"
+          },
+          "analysis": {
+            "enum": [
+              "structural",
+              "motion"
+            ],
+            "title": "Analysis",
+            "type": "string"
+          },
+          "result": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "analysis",
+          "result"
+        ],
+        "title": "SimulationEvidence",
+        "type": "object"
+      },
+      "VendorEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "vendor": {
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+            "title": "Vendor",
+            "type": "string"
+          },
+          "sku": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+            "title": "Sku",
+            "type": "string"
+          },
+          "kind": {
+            "const": "vendor",
+            "title": "Kind",
+            "type": "string"
+          },
+          "document": {
+            "enum": [
+              "datasheet",
+              "quote",
+              "certificate"
+            ],
+            "title": "Document",
+            "type": "string"
+          },
+          "observed_on": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Observed On",
+            "type": "string"
+          },
+          "issuer": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Issuer",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Reference",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "maxLength": 800,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Url"
+          },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceAttachment"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Attachments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "vendor",
+          "sku",
+          "kind",
+          "document",
+          "observed_on",
+          "issuer",
+          "reference",
+          "attachments"
+        ],
+        "title": "VendorEvidence",
+        "type": "object"
+      },
+      "AddEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/EvidenceScope"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "record": {
+            "discriminator": {
+              "mapping": {
+                "inspection": "#/components/schemas/InspectionEvidence",
+                "physical_measurement": "#/components/schemas/MeasurementEvidence",
+                "simulation": "#/components/schemas/SimulationEvidence",
+                "vendor": "#/components/schemas/VendorEvidence"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/InspectionEvidence"
+              },
+              {
+                "$ref": "#/components/schemas/MeasurementEvidence"
+              },
+              {
+                "$ref": "#/components/schemas/VendorEvidence"
+              },
+              {
+                "$ref": "#/components/schemas/SimulationEvidence"
+              }
+            ],
+            "title": "Record"
+          }
+        },
+        "required": [
+          "source",
+          "title",
+          "record"
+        ],
+        "title": "AddEvidence",
+        "type": "object"
+      },
+      "ReadEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Record Id"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ReadEvidence",
         "type": "object"
       },
       "ValidateExchange": {
@@ -8745,42 +9491,6 @@
           }
         },
         "title": "ProjectIntent",
-        "type": "object"
-      },
-      "Quantity": {
-        "additionalProperties": false,
-        "properties": {
-          "value": {
-            "maximum": 1000000000000.0,
-            "minimum": -1000000000000.0,
-            "title": "Value",
-            "type": "number"
-          },
-          "unit": {
-            "enum": [
-              "mm",
-              "in",
-              "m",
-              "g",
-              "kg",
-              "N",
-              "MPa",
-              "deg",
-              "W",
-              "V",
-              "A",
-              "s",
-              "count"
-            ],
-            "title": "Unit",
-            "type": "string"
-          }
-        },
-        "required": [
-          "value",
-          "unit"
-        ],
-        "title": "Quantity",
         "type": "object"
       },
       "RemoveMate": {

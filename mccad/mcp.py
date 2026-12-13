@@ -45,6 +45,7 @@ from .eda import eda_import as import_board
 from .eda import eda_plan as plan_board
 from .eda import eda_validate as validate_board
 from .eda import mcad_ecad_check as check_ecad
+from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
 from .harness import simulation_export as export_simulation
@@ -194,7 +195,7 @@ def order_list_export(request: OrderWorksheet) -> dict[str, object]:
 
 @server.tool()
 def artifact_register(request: RegisterCAD) -> dict[str, object]:
-    """Upload STEP, IGES, BREP or a native .mccad project in base64 chunks of up to 46080 bytes. Provide size and SHA-256. Omit data to query the next offset."""
+    """Register CAD, KiCad, project or evidence bytes in chunks up to 46080 bytes. Supply size and SHA-256. Omit data to query the next offset."""
     return register(request)
 
 
@@ -322,6 +323,18 @@ def artifact_manifest(request: BundleRef) -> dict[str, object]:
 def fabrication_packet(request: FabricationPacket) -> dict[str, object]:
     """Combine checked CAD, drawings, stock and inspection inputs for shop review."""
     return build_packet(request)
+
+
+@server.tool()
+def evidence_add(request: AddEvidence) -> dict[str, object]:
+    """Sign a scoped CAD inspection, measurement, supplier document or simulation record."""
+    return add_evidence(request)
+
+
+@server.tool()
+def evidence_read(request: ReadEvidence) -> dict[str, object]:
+    """Read a signed engineering record or the records and claims in a reviewed packet."""
+    return read_evidence(request)
 
 
 @server.tool()

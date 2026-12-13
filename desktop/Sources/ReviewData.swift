@@ -650,6 +650,23 @@ struct ShopReview: Decodable {
         let summary: Summary
         let issues: [Issue]
         let files: [File]
+        let engineering_records: [EngineeringRecord]?
+        let evidence_claims: [EvidenceClaim]?
+    }
+    struct EngineeringRecord: Decodable, Identifiable {
+        struct Scope: Decodable {
+            let kind: String
+            let id: String?
+        }
+        let id: String
+        let title: String
+        let scope: Scope
+        let disposition: String
+        let files: [String: String]
+    }
+    struct EvidenceClaim: Decodable, Identifiable {
+        let id: String
+        let satisfied: Bool
     }
 
     let contents: Contents

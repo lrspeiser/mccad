@@ -65,6 +65,7 @@ from .eda import (
     eda_validate,
     mcad_ecad_check,
 )
+from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
 from .harness import HarnessPlan, HarnessSimulation, harness_plan, simulation_export
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
@@ -214,6 +215,8 @@ COMMANDS = {
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),
     "/v2/cad/heal": (HealCAD, heal_cad),
+    "/v2/evidence/add": (AddEvidence, add_evidence),
+    "/v2/evidence/read": (ReadEvidence, read_evidence),
     "/v2/cad/validate": (ValidateExchange, validate_exchange),
     "/v2/assembly": (AssemblyReview, review),
     "/v2/assembly/edit": (AssemblyEdit, edit),
