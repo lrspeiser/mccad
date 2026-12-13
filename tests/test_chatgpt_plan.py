@@ -33,7 +33,7 @@ from mccad.chatgpt_account import (
 from mccad.chatgpt_chat import response, turn
 from mccad.desktop_chat import Prompt
 from mccad.revisions import Missing, Read, read
-from tests.test_desktop_chat import run_chat
+from tests.test_desktop_chat import CHAT_TOOL_NAMES, run_chat
 
 
 def test_chatgpt_actions_require_eligible_pilot(monkeypatch, tmp_path):
@@ -294,17 +294,7 @@ def test_streamed_plan_tools_create_checked_step(tmp_path, monkeypatch):
         assert data["store"] is False and data["stream"] is True
         assert "previous_response_id" not in data
         assert "plan-cad" in data["instructions"] and data["model"] == "plan-model"
-        assert {tool["name"] for tool in data["tools"]} == {
-            "plate_preview",
-            "change_preview",
-            "revision_read",
-            "design_schema",
-            "model_tree",
-            "feature_plan",
-            "assembly_tree",
-            "assembly_solve",
-            "sketch_solve",
-        }
+        assert {tool["name"] for tool in data["tools"]} == CHAT_TOOL_NAMES
         requests += 1
         if requests == 1:
             return stream(

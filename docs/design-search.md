@@ -47,7 +47,7 @@ The seeded uniform baseline sampled without replacement from the same eligible d
 | 106 mm comparison support | 3/3 | 3/3 | 14.88 g | 16.74 g |
 | 155 mm comparison support | 3/3 | 3/3 | 33.48 g | 33.48 g |
 
-All 18 finalist STEP files reopened as valid solids. On the development brief, ranking found the lighter passing design and uniform sampling found more passing choices. The experiment covers one registered generator, two comparison briefs, one seed and local CPU workers. The verified design uses a nominal demo material and an idealized cantilever load case. Physical qualification, sourced material confirmation, broader domain comparisons and GPU and remote worker parity are open.
+All 18 finalist STEP files reopened as valid solids. The signed Mac build reproduced the same accepted revision, and the portable archive rebuilt it in a separate workspace. In a recovery test, stopping the worker after one checkpoint left two exact trials to run. Retrying reused that checkpoint and selected the same passing support. On the development brief, ranking found the lighter passing design and uniform sampling found more passing choices. The experiment covers one registered generator, two comparison briefs, one seed and local CPU workers. The verified design uses a nominal demo material and an idealized cantilever load case. Physical qualification, sourced material confirmation, broader domain comparisons and GPU and remote worker parity are open.
 
 Run the same MCP comparison in a fresh workspace with the FEA dependencies installed.
 

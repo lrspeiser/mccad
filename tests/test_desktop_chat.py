@@ -12,6 +12,40 @@ from mcp.client.stdio import stdio_client
 
 from mccad.revisions import Missing, Read, read
 
+CHAT_TOOL_NAMES = frozenset(
+    {
+        "analysis_case_plan",
+        "analysis_result",
+        "analysis_run",
+        "assembly_solve",
+        "assembly_tree",
+        "bom_generate",
+        "catalog_lock",
+        "catalog_part_get",
+        "catalog_search",
+        "change_preview",
+        "design_schema",
+        "drawing_generate",
+        "drawing_plan",
+        "fabrication_packet",
+        "feature_plan",
+        "harness_plan",
+        "joint_check",
+        "mass_properties",
+        "material_assign",
+        "material_lookup",
+        "mcad_ecad_check",
+        "model_tree",
+        "motion_case_plan",
+        "motion_run",
+        "plate_preview",
+        "release_preflight",
+        "revision_read",
+        "simulation_export",
+        "sketch_solve",
+    }
+)
+
 
 def run_chat(request):
     process = subprocess.run(
@@ -77,37 +111,7 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
         async with stdio_client(command) as channel, ClientSession(*channel) as session:
             await session.initialize()
             tools = {tool.name for tool in (await session.list_tools()).tools}
-            assert tools == {
-                "change_preview",
-                "revision_read",
-                "design_schema",
-                "model_tree",
-                "feature_plan",
-                "assembly_tree",
-                "assembly_solve",
-                "motion_case_plan",
-                "motion_run",
-                "drawing_plan",
-                "drawing_generate",
-                "joint_check",
-                "catalog_search",
-                "catalog_part_get",
-                "catalog_lock",
-                "bom_generate",
-                "material_lookup",
-                "material_assign",
-                "mass_properties",
-                "fabrication_packet",
-                "release_preflight",
-                "harness_plan",
-                "simulation_export",
-                "mcad_ecad_check",
-                "analysis_case_plan",
-                "analysis_run",
-                "analysis_result",
-                "sketch_solve",
-                "plate_preview",
-            }
+            assert tools == CHAT_TOOL_NAMES
             opened = await session.call_tool("revision_read", {})
             assert opened.structuredContent["context"]["project"] == "optical-plate"
             for field in ({"project": "different-plate"}, {"base": "b" * 64}, {"branch": "other"}):
