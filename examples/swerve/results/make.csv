@@ -1,0 +1,4 @@
+part,qty,stock,alloy,length_mm,width_mm,height_mm,wall_mm,step,dxf,operation
+cross,2,WCP-0922,6061-T6,685.8,25.4,50.8,3.175,part-cross.step,cross.dxf,Square saw. Drill both narrow faces. DXF outer rectangle reference only.
+side,2,WCP-0922,6061-T6,635.0,25.4,50.8,3.175,part-side.step,side.dxf,Square saw. Drill both narrow faces. DXF outer rectangle reference only.
+gusset,4,WCP-1315,6061-T6,127,127,3.175,,part-gusset.step,gusset.dxf,Router contour and through holes

@@ -4,3 +4,4 @@
 *.stl binary
 *.dxf binary
 *.csv -text whitespace=cr-at-eol
+*.pdf binary

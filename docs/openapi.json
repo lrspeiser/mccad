@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.9.0"
+    "version": "0.10.0"
   },
   "servers": [
     {
@@ -822,6 +822,17 @@
       "Custom": {
         "additionalProperties": false,
         "properties": {
+          "swerve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SwerveInputs"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "kind": {
             "const": "custom.v1",
             "title": "Kind",
@@ -1194,6 +1205,95 @@
           "max_below_mm"
         ],
         "title": "Site",
+        "type": "object"
+      },
+      "SwerveInputs": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "swerve_base.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "width_in": {
+            "default": 27,
+            "maximum": 34,
+            "minimum": 24,
+            "multipleOf": 0.125,
+            "title": "Width In",
+            "type": "number"
+          },
+          "depth_in": {
+            "default": 27,
+            "maximum": 34,
+            "minimum": 24,
+            "multipleOf": 0.125,
+            "title": "Depth In",
+            "type": "number"
+          },
+          "max_mass_g": {
+            "default": 5000,
+            "description": "Frame, gussets and screw envelopes only. Excludes the four purchased modules.",
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "rail_point_load_n": {
+            "default": 500,
+            "description": "Separate midspan load on the longest simply supported rail",
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Rail Point Load N",
+            "type": "number"
+          },
+          "max_sag_mm": {
+            "default": 0.45,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Max Sag Mm",
+            "type": "number"
+          },
+          "max_bend_mpa": {
+            "default": 60,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Max Bend Mpa",
+            "type": "number"
+          },
+          "module_lateral_n": {
+            "default": 300,
+            "description": "In-plane load at steering axis in the interface plane",
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Module Lateral N",
+            "type": "number"
+          },
+          "max_single_wall_bearing_mpa": {
+            "default": 50,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Max Single Wall Bearing Mpa",
+            "type": "number"
+          },
+          "max_shank_shear_mpa": {
+            "default": 50,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Max Shank Shear Mpa",
+            "type": "number"
+          },
+          "include_vendor_step": {
+            "default": false,
+            "description": "Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
+            "title": "Include Vendor Step",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SwerveInputs",
         "type": "object"
       },
       "Write": {
@@ -3175,6 +3275,95 @@
         "title": "Support",
         "type": "object"
       },
+      "Swerve": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "default": 5000,
+            "description": "Frame, gussets and screw envelopes only. Excludes the four purchased modules.",
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "swerve_base.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "width_in": {
+            "default": 27,
+            "maximum": 34,
+            "minimum": 24,
+            "multipleOf": 0.125,
+            "title": "Width In",
+            "type": "number"
+          },
+          "depth_in": {
+            "default": 27,
+            "maximum": 34,
+            "minimum": 24,
+            "multipleOf": 0.125,
+            "title": "Depth In",
+            "type": "number"
+          },
+          "rail_point_load_n": {
+            "default": 500,
+            "description": "Separate midspan load on the longest simply supported rail",
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Rail Point Load N",
+            "type": "number"
+          },
+          "max_sag_mm": {
+            "default": 0.45,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Max Sag Mm",
+            "type": "number"
+          },
+          "max_bend_mpa": {
+            "default": 60,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Max Bend Mpa",
+            "type": "number"
+          },
+          "module_lateral_n": {
+            "default": 300,
+            "description": "In-plane load at steering axis in the interface plane",
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Module Lateral N",
+            "type": "number"
+          },
+          "max_single_wall_bearing_mpa": {
+            "default": 50,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Max Single Wall Bearing Mpa",
+            "type": "number"
+          },
+          "max_shank_shear_mpa": {
+            "default": 50,
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Max Shank Shear Mpa",
+            "type": "number"
+          },
+          "include_vendor_step": {
+            "default": false,
+            "description": "Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
+            "title": "Include Vendor Step",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Swerve",
+        "type": "object"
+      },
       "Transfer": {
         "additionalProperties": false,
         "properties": {
@@ -3334,6 +3523,7 @@
                 "mount_equipment.v1": "#/components/schemas/MountingPlate",
                 "raise_display.v1": "#/components/schemas/Riser",
                 "support_load.v1": "#/components/schemas/Support",
+                "swerve_base.v1": "#/components/schemas/Swerve",
                 "transfer_load.v1": "#/components/schemas/Transfer"
               },
               "propertyName": "kind"
@@ -3362,6 +3552,9 @@
               },
               {
                 "$ref": "#/components/schemas/Splice"
+              },
+              {
+                "$ref": "#/components/schemas/Swerve"
               }
             ],
             "title": "Requirement"

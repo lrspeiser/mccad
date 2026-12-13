@@ -6,7 +6,9 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.9 adds [assembled loads and automatic redesign](service.md) to instrument and equipment-panel synthesis. The check couples rigid device masses to flexible plates, ranks failures by demand relative to the specified limits and compares support patterns or stock. Weight, price and motion change together. Validate prototype bending and load sharing, characterize the supporting structure and obtain measured joint data before relying on the predictions.
+Release 0.10 adds [WCP swerve base synthesis](swerve.md). The frame and shop packet can be rebuilt via MCP or HTTP. The detailed path registers and checks pinned vendor CAD. Multi-module dynamic loads, electronics installation, wiring and physical qualification remain open.
+
+Release 0.9 added [assembled loads and automatic redesign](service.md) to instrument and equipment-panel synthesis. The check couples rigid device masses to flexible plates, ranks failures by demand relative to the specified limits and compares support patterns or stock. Weight, price and motion change together. Validate prototype bending and load sharing, characterize the supporting structure and obtain measured joint data before relying on the predictions.
 
 Release 0.8 added [selection and inspection of riveted joints](splice.md). The solver selects hardware and joint geometry, tests the loss of each fastener on two meshes and can compare supplied dimensions with a signed build. The next validation step is to measure real coupons and compare their force, displacement and failure modes with predictions. Three-dimensional contact, joint fatigue and qualification remain open.
 

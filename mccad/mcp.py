@@ -24,13 +24,15 @@ server = FastMCP("mccad")
 
 @server.tool()
 def equipment_catalog() -> dict[str, object]:
-    """List equipment, sheet stock, fasteners, blind rivet strengths, price observations and sources."""
+    """List WCP swerve kits, equipment, sheet stock, fasteners, blind rivet strengths, price observations and sources."""
     return parts_catalog()
 
 
 @server.tool()
 def design_synthesize(request: Synthesize) -> dict[str, object]:
-    """Design supports, enclosures, equipment plates, instruments, risers, plates, riveted joints or swinging covers.
+    """Design supports, enclosures, equipment plates, instruments, risers, plates, riveted joints, swinging covers or a WCP X2 drive base.
+    For swerve_base.v1 get STEP, drill DXFs, shop PDF, vendor BOM and drive constants.
+    Set include_vendor_step to add the detailed four-module assembly on a provisioned server.
     Supply engineering limits. Use screen_only for a dry run. A selected trial creates
     an editable revision and a signed bundle. Use artifact_read to retrieve its files.
     Optional service checks plate bending and connection loss for mounted equipment and instruments.

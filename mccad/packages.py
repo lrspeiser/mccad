@@ -82,6 +82,41 @@ def generate(root, source, plan, verify_spice):
     }
 
 
+BLOCK = 1024 * 1024
+
+
+def index_large_files(root):
+    """Bind 1 MiB blocks so a remote 64 KiB read need not hash a 130 MiB STEP each time."""
+    records = {}
+    for p in root.iterdir():
+        if p.stat().st_size < 16 * BLOCK:
+            continue
+        with p.open("rb") as f:
+            blocks = [hashlib.sha256(b).hexdigest() for b in iter(lambda: f.read(BLOCK), b"")]
+        records[p.name] = {"size": p.stat().st_size, "blocks": blocks}
+    return {"block_index": records} if records else {}
+
+
+def authenticated_block(path, entry, offset, limit):
+    size = entry["size"]
+    if path.stat().st_size != size:
+        raise ConflictFile("artifact size mismatch")
+    if offset > size:
+        raise ValueError("offset exceeds file size")
+    first = offset // BLOCK
+    end = min(offset + limit, size)
+    buf = bytearray()
+    with path.open("rb") as f:
+        f.seek(first * BLOCK)
+        for i in range(first, (end + BLOCK - 1) // BLOCK):
+            chunk = f.read(BLOCK)
+            if not hmac.compare_digest(hashlib.sha256(chunk).hexdigest(), entry["blocks"][i]):
+                raise ConflictFile("artifact block digest mismatch")
+            buf.extend(chunk)
+    start = offset % BLOCK
+    return bytes(buf[start : start + limit]), size, end
+
+
 def publish(root, record, built):
     """Bind the actual verified files to their immutable revision, then publish atomically."""
     plan = json.loads((root / "plan.json").read_text())
@@ -115,6 +150,7 @@ def publish(root, record, built):
         "revision": record["revision"],
         "status": "exploratory",
         **built,
+        **index_large_files(root),
         "sha256": {path.name: sha(path) for path in sorted(root.iterdir())},
     }
     save(root, "manifest.json", manifest)
@@ -127,14 +163,12 @@ def verified_record(request: Materialize):
     record = load(request)
     source = record["source"]
     s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
-    if source["kind"] == "instrument.v1":
-        from .revisions import prepare
+    if source["kind"] == "instrument.v1" or source.get("swerve"):
+        from .revisions import Custom, prepare
 
-        _, trial = prepare(Instrument.model_validate(source))
+        _, trial = prepare((Custom if source.get("swerve") else Instrument).model_validate(source))
         if trial["fingerprints"] != record["plan"]["fingerprints"]:
-            raise RuntimeError(
-                "installed design or supplier snapshot changed, recompile a new revision"
-            )
+            raise RuntimeError("design or supplier snapshot changed, recompile a new revision")
     if s and digest(compile_model(model(s))["model"]) != record["model_sha256"]:
         raise RuntimeError("enclosure generator changed, recompile as a new revision")
     return record
@@ -146,6 +180,20 @@ def materialize(request: Materialize):
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
         built = generate(root, source, record["plan"], request.verify_spice)
+        if source.get("swerve"):
+            from .swerve import replay
+            from .swerve_brief import SwerveInputs
+
+            task, trial = replay(
+                SwerveInputs.model_validate(source["swerve"]), record["plan"]["model"]
+            )
+            checks = task.verify(root, trial, built)
+            if (
+                built["warnings"]
+                or built["mass_g"] > task.max_mass_g
+                or any(not c.evidence()["passed"] for c in checks)
+            ):
+                raise ValueError("Swerve revision failed verification")
         return publish(root, record, built)
 
 
@@ -156,20 +204,26 @@ def artifact(request: Artifact):
     index = root / "manifest.json"
     if not index.is_file() or not hmac.compare_digest(signature, sign(run + ":" + sha(index))):
         raise Missing("unknown or modified bundle")
-    files = json.loads(index.read_text())["sha256"]
+    manifest = json.loads(index.read_text())
+    files = manifest["sha256"]
     if request.name != "manifest.json" and request.name not in files:
         raise Missing("unknown file")
     path = root / request.name
-    signature = sha(path)
-    if request.name in files and not hmac.compare_digest(signature, files[request.name]):
-        raise ConflictFile("artifact digest mismatch")
-    size = path.stat().st_size
-    if request.offset > size:
-        raise ValueError("offset exceeds file size")
-    with path.open("rb") as f:
-        f.seek(request.offset)
-        content = f.read(request.limit)
-        end = f.tell()
+    entry = manifest.get("block_index", {}).get(request.name)
+    if entry:
+        signature = files[request.name]
+        content, size, end = authenticated_block(path, entry, request.offset, request.limit)
+    else:
+        signature = sha(path)
+        if request.name in files and not hmac.compare_digest(signature, files[request.name]):
+            raise ConflictFile("artifact digest mismatch")
+        size = path.stat().st_size
+        if request.offset > size:
+            raise ValueError("offset exceeds file size")
+        with path.open("rb") as f:
+            f.seek(request.offset)
+            content = f.read(request.limit)
+            end = f.tell()
     return {
         "sha256": signature,
         "size": size,

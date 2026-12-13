@@ -24,6 +24,7 @@ from .splice import Splice
 from .stand import Riser
 from .study import digest
 from .support import Support
+from .swerve import Swerve
 from .topology import Transfer
 from .validation import Strict
 
@@ -32,7 +33,15 @@ class Synthesize(Strict):
     project: Project
     base: Sha | None = None
     requirement: Annotated[
-        Support | Housing | MountingPlate | Installation | Riser | Transfer | Access | Splice,
+        Support
+        | Housing
+        | MountingPlate
+        | Installation
+        | Riser
+        | Transfer
+        | Access
+        | Splice
+        | Swerve,
         Field(discriminator="kind"),
     ]
     max_attempts: int = Field(default=6, ge=1, le=12)
@@ -123,6 +132,8 @@ def verify_trial(task, trial, root, service=None):
         attempt["service"] = built["service"]
     if "motion" in built:
         attempt["motion"] = built["motion"]
+    if "swerve" in built:
+        attempt["swerve"] = built["swerve"]
     if "splice" in built:
         attempt["splice"] = built["splice"]
     return attempt, root, source, built

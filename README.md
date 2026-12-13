@@ -2,7 +2,15 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.9** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.10** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Build a WCP X2 swerve drive
+
+**[Watch the 16-second assembly](examples/milestones/10-swerve.mp4)** · [Shop drawings](examples/swerve/results/shop.pdf) · [Parts to buy](examples/swerve/results/buy.csv) · [Frame STEP and DXFs](examples/swerve/results/wcp-x2-frame.zip) · [Generate the full drivetrain](docs/swerve.md)
+
+Send the [drive brief](examples/swerve/drive.json) to the same MCP server. McCAD sizes a 27 × 27 in frame, drills four tubes, cuts four gussets and aligns 40 mounting screws to four WCP X2 modules. The detailed build uses the supplier STEP locally and reopens 408 solids. The included frame package works offline. The drive still needs a control system and physical validation.
+
+![Four WCP X2 modules under an aluminum frame with custom corner gussets](examples/swerve/results/assembled.png)
 
 ## Design for a failed connection
 

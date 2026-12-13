@@ -248,7 +248,7 @@ def definition():
         }
     return {
         "openapi": "3.1.0",
-        "info": {"title": "McCAD local study API", "version": "0.9.0"},
+        "info": {"title": "McCAD local study API", "version": "0.10.0"},
         "servers": [{"url": "http://127.0.0.1:8765"}],
         "security": [{"token": []}],
         "paths": paths,

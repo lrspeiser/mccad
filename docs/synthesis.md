@@ -10,6 +10,7 @@ Two solvers can also [consider the loss of a connection and redesign the assembl
 
 | Brief | Passed the fast screen | Selected result | Files |
 |---|---:|---|---|
+| [WCP X2 drive base](../examples/swerve/drive.json) | 1 of 3 | 27 in frame, 20 in steering centers, 40 mounting screws | [Make and buy](swerve.md) |
 | [Instrument with support rails](../examples/service/robot.json) | 2,016 of 60,480 | A lost frame connection exceeds the motion limits. Adding two bolts brings the model within limits. | [Assembly](../examples/service/results/robot.zip) · [Faults](service.md) |
 | [Riveted robot panel](../examples/splice/robot.json) | 14 of 14,240 | Four rivets, 44 mm overlap. The 40 mm option missed the shear target when one rivet was lost. | [STEP and inspection package](../examples/splice/results/robot.zip) · [Comparison](splice.md) |
 | [Service cover](../examples/access/lab.json) | 6 of 16 | A rack blocks a candidate at 45°. The opposite direction clears. | [CAD, purchase list and motion model](../examples/access/results/lab.zip) |

@@ -124,3 +124,17 @@ Use the film environment above. Add `--device METAL` on a compatible Mac. Use a 
 .tools/film/bin/python -m examples.film.service_render .tools/film09
 .tools/film/bin/python -m examples.film.service .tools/film09 examples/milestones/09-service.mp4
 ```
+
+## 10 · A four-module WCP X2 base
+
+[Watch the 16-second assembly](../examples/milestones/10-swerve.mp4) · [Parts, drawings and limits](swerve.md) · [MCP request](../examples/swerve/drive.json)
+
+The film starts with the four rails, places the upper gussets, raises the four WCP modules into place and seats the mounting screws. The camera follows one corner from above and below. McCAD generates the frame meshes and transforms. The module meshes come from WCP's pinned model with the same motor simplification used for the final STEP. The gold screw finish highlights the attachment pattern. Colors and timing are illustrative.
+
+Run the [detailed build](swerve.md) first. Reuse the Blender environment above. The following commands render the checked 27 in example.
+
+```sh
+uv run --locked python -m examples.film.swerve mesh out/wcp-x2-drive .tools/film10
+.tools/film/bin/python -m examples.film.swerve render out/wcp-x2-drive .tools/film10 --device METAL
+.tools/film/bin/python -m examples.film.swerve encode out/wcp-x2-drive .tools/film10
+```

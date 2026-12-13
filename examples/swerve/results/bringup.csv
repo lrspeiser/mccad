@@ -1,0 +1,9 @@
+quantity,item,source,planning_note
+1,roboRIO 2.0 with system storage,https://www.ni.com/en/shop/model/roborio.html,Robot controller and deployed drive software
+1,Pigeon 2.0 or equivalent IMU,https://wcproducts.com/products/ctre-sensors,Field-relative heading
+1,REV Power Distribution Hub REV-11-1850,https://www.revrobotics.com/rev-11-1850/,Include distribution mounting and covers
+8 motor branches + auxiliary protection,Compatible branch breakers,https://wcproducts.com/products/breakers,"Size per actual loads, conductor ratings and applicable rules"
+1 set,"Main breaker, battery, charger, restraint and main cables",https://www.firstinspires.org/robotics/frc/kit-of-parts,"Check battery interface, lugs, polarity and disconnect"
+1 set,"Robot radio, Ethernet, controller and radio power",https://www.firstinspires.org/robotics/frc/kit-of-parts,Include the correct radio power interface for the chosen season
+1 lot,"Power, CAN and sensor leads, connectors and strain relief",https://wcproducts.com/products/wire,"Eight motors, four encoders and IMU. Route, size, terminate and verify before power."
+1 set,"Electronics deck, retention, mounts and bumpers",https://www.firstinspires.org/robotics/frc/kit-of-parts,Design after confirming robot layout and current rules

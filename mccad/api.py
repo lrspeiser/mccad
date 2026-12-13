@@ -44,17 +44,18 @@ def explore(request: Request):
 
 
 def worker(name, root, *extra):
+    timeout = 300 if name == "swerve_vendor" else 120
     try:
         proc = subprocess.run(
             [sys.executable, "-m", f"mccad.{name}", str(root), *extra],
             capture_output=True,
             check=False,
             text=True,
-            timeout=120,
+            timeout=timeout,
             env={k: v for k, v in os.environ.items() if k != "MCCAD_TOKEN"},
         )
     except subprocess.TimeoutExpired as error:
-        raise RuntimeError(f"{name} worker exceeded 120 seconds") from error
+        raise RuntimeError(f"{name} worker exceeded {timeout} seconds") from error
     if proc.returncode:
         error = proc.stderr.strip().splitlines()
         raise RuntimeError(f"{name} worker failed: {error[-1] if error else proc.returncode}")
