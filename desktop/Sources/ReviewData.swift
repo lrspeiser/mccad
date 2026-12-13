@@ -1,0 +1,209 @@
+import AppKit
+import CryptoKit
+import Foundation
+
+typealias JSONObject = [String: Any]
+
+func json(_ url: URL) -> JSONObject {
+    guard let bytes = try? Data(contentsOf: url),
+          let obj = try? JSONSerialization.jsonObject(with: bytes) as? JSONObject
+    else { return [:] }
+    return obj
+}
+
+enum AppPaths {
+    static var workspace: URL {
+        let environment = ProcessInfo.processInfo.environment
+        if let override = environment["MCCAD_OUT"], !override.isEmpty {
+            return URL(fileURLWithPath: override, isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/McCAD/Workspace", isDirectory: true)
+    }
+
+    static var engine: URL {
+        Bundle.main.resourceURL!.appendingPathComponent("Engine", isDirectory: true)
+    }
+
+    static var samples: URL {
+        Bundle.main.resourceURL!.appendingPathComponent("Samples", isDirectory: true)
+    }
+
+    static func ensureWorkspace() throws {
+        try FileManager.default.createDirectory(at: workspace.appendingPathComponent("desktop"),
+           withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+    }
+
+    static var agentConfig: String {
+        let command = Bundle.main.executableURL!.path
+        let value = ["mcpServers": ["mccad": ["command": command, "args": ["--mcp"]]]]
+        guard let bytes = try? JSONSerialization.data(withJSONObject: value,
+             options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+        else { return command }
+        return String(decoding: bytes, as: UTF8.self)
+    }
+}
+
+struct ReviewItem: Identifiable, Equatable {
+    static let viewerNames = ["robot.glb", "assembly.glb", "single.glb", "original.glb"]
+
+    let id: String
+    let title: String
+    let subtitle: String
+    let folder: URL
+    let viewer: URL
+    let revision: String?
+    let sample: Bool
+    let date: Date
+
+    static func load(folder: URL, sample: Bool) -> ReviewItem? {
+        let manifest = json(folder.appendingPathComponent("manifest.json"))
+        guard let files = manifest["sha256"] as? [String: String],
+              let name = viewerNames.first(where: {
+                  files[$0] != nil &&
+                  FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
+              })
+        else { return nil }
+        let rev = (manifest["revision"] ?? manifest["source"]) as? String
+        let demo = json(folder.appendingPathComponent("sample.json"))
+        let provenance = json(folder.appendingPathComponent("provenance.json"))
+        let run = folder.lastPathComponent
+        if !sample && run.range(of: "^[a-f0-9]{32}$", options: .regularExpression) == nil {
+            return nil
+        }
+        let title = demo["title"] as? String ?? (provenance["project"] as? String)?
+            .replacingOccurrences(of: "-", with: " ")
+            .capitalized ?? "CAD assembly"
+        let subtitle = demo["subtitle"] as? String ?? rev.map { "Revision " + $0.prefix(8) } ?? "Imported model"
+        let values = try? folder.appendingPathComponent("manifest.json")
+            .resourceValues(forKeys: [.contentModificationDateKey])
+        return .init(id: sample ? "sample-" + run : run, title: title, subtitle: subtitle,
+             folder: folder, viewer: folder.appendingPathComponent(name), revision: rev,
+             sample: sample, date: values?.contentModificationDate ?? .distantPast)
+    }
+
+    func checkedViewer() throws -> Data {
+        let manifest = json(folder.appendingPathComponent("manifest.json"))
+        let files = manifest["sha256"] as? [String: String]
+        let values = try viewer.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard let expected = files?[viewer.lastPathComponent], values.isRegularFile == true,
+              let length = values.fileSize, (1...512 * 1024 * 1024).contains(length)
+        else { throw ReviewError.invalid("The GLB is missing or exceeds the viewer’s size limit.") }
+        let bytes = try Data(contentsOf: viewer, options: .mappedIfSafe)
+        let actual = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        guard actual == expected else { throw ReviewError.invalid("The GLB no longer matches the bundle checksum.") }
+        return bytes
+    }
+}
+
+enum ReviewError: LocalizedError {
+    case invalid(String)
+    var errorDescription: String? {
+        switch self { case let .invalid(message): return message }
+    }
+}
+
+func csv(_ url: URL) -> [[String: String]] {
+    guard let raw = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+    var rows: [[String]] = [], row: [String] = []
+    var field = "", quoted = false
+    var i = raw.startIndex
+    while i < raw.endIndex {
+        let c = raw[i]
+        raw.formIndex(after: &i)
+        if c == "\"" {
+            if quoted && i < raw.endIndex && raw[i] == "\"" {
+                field += "\""
+                raw.formIndex(after: &i)
+            } else { quoted.toggle() }
+        } else if c == "," && !quoted {
+            row.append(field); field = ""
+        } else if (c == "\n" || c == "\r" || c == "\r\n") && !quoted {
+            if !row.isEmpty || !field.isEmpty { rows.append(row + [field]) }
+            row = []; field = ""
+        } else { field.append(c) }
+    }
+    if !row.isEmpty || !field.isEmpty { rows.append(row + [field]) }
+    guard let header = rows.first, Set(header).count == header.count else { return [] }
+    return rows.dropFirst().compactMap { values in
+        guard values.count == header.count else { return nil }
+        return Dictionary(uniqueKeysWithValues: zip(header, values))
+    }
+}
+
+struct FeatureRow: Identifiable {
+    let id: String
+    let operation: String
+}
+
+struct CheckRow: Identifiable {
+    let id: String
+    let name: String
+    let detail: String
+    let passed: Bool
+}
+
+struct Purchase: Identifiable {
+    let id: String
+    let name: String
+    let qty: String
+    let cost: String
+    let vendor: URL?
+}
+
+struct ReviewEvidence {
+    var checks: [CheckRow] = []
+    var features: [FeatureRow] = []
+    var purchase: [Purchase] = []
+    var reportedClashes: [String] = []
+    var mass: Double?
+    var solids: Int?
+    var sag: Double?
+
+    init(_ item: ReviewItem? = nil) {
+        guard let path = item?.folder else { return }
+        let manifest = json(path.appendingPathComponent("manifest.json"))
+        let report = json(path.appendingPathComponent("decision.json"))
+        let properties = json(path.appendingPathComponent("properties.json"))
+        let sourceCheck = json(path.appendingPathComponent("source-check.json"))
+        let plan = json(path.appendingPathComponent("plan.json"))
+        let source = plan["model"] as? JSONObject
+        let members = source?["features"] as? [String: JSONObject] ?? [:]
+        features = (plan["order"] as? [String] ?? members.keys.sorted()).map {
+            FeatureRow(id: $0, operation: members[$0]?["op"] as? String ?? "feature")
+        }
+        let key = report["selected"] as? String
+        let winner = (report["attempts"] as? [JSONObject] ?? []).first {
+            $0["id"] as? String == key
+        }
+        checks = (winner?["verification"] as? [JSONObject] ?? []).enumerated().compactMap { i, c in
+            guard let name = c["metric"] as? String, let actual = c["actual"] as? Double,
+                let limit = c["limit"] as? Double, let ok = c["passed"] as? Bool
+            else { return nil }
+            let relation = c["operator"] as? String == ">=" ? "≥" : "≤"
+            return CheckRow(id: "\(i)-\(name)", name: name.replacingOccurrences(of: "_", with: " "),
+                detail: String(format: "%.3g %@ %.3g", actual, relation, limit), passed: ok)
+        }
+        purchase = csv(path.appendingPathComponent("buy.csv")).enumerated().compactMap { i, row in
+            let sku = row["sku"] ?? "item"
+            guard let label = row["item"] else { return nil }
+            let url = URL(string: row["order_url"] ?? "")
+            return Purchase(id: "\(i)-\(sku)", name: label, qty: row["quantity"] ?? "–",
+                cost: row["extended_usd"] ?? "", vendor: url?.scheme == "https" ? url : nil)
+        }
+        if let clashes = properties["interferences"] as? [JSONObject] {
+            reportedClashes = clashes.flatMap { issue in
+                (issue["pair"] as? [String]) ??
+                ["first", "second", "a", "b"].compactMap { issue[$0] as? String }
+            }
+        }
+        if let invalid = sourceCheck["invalid_occurrences"] as? [String], !invalid.isEmpty {
+            reportedClashes += invalid
+            checks.append(CheckRow(id: "import-validity", name: "Source geometry flags",
+                detail: invalid.count.formatted(), passed: false))
+        }
+        mass = (manifest["mass_g"] ?? properties["mass_g"]) as? Double
+        solids = manifest["solids"] as? Int
+        sag = json(path.appendingPathComponent("payload-check.json"))["deck_sag_mm"] as? Double
+    }
+}

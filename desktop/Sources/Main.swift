@@ -1,0 +1,91 @@
+import AppKit
+import Darwin
+import Foundation
+import SwiftUI
+
+struct DesktopApp: App {
+    var body: some Scene {
+        WindowGroup("McCAD") { ReviewWindow() }
+            .defaultSize(width: 1260, height: 800)
+    }
+}
+
+@main enum Main {
+    static func main() {
+        let command = Array(CommandLine.arguments.dropFirst())
+        switch command.first {
+        case "--mcp":
+            runPython(["-m", "mccad.mcp"])
+        case "--install":
+            guard command.count == 2 else { fail("Provide one CAD file.") }
+            runPython(["-m", "mccad.imports", "--install", command[1]])
+        case "--install-wcp":
+            runPython(["-m", "mccad.wcp"] + command.dropFirst())
+        case "--engine-check":
+            runPython(["-m", "mccad.desktop_check"])
+        case "--viewer-check":
+            do { try checkViewer() }
+            catch { fail(error.localizedDescription) }
+        case nil:
+            DesktopApp.main()
+        default:
+            fail("Use --mcp, --install, --install-wcp, --engine-check or --viewer-check.")
+        }
+    }
+
+    private static func runPython(_ args: [String]) -> Never {
+        let engine = AppPaths.engine
+        let runtime = engine.appendingPathComponent("Python")
+        let python = runtime.appendingPathComponent("bin/python3.12")
+        guard FileManager.default.isExecutableFile(atPath: python.path) else {
+            fail("The bundled McCAD runtime is missing.")
+        }
+        do { try AppPaths.ensureWorkspace() }
+        catch { fail(error.localizedDescription) }
+        setenv("MCCAD_OUT", AppPaths.workspace.path, 1)
+        setenv("MCCAD_DESKTOP", "1", 1)
+        setenv("PYTHONHOME", runtime.path, 1)
+        setenv("PYTHONPATH", engine.path, 1)
+        setenv("PYTHONNOUSERSITE", "1", 1)
+        setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
+        unsetenv("VIRTUAL_ENV")
+        unsetenv("MCCAD_PROJECTS")
+        unsetenv("MCCAD_TOKEN")
+        var argv = ([python.path] + args).map { strdup($0) }
+        argv.append(nil)
+        argv.withUnsafeMutableBufferPointer { bytes in
+            _ = execv(python.path, bytes.baseAddress!)
+        }
+        fail("Could not launch bundled Python: " + String(cString: strerror(errno)))
+    }
+
+    private static func checkViewer() throws {
+        let files = try FileManager.default.contentsOfDirectory(at: AppPaths.samples,
+            includingPropertiesForKeys: nil)
+        let demos = files.compactMap { ReviewItem.load(folder: $0, sample: true) }
+        guard demos.count == 2 else { throw ReviewError.invalid("Expected two review samples.") }
+        for item in demos {
+            let model = try ReviewScene(data: item.checkedViewer())
+            let report = ReviewEvidence(item)
+            guard model.names.count == 212, model.names.contains("cargo_reference"),
+                !report.checks.isEmpty, !report.features.isEmpty, !report.purchase.isEmpty else {
+                throw ReviewError.invalid("Incomplete sample data.")
+            }
+            let size = model.sizeMetres
+            guard let cargo = model.centre(of: "cargo_reference"),
+                abs(size.x - 0.8255) < 0.001, abs(size.z - 0.8255) < 0.001,
+                abs(cargo.x - 0.3302) < 0.0001, abs(cargo.z + 0.3302) < 0.0001,
+                (0.34...0.36).contains(cargo.y)
+            else { throw ReviewError.invalid("Viewer placement disagrees with the robot STEP.") }
+            let collisions = model.update(active: "cargo_reference", cadOffset: SIMD3(0, 0, -155),
+                highlighted: [], hidden: [])
+            guard !collisions.isEmpty else { throw ReviewError.invalid("Move preview failed to flag overlaps.") }
+            print("\(item.title): \(model.names.count) parts, \(report.features.count) features, \(report.purchase.count) buy lines, \(collisions.count) preview overlaps")
+        }
+    }
+
+    private static func fail(_ message: String) -> Never {
+        FileHandle.standardError.write(Data((message + "\n").utf8))
+        exit(1)
+    }
+}

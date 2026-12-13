@@ -4,6 +4,10 @@
 
 **McCAD 0.16** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles a cargo robot, an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
 
+## Review designs in McCAD for Mac
+
+Open an actual model, choose between revisions, preview a part move and inspect checks, features and purchasing. An MCP-capable chat client shares the app’s local workspace and can present generated revisions in the window. The Apple silicon pilot bundles the viewer, local engine and two robot examples. [Mac app and connection guide](docs/mac-app.md)
+
 ## Design and revise a robot from scratch
 
 Give your agent a payload, footprint, height and load requirements. McCAD compares fitted WCP X2 chassis and payload platforms, then returns a revision with review GLB, STEP, drawings, vendor BOM and evidence. Open the 3D model and ask the agent to change the requirements. Both revisions stay available. [Try the robot brief](docs/robot-trial.md) · [Local and team use](docs/using-mccad.md)

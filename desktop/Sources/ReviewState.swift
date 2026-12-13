@@ -1,0 +1,228 @@
+import AppKit
+import Combine
+import SceneKit
+import SwiftUI
+import UniformTypeIdentifiers
+
+final class ReviewState: ObservableObject {
+    @Published private(set) var options: [ReviewItem] = []
+    @Published private(set) var active: ReviewItem?
+    @Published private(set) var model: ReviewScene?
+    @Published private(set) var evidence = ReviewEvidence()
+    @Published private(set) var part: String?
+    @Published private(set) var hidden: Set<String> = []
+    @Published private(set) var candidates: [String] = []
+    @Published private(set) var delta: [Double] = [0, 0, 0]
+    @Published private(set) var cameraReset = 0
+    @Published var followAgent = true
+    @Published var operation: String?
+    @Published var problem: String?
+    private var liveIDs: Set<String> = []
+    private var requested: Set<String> = []
+    private var lastFocus: Double = 0
+
+    func refresh() {
+        do { try AppPaths.ensureWorkspace() }
+        catch { problem = error.localizedDescription; return }
+        func scan(_ location: URL, sample: Bool) -> [ReviewItem] {
+            let urls = (try? FileManager.default.contentsOfDirectory(at: location,
+                 includingPropertiesForKeys: [.isDirectoryKey],
+                 options: [.skipsHiddenFiles, .skipsPackageDescendants])) ?? []
+            return urls.compactMap { ReviewItem.load(folder: $0, sample: sample) }
+        }
+        let live = scan(AppPaths.workspace.appendingPathComponent("v2"), sample: false)
+            .sorted { $0.date == $1.date ? $0.id > $1.id : $0.date > $1.date }
+        let demos = scan(AppPaths.samples, sample: true).sorted { $0.id < $1.id }
+        let current = live + demos
+        if current != options { options = current }
+        let newIDs = Set(live.map { $0.id }).subtracting(liveIDs)
+        liveIDs = Set(live.map { $0.id })
+        let call = json(AppPaths.workspace.appendingPathComponent("desktop/present.json"))
+        let requestedAt = call["updated"] as? Double ?? 0
+        if requestedAt > lastFocus, let id = call["run"] as? String,
+           let option = live.first(where: { $0.id == id }) {
+            lastFocus = requestedAt
+            choose(option, accents: Set(call["highlights"] as? [String] ?? []))
+        } else if followAgent, let newest = live.first(where: { newIDs.contains($0.id) }) {
+            choose(newest)
+        } else if active == nil, let first = current.first {
+            choose(first)
+        }
+        publishContext()
+    }
+
+    func choose(_ item: ReviewItem, accents: Set<String> = []) {
+        if active == item && model != nil {
+            if requested != accents { requested = accents; redraw() }
+            return
+        }
+        do {
+            let scene = try ReviewScene(data: item.checkedViewer())
+            model = scene
+            active = item
+            let report = ReviewEvidence(item)
+            evidence = report
+            part = nil
+            hidden = []
+            delta = [0, 0, 0]
+            requested = accents
+            candidates = []
+            redraw()
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    func select(_ key: String?) {
+        if let key, model?.names.contains(key) != true { return }
+        part = key
+        delta = [0, 0, 0]
+        redraw()
+    }
+
+    func offset(_ axis: Int, _ millimetres: Double) {
+        guard part != nil, millimetres.isFinite, (-1000...1000).contains(millimetres) else { return }
+        delta[axis] = millimetres
+        redraw()
+    }
+
+    func resetPreview() {
+        delta = [0, 0, 0]
+        redraw()
+    }
+
+    func toggleHide() {
+        guard let part else { return }
+        if !hidden.insert(part).inserted { hidden.remove(part) }
+        redraw()
+    }
+
+    func showAll() {
+        hidden.removeAll()
+        redraw()
+    }
+
+    func resetCamera() {
+        model?.resetCamera()
+        cameraReset += 1
+    }
+
+    func redraw() {
+        candidates = model?.update(active: part,
+            cadOffset: SIMD3(Float(delta[0]), Float(delta[1]), Float(delta[2])),
+            highlighted: requested.union(evidence.reportedClashes), hidden: hidden) ?? []
+        publishContext()
+    }
+
+    private func publishContext() {
+        guard let active else { return }
+        var state: JSONObject = [
+            "title": active.title, "candidate_clashes": Array(candidates.prefix(40)),
+            "offset_mm": delta,
+            "updated": Date().timeIntervalSince1970
+        ]
+        if let part { state["part"] = part }
+        if !active.sample { state["run"] = active.id }
+        if let revision = active.revision { state["revision"] = revision }
+        if let bytes = try? JSONSerialization.data(withJSONObject: state) {
+            try? bytes.write(to: AppPaths.workspace.appendingPathComponent("desktop/selection.json"),
+                options: .atomic)
+        }
+    }
+
+    func copyChange() {
+        guard let active, let part else { return }
+        let numbers = delta.map { $0.formatted(.number.precision(.fractionLength(0...2))) }.joined(separator: ", ")
+        let description = """
+        Use McCAD’s desktop_context to inspect my current selection. Review \(active.title) at \(active.revision ?? active.id).
+        Check a translation of occurrence \(part) by [\(numbers)] mm in CAD X, Y, Z. Run the exact CAD fit check and present the new revision if the change passes.
+        """
+        putOnClipboard(description)
+    }
+
+    func importSTEP() {
+        guard operation == nil else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = ["step", "stp", "iges", "igs", "brep"]
+            .compactMap { UTType(filenameExtension: $0) }
+        panel.title = "Open a CAD assembly"
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK, let chosen = panel.url else { return }
+        operation = "Importing " + chosen.lastPathComponent
+        let process = Process()
+        process.executableURL = Bundle.main.executableURL
+        process.arguments = ["--install", chosen.path]
+        let pipe = Pipe()
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = pipe
+        DispatchQueue.global(qos: .userInitiated).async {
+            var trouble: String?
+            do {
+                try process.run()
+                let diagnostic = pipe.fileHandleForReading.readDataToEndOfFile()
+                process.waitUntilExit()
+                if process.terminationStatus != 0 {
+                    trouble = String(decoding: diagnostic.suffix(2400), as: UTF8.self)
+                }
+            } catch { trouble = error.localizedDescription }
+            let outcome = trouble
+            DispatchQueue.main.async {
+                self.operation = nil
+                self.problem = outcome
+                self.refresh()
+            }
+        }
+    }
+}
+
+func putOnClipboard(_ value: String) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(value, forType: .string)
+}
+
+final class PartView: SCNView {
+    var selected: ((String?) -> Void)?
+    var reset = -1
+    private var origin: NSPoint?
+    override func mouseDown(with event: NSEvent) {
+        origin = event.locationInWindow
+        super.mouseDown(with: event)
+    }
+    override func mouseUp(with event: NSEvent) {
+        super.mouseUp(with: event)
+        guard let start = origin else { return }
+        let finish = event.locationInWindow
+        if hypot(finish.x - start.x, finish.y - start.y) < 5 {
+            let found = hitTest(convert(finish, from: nil), options: [.categoryBitMask: 1])
+            selected?(found.first?.node.name)
+        }
+        origin = nil
+    }
+}
+
+struct CanvasView: NSViewRepresentable {
+    let model: ReviewScene
+    let reset: Int
+    let select: (String?) -> Void
+
+    func makeNSView(context: Context) -> PartView {
+        let view = PartView()
+        view.scene = model.scene
+        view.pointOfView = model.camera
+        view.allowsCameraControl = true
+        view.antialiasingMode = .multisampling4X
+        view.defaultCameraController.interactionMode = .orbitTurntable
+        view.selected = select
+        return view
+    }
+
+    func updateNSView(_ view: PartView, context: Context) {
+        view.selected = select
+        if view.scene !== model.scene || view.reset != reset {
+            view.scene = model.scene
+            view.pointOfView = model.camera
+            view.reset = reset
+        }
+    }
+}

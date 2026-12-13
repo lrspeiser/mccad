@@ -1,5 +1,7 @@
 """Local stdio server. Machine-readable messages only on stdout."""
 
+import os
+
 from mcp.server.fastmcp import FastMCP
 
 from .api import Build, Request, build, catalog, explore
@@ -187,6 +189,13 @@ def revision_build(request: Materialize) -> dict[str, object]:
 def artifact_read(request: Artifact) -> dict[str, object]:
     """Read a bounded base64 chunk of a signed build artifact. Follow next_offset to EOF."""
     return artifact(request)
+
+
+if os.getenv("MCCAD_DESKTOP") == "1":
+    from .desktop_bridge import desktop_context, desktop_present
+
+    server.tool()(desktop_context)
+    server.tool()(desktop_present)
 
 
 if __name__ == "__main__":

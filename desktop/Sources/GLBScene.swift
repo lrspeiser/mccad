@@ -1,0 +1,271 @@
+import AppKit
+import Foundation
+import SceneKit
+import simd
+
+struct Bounds {
+    var lo = SIMD3<Float>(repeating: .infinity)
+    var hi = SIMD3<Float>(repeating: -.infinity)
+
+    mutating func include(_ value: SIMD3<Float>) {
+        lo = simd_min(lo, value)
+        hi = simd_max(hi, value)
+    }
+
+    var corners: [SIMD3<Float>] {
+        (0..<8).map { bits in
+            SIMD3(bits & 1 == 0 ? lo.x : hi.x, bits & 2 == 0 ? lo.y : hi.y,
+                  bits & 4 == 0 ? lo.z : hi.z)
+        }
+    }
+
+    func translated(_ offset: SIMD3<Float>) -> Bounds {
+        Bounds(lo: lo + offset, hi: hi + offset)
+    }
+
+    func overlaps(_ other: Bounds) -> Bool {
+        let common = simd_min(hi, other.hi) - simd_max(lo, other.lo)
+        return common.x > 1e-5 && common.y > 1e-5 && common.z > 1e-5
+    }
+}
+
+final class ReviewScene {
+    let scene = SCNScene()
+    let camera = SCNNode()
+    private let aim = SCNNode()
+    private var indexed: [String: SCNNode] = [:]
+    private var bounds: [String: Bounds] = [:]
+    private var homes: [String: SIMD3<Float>] = [:]
+    private var annotations: [SCNNode] = []
+    private var previous: String?
+    private var total = Bounds()
+
+    var names: [String] { indexed.keys.sorted() }
+    var sizeMetres: SIMD3<Float> { total.hi - total.lo }
+
+    func centre(of part: String) -> SIMD3<Float>? {
+        bounds[part].map { ($0.lo + $0.hi) / 2 }
+    }
+
+    init(data: Data) throws {
+        func invalid() -> ReviewError { .invalid("The bundle contains an unsupported or invalid GLB.") }
+        func uint(_ offset: Int) -> Int {
+            data.withUnsafeBytes { Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: offset, as: UInt32.self))) }
+        }
+        guard data.count >= 28, Data(data.prefix(4)) == Data("glTF".utf8),
+              uint(4) == 2, uint(8) == data.count else { throw invalid() }
+        let jsonEnd = 20 + uint(12)
+        guard jsonEnd + 8 <= data.count, uint(16) == 0x4E4F534A,
+              uint(jsonEnd + 4) == 0x004E4942, jsonEnd + 8 + uint(jsonEnd) == data.count,
+              let doc = try JSONSerialization.jsonObject(with: data.subdata(in: 20..<jsonEnd)) as? JSONObject,
+              let views = doc["bufferViews"] as? [JSONObject],
+              let accessors = doc["accessors"] as? [JSONObject],
+              let meshes = doc["meshes"] as? [JSONObject],
+              let nodes = doc["nodes"] as? [JSONObject],
+              let scenes = doc["scenes"] as? [JSONObject], let first = scenes.first,
+              let roots = first["nodes"] as? [Int]
+        else { throw invalid() }
+        let bin = jsonEnd + 8
+        let materials = doc["materials"] as? [JSONObject] ?? []
+
+        func accessor(_ id: Int, expected: Int, width: Int) throws -> (offset: Int, count: Int) {
+            guard accessors.indices.contains(id),
+                  let v = accessors[id]["bufferView"] as? Int, views.indices.contains(v),
+                  let count = accessors[id]["count"] as? Int, count > 0, count <= 10_000_000,
+                  let size = views[v]["byteLength"] as? Int, size >= 0,
+                  accessors[id]["componentType"] as? Int == expected,
+                  views[v]["buffer"] as? Int == 0,
+                  views[v]["byteStride"] == nil
+            else { throw invalid() }
+            let start = views[v]["byteOffset"] as? Int ?? 0
+            let extra = accessors[id]["byteOffset"] as? Int ?? 0
+            guard start >= 0, extra >= 0, size <= data.count - bin,
+                  start <= data.count - bin - size, extra <= size, count * width <= size - extra
+            else { throw invalid() }
+            return (bin + start + extra, count)
+        }
+
+        var built: [Int: SCNGeometry] = [:]
+        func resolvedMesh(_ id: Int) throws -> SCNGeometry {
+            if let known = built[id] { return known }
+            guard meshes.indices.contains(id),
+                  let faces = meshes[id]["primitives"] as? [JSONObject], let first = faces.first,
+                  let attribs = first["attributes"] as? [String: Int], let pos = attribs["POSITION"]
+            else { throw invalid() }
+            let xyz = try accessor(pos, expected: 5126, width: 12)
+            let vertices: [SIMD3<Float>] = data.withUnsafeBytes { buffer in
+                (0..<xyz.count).map { n in
+                    let location = xyz.offset + n * 12
+                    return SIMD3(
+                        buffer.loadUnaligned(fromByteOffset: location, as: Float.self),
+                        buffer.loadUnaligned(fromByteOffset: location + 4, as: Float.self),
+                        buffer.loadUnaligned(fromByteOffset: location + 8, as: Float.self)
+                    )
+                }
+            }
+            guard vertices.allSatisfy({ $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+            else { throw invalid() }
+            var normals = Array(repeating: SIMD3<Float>.zero, count: vertices.count)
+            var elements: [SCNGeometryElement] = [], finishes: [SCNMaterial] = []
+            for face in faces {
+                guard let details = face["attributes"] as? [String: Int], details["POSITION"] == pos,
+                      let id = face["indices"] as? Int, (face["mode"] as? Int ?? 4) == 4
+                else { throw invalid() }
+                let info = try accessor(id, expected: 5125, width: 4)
+                guard info.count.isMultiple(of: 3) else { throw invalid() }
+                try data.withUnsafeBytes { buffer in
+                    for i in stride(from: 0, to: info.count, by: 3) {
+                        func index(_ n: Int) -> Int {
+                            Int(buffer.loadUnaligned(fromByteOffset: info.offset + 4 * (i + n), as: UInt32.self))
+                        }
+                        let (a, b, c) = (index(0), index(1), index(2))
+                        guard vertices.indices.contains(a), vertices.indices.contains(b),
+                              vertices.indices.contains(c) else { throw invalid() }
+                        let normal = simd_cross(vertices[b] - vertices[a], vertices[c] - vertices[a])
+                        normals[a] += normal; normals[b] += normal; normals[c] += normal
+                    }
+                }
+                elements.append(SCNGeometryElement(
+                    data: data.subdata(in: info.offset..<(info.offset + info.count * 4)),
+                    primitiveType: .triangles, primitiveCount: info.count / 3, bytesPerIndex: 4
+                ))
+                let material = SCNMaterial()
+                material.lightingModel = .blinn
+                material.isDoubleSided = true
+                if let index = face["material"] as? Int, materials.indices.contains(index),
+                   let info = materials[index]["pbrMetallicRoughness"] as? JSONObject,
+                   let color = info["baseColorFactor"] as? [Double], color.count == 4 {
+                    material.diffuse.contents = NSColor(srgbRed: color[0], green: color[1],
+                        blue: color[2], alpha: 1)
+                    material.transparency = CGFloat(color[3])
+                } else {
+                    material.diffuse.contents = NSColor(srgbRed: 0.56, green: 0.65, blue: 0.71, alpha: 1)
+                }
+                material.specular.contents = NSColor(white: 0.42, alpha: 1)
+                material.shininess = 22
+                finishes.append(material)
+            }
+            let geometry = SCNGeometry(sources: [
+                SCNGeometrySource(vertices: vertices.map { SCNVector3($0.x, $0.y, $0.z) }),
+                SCNGeometrySource(normals: normals.map {
+                    let n = simd_length_squared($0) > 1e-20 ? simd_normalize($0) : SIMD3<Float>(0, 1, 0)
+                    return SCNVector3(n.x, n.y, n.z)
+                })
+            ], elements: elements)
+            geometry.materials = finishes
+            built[id] = geometry
+            return geometry
+        }
+
+        var seen = Set<Int>()
+        func place(_ id: Int, in parent: SCNNode, depth: Int) throws {
+            guard depth < 96, nodes.indices.contains(id), seen.insert(id).inserted
+            else { throw invalid() }
+            let raw = nodes[id], node = SCNNode()
+            if let encoded = raw["matrix"] {
+                guard let numbers = encoded as? [NSNumber], numbers.count == 16 else { throw invalid() }
+                let values = numbers.map(\.floatValue)
+                guard values.allSatisfy({ $0.isFinite }) else { throw invalid() }
+                node.simdTransform = simd_float4x4(
+                    SIMD4(values[0], values[1], values[2], values[3]),
+                    SIMD4(values[4], values[5], values[6], values[7]),
+                    SIMD4(values[8], values[9], values[10], values[11]),
+                    SIMD4(values[12], values[13], values[14], values[15]))
+            } else if raw["translation"] != nil || raw["rotation"] != nil || raw["scale"] != nil {
+                throw invalid()
+            }
+            parent.addChildNode(node)
+            if let mesh = raw["mesh"] as? Int {
+                node.geometry = try resolvedMesh(mesh)
+                node.categoryBitMask = 1
+                let title = (raw["name"] as? String ?? "part-\(id)")
+                let key = title.split(separator: " ").first.map(String.init) ?? "part-\(id)"
+                guard indexed[key] == nil else { throw invalid() }
+                node.name = key
+                indexed[key] = node
+                let (a, b) = node.boundingBox
+                let local = Bounds(lo: SIMD3(Float(a.x), Float(a.y), Float(a.z)),
+                                   hi: SIMD3(Float(b.x), Float(b.y), Float(b.z)))
+                var world = Bounds()
+                for corner in local.corners {
+                    let v = node.simdWorldTransform * SIMD4(corner.x, corner.y, corner.z, 1)
+                    let point = SIMD3(v.x, v.y, v.z)
+                    world.include(point); total.include(point)
+                }
+                bounds[key] = world
+                homes[key] = node.simdWorldPosition
+            }
+            for child in raw["children"] as? [Int] ?? [] { try place(child, in: node, depth: depth + 1) }
+        }
+
+        for root in roots { try place(root, in: scene.rootNode, depth: 0) }
+        guard !indexed.isEmpty else { throw invalid() }
+        scene.background.contents = NSColor(srgbRed: 0.092, green: 0.136, blue: 0.17, alpha: 1)
+        camera.camera = SCNCamera()
+        camera.camera?.fieldOfView = 34
+        scene.rootNode.addChildNode(camera)
+        scene.rootNode.addChildNode(aim)
+        let light = SCNNode()
+        light.light = SCNLight()
+        light.light?.type = .ambient
+        light.light?.intensity = 600
+        scene.rootNode.addChildNode(light)
+        let sun = SCNNode()
+        sun.light = SCNLight()
+        sun.light?.type = .directional
+        sun.light?.intensity = 1150
+        sun.eulerAngles = SCNVector3(-0.85, 0.54, 0.12)
+        scene.rootNode.addChildNode(sun)
+        resetCamera()
+    }
+
+    func resetCamera() {
+        let center = (total.lo + total.hi) / 2
+        let radius = max(simd_length(total.hi - total.lo), 0.04)
+        aim.simdPosition = center
+        camera.simdPosition = center + SIMD3(1.12, 0.94, 1.15) * radius
+        camera.camera?.zNear = Double(radius) * 0.01
+        camera.camera?.zFar = Double(radius) * 16
+        camera.look(at: SCNVector3(center.x, center.y, center.z))
+    }
+
+    func update(active: String?, cadOffset: SIMD3<Float>, highlighted: Set<String>,
+                hidden: Set<String>) -> [String] {
+        if let previous, let home = homes[previous] { indexed[previous]?.simdWorldPosition = home }
+        previous = active
+        let world = SIMD3(cadOffset.x, cadOffset.z, -cadOffset.y) / 1000
+        if let active, let home = homes[active] { indexed[active]?.simdWorldPosition = home + world }
+        for (key, node) in indexed { node.isHidden = hidden.contains(key) }
+        var hits: [String] = []
+        if let active, let original = bounds[active], simd_length_squared(world) > 0 {
+            let shifted = original.translated(world)
+            hits = bounds.compactMap { key, value in key != active && shifted.overlaps(value) ? key : nil }.sorted()
+        }
+        for box in annotations { box.removeFromParentNode() }
+        annotations = []
+        let selected = active.map { Set([$0]) } ?? []
+        for key in highlighted.union(hits).union(selected).sorted().prefix(60) where !hidden.contains(key) {
+            guard let original = bounds[key] else { continue }
+            let box = key == active ? original.translated(world) : original
+            show(box, selected: key == active)
+        }
+        return hits
+    }
+
+    private func show(_ bounds: Bounds, selected: Bool) {
+        let vertices = bounds.corners.map { SCNVector3($0.x, $0.y, $0.z) }
+        let indices: [Int32] = [0,1, 0,2, 0,4, 1,3, 1,5, 2,3, 2,6, 3,7, 4,5, 4,6, 5,7, 6,7]
+        let lines = SCNGeometryElement(indices: indices, primitiveType: .line)
+        let geo = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices)], elements: [lines])
+        let material = SCNMaterial()
+        material.lightingModel = .constant
+        material.diffuse.contents = selected ? NSColor.systemCyan : NSColor.systemOrange
+        material.readsFromDepthBuffer = false
+        geo.materials = [material]
+        let target = SCNNode(geometry: geo)
+        target.categoryBitMask = 2
+        target.renderingOrder = 50
+        annotations.append(target)
+        scene.rootNode.addChildNode(target)
+    }
+}

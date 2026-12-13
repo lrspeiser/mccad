@@ -1,0 +1,86 @@
+#!/bin/bash
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+output=${1:-"$repo/.tools/mac-build/dist/McCAD.app"}
+mkdir -p "$(dirname "$output")"
+output="$(cd "$(dirname "$output")" && pwd)/$(basename "$output")"
+if [[ -e "$output" ]]; then
+    printf 'Choose a new output path. %s already exists.\n' "$output" >&2
+    exit 2
+fi
+if [[ "$(uname -m)" != "arm64" ]]; then
+    printf 'Build this app on an Apple silicon Mac.\n' >&2
+    exit 2
+fi
+cd "$repo"
+work="$repo/.tools/mac-build"
+mkdir -p "$work"
+portable_version=3.12.13
+export UV_PYTHON_INSTALL_DIR="$work/python-source"
+uv python install "$portable_version" --no-bin
+python_binary=$(uv python find --managed-python "$portable_version")
+python_root=$(cd "$(dirname "$python_binary")/.." && pwd)
+requirements="$work/runtime-requirements.txt"
+uv export --locked --no-dev --extra motion --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
+packages="${MCCAD_MAC_SITE_PACKAGES:-}"
+if [[ -z "$packages" ]]; then
+    lock=$(shasum -a 256 "$requirements" | cut -c1-64)
+    packages="$work/packages-$lock"
+    if [[ ! -f "$packages/.installed" ]]; then
+        temporary=$(mktemp -d "$work/.wheels.XXXXXXXX")
+        trap 'rm -rf "$temporary"' EXIT
+        uv pip install --no-cache --link-mode copy --require-hashes --python "$python_binary" \
+            --target "$temporary" -r "$requirements"
+        touch "$temporary/.installed"
+        mv "$temporary" "$packages"
+        trap - EXIT
+    fi
+fi
+if [[ ! -f "$repo/target/release/mccad-model" ]]; then
+    PATH="$HOME/.cargo/bin:$PATH" cargo build --locked --release
+fi
+stage=$(mktemp -d "$(dirname "$output")/.mccad-app.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+app="$stage/McCAD.app"
+resources="$app/Contents/Resources"
+engine="$resources/Engine"
+mkdir -p "$app/Contents/MacOS" "$engine/target/release" "$engine/crates/model" "$resources/Samples"
+
+swiftc -O -swift-version 5 -target arm64-apple-macos14.0 \
+    "$repo"/desktop/Sources/*.swift -o "$app/Contents/MacOS/McCAD"
+cp "$repo/desktop/Info.plist" "$app/Contents/Info.plist"
+cp -cR "$python_root" "$engine/Python"
+site="$engine/Python/lib/python3.12/site-packages"
+mkdir -p "$site"
+cp -cR "$packages"/. "$site/"
+rm -f "$site/.installed"
+rsync -a --exclude '__pycache__' "$repo/mccad/" "$engine/mccad/"
+cp -cR "$repo/contracts" "$engine/"
+cp -cR "$repo/crates/model/src" "$engine/crates/model/"
+cp "$repo/uv.lock" "$repo/Cargo.lock" "$engine/"
+cp "$repo/target/release/mccad-model" "$engine/target/release/"
+"$python_binary" "$repo/desktop/install_samples.py" "$repo" "$resources/Samples"
+
+export MCCAD_OUT="$stage/probe"
+"$app/Contents/MacOS/McCAD" --engine-check
+"$app/Contents/MacOS/McCAD" --viewer-check
+
+identity=${MCCAD_MAC_SIGN_ID:--}
+timestamp=--timestamp
+if [[ "$identity" == "-" ]]; then
+    timestamp=--timestamp=none
+fi
+printf 'Signing native code and the finished bundle.\n'
+export MCCAD_INTERNAL_SIGN_ID="$identity" MCCAD_INTERNAL_TIMESTAMP="$timestamp"
+find "$engine" -type f \( -name '*.so' -o -name '*.dylib' -o -perm -0100 \) -print0 |
+    xargs -0 -n 1 -P 6 /bin/bash -c '
+        if /usr/bin/file -b "$1" | /usr/bin/grep -q "Mach-O"; then
+            /usr/bin/codesign --force --options runtime "$MCCAD_INTERNAL_TIMESTAMP" \
+                --sign "$MCCAD_INTERNAL_SIGN_ID" "$1"
+        fi
+    ' mccad-sign
+/usr/bin/codesign --force --options runtime "$timestamp" --sign "$identity" "$app"
+/usr/bin/codesign --verify --deep --strict "$app"
+"$app/Contents/MacOS/McCAD" --engine-check
+mv "$app" "$output"
+printf '%s\n' "$output"

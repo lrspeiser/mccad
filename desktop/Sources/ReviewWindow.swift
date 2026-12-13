@@ -1,0 +1,313 @@
+import AppKit
+import SwiftUI
+
+private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
+
+enum Inspector: String, CaseIterable, Identifiable {
+    case issues = "Checks", features = "Features", order = "Buy list"
+    var id: String { rawValue }
+}
+
+struct ReviewWindow: View {
+    @StateObject private var state = ReviewState()
+    @State private var inspector = Inspector.issues
+    @State private var filter = ""
+    @State private var connection = false
+    private let tick = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            HStack(spacing: 0) {
+                sidebar.frame(width: 250)
+                Divider()
+                viewport.frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
+                Divider()
+                details.frame(width: 320)
+            }
+            Divider()
+            footer
+        }
+        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(minWidth: 1040, minHeight: 650)
+        .onReceive(tick) { _ in state.refresh() }
+        .onAppear(perform: state.refresh)
+        .sheet(isPresented: $connection) { connectionSheet }
+        .alert("McCAD review", isPresented: Binding(
+            get: { state.problem != nil }, set: { if !$0 { state.problem = nil } })) {
+                Button("Dismiss", role: .cancel) { state.problem = nil }
+            } message: { Text(state.problem ?? "") }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "cube.transparent")
+                .font(.system(size: 25, weight: .medium)).foregroundStyle(accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("McCAD").font(.system(size: 19, weight: .semibold))
+                Text("Design review").foregroundStyle(.secondary).font(.caption)
+            }
+            Spacer()
+            Toggle("Follow agent", isOn: $state.followAgent).toggleStyle(.switch)
+                .controlSize(.small).padding(.trailing, 8)
+            Button("Open CAD", systemImage: "folder") { state.importSTEP() }
+                .disabled(state.operation != nil)
+            Button("Connect agent", systemImage: "link") { connection = true }
+                .buttonStyle(.borderedProminent).tint(accent)
+        }
+        .padding(.horizontal, 18).padding(.vertical, 11)
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Designs").font(.headline).padding(.horizontal, 14)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 6) {
+                    ForEach(state.options) { option in
+                        Button { state.choose(option) } label: {
+                            HStack(spacing: 9) {
+                                Image(systemName: option.sample ? "cube" : "clock.arrow.circlepath")
+                                    .foregroundStyle(state.active?.id == option.id ? accent : .secondary)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(option.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                    Text(option.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer(minLength: 2)
+                            }
+                            .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(state.active?.id == option.id ? accent.opacity(0.13) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 7))
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }.padding(.horizontal, 10)
+            }.frame(maxHeight: 172)
+            Divider()
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    Text("Occurrences").font(.headline)
+                    Spacer()
+                    if let count = state.model?.names.count {
+                        Text(count.formatted()).monospacedDigit().foregroundStyle(.secondary).font(.caption)
+                    }
+                }
+                TextField("Filter parts", text: $filter)
+                    .textFieldStyle(.roundedBorder).accessibilityLabel("Filter occurrences")
+            }.padding(.horizontal, 14)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 1) {
+                    ForEach((state.model?.names ?? []).filter {
+                        filter.isEmpty || $0.localizedStandardContains(filter)
+                    }, id: \.self) { name in
+                        Button { state.select(name) } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: state.hidden.contains(name) ? "eye.slash" : "cube")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(name).lineLimit(1)
+                                Spacer(minLength: 3)
+                            }
+                            .font(.system(size: 11, design: .monospaced))
+                            .padding(.vertical, 5).padding(.horizontal, 8)
+                            .background(state.part == name ? accent.opacity(0.15) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 5))
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                    }
+                }.padding(.horizontal, 8)
+            }
+        }.padding(.top, 13)
+    }
+
+    private var viewport: some View {
+        ZStack(alignment: .top) {
+            Color(red: 0.092, green: 0.136, blue: 0.17)
+            if let model = state.model {
+                CanvasView(model: model, reset: state.cameraReset, select: state.select)
+                    .accessibilityLabel("3D CAD viewport")
+                VStack {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(state.active?.title ?? "").font(.system(size: 16, weight: .semibold))
+                            Text(state.active?.subtitle ?? "").font(.caption).foregroundStyle(.white.opacity(0.7))
+                        }
+                        Spacer()
+                        Button { state.resetCamera() } label: {
+                            Image(systemName: "viewfinder").padding(6)
+                        }.buttonStyle(.plain).help("Reset camera").accessibilityLabel("Reset camera")
+                    }.padding(12)
+                    Spacer()
+                    HStack {
+                        Label("Drag to orbit · Scroll to zoom", systemImage: "rotate.3d")
+                            .font(.caption)
+                        Spacer()
+                        Text("X / Y / Z in mm").font(.system(size: 11, design: .monospaced))
+                    }.padding(12)
+                }.foregroundStyle(.white.opacity(0.88))
+                // Keep the instructional overlays from consuming viewport input.
+                .allowsHitTesting(false)
+                HStack {
+                    Spacer()
+                    Button { state.resetCamera() } label: {
+                        Color.clear.frame(width: 34, height: 26).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel("Reset view")
+                }.padding(.top, 12).padding(.trailing, 10)
+            } else {
+                VStack(spacing: 10) {
+                    Image(systemName: "cube.transparent").font(.largeTitle)
+                    Text("Open CAD or choose a design")
+                }.foregroundStyle(.white.opacity(0.8)).frame(maxHeight: .infinity)
+            }
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Inspector").font(.headline)
+                if let part = state.part {
+                    Text(part).font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .lineLimit(1).accessibilityIdentifier("selected-part")
+                    HStack(spacing: 7) {
+                        ForEach(0..<3) { axis in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(["X mm", "Y mm", "Z mm"][axis]).font(.caption2).foregroundStyle(.secondary)
+                                TextField("0", value: Binding(get: { state.delta[axis] },
+                                    set: { state.offset(axis, $0) }),
+                                    format: .number.precision(.fractionLength(0...2)))
+                                    .textFieldStyle(.roundedBorder).accessibilityLabel(["X", "Y", "Z"][axis] + " offset")
+                            }
+                        }
+                    }
+                    HStack {
+                        Button("Reset move") { state.resetPreview() }
+                        Button(state.hidden.contains(part) ? "Show" : "Hide") { state.toggleHide() }
+                        Spacer(minLength: 2)
+                        Button("Copy change") { state.copyChange() }.tint(accent)
+                    }.controlSize(.small)
+                } else {
+                    Text("Select a part to inspect or preview a move.")
+                        .foregroundStyle(.secondary).font(.subheadline)
+                }
+                Picker("Inspector view", selection: $inspector) {
+                    ForEach(Inspector.allCases) { tab in Text(tab.rawValue).tag(tab) }
+                }.pickerStyle(.segmented).labelsHidden()
+            }.padding(13)
+            Divider()
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 9) {
+                    switch inspector {
+                    case .issues: checks
+                    case .features: features
+                    case .order: order
+                    }
+                }.padding(13)
+            }
+        }
+    }
+
+    @ViewBuilder private var checks: some View {
+        if !state.candidates.isEmpty {
+            Label("Possible overlaps", systemImage: "exclamationmark.triangle.fill")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+            Text("Bounding-box preview. Ask the agent for the exact fit check.")
+                .font(.caption).foregroundStyle(.secondary)
+            ForEach(Array(state.candidates.prefix(16)), id: \.self) { name in
+                Text(name).font(.system(size: 11, design: .monospaced))
+            }
+            Divider()
+        }
+        if state.evidence.checks.isEmpty {
+            Text("This bundle has no synthesis checks.")
+                .font(.subheadline).foregroundStyle(.secondary)
+        } else {
+            ForEach(state.evidence.checks) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: item.passed ? "checkmark.circle" : "exclamationmark.triangle")
+                        .foregroundStyle(item.passed ? accent : .orange)
+                    Text(item.name).lineLimit(2)
+                    Spacer(minLength: 4)
+                    Text(item.detail).monospacedDigit().foregroundStyle(.secondary)
+                }.font(.caption)
+            }
+        }
+    }
+
+    @ViewBuilder private var features: some View {
+        if state.evidence.features.isEmpty {
+            Text("This bundle contains imported geometry. Feature order is available for McCAD-generated models.")
+                .font(.subheadline).foregroundStyle(.secondary)
+        } else {
+            ForEach(Array(state.evidence.features.enumerated()), id: \.element.id) { index, feature in
+                HStack {
+                    Text((index + 1).formatted()).monospacedDigit().foregroundStyle(.secondary)
+                        .frame(width: 27, alignment: .leading)
+                    Text(feature.id).font(.system(size: 11, design: .monospaced)).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(feature.operation).foregroundStyle(accent)
+                }.font(.caption)
+            }
+        }
+    }
+
+    @ViewBuilder private var order: some View {
+        if state.evidence.purchase.isEmpty {
+            Text("This bundle has no purchase list.").foregroundStyle(.secondary).font(.subheadline)
+        } else {
+            ForEach(state.evidence.purchase) { item in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(item.name).font(.caption.weight(.semibold))
+                        Spacer()
+                        Text("×" + item.qty).font(.caption).foregroundStyle(.secondary)
+                    }
+                    HStack {
+                        if let url = item.vendor { Link("Supplier", destination: url).font(.caption) }
+                        Spacer()
+                        Text(item.cost.isEmpty ? "Request quote" : "$" + item.cost)
+                            .monospacedDigit().font(.caption2).foregroundStyle(.secondary)
+                    }
+                    Divider().padding(.top, 4)
+                }
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 12) {
+            if let operation = state.operation {
+                ProgressView().controlSize(.small)
+                Text(operation)
+            } else {
+                Circle().fill(accent).frame(width: 7, height: 7)
+                Text("Local workspace")
+            }
+            Spacer()
+            if let solids = state.evidence.solids { Text("\(solids) STEP solids") }
+            if let mass = state.evidence.mass { Text(String(format: "%.2f kg modeled", mass / 1000)) }
+            if let sag = state.evidence.sag { Text(String(format: "%.3f mm predicted sag", sag)) }
+            if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() }.buttonStyle(.link) }
+        }.font(.caption).foregroundStyle(.secondary)
+            .padding(.horizontal, 15).padding(.vertical, 8)
+    }
+
+    private var connectionSheet: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Connect your agent").font(.title2.weight(.semibold))
+            Text("Add this local MCP server to your chat client. Your agent and this window will use the same McCAD workspace.")
+                .foregroundStyle(.secondary)
+            ScrollView {
+                Text(AppPaths.agentConfig).font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
+            }.frame(height: 145).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
+            Text("Ask it to design a practice cargo robot or show the result of an assembly edit. Use Follow agent to open new results automatically.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            HStack {
+                Button("Copy configuration") { putOnClipboard(AppPaths.agentConfig) }
+                    .buttonStyle(.borderedProminent).tint(accent)
+                Spacer()
+                Button("Done") { connection = false }.keyboardShortcut(.defaultAction)
+            }
+        }.padding(24).frame(width: 510)
+    }
+}

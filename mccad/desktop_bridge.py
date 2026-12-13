@@ -1,0 +1,71 @@
+"""Local message exchange between the Mac viewer and its stdio MCP agent."""
+
+import json
+import os
+import time
+from hashlib import sha256
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from pydantic import Field
+
+from .api import outputs
+from .assembly_edit import Handle, Instance
+from .packages import Artifact, artifact
+from .validation import Strict
+
+VIEW_FILES = ("robot.glb", "assembly.glb", "single.glb", "original.glb")
+
+
+class Present(Strict):
+    handle: Handle
+    highlights: list[Instance] = Field(default_factory=list, max_length=40)
+
+
+class Selection(Strict):
+    title: str = Field(max_length=260)
+    run: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    part: Instance | None = None
+    offset_mm: list[float] = Field(default_factory=list, max_length=3)
+    candidate_clashes: list[Instance] = Field(default_factory=list, max_length=40)
+    updated: float
+
+
+def desktop_context() -> dict[str, object]:
+    """Read the user's Mac viewer selection and its reversible translation preview."""
+    path = outputs() / "desktop" / "selection.json"
+    if not path.is_file() or path.stat().st_size > 32768:
+        return {"viewer_open": False}
+    state = Selection.model_validate_json(path.read_bytes())
+    return {
+        "viewer_open": time.time() - state.updated < 20,
+        **state.model_dump(exclude={"updated"}),
+        "preview_scope": "CAD-axis translation and bounding-box candidates. Confirm intersections with the CAD kernel before issuing an edit.",
+    }
+
+
+def desktop_present(request: Present) -> dict[str, object]:
+    """Open a signed McCAD result in the Mac app and highlight named occurrences."""
+    manifest = artifact(Artifact(handle=request.handle, name="manifest.json", limit=1))
+    run = request.handle.split(".", 1)[0]
+    path = outputs() / "v2" / run / "manifest.json"
+    raw = path.read_bytes()
+    if len(raw) != manifest["size"] or sha256(raw).hexdigest() != manifest["sha256"]:
+        raise ValueError("manifest changed")
+    info = json.loads(raw)
+    viewer = next((name for name in VIEW_FILES if name in info["sha256"]), None)
+    if viewer is None:
+        raise ValueError("this bundle has no GLB review file")
+    artifact(Artifact(handle=request.handle, name=viewer, limit=1))
+    directory = outputs() / "desktop"
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    data = {"run": run, "highlights": request.highlights, "updated": time.time()}
+    with NamedTemporaryFile(mode="w", dir=directory, delete=False) as file:
+        json.dump(data, file)
+        staged = Path(file.name)
+    try:
+        os.replace(staged, directory / "present.json")
+    finally:
+        staged.unlink(missing_ok=True)
+    return {"viewer_file": viewer, **data}
