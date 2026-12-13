@@ -8,6 +8,8 @@ Use the [full MCP hook inventory](mcp-hooks.md) to scope implementation and [in-
 
 The 0.16 engine covers bounded synthesis, revisioned modeling, signed artifacts, imported assembly edits, STEP readback and selected engineering checks. The Mac pilot adds a local viewer with model selection, move previews, an issue inspector, a feature list, a purchasing list and an external agent connection. The [Mac pilot](mac-app.md), [STEP edit workflow](assembly-edit.md) and [robot trial](robot-trial.md) show the shipped paths. Generic constraint solving, release-quality drawings, sharing roles and built-in chat are open work.
 
+The [first M1 pass](first-part.md) now solves anchored rectangle and circle dimensions, produces exact STEP and viewer models for signed previews, diagnoses interference, and applies one reviewed option against its pinned base. The pilot still needs the broader feature and constraint set, first-class imports and native chat from the M1 backlog.
+
 ## Milestones
 
 | ID | Milestone | What a user can do at exit |

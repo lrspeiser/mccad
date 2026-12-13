@@ -39,6 +39,13 @@ def evaluate(features, order):
                     .extrude(op["height"])
                     .val()
                 )
+            case "rectangle_extrude":
+                body = (
+                    cq.Workplane("XY", origin=tuple(op["origin"]))
+                    .rect(*op["size"], centered=False)
+                    .extrude(op["height"])
+                    .val()
+                )
             case "regular_prism":
                 angle = math.pi / op["sides"]
                 radius = op["across_flats"] / (2 * math.cos(angle))

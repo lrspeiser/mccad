@@ -1,4 +1,5 @@
 import asyncio
+import csv
 import hashlib
 import json
 import os
@@ -89,6 +90,9 @@ def test_fea(tmp_path, monkeypatch):
 
 
 def test_stdio(tmp_path):
+    with open("contracts/mcp-roadmap.csv", newline="") as source:
+        documented = {row["tool"] for row in csv.DictReader(source) if row["status"] == "available"}
+
     async def exercise():
         params = StdioServerParameters(
             command=sys.executable,
@@ -97,32 +101,7 @@ def test_stdio(tmp_path):
         )
         async with stdio_client(params) as streams, ClientSession(*streams) as client:
             await client.initialize()
-            assert {tool.name for tool in (await client.list_tools()).tools} == {
-                "catalog_list",
-                "assembly_review",
-                "assembly_match",
-                "assembly_layout",
-                "assembly_sweep",
-                "assembly_job_start",
-                "assembly_job_query",
-                "assembly_job_cancel",
-                "qualification_gate",
-                "qualification_replay",
-                "assembly_edit",
-                "assembly_revision",
-                "equipment_catalog",
-                "design_synthesize",
-                "design_motion",
-                "design_inspect",
-                "study_screen",
-                "candidate_build",
-                "revision_write",
-                "revision_read",
-                "design_schema",
-                "revision_build",
-                "enclosure_sweep",
-                "artifact_read",
-            }
+            assert {tool.name for tool in (await client.list_tools()).tools} == documented
             data = {"request": {"study": {}}}
             response = await client.call_tool("study_screen", data)
             assert not response.isError

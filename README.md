@@ -12,6 +12,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)
 
+The first implementation pass builds an optical locator from dimensioned sketches, detects a real fit conflict and compares two repairs before committing a revision. [Watch the 19-second CAD replay](examples/milestones/18-first-part.mp4) · [Get the STEP and editable source](examples/first-part.zip) · [Run the workflow](docs/first-part.md)
+
 ## Design and revise a robot from scratch
 
 Give your agent a payload, footprint, height and load requirements. McCAD compares fitted WCP X2 chassis and payload platforms, then returns a revision with review GLB, STEP, drawings, vendor BOM and evidence. Open the 3D model and ask the agent to change the requirements. Both revisions stay available. [Try the robot brief](docs/robot-trial.md) · [Local and team use](docs/using-mccad.md)

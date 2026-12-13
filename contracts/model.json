@@ -187,6 +187,45 @@
           ]
         },
         {
+          "description": "Rectangle constrained to the XY axes, located by its lower-left corner.",
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "rectangle_extrude"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "size": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "origin",
+            "size",
+            "height"
+          ]
+        },
+        {
           "description": "Regular polygon centred on the bottom face. Flat normal along +X.",
           "type": "object",
           "properties": {

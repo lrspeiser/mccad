@@ -9,6 +9,7 @@ from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
 from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
+from .change import Accept, accept, preview
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
@@ -26,6 +27,7 @@ from .revisions import (
     model_schema,
     read,
 )
+from .sketch import SketchSolve, solve
 from .stock import parts_catalog
 from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
@@ -162,9 +164,27 @@ def design_schema() -> dict[str, object]:
 
 
 @server.tool()
+def sketch_solve(request: SketchSolve) -> dict[str, object]:
+    """Solve anchored XY rectangle or circle dimensions. Report unresolved/conflicting constraints or return an editable extrusion feature in mm."""
+    return solve(request)
+
+
+@server.tool()
 def revision_write(request: Write) -> dict[str, object]:
     """Create or edit a project. Submit a source or typed operations, key and expected base."""
     return commit(request)
+
+
+@server.tool()
+def change_preview(request: Write) -> dict[str, object]:
+    """Build exact STEP and GLB for a proposed source or typed change without advancing project head. Returns clashes and a signed preview."""
+    return preview(request)
+
+
+@server.tool()
+def change_commit(request: Accept) -> dict[str, object]:
+    """Commit a selected passing preview by its signed handle, project and proposed revision. Reject a stale base or any solid clash."""
+    return accept(request)
 
 
 @server.tool()

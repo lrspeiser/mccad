@@ -883,6 +883,141 @@
         }
       }
     },
+    "/v2/changes/preview": {
+      "post": {
+        "operationId": "changePreview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Write"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/changes/commit": {
+      "post": {
+        "operationId": "changeCommit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Accept"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Revision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/sketch/solve": {
+      "post": {
+        "operationId": "sketchSolve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SketchSolve"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/read": {
       "post": {
         "operationId": "revisionRead",
@@ -1357,6 +1492,42 @@
         "title": "Custom",
         "type": "object"
       },
+      "Dimension": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "sketch.dimension",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "dimension": {
+            "enum": [
+              "x",
+              "y",
+              "width",
+              "depth",
+              "radius"
+            ],
+            "title": "Dimension",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Length"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "dimension",
+          "value"
+        ],
+        "title": "Dimension",
+        "type": "object"
+      },
       "Enclosure": {
         "additionalProperties": false,
         "properties": {
@@ -1624,6 +1795,36 @@
           "mass_kg"
         ],
         "title": "Payload",
+        "type": "object"
+      },
+      "Place": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "const": "occurrence.place",
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "origin_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "origin_mm"
+        ],
+        "title": "Place",
         "type": "object"
       },
       "Replace": {
@@ -2010,7 +2211,9 @@
                 "mapping": {
                   "divider.set": "#/components/schemas/SetDivider",
                   "feature.replace": "#/components/schemas/Replace",
-                  "parameter.set": "#/components/schemas/SetLength"
+                  "occurrence.place": "#/components/schemas/Place",
+                  "parameter.set": "#/components/schemas/SetLength",
+                  "sketch.dimension": "#/components/schemas/Dimension"
                 },
                 "propertyName": "op"
               },
@@ -2023,6 +2226,12 @@
                 },
                 {
                   "$ref": "#/components/schemas/Replace"
+                },
+                {
+                  "$ref": "#/components/schemas/Place"
+                },
+                {
+                  "$ref": "#/components/schemas/Dimension"
                 }
               ]
             },
@@ -5380,6 +5589,92 @@
         "title": "Inspect",
         "type": "object"
       },
+      "Accept": {
+        "additionalProperties": false,
+        "properties": {
+          "preview": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Preview",
+            "type": "string"
+          },
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "preview",
+          "project",
+          "revision"
+        ],
+        "title": "Accept",
+        "type": "object"
+      },
+      "Constraint": {
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {
+            "enum": [
+              "x",
+              "y",
+              "width",
+              "depth",
+              "radius"
+            ],
+            "title": "Dimension",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Length"
+          }
+        },
+        "required": [
+          "dimension",
+          "value"
+        ],
+        "title": "Constraint",
+        "type": "object"
+      },
+      "SketchSolve": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "enum": [
+              "rectangle",
+              "circle"
+            ],
+            "title": "Profile",
+            "type": "string"
+          },
+          "constraints": {
+            "items": {
+              "$ref": "#/components/schemas/Constraint"
+            },
+            "maxItems": 24,
+            "title": "Constraints",
+            "type": "array"
+          },
+          "z": {
+            "$ref": "#/components/schemas/Length"
+          },
+          "height": {
+            "$ref": "#/components/schemas/Length"
+          }
+        },
+        "required": [
+          "profile",
+          "z",
+          "height"
+        ],
+        "title": "SketchSolve",
+        "type": "object"
+      },
       "OperationResult": {
         "type": "object"
       },
@@ -5691,6 +5986,45 @@
               "op",
               "profile",
               "z",
+              "height"
+            ]
+          },
+          {
+            "description": "Rectangle constrained to the XY axes, located by its lower-left corner.",
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "rectangle_extrude"
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "size": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "origin",
+              "size",
               "height"
             ]
           },
@@ -6031,6 +6365,70 @@
           },
           "service": {
             "type": "object"
+          }
+        }
+      },
+      "ChangePreview": {
+        "type": "object",
+        "required": [
+          "handle",
+          "revision",
+          "status",
+          "can_commit",
+          "issues",
+          "sha256"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "status": {
+            "const": "preview"
+          },
+          "sha256": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "motion": {
+            "type": "object"
+          },
+          "stress": {
+            "type": "object"
+          },
+          "joints": {
+            "type": "object"
+          },
+          "splice": {
+            "type": "object"
+          },
+          "service": {
+            "type": "object"
+          },
+          "can_commit": {
+            "type": "boolean"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           }
         }
       },

@@ -18,6 +18,7 @@ from .assembly_edit import AssemblyEdit, AssemblyRevision, edit, read_revision
 from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
+from .change import Accept, accept, preview
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
@@ -37,6 +38,7 @@ from .revisions import (
     model_schema,
     read,
 )
+from .sketch import SketchSolve, solve
 from .stock import parts_catalog
 from .synthesis import Synthesize, synthesize
 from .travel import Travel, analyze
@@ -59,6 +61,9 @@ COMMANDS = {
     "/v1/screen": (Request, explore),
     "/v1/build": (Build, build),
     "/v2/revisions": (Write, commit),
+    "/v2/changes/preview": (Write, preview),
+    "/v2/changes/commit": (Accept, accept),
+    "/v2/sketch/solve": (SketchSolve, solve),
     "/v2/read": (Read, read),
     "/v2/sweep": (Sweep, explore_enclosure),
     "/v2/build": (Materialize, materialize),

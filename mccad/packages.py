@@ -175,44 +175,73 @@ def verified_record(request: Materialize):
     return record
 
 
+def build_record(root, record, verify_spice=False):
+    source = record["source"]
+    built = generate(root, source, record["plan"], verify_spice)
+    if source.get("swerve"):
+        from .swerve import replay
+        from .swerve_brief import SwerveInputs
+
+        task, trial = replay(
+            SwerveInputs.model_validate(source["swerve"]),
+            record["plan"]["model"],
+            source.get("swerve_candidate"),
+        )
+        checks = task.verify(root, trial, built)
+        if (
+            built["warnings"]
+            or built["mass_g"] > task.max_mass_g
+            or any(not c.evidence()["passed"] for c in checks)
+        ):
+            raise ValueError("Swerve revision failed verification")
+    if not (root / "robot.glb").is_file():
+        worker("model_view", root)
+    return built
+
+
 def materialize(request: Materialize):
     record = verified_record(request)
-    source = record["source"]
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
-        built = generate(root, source, record["plan"], request.verify_spice)
-        if source.get("swerve"):
-            from .swerve import replay
-            from .swerve_brief import SwerveInputs
+        return publish(root, record, build_record(root, record, request.verify_spice))
 
-            task, trial = replay(
-                SwerveInputs.model_validate(source["swerve"]),
-                record["plan"]["model"],
-                source.get("swerve_candidate"),
-            )
-            checks = task.verify(root, trial, built)
-            if (
-                built["warnings"]
-                or built["mass_g"] > task.max_mass_g
-                or any(not c.evidence()["passed"] for c in checks)
-            ):
-                raise ValueError("Swerve revision failed verification")
-        return publish(root, record, built)
+
+def verified_manifest(handle):
+    """Verify and return the exact signed manifest bytes before trusting any field."""
+    run, signature = handle.split(".")
+    root = outputs() / "v2" / run
+    index = root / "manifest.json"
+    if not index.is_file():
+        raise Missing("unknown or modified bundle")
+    raw = index.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if not hmac.compare_digest(signature, sign(run + ":" + digest)):
+        raise Missing("unknown or modified bundle")
+    manifest = json.loads(raw)
+    expiry = manifest.get("expires_at_unix")
+    if expiry is not None and time.time() >= expiry:
+        raise Missing("artifact access has expired")
+    return root, manifest, raw, digest
 
 
 def artifact(request: Artifact):
     """The signature binds the complete file map and run. No client-supplied paths."""
-    run, signature = request.handle.split(".")
-    root = outputs() / "v2" / run
-    index = root / "manifest.json"
-    if not index.is_file() or not hmac.compare_digest(signature, sign(run + ":" + sha(index))):
-        raise Missing("unknown or modified bundle")
-    manifest = json.loads(index.read_text())
-    expiry = manifest.get("expires_at_unix")
-    if expiry is not None and time.time() >= expiry:
-        raise Missing("artifact access has expired")
+    root, manifest, raw, manifest_hash = verified_manifest(request.handle)
     files = manifest["sha256"]
-    if request.name != "manifest.json" and request.name not in files:
+    if request.name == "manifest.json":
+        size = len(raw)
+        if request.offset > size:
+            raise ValueError("offset exceeds file size")
+        content = raw[request.offset : request.offset + request.limit]
+        end = request.offset + len(content)
+        return {
+            "sha256": manifest_hash,
+            "size": size,
+            "offset": request.offset,
+            "base64": base64.b64encode(content).decode("ascii"),
+            "next_offset": end if end < size else None,
+        }
+    if request.name not in files:
         raise Missing("unknown file")
     path = root / request.name
     entry = manifest.get("block_index", {}).get(request.name)
@@ -221,7 +250,7 @@ def artifact(request: Artifact):
         content, size, end = authenticated_block(path, entry, request.offset, request.limit)
     else:
         signature = sha(path)
-        if request.name in files and not hmac.compare_digest(signature, files[request.name]):
+        if not hmac.compare_digest(signature, files[request.name]):
             raise ConflictFile("artifact digest mismatch")
         size = path.stat().st_size
         if request.offset > size:

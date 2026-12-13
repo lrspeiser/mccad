@@ -74,6 +74,9 @@ For loopback HTTP set a fresh `MCCAD_TOKEN` and run `uv run --locked python -m m
 | POST `/v2/inspect` | `design_inspect` | `inspect(Inspect(...))` | Check readings and uncertainty against a signed panel inspection plan |
 | POST `/v2/motion` | `design_motion` | `analyze(Travel(...))` | Sweep a saved revision, return diagnostic poses, clearance evidence and ideal dynamics |
 | GET `/v2/model` | `design_schema` | `model_schema()` | Machine-readable graph schema |
+| POST `/v2/sketch/solve` | `sketch_solve` | `solve(SketchSolve(...))` | Dimensioned rectangle or circle, free dimensions or constraints in conflict |
+| POST `/v2/changes/preview` | `change_preview` | `preview(Write(...))` | Checked STEP, GLB, issues and signed preview |
+| POST `/v2/changes/commit` | `change_commit` | `accept(Accept(...))` | Commit the signed clash-free option to the stated project |
 | POST `/v2/revisions` | `revision_write` | `commit(Write(...))` | New revision or original response to an identical retry |
 | POST `/v2/read` | `revision_read` | `read(Read(...))` | Pinned revision, or head if omitted |
 | POST `/v2/sweep` | `enclosure_sweep` | `explore_enclosure(Sweep(...))` | Enclosure tradeoffs, counts, input revision and selection |
@@ -97,6 +100,8 @@ HTTP POST bodies are bare request objects. MCP tools wrap them in `request`. For
 **Boundaries.** This is one trusted local workspace. The HTTP token authenticates the service. Stdio clients inherit local filesystem trust. Every authorized client can read projects in the same workspace. There is no per-user authorization, expiry policy, production sandbox or Internet-facing deployment. Changing the output root separates histories and signing keys. Keep the ledger private. Do not point the service at untrusted local files. The JSON request limit is 64 KiB on HTTP. The compiler bridge caps serialized models at 256 KiB. Each native worker has a timeout. Large globs, arbitrary shell commands and caller-provided file paths are outside the API.
 
 ## Build an independent part
+
+The [reviewed optical fixture](first-part.md) walks through a dimensioned sketch, exact overlap, alternative placements and signed acceptance through HTTP or MCP.
 
 The [two-block fixture](../examples/block.json) is independent of the enclosure. It drills a 6 mm hole in one part definition and instantiates the block twice. This example changes the hole diameter to 8 mm in both occurrences.
 

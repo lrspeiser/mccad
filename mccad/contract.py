@@ -7,6 +7,7 @@ from .assembly_edit import AssemblyEdit, AssemblyRevision
 from .assembly_jobs import Job, SubmitJob
 from .assembly_layout import AssemblyLayout
 from .assembly_match import AssemblyMatch
+from .change import Accept
 from .imports import AssemblyReview
 from .inspection import Inspect
 from .joint_sweep import ContinuousSweep
@@ -14,6 +15,7 @@ from .packages import Artifact
 from .qualification import GateRequest
 from .qualification_replay import Replay
 from .revisions import ROOT, Materialize, Read, Sweep, Write
+from .sketch import SketchSolve
 from .synthesis import Synthesize
 from .travel import Travel
 
@@ -41,6 +43,8 @@ def definition():
         GateRequest,
         Replay,
         Inspect,
+        Accept,
+        SketchSolve,
     ):
         schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
         schemas.update(schema.pop("$defs", {}))
@@ -142,6 +146,16 @@ def definition():
     schemas["Package"]["properties"].update(
         motion=obj, stress=obj, joints=obj, splice=obj, service=obj
     )
+    schemas["ChangePreview"] = {
+        **obj,
+        "required": ["handle", "revision", "status", "can_commit", "issues", "sha256"],
+        "properties": {
+            **schemas["Package"]["properties"],
+            "status": {"const": "preview"},
+            "can_commit": {"type": "boolean"},
+            "issues": {"type": "array", "items": obj},
+        },
+    }
     schemas["MotionPackage"] = {
         "allOf": [
             {"$ref": "#/components/schemas/Package"},
@@ -279,6 +293,9 @@ def definition():
         ("/v2/qualification/replay", "qualificationReplay", "Replay", "OperationResult"),
         ("/v2/motion", "designMotion", "Travel", "MotionPackage"),
         ("/v2/revisions", "revisionWrite", "Write", "Revision"),
+        ("/v2/changes/preview", "changePreview", "Write", "ChangePreview"),
+        ("/v2/changes/commit", "changeCommit", "Accept", "Revision"),
+        ("/v2/sketch/solve", "sketchSolve", "SketchSolve", "OperationResult"),
         ("/v2/read", "revisionRead", "Read", "Revision"),
         ("/v2/sweep", "enclosureSweep", "Sweep", "SweepResult"),
         ("/v2/build", "revisionBuild", "Materialize", "Package"),

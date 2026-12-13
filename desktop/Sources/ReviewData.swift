@@ -74,7 +74,8 @@ struct ReviewItem: Identifiable, Equatable {
         let title = demo["title"] as? String ?? (provenance["project"] as? String)?
             .replacingOccurrences(of: "-", with: " ")
             .capitalized ?? "CAD assembly"
-        let subtitle = demo["subtitle"] as? String ?? rev.map { "Revision " + $0.prefix(8) } ?? "Imported model"
+        let state = (manifest["status"] as? String) == "preview" ? "Preview" : "Revision"
+        let subtitle = demo["subtitle"] as? String ?? rev.map { state + " " + $0.prefix(8) } ?? "Imported model"
         let values = try? folder.appendingPathComponent("manifest.json")
             .resourceValues(forKeys: [.contentModificationDateKey])
         return .init(id: sample ? "sample-" + run : run, title: title, subtitle: subtitle,
@@ -196,6 +197,9 @@ struct ReviewEvidence {
                 (issue["pair"] as? [String]) ??
                 ["first", "second", "a", "b"].compactMap { issue[$0] as? String }
             }
+            checks.append(CheckRow(id: "solid-interference", name: "Exact solid interference",
+                detail: clashes.isEmpty ? "Clear" : "\(clashes.count.formatted()) clashing pairs",
+                passed: clashes.isEmpty))
         }
         if let invalid = sourceCheck["invalid_occurrences"] as? [String], !invalid.isEmpty {
             reportedClashes += invalid

@@ -68,6 +68,19 @@ class Replace(Strict):
     value: dict[str, JsonValue]
 
 
+class Place(Strict):
+    op: Literal["occurrence.place"]
+    id: str
+    origin_mm: list[float] = Field(min_length=3, max_length=3)
+
+
+class Dimension(Strict):
+    op: Literal["sketch.dimension"]
+    id: str
+    dimension: Literal["x", "y", "width", "depth", "radius"]
+    value: Length
+
+
 class SetDivider(Strict):
     op: Literal["divider.set"]
     value: Literal["pair-1k", "pair-4k7", "pair-22k"]
@@ -78,9 +91,9 @@ class Write(Strict):
     key: str = Field(pattern="^[A-Za-z0-9._-]{1,80}$")
     base: Sha | None = None
     source: Annotated[Enclosure | Custom | Instrument, Field(discriminator="kind")] | None = None
-    operations: list[Annotated[SetLength | SetDivider | Replace, Field(discriminator="op")]] = (
-        Field(default_factory=list, max_length=64)
-    )
+    operations: list[
+        Annotated[SetLength | SetDivider | Replace | Place | Dimension, Field(discriminator="op")]
+    ] = Field(default_factory=list, max_length=64)
 
     @model_validator(mode="after")
     def exclusive(self):
@@ -224,12 +237,20 @@ def edited(request, parent):
                 raise ValueError("change site-controlled interfaces via a new brief")
         return Instrument.model_validate(data)
     for op in request.operations:
-        if isinstance(op, Replace) and data["kind"] == "custom.v1":
-            if op.id not in data["graph"]["features"]:
-                raise ValueError(f"unknown feature {op.id}")
+        if isinstance(op, (Replace, Place, Dimension)) and data["kind"] == "custom.v1":
+            entries = data["graph"]["occurrences" if isinstance(op, Place) else "features"]
+            if op.id not in entries:
+                raise ValueError(f"unknown {op.op.split('.')[0]} {op.id}")
             data.pop("swerve", None)  # Arbitrary geometry edits invalidate manufacturing evidence.
             data.pop("swerve_candidate", None)
-            data["graph"]["features"][op.id] = op.value
+            if isinstance(op, Replace):
+                entries[op.id] = op.value
+            elif isinstance(op, Place):
+                entries[op.id]["origin"] = op.origin_mm
+            else:
+                from .sketch import set_dimension
+
+                set_dimension(entries[op.id], op.dimension, op.value.mm())
         elif isinstance(op, SetLength) and data["kind"] == "enclosure.v1":
             data[op.id] = op.value.mm()
         elif isinstance(op, SetDivider) and data["kind"] == "enclosure.v1":
@@ -288,7 +309,25 @@ def prepare(source: Custom | Enclosure | Instrument):
     return source, plan
 
 
-def commit(request: Write):
+def proposed_record(request: Write, parent):
+    """Compute the same record for preview and commit on the supplied parent."""
+    current = parent["revision"] if parent else None
+    if current != request.base:
+        raise Conflict(f"STALE_BASE: head is {current}")
+    source, plan = prepare(edited(request, parent))
+    old = parent["plan"]["fingerprints"] if parent else {}
+    new = plan["fingerprints"]
+    return {
+        "project": request.project,
+        "parent": current,
+        "source": source.model_dump(),
+        "model_sha256": digest(plan["model"]),
+        "plan": plan,
+        "changed": sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k)),
+    }
+
+
+def commit(request: Write, *, reviewed_revision: str | None = None):
     """A writer holds the SQLite lock through validation, never through CAD or simulation."""
     request_sha = digest(request.model_dump())
     with ledger() as db:
@@ -300,26 +339,14 @@ def commit(request: Write):
         if prior is not None:
             if prior["request_sha"] != request_sha:
                 raise Conflict("KEY_REUSED: choose a new key for a different request")
+            if reviewed_revision is not None and prior["revision"] != reviewed_revision:
+                raise Conflict("PREVIEW_CHANGED: the command was committed with a different model")
             return public(checked(prior))
         parent_row = head(db, request.project)
-        parent = checked(parent_row) if parent_row else None
-        current = parent["revision"] if parent else None
-        if current != request.base:
-            raise Conflict(f"STALE_BASE: head is {current}")
-        source = edited(request, parent)
-        source, plan = prepare(source)
-        old = parent["plan"]["fingerprints"] if parent else {}
-        new = plan["fingerprints"]
-        changed = sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
-        record = {
-            "project": request.project,
-            "parent": current,
-            "source": source.model_dump(),
-            "model_sha256": digest(plan["model"]),
-            "plan": plan,
-            "changed": changed,
-        }
+        record = proposed_record(request, checked(parent_row) if parent_row else None)
         revision = digest(record)
+        if reviewed_revision is not None and revision != reviewed_revision:
+            raise Conflict("PREVIEW_CHANGED: regenerate the preview before committing")
         db.execute(
             """INSERT INTO revisions(project,revision,command_key,request_sha,record)
                      VALUES(?,?,?,?,?)""",

@@ -116,6 +116,12 @@ pub enum Feature {
         z: f64,
         height: f64,
     },
+    /// Rectangle constrained to the XY axes, located by its lower-left corner.
+    RectangleExtrude {
+        origin: Point,
+        size: [f64; 2],
+        height: f64,
+    },
     /// Regular polygon centred on the bottom face. Flat normal along +X.
     RegularPrism {
         origin: Point,
@@ -293,6 +299,19 @@ impl Feature {
             Self::Extrude { profile, z, height } => {
                 profile_loop(profile, factor)?;
                 length(z, factor, false)?;
+                length(height, factor, true)?;
+            }
+            Self::RectangleExtrude {
+                origin,
+                size,
+                height,
+            } => {
+                for v in origin {
+                    length(v, factor, false)?;
+                }
+                for v in size {
+                    length(v, factor, true)?;
+                }
                 length(height, factor, true)?;
             }
             Self::RegularPrism {
