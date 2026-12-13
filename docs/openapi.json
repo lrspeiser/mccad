@@ -1054,6 +1054,96 @@
         }
       }
     },
+    "/v2/drawings/plan": {
+      "post": {
+        "operationId": "drawingPlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Drawings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/drawings/generate": {
+      "post": {
+        "operationId": "drawingGenerate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Drawings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/assembly/sweep": {
       "post": {
         "operationId": "assemblySweep",
@@ -4704,6 +4794,256 @@
           "tracks"
         ],
         "title": "MotionCase",
+        "type": "object"
+      },
+      "DrawingSection": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "at_mm": {
+            "maximum": 10000,
+            "minimum": -10000,
+            "title": "At Mm",
+            "type": "number"
+          },
+          "dxf": {
+            "default": false,
+            "title": "Dxf",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "axis",
+          "at_mm"
+        ],
+        "title": "DrawingSection",
+        "type": "object"
+      },
+      "DrawingSheet": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "enum": [
+              "assembly",
+              "part"
+            ],
+            "title": "Target",
+            "type": "string"
+          },
+          "part": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Part"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 104,
+                "minLength": 1,
+                "pattern": "^[ -~]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Title"
+          },
+          "hidden_lines": {
+            "default": true,
+            "title": "Hidden Lines",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/DrawingSpan"
+            },
+            "maxItems": 3,
+            "title": "Checks",
+            "type": "array"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DrawingSection"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "notes": {
+            "items": {
+              "maxLength": 104,
+              "minLength": 1,
+              "pattern": "^[ -~]+$",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "DrawingSheet",
+        "type": "object"
+      },
+      "DrawingSpan": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "nominal_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 20000,
+            "title": "Nominal Mm",
+            "type": "number"
+          },
+          "tolerance_mm": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Tolerance Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "axis",
+          "nominal_mm",
+          "tolerance_mm"
+        ],
+        "title": "DrawingSpan",
+        "type": "object"
+      },
+      "ExchangeDrawingSource": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "exchange",
+            "title": "Kind",
+            "type": "string"
+          },
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "handle"
+        ],
+        "title": "ExchangeDrawingSource",
+        "type": "object"
+      },
+      "NativeDrawingSource": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "kind": {
+            "const": "native",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "revision",
+          "kind"
+        ],
+        "title": "NativeDrawingSource",
+        "type": "object"
+      },
+      "Drawings": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/ExchangeDrawingSource",
+                "native": "#/components/schemas/NativeDrawingSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeDrawingSource"
+              },
+              {
+                "$ref": "#/components/schemas/ExchangeDrawingSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/DrawingSheet"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Sheets",
+            "type": "array"
+          },
+          "planned_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Planned Sha256"
+          }
+        },
+        "required": [
+          "source",
+          "sheets"
+        ],
+        "title": "Drawings",
         "type": "object"
       },
       "ContinuousSweep": {

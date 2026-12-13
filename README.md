@@ -18,6 +18,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Branch and merge** combines independent edits from separate workspaces. Review field conflicts and exact fit before applying the merge. [Watch the merge replay](examples/milestones/24-branch-merge.mp4) · [Branch and merge guide](docs/branch-merge.md)
 
+**STEP-backed shop drawings** derive assembly and part views, dimensions, circular opening coordinates and section DXF from a pinned CAD revision. [Watch the drawing replay](examples/milestones/27-shop-drawing.mp4) · [Drawing workflow](docs/shop-drawings.md)
+
 **Continuous native motion** checks coordinated mate travel through nested parts, finds clearance violations between poses and exports the exact witness and end STEP. Scrub solved frames in the Mac viewer. [Watch the sensor guard motion replay](examples/milestones/26-native-motion.mp4) · [Motion tools](docs/native-motion.md)
 
 **Native assembly mates** place parts from explicit connectors. Edit joint coordinates in the Mac inspector or via MCP and check exact clearances before applying the pose. [Watch the sensor guard replay](examples/milestones/25-native-mates.mp4) · [Mate workflow](docs/native-mates.md)

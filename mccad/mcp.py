@@ -20,6 +20,7 @@ from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
 from .cad_ingest import ImportCAD, RegisterCAD, import_cad, register
 from .change import Accept, accept, preview, preview_merge
+from .drawings import Drawings, generate_drawing, plan_drawing
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
@@ -153,6 +154,18 @@ def motion_case_plan(request: MotionCase) -> dict[str, object]:
 def motion_run(request: MotionCase) -> dict[str, object]:
     """Bound clearance between keyframes and publish a signed report, viewer trace and posed STEP."""
     return run_native_motion(request)
+
+
+@server.tool()
+def drawing_plan(request: Drawings) -> dict[str, object]:
+    """Measure dimensions and plan review drawings from a pinned native or checked STEP revision."""
+    return plan_drawing(request)
+
+
+@server.tool()
+def drawing_generate(request: Drawings) -> dict[str, object]:
+    """Publish checked STEP, vector PDF review drawings and optional verified closed section DXF."""
+    return generate_drawing(request)
 
 
 @server.tool()

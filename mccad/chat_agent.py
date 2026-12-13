@@ -8,6 +8,8 @@ LABELS = {
     "assembly_solve": "Solving assembly mates",
     "motion_case_plan": "Resolving the attached assembly's motion case",
     "motion_run": "Checking continuous clearance on the attached assembly",
+    "drawing_plan": "Measuring the attached parts for drawings",
+    "drawing_generate": "Generating dimensioned CAD review drawings",
     "sketch_solve": "Solving the sketch",
     "revision_read": "Reading the attached revision",
     "plate_preview": "Building and checking a plate option",
@@ -28,6 +30,7 @@ def instructions(request):
         "For native assembly mates, inspect assembly_tree, solve with assembly_solve and preview "
         "the exact position and clearance in change_preview. Use motion_case_plan and motion_run "
         "for continuous travel on an accepted native revision. Report unresolved motion as unresolved. "
+        "Use drawing_plan and drawing_generate for review drawings from the attached accepted revision. "
         "The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"

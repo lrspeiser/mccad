@@ -62,3 +62,7 @@ The current pilot targets Apple silicon and macOS 14 or later. Apple notarizatio
 ## Review native motion
 
 Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the mate travel in degrees or millimetres, the times and the required clearance. A connected MCP client can also call `motion_case_plan` and `motion_run`. Select the resulting Motion bundle and scrub the solved poses. Use **Show clearance violation** or **Show tightest sample** to jump to the relevant pose and highlight the two parts. **Sample STEP** and **End STEP** reveal the checked files in Finder. [Native motion examples and proof scope](native-motion.md)
+
+## Review shop drawings
+
+Ask CAD Chat for assembly or part drawings of the accepted native revision. Provide any thickness or other overall requirements you want checked and the coordinate of a section if needed. Select the resulting **Drawing review** bundle and click **Open drawing** to view the checked PDF. The Checks inspector shows the model spans alongside their targets, and **Show STEP** reveals the source CAD. [Drawing workflow and sample files](shop-drawings.md)

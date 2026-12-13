@@ -53,6 +53,7 @@ struct ReviewItem: Identifiable, Equatable {
     let folder: URL
     let viewer: URL
     let step: URL?
+    let drawing: URL?
     let revision: String?
     let editableProject: String?
     let branch: String
@@ -88,13 +89,15 @@ struct ReviewItem: Identifiable, Equatable {
         let study = (manifest["native_motion"] as? JSONObject)?["status"] as? String
         let revisionLabel = rev.map { state + " " + String($0.prefix(8)) }
         let runLabel = study.map { "Motion " + $0 + " · " + String((rev ?? "").prefix(8)) }
-        let subtitle = demo["subtitle"] as? String ?? runLabel ?? revisionLabel ?? "Imported model"
+        let drawing = files["drawing.pdf"].map { _ in folder.appendingPathComponent("drawing.pdf") }
+        let drawingLabel = drawing.map { _ in "Drawing review · " + String((rev ?? "").prefix(8)) }
+        let subtitle = demo["subtitle"] as? String ?? runLabel ?? drawingLabel ?? revisionLabel ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
             .resourceValues(forKeys: [.contentModificationDateKey])
         return .init(id: sample ? "sample-" + run : run, title: title, subtitle: subtitle,
-             folder: folder, viewer: folder.appendingPathComponent(name), step: step,
+             folder: folder, viewer: folder.appendingPathComponent(name), step: step, drawing: drawing,
              revision: rev, editableProject: project, branch: branch,
              sample: sample, date: values?.contentModificationDate ?? .distantPast)
     }
@@ -388,6 +391,26 @@ struct ReviewEvidence {
                 String(format: "%.3g mm clearance", distance)
             checks.append(CheckRow(id: "pair-\(index)", name: occurrences.joined(separator: " · "),
                                    detail: detail, passed: passed, occurrences: occurrences))
+        }
+        if let item, item.drawing != nil,
+           let data = try? item.checkedFile(path.appendingPathComponent("drawing-report.json")),
+           let drawing = (try? JSONSerialization.jsonObject(with: data)) as? JSONObject,
+           let sheets = drawing["sheets"] as? [JSONObject] {
+            let modelParts = source?["occurrences"] as? [String: JSONObject] ?? [:]
+            for (index, sheet) in sheets.enumerated() {
+                let part = sheet["target"] as? String ?? "assembly"
+                let occurrences = modelParts.keys.sorted().filter { modelParts[$0]?["part"] as? String == part }
+                let selected = source == nil && sheet["frame"] as? String == "part" ? [part] : occurrences
+                for check in sheet["span_checks"] as? [JSONObject] ?? [] {
+                    guard let axis = check["axis"] as? String, let actual = check["actual_mm"] as? Double,
+                          let nominal = check["nominal_mm"] as? Double, let ok = check["passed"] as? Bool
+                    else { continue }
+                    let detail = String(format: "%.4g / %.4g mm", actual, nominal)
+                    checks.append(CheckRow(id: "drawing-\(index)-\(axis)",
+                        name: part + " " + axis.uppercased() + " span", detail: detail,
+                        passed: ok, occurrences: selected))
+                }
+            }
         }
         mass = (manifest["mass_g"] ?? properties["mass_g"]) as? Double
         solids = manifest["solids"] as? Int

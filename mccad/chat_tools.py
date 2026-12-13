@@ -11,6 +11,7 @@ from pydantic import Field
 from .api import outputs
 from .change import preview
 from .desktop_bridge import Present, desktop_present
+from .drawings import Drawings, NativeDrawingSource, generate_drawing, plan_drawing
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Tree
@@ -180,6 +181,30 @@ def profile(path: Path):
         result = run_native_motion(request)
         desktop_present(Present(handle=result["handle"]))
         return {key: result[key] for key in ("run", "revision", "native_motion")}
+
+    def check_drawing_context(request):
+        source = request.source
+        if (
+            not context.base
+            or not isinstance(source, NativeDrawingSource)
+            or (source.project, source.branch, source.revision)
+            != (context.project, context.branch, context.base)
+        ):
+            raise ValueError("Use the accepted native project and revision attached to this turn")
+
+    @server.tool()
+    def drawing_plan(request: Drawings) -> dict[str, object]:
+        """Measure drawing dimensions and validate selected sheets on the attached CAD revision."""
+        check_drawing_context(request)
+        return plan_drawing(request)
+
+    @server.tool()
+    def drawing_generate(request: Drawings) -> dict[str, object]:
+        """Generate the native review drawings and present the resulting bundle in the viewer."""
+        check_drawing_context(request)
+        result = generate_drawing(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "revision", "drawings", "warnings")}
 
     def stage(request, label):
         if (request.project, request.branch, request.base) != (

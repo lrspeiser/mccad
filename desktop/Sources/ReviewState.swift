@@ -108,16 +108,27 @@ final class ReviewState: ObservableObject {
         guard let active, operation == nil,
               let file = name.map({ active.folder.appendingPathComponent($0) }) ?? active.step
         else { return }
-        operation = "Checking STEP"
+        openVerified(file, in: active, label: "Checking STEP", reveal: true)
+    }
+
+    func openDrawing() {
+        guard let active, let drawing = active.drawing, operation == nil else { return }
+        openVerified(drawing, in: active, label: "Checking drawing", reveal: false)
+    }
+
+    private func openVerified(_ file: URL, in item: ReviewItem, label: String, reveal: Bool) {
+        operation = label
         DispatchQueue.global(qos: .userInitiated).async {
             var failure: String?
-            do { _ = try active.checkedFile(file) }
+            do { _ = try item.checkedFile(file) }
             catch { failure = error.localizedDescription }
             let result = failure
             DispatchQueue.main.async {
                 self.operation = nil
                 self.problem = result
-                if result == nil { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+                guard result == nil else { return }
+                if reveal { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+                else if !NSWorkspace.shared.open(file) { self.problem = "Could not open the drawing PDF." }
             }
         }
     }

@@ -519,6 +519,9 @@ struct ReviewWindow: View {
                 } primaryAction: { state.saveProject() }
                     .disabled(state.operation != nil)
             }
+            if state.active?.drawing != nil {
+                Button("Open drawing") { state.openDrawing() }.disabled(state.operation != nil)
+            }
             if state.active?.step != nil {
                 Button("Show STEP") { state.showSTEP() }.disabled(state.operation != nil)
             }

@@ -86,8 +86,8 @@ catalog_lock,planned,M2,Sourcing,artifact,BUY-01 BUY-02,"Pin the chosen supplier
 bom_generate,planned,M2,Sourcing,artifact,BUY-02,"Produce rolled up and occurrence-level BOM, shortages, stock quantities and make/buy status."
 bom_compare,planned,M2,Sourcing,read,BUY-02,"Show quantity, parts, approved substitution, cost and lead-time changes."
 order_list_export,planned,M2,Sourcing,artifact,BUY-02,"Group reviewed make/buy items by supplier with quantities, links and observed offers."
-drawing_plan,planned,M2,Delivery,preview,REL-01,"Stage views, sections, dimensions, notes, tolerances, drawing standard and sheet layouts."
-drawing_generate,planned,M2,Delivery,artifact,REL-01,Build assembly and part drawings and include a report tracing dimensions to source CAD.
+drawing_plan,available,Current,Delivery,preview,REL-01,"Resolve assembly and part sheets and measure STEP spans, top openings and sections."
+drawing_generate,available,Current,Delivery,artifact,REL-01,"Publish three-view and isometric vector PDF drawings, verified section DXF and STEP-backed dimensions."
 fabrication_packet,planned,M2,Delivery,job,REL-02,"Build per-process STEP, DXF, PDF, cut lists and inspection files keyed to a revision."
 release_preflight,planned,M2,Release,read,REL-04 REL-02,"Check the selected release profile and explain failing evidence, missing files or unresolved issues."
 release_authorize,planned,M2,Release,authorize,REL-04,"Record approver identity, scope, required evidence and the signed artifact digest."

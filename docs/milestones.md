@@ -256,3 +256,9 @@ A hinge and a nested slider position a guard arm and its sensor. The fixture exp
 [Watch the 22-second replay](../examples/milestones/26-native-motion.mp4) · [Download STEP and evidence](../examples/sensor-guard-motion.zip) · [Run the same motion case](native-motion.md)
 
 Both end poses pass, but the original stop and arm share 217.2 mm³ halfway through the hinge and slider path. Moving the stop datum and rerunning the same trajectory proves at least 0.300 mm of clearance across the five checked pairs. The film uses the actual part meshes and solved poses. The Mac inspector jumps to the exact witness and reveals its verified STEP.
+
+## 27 · STEP-backed drawing handoff
+
+[Watch the 26-second replay](../examples/milestones/27-shop-drawing.mp4) · [Download PDF, STEP and section DXF](../examples/counterbore-shop-drawing.zip) · [Drawing workflow](shop-drawings.md)
+
+The mounting fixture starts with two 10 mm blanks. The drawing plan flags the 12 mm requirement. The edited native plates measure 12 mm and show the four counterbored openings on each part. McCAD generates assembly and part views, the opening table, and a section through the seats. The DXF section reopens as closed geometry.
