@@ -1,6 +1,6 @@
 # McCAD for Mac
 
-McCAD for Mac is a native review window for the local CAD engine and an MCP-capable chat client. Install one app on an Apple silicon Mac. The app bundles the Rust model compiler, Python, OCCT/CadQuery, MuJoCo and the MCP server. The included robot designs work offline. The vendor-detail option uses the separately pinned WCP STEP.
+McCAD for Mac is a native review window for the local CAD engine and an MCP-capable chat client. Install one app on an Apple silicon Mac. The app bundles the Rust model compiler, Python, OCCT/CadQuery, MuJoCo, structural meshing and solver tools, and the MCP server. The included robot designs work offline. The vendor-detail option uses the separately pinned WCP STEP.
 
 ## Share a native project
 
@@ -66,6 +66,10 @@ Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the
 ## Review shop drawings
 
 Ask CAD Chat for assembly or part drawings of the accepted native revision. Provide any thickness or other overall requirements you want checked and the coordinate of a section if needed. Select the resulting **Drawing review** bundle and click **Open drawing** to view the checked PDF. The Checks inspector shows the model spans alongside their targets, and **Show STEP** reveals the source CAD. [Drawing workflow and sample files](shop-drawings.md)
+
+## Review a structural case
+
+Ask CAD Chat to analyze one part of the attached revision. Supply the material properties, supported faces, load faces and any displacement or stress limit. For an imported STEP assembly, plan the case against its checked export handle through MCP. Open the resulting **Structural review**, choose a load in **Analysis** and select **Displacement** or **Von Mises** to see the calculated surface field. The inspector shows the two-mesh comparison and the displayed deformation scale. **CAD** returns to the original model. [Structural analysis and benchmark](structural-analysis.md)
 
 ## Review a bolted joint
 

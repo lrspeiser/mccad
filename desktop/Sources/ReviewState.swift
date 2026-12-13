@@ -28,6 +28,8 @@ final class ReviewState: ObservableObject {
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
     @Published private(set) var bom: BOMReview?
+    @Published private(set) var structural: StructuralReview?
+    @Published private(set) var structuralField: StructuralReview.Field?
     @Published private(set) var motionIndex = 0
     @Published private(set) var part: String?
     @Published private(set) var hidden: Set<String> = []
@@ -82,7 +84,10 @@ final class ReviewState: ObservableObject {
             let motionReview = try MotionReview.load(item, names: scene.names)
             let jointReview = try JointReview.load(item)
             let bill = try BOMReview.load(item)
+            let analysis = try StructuralReview.load(item)
             model = scene
+            structural = analysis
+            structuralField = nil
             bom = bill
             motion = motionReview
             joint = jointReview
@@ -108,6 +113,26 @@ final class ReviewState: ObservableObject {
     func openRun(_ run: String) {
         refresh()
         if let item = options.first(where: { $0.id == run }) { choose(item) }
+    }
+
+    func showStructuralField(_ field: StructuralReview.Field?) {
+        guard let active, let structural else { return }
+        do {
+            let data = try field.map { try active.checkedFile(active.folder.appendingPathComponent($0.file)) }
+                ?? active.checkedViewer()
+            let overlay = try ReviewScene(data: data)
+            if field != nil && overlay.names != [structural.summary.occurrence] {
+                throw ReviewError.invalid("The field does not match the selected occurrence.")
+            }
+            model = overlay
+            structuralField = field
+            select(nil)
+            hidden = []
+            requested = []
+            redraw()
+        } catch {
+            problem = error.localizedDescription
+        }
     }
 
     func showSTEP(_ name: String? = nil) {

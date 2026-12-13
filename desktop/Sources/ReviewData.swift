@@ -97,8 +97,11 @@ struct ReviewItem: Identifiable, Equatable {
         let bomLabel = (manifest["bom"] as? JSONObject).map { _ in
             "BOM review · " + String((rev ?? "").prefix(8))
         }
+        let structure = (manifest["structural"] as? JSONObject).map { _ in
+            "Structural review · " + String((rev ?? "").prefix(8))
+        }
         let subtitle = demo["subtitle"] as? String ?? runLabel ?? drawingLabel ?? jointLabel ??
-            bomLabel ?? revisionLabel ?? "Imported model"
+            bomLabel ?? structure ?? revisionLabel ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
@@ -337,6 +340,76 @@ struct BOMReview: Decodable {
         guard manifest["bom"] != nil else { return nil }
         let file = item.folder.appendingPathComponent("bom.json")
         return try JSONDecoder().decode(BOMReview.self, from: item.checkedFile(file))
+    }
+}
+
+struct StructuralReview: Decodable {
+    struct Field: Decodable, Identifiable {
+        let kind: String
+        let file: String
+        let unit: String
+        let maximum: Double
+        let visual_displacement_scale: Double
+        let colors: [[Double]]
+        var id: String { kind }
+        var title: String { kind == "stress" ? "Von Mises" : "Displacement" }
+    }
+
+    struct Results: Decodable {
+        let displacement_max_mm: Double
+        let sampled_von_mises_peak_mpa: Double
+        let reaction_n: [Double]
+        let views: [Field]
+    }
+
+    struct Limit: Decodable, Identifiable {
+        let metric: String
+        let demand: Double
+        let limit: Double
+        let passed: Bool
+        var id: String { metric }
+    }
+
+    struct Load: Decodable, Identifiable {
+        let id: String
+        let status: String
+        let fine: Results
+        let relative_change: [String: Double]
+        let limits: [Limit]
+    }
+
+    struct Summary: Decodable {
+        let occurrence: String
+        let status: String
+        let fine_tetrahedra: Int
+    }
+
+    let summary: Summary
+    let loads: [Load]
+
+    static func status(_ value: String) -> String {
+        switch value {
+        case "within_limits": return "Within declared limits"
+        case "over_limit": return "Limit exceeded"
+        case "unresolved_mesh": return "Mesh comparison unresolved"
+        default: return "Solved"
+        }
+    }
+
+    static func load(_ item: ReviewItem) throws -> StructuralReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["structural"] != nil else { return nil }
+        let file = item.folder.appendingPathComponent("analysis-result.json")
+        let review = try JSONDecoder().decode(StructuralReview.self, from: item.checkedFile(file))
+        guard !review.loads.isEmpty,
+              review.loads.flatMap(\.fine.views).allSatisfy({ view in
+                  view.file.range(of: "^[a-z][a-z0-9_-]{0,75}\\.glb$", options: .regularExpression) != nil &&
+                      view.maximum.isFinite && view.colors.allSatisfy {
+                          $0.count == 4 && $0.allSatisfy { (0...1).contains($0) }
+                      }
+              })
+        else { throw ReviewError.invalid("The structural result contains invalid display fields.") }
+        return review
     }
 }
 

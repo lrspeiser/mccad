@@ -1504,6 +1504,141 @@
         }
       }
     },
+    "/v2/analysis/plan": {
+      "post": {
+        "operationId": "analysisCasePlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StructuralPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/analysis/run": {
+      "post": {
+        "operationId": "analysisRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunStructural"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/analysis/result": {
+      "post": {
+        "operationId": "analysisResult",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadStructural"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/assembly/sweep": {
       "post": {
         "operationId": "assemblySweep",
@@ -6820,6 +6955,409 @@
           "loads"
         ],
         "title": "JointCase",
+        "type": "object"
+      },
+      "CADFace": {
+        "additionalProperties": false,
+        "properties": {
+          "point_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Point Mm",
+            "type": "array"
+          },
+          "outward": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Outward",
+            "type": "array"
+          }
+        },
+        "required": [
+          "point_mm",
+          "outward"
+        ],
+        "title": "CADFace",
+        "type": "object"
+      },
+      "ElasticMaterial": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "young_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000,
+            "title": "Young Mpa",
+            "type": "number"
+          },
+          "poisson": {
+            "maximum": 0.45,
+            "minimum": 0,
+            "title": "Poisson",
+            "type": "number"
+          },
+          "density_kg_m3": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Density Kg M3",
+            "type": "number"
+          },
+          "basis": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "young_mpa",
+          "poisson",
+          "density_kg_m3",
+          "basis"
+        ],
+        "title": "ElasticMaterial",
+        "type": "object"
+      },
+      "StructuralLoad": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "actions": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "force": "#/components/schemas/SurfaceForce",
+                  "pressure": "#/components/schemas/SurfacePressure"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SurfaceForce"
+                },
+                {
+                  "$ref": "#/components/schemas/SurfacePressure"
+                }
+              ]
+            },
+            "maxItems": 12,
+            "title": "Actions",
+            "type": "array"
+          },
+          "body_acceleration_m_s2": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Body Acceleration M S2",
+            "type": "array"
+          },
+          "max_displacement_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Displacement Mm"
+          },
+          "max_von_mises_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 20000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Von Mises Mpa"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "StructuralLoad",
+        "type": "object"
+      },
+      "StructuralMesh": {
+        "additionalProperties": false,
+        "properties": {
+          "coarse_mm": {
+            "maximum": 250,
+            "minimum": 0.25,
+            "title": "Coarse Mm",
+            "type": "number"
+          },
+          "fine_mm": {
+            "maximum": 125,
+            "minimum": 0.15,
+            "title": "Fine Mm",
+            "type": "number"
+          },
+          "displacement_relative_tolerance": {
+            "default": 0.05,
+            "exclusiveMinimum": 0,
+            "maximum": 0.2,
+            "title": "Displacement Relative Tolerance",
+            "type": "number"
+          },
+          "stress_relative_tolerance": {
+            "default": 0.15,
+            "exclusiveMinimum": 0,
+            "maximum": 0.3,
+            "title": "Stress Relative Tolerance",
+            "type": "number"
+          },
+          "max_dofs": {
+            "default": 90000,
+            "maximum": 150000,
+            "minimum": 1000,
+            "title": "Max Dofs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "coarse_mm",
+          "fine_mm"
+        ],
+        "title": "StructuralMesh",
+        "type": "object"
+      },
+      "SurfaceForce": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "force",
+            "title": "Kind",
+            "type": "string"
+          },
+          "region": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Region",
+            "type": "string"
+          },
+          "vector_n": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Vector N",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "region",
+          "vector_n"
+        ],
+        "title": "SurfaceForce",
+        "type": "object"
+      },
+      "SurfacePressure": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "pressure",
+            "title": "Kind",
+            "type": "string"
+          },
+          "region": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Region",
+            "type": "string"
+          },
+          "compression_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Compression Mpa",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "region",
+          "compression_mpa"
+        ],
+        "title": "SurfacePressure",
+        "type": "object"
+      },
+      "SurfaceSupport": {
+        "additionalProperties": false,
+        "properties": {
+          "region": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Region",
+            "type": "string"
+          },
+          "fixed_axes": {
+            "items": {
+              "enum": [
+                "x",
+                "y",
+                "z"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Fixed Axes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "region"
+        ],
+        "title": "SurfaceSupport",
+        "type": "object"
+      },
+      "StructuralPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "occurrence": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "material": {
+            "$ref": "#/components/schemas/ElasticMaterial"
+          },
+          "regions": {
+            "maxProperties": 16,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/CADFace"
+              }
+            },
+            "title": "Regions",
+            "type": "object"
+          },
+          "supports": {
+            "items": {
+              "$ref": "#/components/schemas/SurfaceSupport"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Supports",
+            "type": "array"
+          },
+          "loads": {
+            "items": {
+              "$ref": "#/components/schemas/StructuralLoad"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          },
+          "mesh": {
+            "$ref": "#/components/schemas/StructuralMesh"
+          },
+          "display_scale": {
+            "default": 1,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Display Scale",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "occurrence",
+          "material",
+          "regions",
+          "supports",
+          "loads",
+          "mesh"
+        ],
+        "title": "StructuralPlan",
+        "type": "object"
+      },
+      "RunStructural": {
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Plan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "title": "RunStructural",
+        "type": "object"
+      },
+      "ReadStructural": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "load": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Load"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ReadStructural",
         "type": "object"
       },
       "ContinuousSweep": {

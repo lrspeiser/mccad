@@ -94,6 +94,9 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                 "catalog_part_get",
                 "catalog_lock",
                 "bom_generate",
+                "analysis_case_plan",
+                "analysis_run",
+                "analysis_result",
                 "sketch_solve",
                 "plate_preview",
             }

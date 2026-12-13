@@ -73,6 +73,10 @@ from .revisions import (
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
+from .structural import ReadStructural, RunStructural, StructuralPlan
+from .structural import analysis_result as read_analysis
+from .structural import analysis_run as run_analysis
+from .structural import case_plan as plan_analysis
 from .supplier_catalog import CatalogLock, CatalogOffer, CatalogSearch
 from .supplier_catalog import catalog_lock as lock_catalog
 from .supplier_catalog import catalog_offer as read_catalog_offer
@@ -220,6 +224,24 @@ def drawing_plan(request: Drawings) -> dict[str, object]:
 def drawing_generate(request: Drawings) -> dict[str, object]:
     """Publish checked STEP, vector PDF review drawings and optional verified closed section DXF."""
     return generate_drawing(request)
+
+
+@server.tool()
+def analysis_case_plan(request: StructuralPlan) -> dict[str, object]:
+    """Resolve planar faces and package a pinned STEP input for static elasticity."""
+    return plan_analysis(request)
+
+
+@server.tool()
+def analysis_run(request: RunStructural) -> dict[str, object]:
+    """Run a signed static analysis case on two meshes and publish fields and limits."""
+    return run_analysis(request)
+
+
+@server.tool()
+def analysis_result(request: ReadStructural) -> dict[str, object]:
+    """Read checked static analysis metrics, convergence and field artifact names."""
+    return read_analysis(request)
 
 
 @server.tool()

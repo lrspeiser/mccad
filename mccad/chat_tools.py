@@ -24,10 +24,14 @@ from .native_assembly import solve as solve_mates
 from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
-from .packages import save
+from .packages import save, verified_manifest
 from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
+from .structural import ReadStructural, RunStructural, StructuralPlan
+from .structural import analysis_result as read_analysis
+from .structural import analysis_run as run_analysis
+from .structural import case_plan as plan_analysis
 from .supplier_catalog import CatalogLock, CatalogSearch, catalog_lock_request
 from .supplier_catalog import catalog_part_get as get_catalog_part
 from .supplier_catalog import catalog_search as search_catalog
@@ -251,6 +255,36 @@ def profile(path: Path):
         result = generate_bom(request)
         desktop_present(Present(handle=result["handle"]))
         return {key: result[key] for key in ("run", "revision", "bom", "warnings")}
+
+    @server.tool()
+    def analysis_case_plan(request: StructuralPlan) -> dict[str, object]:
+        """Resolve planar boundary selections on the attached native revision."""
+        check_native_context(request)
+        result = plan_analysis(request)
+        return {key: result[key] for key in ("handle", "revision", "structural_plan")}
+
+    def check_analysis_context(handle):
+        _, manifest, _, _ = verified_manifest(handle)
+        if (
+            not context.base
+            or manifest.get("revision") != context.base
+            or manifest.get("branch", "main") != context.branch
+        ):
+            raise ValueError("Use a signed structural artifact from the attached native revision")
+
+    @server.tool()
+    def analysis_run(request: RunStructural) -> dict[str, object]:
+        """Solve the attached case plan and display the signed structural result."""
+        check_analysis_context(request.plan)
+        result = run_analysis(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "handle", "revision", "structural")}
+
+    @server.tool()
+    def analysis_result(request: ReadStructural) -> dict[str, object]:
+        """Read the loads, metrics and convergence for the attached structural case."""
+        check_analysis_context(request.handle)
+        return read_analysis(request)
 
     def stage(request, label):
         if (request.project, request.branch, request.base) != (

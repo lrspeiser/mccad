@@ -92,6 +92,8 @@ from .revisions import (
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
+from .structural import ReadStructural, RunStructural, StructuralPlan, analysis_result, analysis_run
+from .structural import case_plan as analysis_case_plan
 from .supplier_catalog import (
     CatalogLock,
     CatalogOffer,
@@ -130,6 +132,9 @@ COMMANDS = {
     "/v2/drawings/plan": (Drawings, plan_drawing),
     "/v2/drawings/generate": (Drawings, generate_drawing),
     "/v2/analysis/joint": (JointCase, run_joint_check),
+    "/v2/analysis/plan": (StructuralPlan, analysis_case_plan),
+    "/v2/analysis/run": (RunStructural, analysis_run),
+    "/v2/analysis/result": (ReadStructural, analysis_result),
     "/v2/assembly/sweep": (ContinuousSweep, sweep_joints),
     "/v2/assembly/jobs/start": (SubmitJob, submit),
     "/v2/assembly/jobs/status": (Job, job_status),

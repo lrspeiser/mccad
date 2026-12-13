@@ -21,7 +21,7 @@ uv python install "$portable_version" --no-bin
 python_binary=$(uv python find --managed-python "$portable_version")
 python_root=$(cd "$(dirname "$python_binary")/.." && pwd)
 requirements="$work/runtime-requirements.txt"
-uv export --locked --no-dev --extra motion --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
+uv export --locked --no-dev --extra motion --extra fea --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
 packages="${MCCAD_MAC_SITE_PACKAGES:-}"
 if [[ -z "$packages" ]]; then
     lock=$(shasum -a 256 "$requirements" | cut -c1-64)

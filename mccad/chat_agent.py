@@ -15,6 +15,9 @@ LABELS = {
     "catalog_part_get": "Reading the supplier reference",
     "catalog_lock": "Previewing part sourcing assignments",
     "bom_generate": "Counting pieces and preparing the vendor worksheet",
+    "analysis_case_plan": "Resolving loads and supports on the checked solid",
+    "analysis_run": "Meshing and solving static elasticity",
+    "analysis_result": "Reading displacement, stress samples and convergence",
     "sketch_solve": "Solving the sketch",
     "revision_read": "Reading the attached revision",
     "plate_preview": "Building and checking a plate option",
@@ -40,6 +43,8 @@ def instructions(request):
         "Identify unsupported checks and distinguish assumed capacities from supplier or test evidence. "
         "Use catalog_search and catalog_part_get to resolve supplier references. Use catalog_lock to "
         "preview make/buy mappings and bom_generate after the reviewed revision is accepted. "
+        "For single-solid static elasticity, use analysis_case_plan, analysis_run and analysis_result "
+        "with supplied loads, material and planar supports. Report failed convergence as unresolved. "
         "The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"

@@ -274,3 +274,9 @@ The rail joint starts with four M4-size bolts. The intact case screens within th
 [Watch the 24-second replay](../examples/milestones/29-vendor-bom.mp4) · [Download STEP, BOM and order worksheets](../examples/sensor-fixture-purchasing.zip) · [Catalog workflow](vendor-bom.md)
 
 A fifth mount increases screw demand from 24 to 30 pieces across six fixtures. The BOM retains the unchanged hardware references and flags the two changed plate definitions for stock review. After that review, the order worksheet accounts for two screws on hand and computes two 25-piece packs. The film uses the exact assemblies and the saved order quantities.
+
+## 30 · Structural analysis on checked CAD
+
+[Watch the 26-second replay](../examples/milestones/30-structural.mp4) · [Download STEP, meshes and solver results](../examples/cantilever-analysis.zip) · [Analysis workflow](structural-analysis.md)
+
+A 6 mm cantilever arm exceeds its 0.30 mm displacement limit under an 80 N tip load. Changing the solid to 12 mm reduces peak displacement from 1.207 mm to 0.153 mm under the same load. The replay shows the actual authored geometry and solver fields.

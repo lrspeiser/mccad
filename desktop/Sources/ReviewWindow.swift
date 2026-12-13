@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -14,6 +14,7 @@ struct ReviewWindow: View {
     @State private var inspector = Inspector.issues
     @State private var filter = ""
     @State private var jointIndex = 0
+    @State private var structuralIndex = 0
     @State private var connection = false
     @State private var showChat = false
     @State private var dimensionEdit: SketchDimensionEdit?
@@ -46,10 +47,15 @@ struct ReviewWindow: View {
         .onAppear(perform: state.refresh)
         .onChange(of: state.active?.id) { _, _ in
             jointIndex = 0
-            if state.motion != nil { inspector = .motion }
+            structuralIndex = 0
+            if let analysis = state.structural {
+                inspector = .analysis
+                state.showStructuralField(analysis.loads.first?.fine.views.first)
+            }
+            else if state.motion != nil { inspector = .motion }
             else if state.joint != nil { inspector = .joint }
             else if state.bom != nil { inspector = .order }
-            else if inspector == .motion || inspector == .joint || (inspector == .mates && state.evidence.mates.isEmpty) {
+            else if inspector == .motion || inspector == .joint || inspector == .analysis || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
         }
@@ -258,7 +264,8 @@ struct ReviewWindow: View {
                 Picker("Inspector view", selection: $inspector) {
                     ForEach(Inspector.allCases.filter {
                         ($0 != .mates || !state.evidence.mates.isEmpty) &&
-                            ($0 != .motion || state.motion != nil) && ($0 != .joint || state.joint != nil)
+                            ($0 != .motion || state.motion != nil) && ($0 != .joint || state.joint != nil) &&
+                            ($0 != .analysis || state.structural != nil)
                     }) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
@@ -273,6 +280,7 @@ struct ReviewWindow: View {
                     case .mates: mates
                     case .motion: motionPanel
                     case .joint: jointPanel
+                    case .analysis: structuralPanel
                     case .order: order
                     }
                 }.padding(13)
@@ -406,6 +414,65 @@ struct ReviewWindow: View {
                     .foregroundStyle(check.passed ? Color.secondary : Color.orange)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.buttonStyle(.link)
+    }
+
+    @ViewBuilder private var structuralPanel: some View {
+        if let analysis = state.structural, analysis.loads.indices.contains(structuralIndex) {
+            let load = analysis.loads[structuralIndex]
+            let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...4))
+            Label(StructuralReview.status(load.status),
+                systemImage: load.status == "within_limits" ? "checkmark.circle" : "exclamationmark.triangle")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(load.status == "within_limits" ? accent : .orange)
+            Text("\(analysis.summary.fine_tetrahedra.formatted()) tetrahedra · \(analysis.summary.occurrence)")
+                .font(.caption).foregroundStyle(.secondary)
+            Picker("Structural load", selection: $structuralIndex) {
+                ForEach(analysis.loads.indices, id: \.self) { index in
+                    Text(analysis.loads[index].id.replacingOccurrences(of: "_", with: " ").capitalized).tag(index)
+                }
+            }.onChange(of: structuralIndex) { _, index in
+                let field = analysis.loads[index].fine.views.first(where: { $0.kind == state.structuralField?.kind })
+                state.showStructuralField(field ?? analysis.loads[index].fine.views.first)
+            }
+            HStack {
+                Button("CAD") { state.showStructuralField(nil) }
+                ForEach(load.fine.views) { field in
+                    Button(field.title) { state.showStructuralField(field) }
+                }
+            }.controlSize(.small)
+            if let field = state.structuralField {
+                HStack(spacing: 0) {
+                    ForEach(Array(field.colors.enumerated()), id: \.offset) { _, rgba in
+                        Rectangle().fill(Color(red: rgba[0], green: rgba[1], blue: rgba[2]))
+                    }
+                }.frame(height: 10)
+                HStack {
+                    Text("0").font(.caption)
+                    Spacer()
+                    Text("\(field.maximum, format: format) \(field.unit)").font(.caption)
+                }
+                if field.visual_displacement_scale != 0 {
+                    Text("Deformation displayed ×\(field.visual_displacement_scale, format: format)")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Divider()
+            Text("Peak displacement \(load.fine.displacement_max_mm, format: format) mm")
+                .font(.caption).monospacedDigit()
+            Text("Sampled Von Mises peak \(load.fine.sampled_von_mises_peak_mpa, format: format) MPa")
+                .font(.caption).monospacedDigit()
+            if let change = load.relative_change["displacement_max_mm"] {
+                Text("Displacement mesh change \(change, format: .percent.precision(.fractionLength(0...2)))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            ForEach(load.limits) { limit in
+                let unit = limit.metric == "displacement_max_mm" ? "mm" : "MPa"
+                let name = limit.metric == "displacement_max_mm" ? "Displacement" : "Sampled stress"
+                Label("\(name) \(limit.demand, format: format) / \(limit.limit, format: format) \(unit)",
+                      systemImage: limit.passed ? "checkmark.circle" : "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(limit.passed ? Color.secondary : Color.orange)
+            }
+        }
     }
 
     private var mates: some View {
