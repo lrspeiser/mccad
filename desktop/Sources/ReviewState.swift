@@ -28,6 +28,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
     @Published private(set) var bom: BOMReview?
+    @Published private(set) var mass: MassReview?
     @Published private(set) var structural: StructuralReview?
     @Published private(set) var structuralField: StructuralReview.Field?
     @Published private(set) var motionIndex = 0
@@ -85,8 +86,10 @@ final class ReviewState: ObservableObject {
             let jointReview = try JointReview.load(item)
             let bill = try BOMReview.load(item)
             let analysis = try StructuralReview.load(item)
+            let weighing = try MassReview.load(item)
             model = scene
             structural = analysis
+            mass = weighing
             structuralField = nil
             bom = bill
             motion = motionReview

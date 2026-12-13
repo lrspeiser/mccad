@@ -15,6 +15,9 @@ LABELS = {
     "catalog_part_get": "Reading the supplier reference",
     "catalog_lock": "Previewing part sourcing assignments",
     "bom_generate": "Counting pieces and preparing the vendor worksheet",
+    "material_lookup": "Finding sourced material and stock references",
+    "material_assign": "Comparing materials on the checked CAD",
+    "mass_properties": "Measuring assembly weight, balance and inertia",
     "analysis_case_plan": "Resolving loads and supports on the checked solid",
     "analysis_run": "Meshing and solving static elasticity",
     "analysis_result": "Reading displacement, stress samples and convergence",
@@ -43,6 +46,8 @@ def instructions(request):
         "Identify unsupported checks and distinguish assumed capacities from supplier or test evidence. "
         "Use catalog_search and catalog_part_get to resolve supplier references. Use catalog_lock to "
         "preview make/buy mappings and bom_generate after the reviewed revision is accepted. "
+        "Use material_lookup to compare sourced grades, material_assign to stage a change, and "
+        "mass_properties to check weight, center of gravity and missing inputs on the accepted revision. "
         "For single-solid static elasticity, use analysis_case_plan, analysis_run and analysis_result "
         "with supplied loads, material and planar supports. Report failed convergence as unresolved. "
         "The user chooses and applies the signed preview in the app. "

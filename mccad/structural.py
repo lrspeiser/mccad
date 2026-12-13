@@ -108,7 +108,7 @@ class StructuralMesh(Strict):
 class StructuralPlan(Strict):
     source: CADSource
     occurrence: Instance
-    material: ElasticMaterial
+    material: ElasticMaterial | None = None
     regions: dict[FeatureID, CADFace] = Field(min_length=1, max_length=16)
     supports: list[SurfaceSupport] = Field(min_length=1, max_length=8)
     loads: list[StructuralLoad] = Field(min_length=1, max_length=6)
@@ -152,12 +152,42 @@ def case_plan(request: StructuralPlan):
     cad = pin_cad(request.source)
     if request.occurrence not in cad.occurrences:
         raise ValueError(f"Unknown analysis occurrence: {request.occurrence}")
+    lock = None
+    if cad.record:
+        part = cad.record["plan"]["model"]["occurrences"][request.occurrence]["part"]
+        materials = cad.record.get("metadata", {}).get("materials", {})
+        lock = materials.get("parts", {}).get(part)
+    selected = lock["material"] if lock else None
+    if request.material is None:
+        if not selected or selected["young_mpa"] is None or selected["poisson"] is None:
+            raise ValueError(
+                "Supply elastic properties or use a locked material with complete elastic data"
+            )
+        request = request.model_copy(
+            update={
+                "material": ElasticMaterial(
+                    name=selected["name"],
+                    young_mpa=selected["young_mpa"],
+                    poisson=selected["poisson"],
+                    density_kg_m3=selected["density_kg_m3"],
+                    basis=selected["source"],
+                )
+            }
+        )
+    elif selected and not math.isclose(
+        request.material.density_kg_m3, selected["density_kg_m3"], rel_tol=1e-6
+    ):
+        raise ValueError("Analysis density differs from the material locked to this revision")
     directory = outputs() / "v2"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     with TemporaryDirectory(dir=directory) as temp:
         root = Path(temp)
         built = cad.stage(root, viewer=True)
-        save(root, "analysis-input.json", {"pin": cad.pin, "request": request.model_dump()})
+        save(
+            root,
+            "analysis-input.json",
+            {"pin": cad.pin, "request": request.model_dump(), "material_lock": lock},
+        )
         worker("structural_geometry", root)
         report = json.loads((root / "analysis-case.json").read_text())
         if report.get("diagnostic"):

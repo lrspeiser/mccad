@@ -31,6 +31,10 @@ from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .materials import AssignMaterial, LookupMaterial, MassProperties
+from .materials import assign as assign_material
+from .materials import lookup as lookup_material
+from .materials import mass_properties as measure_mass
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Fit, Tree, check_fit
@@ -224,6 +228,24 @@ def drawing_plan(request: Drawings) -> dict[str, object]:
 def drawing_generate(request: Drawings) -> dict[str, object]:
     """Publish checked STEP, vector PDF review drawings and optional verified closed section DXF."""
     return generate_drawing(request)
+
+
+@server.tool()
+def material_lookup(request: LookupMaterial) -> dict[str, object]:
+    """Find versioned material properties and stock references by grade, form and process."""
+    return lookup_material(request)
+
+
+@server.tool()
+def material_assign(request: AssignMaterial) -> dict[str, object]:
+    """Preview exact CAD mass and stock impact of sourcing materials on a native revision."""
+    return assign_material(request)
+
+
+@server.tool()
+def mass_properties(request: MassProperties) -> dict[str, object]:
+    """Publish placed STEP mass, center of gravity and inertia with missing density flagged."""
+    return measure_mass(request)
 
 
 @server.tool()

@@ -29,6 +29,8 @@ def analyze(root):
             for row in tree["instances"]
         ]
 
+    snapshot = root / "materials.json"
+    locks = json.loads(snapshot.read_text())["parts"] if snapshot.is_file() else {}
     parts, occurrences = {}, []
     for row in rows:
         key, reference = row["id"], row["part"]
@@ -36,6 +38,9 @@ def analyze(root):
         density = (
             definitions[reference].get("density_kg_m3") if source["kind"] == "native" else None
         )
+        lock = locks.get(reference)
+        if lock:
+            density = lock["material"]["density_kg_m3"]
         if reference not in parts:
             limits = extents(shape)
             spans = [limits[i + 3] - limits[i] for i in range(3)]
@@ -48,6 +53,8 @@ def analyze(root):
                 "volume_mm3": abs(shape.Volume()) if valid else None,
                 "density_kg_m3": density,
             }
+            if lock:
+                part["material_lock"] = lock
             parts[reference] = part
         part = parts[reference]
         volume = abs(placed[key].Volume()) if part["solid"] else None

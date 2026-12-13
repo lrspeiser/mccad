@@ -280,3 +280,9 @@ A fifth mount increases screw demand from 24 to 30 pieces across six fixtures. T
 [Watch the 26-second replay](../examples/milestones/30-structural.mp4) · [Download STEP, meshes and solver results](../examples/cantilever-analysis.zip) · [Analysis workflow](structural-analysis.md)
 
 A 6 mm cantilever arm exceeds its 0.30 mm displacement limit under an 80 N tip load. Changing the solid to 12 mm reduces peak displacement from 1.207 mm to 0.153 mm under the same load. The replay shows the actual authored geometry and solver fields.
+
+## 31 · Material tradeoff and exact assembly mass
+
+[Watch the 26-second replay](../examples/milestones/31-materials.mp4) · [Download STEP, editable project and mass evidence](../examples/inspection-fixture-materials.zip) · [Materials workflow](materials-and-mass.md)
+
+McCAD builds an inspection fixture with one plate and two matching risers. The 304 stainless version weighs 126.8 g against a 115 g target. Swapping the risers to 6061-T6 reduces the modeled mass to 104.3 g. The replay marks the solved center of gravity on the real geometry for each revision.

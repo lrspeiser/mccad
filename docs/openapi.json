@@ -1504,6 +1504,141 @@
         }
       }
     },
+    "/v2/materials/lookup": {
+      "post": {
+        "operationId": "materialLookup",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LookupMaterial"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/materials/assign": {
+      "post": {
+        "operationId": "materialAssign",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignMaterial"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/analysis/mass": {
+      "post": {
+        "operationId": "massProperties",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MassProperties"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/analysis/plan": {
       "post": {
         "operationId": "analysisCasePlan",
@@ -5028,6 +5163,235 @@
           "joint"
         ]
       },
+      "Material": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 48,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "forms": {
+            "items": {
+              "enum": [
+                "sheet",
+                "plate",
+                "bar",
+                "tube",
+                "other"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Forms",
+            "type": "array"
+          },
+          "processes": {
+            "items": {
+              "enum": [
+                "machining",
+                "sheet_cutting",
+                "forming",
+                "other"
+              ],
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Processes",
+            "type": "array"
+          },
+          "density_kg_m3": {
+            "maximum": 100000,
+            "minimum": 0.001,
+            "title": "Density Kg M3",
+            "type": "number"
+          },
+          "density_tolerance_pct": {
+            "anyOf": [
+              {
+                "maximum": 30,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Density Tolerance Pct"
+          },
+          "young_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 10000000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Young Mpa"
+          },
+          "poisson": {
+            "anyOf": [
+              {
+                "maximum": 0.45,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Poisson"
+          },
+          "source": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "pattern": "^https://[^\\s]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          },
+          "basis": {
+            "enum": [
+              "manufacturer_nominal",
+              "certificate",
+              "user_estimate"
+            ],
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "name",
+          "forms",
+          "processes",
+          "density_kg_m3",
+          "source",
+          "basis"
+        ],
+        "title": "Material",
+        "type": "object"
+      },
+      "MaterialLock": {
+        "additionalProperties": false,
+        "properties": {
+          "material": {
+            "$ref": "#/components/schemas/Material"
+          },
+          "stock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StockReference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finish"
+          },
+          "process": {
+            "anyOf": [
+              {
+                "enum": [
+                  "machining",
+                  "sheet_cutting",
+                  "forming",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Process"
+          }
+        },
+        "required": [
+          "material"
+        ],
+        "title": "MaterialLock",
+        "type": "object"
+      },
+      "MaterialPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "parts": {
+            "maxProperties": 256,
+            "patternProperties": {
+              "^[a-z0-9][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/MaterialLock"
+              }
+            },
+            "title": "Parts",
+            "type": "object"
+          },
+          "max_mass_g": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Mass G"
+          }
+        },
+        "title": "MaterialPlan",
+        "type": "object"
+      },
       "Payload": {
         "additionalProperties": false,
         "properties": {
@@ -5272,6 +5636,17 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Procurement"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "materials": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaterialPlan"
               },
               {
                 "type": "null"
@@ -5657,6 +6032,48 @@
           "axial"
         ],
         "title": "Slider",
+        "type": "object"
+      },
+      "StockReference": {
+        "additionalProperties": false,
+        "properties": {
+          "sku": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Sku",
+            "type": "string"
+          },
+          "material": {
+            "pattern": "^[a-z0-9][a-z0-9_]{0,47}$",
+            "title": "Material",
+            "type": "string"
+          },
+          "thickness_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Thickness Mm",
+            "type": "number"
+          },
+          "url": {
+            "maxLength": 400,
+            "pattern": "^https://[^\\s]+$",
+            "title": "Url",
+            "type": "string"
+          },
+          "observed": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Observed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "material",
+          "thickness_mm",
+          "url",
+          "observed"
+        ],
+        "title": "StockReference",
         "type": "object"
       },
       "SuppressStep": {
@@ -6957,6 +7374,252 @@
         "title": "JointCase",
         "type": "object"
       },
+      "LookupMaterial": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Query",
+            "type": "string"
+          },
+          "form": {
+            "anyOf": [
+              {
+                "enum": [
+                  "sheet",
+                  "plate",
+                  "bar",
+                  "tube",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Form"
+          },
+          "process": {
+            "anyOf": [
+              {
+                "enum": [
+                  "machining",
+                  "sheet_cutting",
+                  "forming",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Process"
+          },
+          "min_stock_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 5000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Stock Mm"
+          }
+        },
+        "title": "LookupMaterial",
+        "type": "object"
+      },
+      "SelectMaterial": {
+        "additionalProperties": false,
+        "properties": {
+          "material": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/Material"
+              }
+            ],
+            "title": "Material"
+          },
+          "stock_sku": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stock Sku"
+          },
+          "finish": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Finish"
+          },
+          "process": {
+            "anyOf": [
+              {
+                "enum": [
+                  "machining",
+                  "sheet_cutting",
+                  "forming",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Process"
+          }
+        },
+        "required": [
+          "material"
+        ],
+        "title": "SelectMaterial",
+        "type": "object"
+      },
+      "AssignMaterial": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "parts": {
+            "maxProperties": 256,
+            "patternProperties": {
+              "^[a-z0-9][a-z0-9_]{0,47}$": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SelectMaterial"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "title": "Parts",
+            "type": "object"
+          },
+          "max_mass_g": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Mass G"
+          }
+        },
+        "required": [
+          "project",
+          "base",
+          "key"
+        ],
+        "title": "AssignMaterial",
+        "type": "object"
+      },
+      "MassProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "exchange_materials": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SelectMaterial"
+            },
+            "maxProperties": 256,
+            "title": "Exchange Materials",
+            "type": "object"
+          },
+          "max_mass_g": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Mass G"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "MassProperties",
+        "type": "object"
+      },
       "CADFace": {
         "additionalProperties": false,
         "properties": {
@@ -7263,7 +7926,15 @@
             "type": "string"
           },
           "material": {
-            "$ref": "#/components/schemas/ElasticMaterial"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ElasticMaterial"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "regions": {
             "maxProperties": 16,
@@ -7308,7 +7979,6 @@
         "required": [
           "source",
           "occurrence",
-          "material",
           "regions",
           "supports",
           "loads",

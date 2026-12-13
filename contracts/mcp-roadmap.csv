@@ -67,9 +67,9 @@ viewer_compare,planned,M1,Viewer,view,APP-03 OPT-01,"Present multiple model opti
 viewer_set_view,planned,M1,Viewer,view,APP-02 APP-03,"Apply camera, section, wireframe and visibility preferences to review a pinned model."
 viewer_measure_selection,planned,M1,Viewer,read,APP-02,Resolve the current authorized selection to exact CAD measurements through geometry_measure.
 issue_list,planned,M1,Checks,read,APP-03 REL-04,"Return categorized issues with evidence, stable geometry links and suggested next actions."
-material_lookup,planned,M2,Materials,read,ENG-01,"Find locked properties or stock by process, grade and thickness with provenance."
-material_assign,planned,M2,Materials,preview,ENG-01,Propose revision-scoped material and finish assignment and affected analyses.
-mass_properties,planned,M2,Analysis,read,ENG-01,"Calculate exact solid mass, centroid and inertia per part and assembly with missing data flagged."
+material_lookup,available,Current,Materials,read,ENG-01,"Find locked properties or stock by process, grade and thickness with provenance."
+material_assign,available,Current,Materials,preview,ENG-01,Propose revision-scoped material and finish assignment and affected analyses.
+mass_properties,available,Current,Analysis,artifact,ENG-01,"Calculate exact solid mass, centroid and inertia per part and assembly with missing data flagged."
 joint_check,available,Current,Analysis,artifact,ENG-02,"Check STEP-backed bolted joint fit, static capacities, retained clamp, access and lost or loose fastener cases."
 analysis_case_plan,available,Current,Analysis,preview,ENG-03 ENG-04,"Resolve planar CAD surfaces, static loads and supports on a pinned native or imported solid."
 analysis_run,available,Current,Analysis,artifact,ENG-03 ENG-04,"Run a signed single-solid elastic case on two meshes, check convergence and publish fields."

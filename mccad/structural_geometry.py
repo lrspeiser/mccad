@@ -53,6 +53,7 @@ def run(root):
             "version": "static-elastic.v1",
             "source": pin,
             "inputs": request,
+            "material_lock": payload.get("material_lock"),
             "occurrence": name,
             "assembly_step_sha256": sha(root / "assembly.step"),
             "step_sha256": sha(path),

@@ -67,6 +67,10 @@ Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the
 
 Ask CAD Chat for assembly or part drawings of the accepted native revision. Provide any thickness or other overall requirements you want checked and the coordinate of a section if needed. Select the resulting **Drawing review** bundle and click **Open drawing** to view the checked PDF. The Checks inspector shows the model spans alongside their targets, and **Show STEP** reveals the source CAD. [Drawing workflow and sample files](shop-drawings.md)
 
+## Review materials and mass
+
+Ask CAD Chat to compare materials on the attached revision and give it a mass budget. Material options open with the **Mass** inspector, showing weight, center of gravity, stock references and issues. Select a row to highlight the occurrence. Apply the option to lock the selected material data into the native project. [Materials and mass workflow](materials-and-mass.md)
+
 ## Review a structural case
 
 Ask CAD Chat to analyze one part of the attached revision. Supply the material properties, supported faces, load faces and any displacement or stress limit. For an imported STEP assembly, plan the case against its checked export handle through MCP. Open the resulting **Structural review**, choose a load in **Analysis** and select **Displacement** or **Von Mises** to see the calculated surface field. The inspector shows the two-mesh comparison and the displayed deformation scale. **CAD** returns to the original model. [Structural analysis and benchmark](structural-analysis.md)

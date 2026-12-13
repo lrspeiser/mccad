@@ -38,7 +38,7 @@ def save(root, name, data):
     (root / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
 
 
-def generate(root, source, plan, verify_spice):
+def generate(root, source, plan, verify_spice, materials=None):
     """Build in a private directory so a caller can check the result before publishing."""
     s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
     instrument = Instrument.model_validate(source) if source["kind"] == "instrument.v1" else None
@@ -48,6 +48,8 @@ def generate(root, source, plan, verify_spice):
         raise ValueError("SPICE requires an enclosure circuit")
     save(root, "source.json", source)
     save(root, "plan.json", plan)
+    if materials is not None:
+        save(root, "materials.json", materials)
     worker("solids", root)
     prop = json.loads((root / "properties.json").read_text())
     conflicts = prop["interferences"]
@@ -66,6 +68,22 @@ def generate(root, source, plan, verify_spice):
             spice = verify_nominal(root, s, surface_c=thermal["surface_c"])
             save(root, "spice.json", spice)
     extra = {}
+    if materials is not None:
+        mass = json.loads((root / "mass.json").read_text())
+        extra["mass_review"] = {
+            key: mass[key]
+            for key in (
+                "status",
+                "mass_g",
+                "known_mass_g",
+                "max_mass_g",
+                "missing_mass_count",
+                "center_mm",
+                "inertia_g_mm2",
+            )
+        }
+        if mass["status"] in ("over_limit", "uncertain", "incomplete"):
+            warnings.append("MASS_" + mass["status"].upper())
     if solved := plan.get("kinematics"):
         extra["mates"] = {
             "degrees_of_freedom": solved["degrees_of_freedom"],
@@ -193,7 +211,9 @@ def verified_record(request: Materialize):
 
 def build_record(root, record, verify_spice=False):
     source = record["source"]
-    built = generate(root, source, record["plan"], verify_spice)
+    built = generate(
+        root, source, record["plan"], verify_spice, record.get("metadata", {}).get("materials")
+    )
     if source.get("swerve"):
         from .swerve import replay
         from .swerve_brief import SwerveInputs

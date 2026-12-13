@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -55,7 +55,8 @@ struct ReviewWindow: View {
             else if state.motion != nil { inspector = .motion }
             else if state.joint != nil { inspector = .joint }
             else if state.bom != nil { inspector = .order }
-            else if inspector == .motion || inspector == .joint || inspector == .analysis || (inspector == .mates && state.evidence.mates.isEmpty) {
+            else if state.mass != nil { inspector = .mass }
+            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
         }
@@ -265,7 +266,7 @@ struct ReviewWindow: View {
                     ForEach(Inspector.allCases.filter {
                         ($0 != .mates || !state.evidence.mates.isEmpty) &&
                             ($0 != .motion || state.motion != nil) && ($0 != .joint || state.joint != nil) &&
-                            ($0 != .analysis || state.structural != nil)
+                            ($0 != .analysis || state.structural != nil) && ($0 != .mass || state.mass != nil)
                     }) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
@@ -281,6 +282,7 @@ struct ReviewWindow: View {
                     case .motion: motionPanel
                     case .joint: jointPanel
                     case .analysis: structuralPanel
+                    case .mass: massPanel
                     case .order: order
                     }
                 }.padding(13)
@@ -414,6 +416,52 @@ struct ReviewWindow: View {
                     .foregroundStyle(check.passed ? Color.secondary : Color.orange)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.buttonStyle(.link)
+    }
+
+    @ViewBuilder private var massPanel: some View {
+        if let mass = state.mass {
+            let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2))
+            let issue = ["over_limit", "uncertain", "incomplete"].contains(mass.status)
+            Label(mass.title, systemImage: issue ? "exclamationmark.triangle" : "scalemass")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(issue ? .orange : accent)
+            if let total = mass.mass_g {
+                Text("\(total, format: format) g modeled").font(.headline).monospacedDigit()
+            } else {
+                Text("\(mass.known_mass_g, format: format) g subtotal · \(mass.missing_mass_count) unresolved")
+                    .font(.caption)
+            }
+            if let limit = mass.max_mass_g { Text("Limit \(limit, format: format) g").font(.caption) }
+            if let bounds = mass.mass_range_g, let low = bounds.first, let high = bounds.last {
+                Text("Mass range \(low, format: format)–\(high, format: format) g").font(.caption)
+            }
+            if let center = mass.center_mm {
+                let position = center.map { $0.formatted(format) }.joined(separator: " / ")
+                Text("Center of gravity \(position) mm").font(.caption).foregroundStyle(.secondary)
+            }
+            Divider()
+            ForEach(mass.occurrences) { row in
+                Button { state.highlight([row.id]) } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(row.id.replacingOccurrences(of: "_", with: " ").capitalized)
+                            Spacer()
+                            if let value = row.mass_g { Text("\(value, format: format) g").monospacedDigit() }
+                        }.font(.subheadline)
+                        if let material = row.material {
+                            Text(material.name).font(.caption).help(material.source)
+                        }
+                        if let stock = row.stock {
+                            Text("\(stock.sku) · \(stock.thickness_mm, format: format) mm stock").font(.caption)
+                        }
+                        if let finish = row.finish { Text(finish).font(.caption) }
+                        ForEach(row.issues, id: \.self) { flag in
+                            Text(flag.replacingOccurrences(of: "_", with: " ").capitalized)
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }.buttonStyle(.link)
+            }
+        }
     }
 
     @ViewBuilder private var structuralPanel: some View {

@@ -16,7 +16,7 @@ from OCP.gp import gp_Trsf
 
 from .enclosure import Enclosure, estimates
 from .feature_stack import cut, evaluate_stack, solid
-from .study import G
+from .mass_math import assembly_moments, solid_moments
 
 
 def sketch_wire(segments, points, z):
@@ -130,30 +130,9 @@ def properties(objects, graph):
     entries = {}
     for name, shape in objects.items():
         part = graph["occurrences"][name]["part"]
-        rho = graph["parts"][part]["density_kg_m3"] * 1e-6
-        entries[name] = {
-            "part": part,
-            "mass_g": shape.Volume() * rho,
-            "center_mm": list(shape.Center().toTuple()),
-            "inertia_g_mm2": (np.array(cq.Shape.matrixOfInertia(shape)) * rho).tolist(),
-        }
-    mass = sum(e["mass_g"] for e in entries.values())
-    center = sum(e["mass_g"] * np.array(e["center_mm"]) for e in entries.values()) / mass
-    tensor = np.zeros((3, 3))
-    for e in entries.values():
-        d = e["center_mm"] - center
-        tensor += np.array(e["inertia_g_mm2"]) + e["mass_g"] * (
-            d.dot(d) * np.eye(3) - np.outer(d, d)
-        )
-    if not np.isfinite(tensor).all() or np.linalg.eigvalsh(tensor).min() <= 0:
-        raise ValueError("invalid inertia tensor")
-    return {
-        "mass_g": mass,
-        "weight_n": mass * G / 1000,
-        "center_mm": center.tolist(),
-        "inertia_g_mm2": tensor.tolist(),
-        "occurrences": entries,
-    }
+        density = graph["parts"][part]["density_kg_m3"]
+        entries[name] = {"part": part, **solid_moments(shape, density)}
+    return {**assembly_moments(entries.values()), "occurrences": entries}
 
 
 def location(pose):
@@ -269,6 +248,13 @@ def produce(root: Path):
         cq.exporters.export(shape, str(root / f"part-{name}.step"))
     assy = grouping(graph, parts, root, plan.get("kinematics", {}).get("local_poses"))
     objects = {}
+    material_file = root / "materials.json"
+    materials = json.loads(material_file.read_text()) if material_file.exists() else None
+    densities = {key: part["density_kg_m3"] for key, part in graph["parts"].items()}
+    if materials:
+        densities.update(
+            {key: lock["material"]["density_kg_m3"] for key, lock in materials["parts"].items()}
+        )
     with (root / "bom.csv").open("w", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(
@@ -291,7 +277,7 @@ def produce(root: Path):
                 [
                     name,
                     part,
-                    graph["parts"][part]["density_kg_m3"],
+                    densities[part],
                     *pose["origin"],
                     occ.get("frame", ""),
                     *np.array(pose.get("rotation", np.eye(3))).flat,
@@ -326,6 +312,21 @@ def produce(root: Path):
         result["interfaces"] = inspect(spec, observed, plan, result)
         (root / "assembly.svg").write_text(overview(spec, observed, result["mass_g"]))
 
+    if materials:
+        from .mass_worker import measure
+        from .packages import save, sha
+
+        definitions = {name: row["part"] for name, row in graph["occurrences"].items()}
+        report = measure(
+            observed, definitions, densities, materials["parts"], materials["max_mass_g"], parts
+        )
+        save(root, "mass.json", report | {"version": "mass.v1", "step_sha256": sha(step)})
+        for key in ("mass_g", "weight_n", "center_mm", "inertia_g_mm2"):
+            result[key] = report[key]
+        result["occurrences"] = {
+            row["id"]: {key: row[key] for key in ("part", "mass_g", "center_mm", "inertia_g_mm2")}
+            for row in report["occurrences"]
+        }
     for name, shape in parts.items():
         cq.exporters.export(shape, str(root / f"part-{name}.stl"))
     result["step_verified_solids"] = len(objects)

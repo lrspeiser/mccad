@@ -17,6 +17,9 @@ from .desktop_bridge import Present, desktop_present
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
+from .materials import AssignMaterial, LookupMaterial, MassProperties, material_request
+from .materials import lookup as lookup_material
+from .materials import mass_properties as measure_mass
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Tree
@@ -257,6 +260,30 @@ def profile(path: Path):
         return {key: result[key] for key in ("run", "revision", "bom", "warnings")}
 
     @server.tool()
+    def material_lookup(request: LookupMaterial) -> dict[str, object]:
+        """Find material grades, property sources and stock references."""
+        return lookup_material(request)
+
+    @server.tool()
+    def material_assign(request: AssignMaterial, label: str) -> dict[str, object]:
+        """Preview a material revision for review and approval in the Mac window."""
+        if (request.project, request.branch, request.base) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Use the project and base attached to this turn and keep its branch")
+        return stage(material_request(request), label)
+
+    @server.tool()
+    def mass_properties(request: MassProperties) -> dict[str, object]:
+        """Show exact mass properties and flags on the attached revision."""
+        check_native_context(request)
+        result = measure_mass(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "revision", "mass_review")}
+
+    @server.tool()
     def analysis_case_plan(request: StructuralPlan) -> dict[str, object]:
         """Resolve planar boundary selections on the attached native revision."""
         check_native_context(request)
@@ -306,6 +333,7 @@ def profile(path: Path):
             "mass_g": result["mass_g"],
             "issues": result["issues"],
             "ready": result["can_commit"],
+            **({"mass_review": result["mass_review"]} if "mass_review" in result else {}),
         }
         name = f"option-{result['run']}"
         save(path, name + ".tmp", option | {"handle": result["handle"]})

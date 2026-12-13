@@ -160,6 +160,13 @@ def roll_up(pinned, geometry, request):
             part_issues.append("geometry_changed")
         if not chosen:
             part_issues.append("unassigned")
+        if method == "make" and (lock := part.get("material_lock")):
+            if chosen["material"] != lock["material"]["id"]:
+                part_issues.append("locked_material_mismatch")
+            if lock["stock"] and chosen.get("stock_sku") != lock["stock"]["sku"]:
+                part_issues.append("locked_stock_mismatch")
+            if lock["finish"] and chosen.get("finish") != lock["finish"]:
+                part_issues.append("locked_finish_mismatch")
         if chosen and not part_issues:
             if method == "buy":
                 demand_rows.append(demand(chosen["offer"], quantity, key, "part"))

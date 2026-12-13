@@ -100,8 +100,10 @@ struct ReviewItem: Identifiable, Equatable {
         let structure = (manifest["structural"] as? JSONObject).map { _ in
             "Structural review · " + String((rev ?? "").prefix(8))
         }
+        let massLabel = (manifest["status"] as? String) == "mass_review"
+            ? "Mass review · " + String((rev ?? "").prefix(8)) : nil
         let subtitle = demo["subtitle"] as? String ?? runLabel ?? drawingLabel ?? jointLabel ??
-            bomLabel ?? structure ?? revisionLabel ?? "Imported model"
+            bomLabel ?? structure ?? massLabel ?? revisionLabel ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
@@ -340,6 +342,51 @@ struct BOMReview: Decodable {
         guard manifest["bom"] != nil else { return nil }
         let file = item.folder.appendingPathComponent("bom.json")
         return try JSONDecoder().decode(BOMReview.self, from: item.checkedFile(file))
+    }
+}
+
+struct MassReview: Decodable {
+    struct Grade: Decodable {
+        let name: String
+        let source: String
+    }
+    struct Stock: Decodable {
+        let sku: String
+        let thickness_mm: Double
+    }
+    struct Part: Decodable, Identifiable {
+        let id: String
+        let material: Grade?
+        let stock: Stock?
+        let finish: String?
+        let mass_g: Double?
+        let issues: [String]
+    }
+
+    let status: String
+    let mass_g: Double?
+    let known_mass_g: Double
+    let max_mass_g: Double?
+    let mass_range_g: [Double]?
+    let center_mm: [Double]?
+    let missing_mass_count: Int
+    let occurrences: [Part]
+
+    var title: String {
+        switch status {
+        case "within_limit": "Within mass limit"
+        case "over_limit": "Mass limit exceeded"
+        case "incomplete": "Missing mass data"
+        case "uncertain": "Mass range crosses limit"
+        default: "Mass properties"
+        }
+    }
+
+    static func load(_ item: ReviewItem) throws -> MassReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["mass_review"] != nil else { return nil }
+        let file = item.folder.appendingPathComponent("mass.json")
+        return try JSONDecoder().decode(MassReview.self, from: item.checkedFile(file))
     }
 }
 

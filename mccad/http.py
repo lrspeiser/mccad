@@ -48,6 +48,10 @@ from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .materials import AssignMaterial, LookupMaterial, MassProperties
+from .materials import assign as assign_material
+from .materials import lookup as lookup_material
+from .materials import mass_properties as measure_mass
 from .model_tree import ModelTree, feature_plan, page_tree
 from .native_assembly import Fit, Tree, check_fit
 from .native_assembly import solve as solve_mates
@@ -132,6 +136,9 @@ COMMANDS = {
     "/v2/drawings/plan": (Drawings, plan_drawing),
     "/v2/drawings/generate": (Drawings, generate_drawing),
     "/v2/analysis/joint": (JointCase, run_joint_check),
+    "/v2/materials/lookup": (LookupMaterial, lookup_material),
+    "/v2/materials/assign": (AssignMaterial, assign_material),
+    "/v2/analysis/mass": (MassProperties, measure_mass),
     "/v2/analysis/plan": (StructuralPlan, analysis_case_plan),
     "/v2/analysis/run": (RunStructural, analysis_run),
     "/v2/analysis/result": (ReadStructural, analysis_result),

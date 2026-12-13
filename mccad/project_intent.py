@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .material_data import MaterialPlan
 from .sourcing_inputs import Procurement
 from .validation import Strict
 
@@ -43,3 +44,4 @@ class ProjectIntent(Strict):
     interfaces: dict[Name, Interface] = Field(default_factory=dict, max_length=32)
     properties: dict[Name, Label] = Field(default_factory=dict, max_length=64)
     procurement: Procurement | None = Field(default=None, exclude_if=lambda value: value is None)
+    materials: MaterialPlan | None = Field(default=None, exclude_if=lambda value: value is None)
