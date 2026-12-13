@@ -56,7 +56,7 @@ codesign --verify --deep --strict /absolute/path/McCAD.app
 uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/smoke-workspace
 ```
 
-The current pilot targets Apple silicon and macOS 14 or later. Apple notarization and multi-Mac validation are separate release steps for broad distribution. [Apple notarization workflow](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+The pilot targets Apple silicon and macOS 14 or later. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion

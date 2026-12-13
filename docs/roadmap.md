@@ -41,6 +41,8 @@ The [CAM pilot](cam.md) covers the first REL-03 setup, stock and collision simul
 
 The [formed features pilot](formed-features.md) extends CAD-05 with revolved, swept, lofted and drafted solids, a solid intersection, and a checked single-bend flat pattern. It extends APP-04 with typed feature dimensions in the Mac inspector, including loft sections and bend geometry. Multi-bend sheet metal, tap callouts, surface editing, and broader direct manipulation remain open.
 
+The [Mac release pilot](mac-qualification.md) starts APP-05 with a repeatable notarization path and packaged tests for prior-version workspace compatibility, offline archive restore, interrupted preview recovery, SceneKit readback, and both MCP transports on one Apple silicon Mac. Cross-Mac, oldest-OS, and accessibility acceptance remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

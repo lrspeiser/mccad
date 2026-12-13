@@ -304,3 +304,9 @@ J1 moves 10 mm on the routed sensor board, carrying both attached trace ends. Th
 [Watch the 28-second replay](../examples/milestones/34-harness.mp4) · [Download STEP, cut list and SPICE](../examples/sensor-harness.zip) · [Harness workflow](harness-routing.md)
 
 The direct sensor cable hits the installed guard. A tight detour clears the guard but fails the stated bend radius. The passing route has 4 mm bends and 1.50 mm nearest modeled clearance. The exact harness shapes, pin mapping and ngspice reference case are part of the replay.
+
+## 45 · Mac offline project qualification
+
+[Watch the 26-second replay](../examples/milestones/45-mac-pilot.mp4) · [Editable fixture and checked STEP](../examples/mac-pilot.zip) · [Qualification and replay commands](mac-qualification.md)
+
+A two-plate fixture begins in an empty workspace. An 80 mm width introduces interference, and a 60 mm repair reopens with 15 mm of STEP clearance. The app commits the signed repair after the engine restarts and restores the original archived revision in a separate offline workspace.

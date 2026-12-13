@@ -36,11 +36,14 @@ if [[ -z "$packages" ]]; then
         trap - EXIT
     fi
 fi
-if [[ ! -f "$repo/target/release/mccad-model" ]]; then
-    PATH="$HOME/.cargo/bin:$PATH" cargo build --locked --release
-fi
+PATH="$HOME/.cargo/bin:$PATH" cargo build --locked --release
 stage=$(mktemp -d "$(dirname "$output")/.mccad-app.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
+"$repo/target/release/mccad-model" --schema > "$stage/model.json"
+if ! cmp -s "$stage/model.json" "$repo/contracts/model.json"; then
+    printf 'The built model schema differs from contracts/model.json.\n' >&2
+    exit 1
+fi
 app="$stage/McCAD.app"
 resources="$app/Contents/Resources"
 engine="$resources/Engine"
