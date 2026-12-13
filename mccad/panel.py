@@ -197,7 +197,7 @@ def drawing(s):
     return "\n".join(svg + ["</g></svg>", ""])
 
 
-def emit(root: Path, s: Enclosure):
+def emit(root: Path, s: Enclosure, *, mounted=False):
     (root / "board.kicad_pcb").write_text(pcb(s))
     (root / "reference.svg").write_text(drawing(s))
     components = circuit(s)
@@ -223,7 +223,7 @@ def emit(root: Path, s: Enclosure):
             f"Rload sense 0 {LOAD_OHM}",
             "* Thermal analogy. Node V = deg C, current A = W, resistance = K/W.",
             f"Vamb ambient 0 {s.ambient_c}",
-            f"Rconv surface ambient {1 / (s.film_w_m2k * estimates(s)['outer_area_m2']):.12g}",
+            f"Rconv surface ambient {1 / (s.film_w_m2k * estimates(s, mounted=mounted)['outer_area_m2']):.12g}",
             f"Bheat 0 surface I={s.auxiliary_heat_w}+(v(vin,sense)*v(vin,sense)+v(sense)*v(sense))/{DIVIDERS[s.divider]}",
             ".op",
             f".dc Vsrc 0 {VIN} 0.1",

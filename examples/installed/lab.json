@@ -1,0 +1,29 @@
+{
+  "project": "lab-instrument",
+  "requirement": {
+    "kind": "install_instruments.v1",
+    "site": {
+      "channels": 2,
+      "frame_pitch_x_mm": 96,
+      "frame_pitch_y_mm": 300,
+      "exit_side": "right",
+      "cable_offset_mm": 5,
+      "max_above_mm": 38,
+      "max_below_mm": 6.5
+    },
+    "circuit": {
+      "min_nominal_sense_v": 1.60,
+      "max_nominal_sense_v": 1.62,
+      "ambient_c": 35,
+      "min_film_w_m2k": 7.5,
+      "heat_w": 1.7,
+      "max_surface_c": 50
+    },
+    "thermal_reserve_c": 2,
+    "panel_material": "6061_t6",
+    "min_panel_mm": 6,
+    "max_mass_g": 800,
+    "quantity": 4,
+    "max_listed_usd_cents": 36000
+  }
+}

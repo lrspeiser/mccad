@@ -143,8 +143,17 @@ def hole_pattern(layout, devices, allowance):
         device = devices[placement["id"]]
         for mount in device.mounts:
             x, y = mount.x_mm, mount.y_mm
-            if placement["rotation_deg"]:
-                x, y = device.depth_mm - y, x
+            match placement["rotation_deg"]:
+                case 0:
+                    pass
+                case 90:
+                    x, y = device.depth_mm - y, x
+                case 180:
+                    x, y = device.width_mm - x, device.depth_mm - y
+                case 270:
+                    x, y = y, device.width_mm - x
+                case _:
+                    raise ValueError("unexpected angle")
             add(device.id, placement["x_mm"] + x, placement["y_mm"] + y, mount.shank_mm)
     return holes
 
@@ -232,45 +241,51 @@ class MountingPlate(Requirement):
             area = w * d - sum(pi * (h["diameter_mm"] / 2) ** 2 for h in holes)
             web = min_web(w, d, holes, self.radial_allowance_mm)
             for sheet in SHEETS:
-                if self.material not in ("either", sheet.material):
-                    continue
-                nest = sheet.nest(w, d, self.quantity)
-                mass = area * sheet.thickness_mm * sheet.density_kg_m3 / 1e6
-                total = nest["subtotal_usd_cents"]
-                items = materials(self.devices, self.quantity, sheet.record(), nest)
-                cost = sum(line["subtotal_usd_cents"] for line in items)
-                budget = (
-                    []
-                    if self.max_purchase_usd_cents is None
-                    else [Check("purchase_usd_cents", cost, self.max_purchase_usd_cents)]
-                )
-                yield Candidate(
-                    layout
-                    | {
-                        "holes": holes,
-                        "sheet": sheet.record(),
-                        "cut_plan": nest,
-                        "purchase_usd_cents": cost,
-                    },
-                    [
-                        Check("width_mm", w, self.max_width_mm),
-                        Check("depth_mm", d, self.max_depth_mm),
-                        Check("web_mm", web, self.min_web_mm, True),
-                        Check("thickness_mm", sheet.thickness_mm, self.min_thickness_mm, True),
-                        Check("thickness_mm", sheet.thickness_mm, self.max_thickness_mm),
-                        Check("sheet_capacity", nest["per_sheet"], 1, True),
-                        Check("plate_mass_g", mass, self.max_mass_g),
-                        Check("batch_stock_usd_cents", total, self.max_stock_usd_cents),
-                        *budget,
-                    ],
-                    (total, mass, w * d),
-                )
+                yield from self.resolve_sheet(layout, sheet, holes, area, web)
+
+    def resolve_sheet(self, layout, sheet, holes, area, web):
+        w, d = layout["width_mm"], layout["depth_mm"]
+        if self.material not in ("either", sheet.material):
+            return
+        nest = sheet.nest(w, d, self.quantity)
+        mass = area * sheet.thickness_mm * sheet.density_kg_m3 / 1e6
+        total = nest["subtotal_usd_cents"]
+        items = materials(self.devices, self.quantity, sheet.record(), nest)
+        cost = sum(line["subtotal_usd_cents"] for line in items)
+        budget = (
+            []
+            if self.max_purchase_usd_cents is None
+            else [Check("purchase_usd_cents", cost, self.max_purchase_usd_cents)]
+        )
+        yield Candidate(
+            layout
+            | {
+                "holes": holes,
+                "sheet": sheet.record(),
+                "cut_plan": nest,
+                "purchase_usd_cents": cost,
+            },
+            [
+                Check("width_mm", w, self.max_width_mm),
+                Check("depth_mm", d, self.max_depth_mm),
+                Check("web_mm", web, self.min_web_mm, True),
+                Check("thickness_mm", sheet.thickness_mm, self.min_thickness_mm, True),
+                Check("thickness_mm", sheet.thickness_mm, self.max_thickness_mm),
+                Check("sheet_capacity", nest["per_sheet"], 1, True),
+                Check("plate_mass_g", mass, self.max_mass_g),
+                Check("batch_stock_usd_cents", total, self.max_stock_usd_cents),
+                *budget,
+            ],
+            (total, mass, w * d),
+        )
 
     def source(self, trial):
         return Custom(kind="custom.v1", graph=plate_graph(trial.parameters))
 
     def verify(self, root, trial, built):
-        p = trial.parameters
+        return self.outputs(root, trial.parameters, built["mass_g"], trial.score[1])
+
+    def outputs(self, root, p, mass_g, expected_mass_g, hardware=()):
         save(root, "layout.json", p)
         save(
             root,
@@ -285,8 +300,8 @@ class MountingPlate(Requirement):
         ] != digest(p):
             raise RuntimeError("plate inspection evidence mismatch")
         sheet, nest = p["sheet"], p["cut_plan"]
-        (root / "layout.svg").write_text(drawing(p, self, built["mass_g"]))
-        items = materials(self.devices, self.quantity, sheet, nest)
+        (root / "layout.svg").write_text(drawing(p, self, mass_g))
+        items = materials(self.devices, self.quantity, sheet, nest) + list(hardware)
         with (root / "buy.csv").open("w", newline="") as fp:
             columns = [
                 "vendor",
@@ -299,6 +314,8 @@ class MountingPlate(Requirement):
                 "observed",
                 "url",
                 "status",
+                "pieces_needed",
+                "pieces_extra",
             ]
             rows = csv.DictWriter(fp, fieldnames=columns, extrasaction="ignore")
             rows.writeheader()
@@ -308,7 +325,7 @@ class MountingPlate(Requirement):
             rows.writeheader()
             rows.writerows(p["holes"])
         return [
-            Check("relative_mass_error", abs(built["mass_g"] / trial.score[1] - 1), 1e-6),
+            Check("relative_mass_error", abs(mass_g / expected_mass_g - 1), 1e-6),
             Check("hole_location_error_mm", result["max_error_mm"], 1e-5),
             Check("min_radial_fit_mm", result["min_radial_fit_mm"], 0.1, True),
             Check("min_finished_web_mm", result["min_web_mm"], self.min_web_mm, True),

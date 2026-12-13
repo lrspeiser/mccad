@@ -1,0 +1,5 @@
+item,quantity,file,material_or_review
+panel,3,plate.dxf,am-0980
+flanged base,3,part-case_base.step,polymer
+lid with tab,3,part-case_lid.step,polymer
+PCB,3,board.kicad_pcb,"reference only, review fabrication and assembly"

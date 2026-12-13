@@ -7,6 +7,73 @@ use std::collections::{BTreeMap, BTreeSet};
 
 type Map<T> = BTreeMap<String, T>;
 type Point = [f64; 3];
+type Rotation = [Point; 3];
+
+fn identity() -> Rotation {
+    [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]]
+}
+
+fn is_identity(r: &Rotation) -> bool {
+    *r == identity()
+}
+
+fn dot(a: Point, b: Point) -> f64 {
+    a.into_iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+fn validate_rotation(r: Rotation) -> Result<(), String> {
+    let [a, b, c] = r;
+    let cross = [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ];
+    if r.iter()
+        .flatten()
+        .any(|v| !v.is_finite() || v.abs() > 1.000000001)
+        || r.into_iter().any(|row| (dot(row, row) - 1.).abs() > 1e-10)
+        || dot(a, b).abs() > 1e-10
+        || cross.iter().zip(c).any(|(x, y)| (x - y).abs() > 1e-10)
+    {
+        return Err("INVALID_ROTATION: require a right-handed orthonormal matrix".into());
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Pose {
+    pub origin: Point,
+    pub rotation: Rotation,
+}
+
+impl Pose {
+    fn place(self, t: Point, r: Rotation) -> Result<Self, String> {
+        let origin: Point = std::array::from_fn(|i| self.origin[i] + dot(self.rotation[i], t));
+        if origin.iter().any(|x| x.abs() > 5000.000001) {
+            return Err("WORLD_ORIGIN_OUT_OF_RANGE".into());
+        }
+        let rotation = self
+            .rotation
+            .map(|row| std::array::from_fn(|j| dot(row, [r[0][j], r[1][j], r[2][j]])));
+        Ok(Self { origin, rotation })
+    }
+}
+
+const ROOT: Pose = Pose {
+    origin: [0.; 3],
+    rotation: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
+};
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Frame {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    pub origin: Point,
+    /// Proper row-major rotation. Parent point = rotation * local point + origin.
+    #[serde(default = "identity", skip_serializing_if = "is_identity")]
+    pub rotation: Rotation,
+}
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 pub enum Version {
@@ -36,6 +103,13 @@ pub enum Feature {
         radius: f64,
         height: f64,
     },
+    /// Regular polygon centred on the bottom face. Flat normal along +X.
+    RegularPrism {
+        origin: Point,
+        sides: u8,
+        across_flats: f64,
+        height: f64,
+    },
     Cut {
         stock: String,
         tool: String,
@@ -57,6 +131,10 @@ pub struct Part {
 #[serde(deny_unknown_fields)]
 pub struct Occurrence {
     pub part: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<String>,
+    #[serde(default = "identity", skip_serializing_if = "is_identity")]
+    pub rotation: Rotation,
     pub origin: Point,
 }
 
@@ -68,6 +146,8 @@ pub struct Model {
     pub features: Map<Feature>,
     pub parts: Map<Part>,
     pub occurrences: Map<Occurrence>,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub frames: Map<Frame>,
 }
 
 #[derive(Debug, Serialize)]
@@ -75,6 +155,8 @@ pub struct Compiled {
     pub model: Model,
     pub order: Vec<String>,
     pub fingerprints: Map<String>,
+    pub placements: Map<Pose>,
+    pub frame_poses: Map<Pose>,
     pub compiler: &'static str,
 }
 
@@ -146,6 +228,21 @@ impl Feature {
                 length(radius, factor, true)?;
                 length(height, factor, true)?;
             }
+            Self::RegularPrism {
+                origin,
+                sides,
+                across_flats,
+                height,
+            } => {
+                if !(3..=64).contains(sides) {
+                    return Err("INVALID_POLYGON".into());
+                }
+                for v in origin {
+                    length(v, factor, false)?;
+                }
+                length(across_flats, factor, true)?;
+                length(height, factor, true)?;
+            }
             _ => {}
         }
         Ok(())
@@ -178,6 +275,35 @@ fn visit(
     order.push(id.into());
     active.remove(id);
     Ok(())
+}
+
+fn resolve_frame(
+    id: &str,
+    frames: &Map<Frame>,
+    cache: &mut Map<Pose>,
+    active: &mut BTreeSet<String>,
+    marks: &mut Map<String>,
+) -> Result<Pose, String> {
+    if let Some(&pose) = cache.get(id) {
+        return Ok(pose);
+    }
+    if !active.insert(id.to_owned()) {
+        return Err(format!("FRAME_CYCLE: {id}"));
+    }
+    let frame = frames
+        .get(id)
+        .ok_or_else(|| format!("UNKNOWN_FRAME: {id}"))?;
+    let (parent, dep) = if let Some(name) = &frame.parent {
+        let pose = resolve_frame(name, frames, cache, active, marks)?;
+        (pose, Some(&marks[&format!("frame.{name}")]))
+    } else {
+        (ROOT, None)
+    };
+    let pose = parent.place(frame.origin, frame.rotation)?;
+    marks.insert(format!("frame.{id}"), hash((frame, dep)));
+    active.remove(id);
+    cache.insert(id.to_string(), pose);
+    Ok(pose)
 }
 
 pub fn compile(mut model: Model) -> Result<Compiled, String> {
@@ -215,16 +341,51 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
     if order.len() != model.features.len() {
         return Err("UNUSED_FEATURE".into());
     }
+    if !model.frames.is_empty() {
+        names(&model.frames, 32)?;
+    }
+    for (id, frame) in &mut model.frames {
+        if model.occurrences.contains_key(id) {
+            return Err(format!("DUPLICATE_ASSEMBLY_NAME: {id}"));
+        }
+        for v in &mut frame.origin {
+            length(v, factor, false)?;
+        }
+        validate_rotation(frame.rotation)?;
+    }
+    let mut placements = Map::new();
+    let mut frame_poses = Map::new();
     let mut used = BTreeSet::new();
     for (id, occ) in &mut model.occurrences {
         for v in &mut occ.origin {
             length(v, factor, false)?
         }
+        validate_rotation(occ.rotation)?;
+        let base = if let Some(frame) = &occ.frame {
+            resolve_frame(
+                frame,
+                &model.frames,
+                &mut frame_poses,
+                &mut active,
+                &mut marks,
+            )?
+        } else {
+            ROOT
+        };
+        placements.insert(id.clone(), base.place(occ.origin, occ.rotation)?);
         let parent = marks
             .get(&format!("part.{}", occ.part))
             .ok_or_else(|| format!("UNKNOWN_PART: {}", occ.part))?;
-        marks.insert(format!("occurrence.{id}"), hash((&occ, parent)));
+        let key = if let Some(frame) = &occ.frame {
+            hash((&occ, parent, &marks[&format!("frame.{frame}")]))
+        } else {
+            hash((&occ, parent))
+        };
+        marks.insert(format!("occurrence.{id}"), key);
         used.insert(&occ.part);
+    }
+    if frame_poses.len() != model.frames.len() {
+        return Err("UNUSED_FRAME".into());
     }
     if used.len() != model.parts.len() {
         return Err("UNUSED_PART".into());
@@ -233,6 +394,8 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
         model,
         order,
         fingerprints: marks,
+        placements,
+        frame_poses,
         compiler: env!("CARGO_PKG_VERSION"),
     })
 }
@@ -298,6 +461,40 @@ mod tests {
             let mut v = fixture();
             v["features"]["hole"]["radius"] = json!(radius);
             assert!(check(v).unwrap_err().contains("INVALID_LENGTH"))
+        }
+    }
+
+    #[test]
+    fn nested_pose_and_parent_invalidation() {
+        let mut v = fixture();
+        v["frames"] = json!({"parent":{"origin":[10,20,30],"rotation":[[0,-1,0],[1,0,0],[0,0,1]]},"child":{"origin":[1,2,3],"parent":"parent"}});
+        v["occurrences"]["one"]["frame"] = json!("child");
+        v["occurrences"]["one"]["origin"] = json!([1, 0, 1]);
+        let a = check(v.clone()).unwrap();
+        assert_eq!(a.placements["one"].origin, [8., 22., 34.]);
+        v["frames"]["parent"]["origin"] = json!([9, 20, 30]);
+        let b = check(v).unwrap();
+        for key in ["frame.parent", "frame.child", "occurrence.one"] {
+            assert_ne!(a.fingerprints[key], b.fingerprints[key])
+        }
+        assert_eq!(a.fingerprints["part.block"], b.fingerprints["part.block"]);
+    }
+
+    #[test]
+    fn reject_bad_frames() {
+        let mut v = fixture();
+        v["frames"] = json!({"a":{"origin":[0,0,0],"parent":"a"}});
+        v["occurrences"]["one"]["frame"] = json!("a");
+        assert!(check(v.clone()).unwrap_err().contains("FRAME_CYCLE"));
+        v["frames"]["a"]["parent"] = json!("missing");
+        assert!(check(v.clone()).unwrap_err().contains("UNKNOWN_FRAME"));
+        v["frames"]["a"]["parent"] = json!(null);
+        for bad in [
+            json!([[1, 0, 0], [0, 1, 0], [0, 0, -1]]),
+            json!([[1, 0, 0], [1, 0, 0], [0, 0, 1]]),
+        ] {
+            v["occurrences"]["one"]["rotation"] = bad;
+            assert!(check(v.clone()).unwrap_err().contains("INVALID_ROTATION"));
         }
     }
 }

@@ -1,6 +1,6 @@
 # Design, edit and build through agents
 
-McCAD 0.3 adds [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
+McCAD 0.4 introduces [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
 
 ## Install
 
@@ -118,12 +118,18 @@ The [Rust model](../crates/model/src/lib.rs) defines the [graph schema](../contr
 |---|---|
 | `box` | Minimum corner and three positive lengths |
 | `cylinder` | Bottom center, positive radius and height along +Z |
+| `regular_prism` | A regular polygon with 3–64 sides. Provide `sides`, `across_flats`, `origin` and `height`. The first face has outward normal +X. |
 | `cut` | Subtract tool from stock. Empty cuts fail at build time. |
 | `fuse` | Unite two features. Every evaluated feature must produce one valid solid. |
 | Part | Body feature plus uniform density |
-| Occurrence | Part ID and translation. Rotations and mate solving are future work. |
+| Frame | Origin, optional rotation and optional parent frame |
+| Occurrence | Part ID, origin, optional rotation and optional containing frame |
 
-A graph can contain 256 features, 32 parts and 64 occurrences. The compiler rejects unreachable nodes and unused parts. A commit validates the graph, while a build exercises the actual kernel. The OCCT worker calculates per-occurrence and aggregate mass, weight, center and inertia, checks for positive-volume intersections, then reopens STEP and compares solid counts, volumes and centers. An interfering assembly returns `SOLID_INTERFERENCE` and named pairs in `properties.json` so the agent can repair it. Touching surfaces are allowed. These checks leave fit tolerances, contact strength, assembly dynamics and independent CAD interoperability open.
+A graph can contain 256 features, 32 parts, 32 frames and 64 occurrences. A named `frames` entry has `origin`, optional `parent` and optional `rotation`. Each occurrence can reference a frame via `frame`. The row-major rotation acts on column vectors before translation. It must be right-handed and orthonormal. The identity and world parent are defaults. The ledger fingerprints the complete parent chain. An edit to a parent changes attached occurrence fingerprints while preserving independent part fingerprints.
+
+For example, `{"origin":[10,20,0],"rotation":[[0,-1,0],[1,0,0],[0,0,1]]}` maps the local point (2, 0, 0) to (10, 22, 0). Local translations use the length grid. Arbitrarily rotated world positions retain floating-point precision. The [composer](../mccad/assembly.py) installs a normalized component graph as repeated frame instances. The kernel exports each named group in its own coordinates and the top-level assembly in world coordinates.
+
+The compiler rejects unreachable nodes and unused parts. A commit validates the graph, while a build exercises the actual kernel. The OCCT worker calculates per-occurrence and aggregate mass, weight, center and inertia, checks for positive-volume intersections, then reopens STEP and compares solid counts, volumes, centers, exact bounds and inertia. An interfering assembly returns `SOLID_INTERFERENCE` and named pairs in `properties.json` so the agent can repair it. Touching surfaces are allowed. These checks leave fit tolerances, contact strength, assembly dynamics and independent CAD interoperability open.
 
 **Migration.** `mccad.carrier.carrier_model(Part(**row["part"]), study.span_mm)` converts a selected carrier row to a graph for use as `{"kind":"custom.v1","graph":...}`. This moves the structural solid only. The legacy board load and analysis remain in the original case. The four carrier families share the new OCCT evaluator, with regression checks against area, center and second moment. Use dimensions that satisfy the graph grid, including half-widths.
 

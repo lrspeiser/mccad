@@ -10,6 +10,9 @@ from pathlib import Path
 import cadquery as cq
 import numpy as np
 import OCP
+from OCP.Bnd import Bnd_Box
+from OCP.BRepBndLib import BRepBndLib
+from OCP.gp import gp_Trsf
 
 from .enclosure import Enclosure, estimates
 from .study import G
@@ -24,6 +27,20 @@ def evaluate(features, order):
                 body = cq.Solid.makeBox(*op["size"], pnt=tuple(op["origin"]))
             case "cylinder":
                 body = cq.Solid.makeCylinder(op["radius"], op["height"], pnt=tuple(op["origin"]))
+            case "regular_prism":
+                angle = math.pi / op["sides"]
+                radius = op["across_flats"] / (2 * math.cos(angle))
+                points = [
+                    (radius * math.cos((2 * i + 1) * angle), radius * math.sin((2 * i + 1) * angle))
+                    for i in range(op["sides"])
+                ]
+                body = (
+                    cq.Workplane("XY", origin=tuple(op["origin"]))
+                    .polyline(points)
+                    .close()
+                    .extrude(op["height"])
+                    .val()
+                )
             case "fuse":
                 body = shapes[op["left"]].fuse(shapes[op["right"]]).clean()
             case "cut":
@@ -91,7 +108,40 @@ def properties(objects, graph):
     }
 
 
+def location(pose):
+    matrix = pose.get("rotation", np.eye(3))
+    transform = gp_Trsf()
+    transform.SetValues(
+        *(float(v) for row, t in zip(matrix, pose["origin"], strict=True) for v in (*row, t))
+    )
+    return cq.Location(transform)
+
+
+def grouping(graph, parts, root):
+    # The STEP tree uses local poses. Collision and mass workers use compiled world poses.
+    def assemble(name):
+        group = cq.Assembly(name=name or "mccad")
+        for key, occ in graph["occurrences"].items():
+            if occ.get("frame") == name:
+                group.add(parts[occ["part"]], name=key, loc=location(occ))
+        for key, spec in graph.get("frames", {}).items():
+            if spec.get("parent") == name:
+                child = assemble(key)
+                child.export(str(root / f"group-{key}.step"))
+                group.add(child, loc=location(spec))
+        return group
+
+    return assemble(None)
+
+
+def extents(shape):
+    b = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape.wrapped, b, False, False)
+    return b.Get()
+
+
 def readback(path, objects):
+    observed = {}
     solids = cq.importers.importStep(str(path)).solids().vals()
     if len(solids) != len(objects) or not all(s.isValid() for s in solids):
         raise ValueError("ASSEMBLY_READBACK: invalid solids or count")
@@ -100,11 +150,20 @@ def readback(path, objects):
             if (
                 math.isclose(s.Volume(), shape.Volume(), rel_tol=1e-6)
                 and (s.Center() - shape.Center()).Length < 1e-5
+                and np.allclose(extents(s), extents(shape), rtol=0, atol=1e-5)
+                and np.allclose(
+                    cq.Shape.matrixOfInertia(s),
+                    cq.Shape.matrixOfInertia(shape),
+                    rtol=1e-6,
+                    atol=max(1e-6, shape.Volume() * 1e-7),
+                )
             ):
-                solids.pop(index)
+                observed[name] = solids.pop(index)
                 break
         else:
             raise ValueError(f"ASSEMBLY_READBACK: misplaced or distorted {name}")
+
+    return observed
 
 
 def verify_enclosure(s, objects, result):
@@ -115,13 +174,7 @@ def verify_enclosure(s, objects, result):
             raise ValueError(f"unexpected volume for {name}")
     if not math.isclose(result["mass_g"], analytic["mass_g"], rel_tol=1e-7):
         raise ValueError("unexpected mass")
-    # Check vertical travel through the open tray before the lid is fitted.
-    x, _, z = s.board_origin
-    drop = cq.Solid.makeBox(12, 14, s.height_mm, pnt=(x + s.port_x_mm - 6, -2, z + 1.6))
-    board = cq.Solid.makeBox(60, 40, s.height_mm, pnt=(x, 6, z))
-    for swept in [drop, board]:
-        if collisions({"sweep": swept, "base": objects["base"]}):
-            raise ValueError("BLOCKED_INSERTION")
+    vertical_drop(s, objects["base"])
     return {
         "connector_center_x_mm": objects["j1"].Center().x,
         "port_clearance_mm": s.clearance_mm,
@@ -130,26 +183,55 @@ def verify_enclosure(s, objects, result):
     }
 
 
+def vertical_drop(s, base):
+    # Check vertical travel through the open tray before the lid is fitted.
+    x, _, z = s.board_origin
+    drop = cq.Solid.makeBox(12, 14, s.height_mm, pnt=(x + s.port_x_mm - 6, -2, z + 1.6))
+    board = cq.Solid.makeBox(60, 40, s.height_mm, pnt=(x, 6, z))
+    for swept in [drop, board]:
+        if collisions({"sweep": swept, "base": base}):
+            raise ValueError("BLOCKED_INSERTION")
+
+
 def produce(root: Path):
     plan = json.loads((root / "plan.json").read_text())
     graph = plan["model"]
     solids = evaluate(graph["features"], plan["order"])
-    assy = cq.Assembly(name="mccad")
     parts = {}
     for name, part in graph["parts"].items():
         shape = solids[part["body"]]
         parts[name] = shape
         cq.exporters.export(shape, str(root / f"part-{name}.step"))
-        cq.exporters.export(shape, str(root / f"part-{name}.stl"))
+    assy = grouping(graph, parts, root)
     objects = {}
     with (root / "bom.csv").open("w", newline="") as out:
         writer = csv.writer(out, lineterminator="\n")
-        writer.writerow(["occurrence", "part", "density_kg_m3", "x_mm", "y_mm", "z_mm"])
+        writer.writerow(
+            [
+                "occurrence",
+                "part",
+                "density_kg_m3",
+                "x_mm",
+                "y_mm",
+                "z_mm",
+                "frame",
+                *[f"r{i}{j}" for i in range(3) for j in range(3)],
+            ]
+        )
         for name, occ in graph["occurrences"].items():
             part = occ["part"]
-            objects[name] = parts[part].translate(tuple(occ["origin"]))
-            assy.add(objects[name], name=name)
-            writer.writerow([name, part, graph["parts"][part]["density_kg_m3"], *occ["origin"]])
+            pose = plan.get("placements", {}).get(name, occ)
+            objects[name] = parts[part].moved(location(pose))
+            writer.writerow(
+                [
+                    name,
+                    part,
+                    graph["parts"][part]["density_kg_m3"],
+                    *pose["origin"],
+                    occ.get("frame", ""),
+                    *np.array(pose.get("rotation", np.eye(3))).flat,
+                ]
+            )
     result = properties(objects, graph)
     result["interferences"] = collisions(objects)
     result["cadquery"] = cq.__version__
@@ -157,15 +239,28 @@ def produce(root: Path):
     source = json.loads((root / "source.json").read_text())
     if source["kind"] == "enclosure.v1":
         result["interfaces"] = verify_enclosure(Enclosure.model_validate(source), objects, result)
+    if source["kind"] in ("enclosure.v1", "instrument.v1"):
+        prefix = "case_" if source["kind"] == "instrument.v1" else ""
         for name in ["pcb", "lid"]:
-            section = cq.Workplane("XY").newObject(parts[name].Faces())
+            section = cq.Workplane("XY").newObject(parts[prefix + name].Faces())
             face = section.faces(">Z").val()
             cq.exporters.exportDXF(
                 cq.Workplane("XY").newObject(face.Wires()), str(root / f"{name}.dxf")
             )
     step = root / "assembly.step"
     assy.export(str(step))
-    readback(step, objects)
+    observed = readback(step, objects)
+    if source["kind"] == "instrument.v1":
+        from .assembly_view import overview
+        from .installed_check import inspect
+        from .instrument import Instrument
+
+        spec = Instrument.model_validate(source)
+        result["interfaces"] = inspect(spec, observed, plan, result)
+        (root / "assembly.svg").write_text(overview(spec, observed, result["mass_g"]))
+
+    for name, shape in parts.items():
+        cq.exporters.export(shape, str(root / f"part-{name}.stl"))
     result["step_verified_solids"] = len(objects)
     (root / "properties.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
 

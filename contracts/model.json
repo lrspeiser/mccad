@@ -9,6 +9,12 @@
         "$ref": "#/$defs/Feature"
       }
     },
+    "frames": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Frame"
+      }
+    },
     "occurrences": {
       "type": "object",
       "additionalProperties": {
@@ -108,6 +114,47 @@
           ]
         },
         {
+          "description": "Regular polygon centred on the bottom face. Flat normal along +X.",
+          "type": "object",
+          "properties": {
+            "across_flats": {
+              "type": "number",
+              "format": "double"
+            },
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "regular_prism"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "sides": {
+              "type": "integer",
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "origin",
+            "sides",
+            "across_flats",
+            "height"
+          ]
+        },
+        {
           "type": "object",
           "properties": {
             "op": {
@@ -151,7 +198,7 @@
         }
       ]
     },
-    "Occurrence": {
+    "Frame": {
       "type": "object",
       "properties": {
         "origin": {
@@ -163,8 +210,67 @@
           "maxItems": 3,
           "minItems": 3
         },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rotation": {
+          "description": "Proper row-major rotation. Parent point = rotation * local point + origin.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "maxItems": 3,
+          "minItems": 3
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "origin"
+      ]
+    },
+    "Occurrence": {
+      "type": "object",
+      "properties": {
+        "frame": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 3,
+          "minItems": 3
+        },
         "part": {
           "type": "string"
+        },
+        "rotation": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
+          "maxItems": 3,
+          "minItems": 3
         }
       },
       "additionalProperties": false,

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "servers": [
     {
@@ -852,6 +852,65 @@
         "title": "Enclosure",
         "type": "object"
       },
+      "Instrument": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "instrument.v1",
+            "default": "instrument.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "housing": {
+            "$ref": "#/components/schemas/Enclosure"
+          },
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "sheet_sku": {
+            "enum": [
+              "am-0982",
+              "am-0980",
+              "am-5673",
+              "am-5675"
+            ],
+            "title": "Sheet Sku",
+            "type": "string"
+          },
+          "bolt_mm": {
+            "enum": [
+              10,
+              12,
+              14,
+              16
+            ],
+            "title": "Bolt Mm",
+            "type": "integer"
+          },
+          "thermal_reserve_c": {
+            "default": 0,
+            "maximum": 30,
+            "minimum": 0,
+            "title": "Thermal Reserve C",
+            "type": "number"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "housing",
+          "site",
+          "sheet_sku",
+          "bolt_mm"
+        ],
+        "title": "Instrument",
+        "type": "object"
+      },
       "JsonValue": {},
       "Length": {
         "additionalProperties": false,
@@ -960,6 +1019,82 @@
         "title": "SetLength",
         "type": "object"
       },
+      "Site": {
+        "additionalProperties": false,
+        "properties": {
+          "frame_pitch_x_mm": {
+            "maximum": 800,
+            "minimum": 40,
+            "multipleOf": 0.004,
+            "title": "Frame Pitch X Mm",
+            "type": "number"
+          },
+          "frame_pitch_y_mm": {
+            "maximum": 800,
+            "minimum": 40,
+            "multipleOf": 0.004,
+            "title": "Frame Pitch Y Mm",
+            "type": "number"
+          },
+          "exit_side": {
+            "enum": [
+              "front",
+              "right",
+              "rear",
+              "left"
+            ],
+            "title": "Exit Side",
+            "type": "string"
+          },
+          "cable_offset_mm": {
+            "default": 0,
+            "description": "Along global +X for front/rear, +Y for left/right, from each lane centre",
+            "maximum": 17,
+            "minimum": -17,
+            "multipleOf": 0.001,
+            "title": "Cable Offset Mm",
+            "type": "number"
+          },
+          "channels": {
+            "default": 1,
+            "maximum": 2,
+            "minimum": 1,
+            "title": "Channels",
+            "type": "integer"
+          },
+          "max_above_mm": {
+            "description": "From plate top to the highest screw",
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Max Above Mm",
+            "type": "number"
+          },
+          "max_below_mm": {
+            "description": "Available space under the plate",
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Max Below Mm",
+            "type": "number"
+          },
+          "stack_allowance_mm": {
+            "default": 0.35,
+            "maximum": 2,
+            "minimum": 0.1,
+            "multipleOf": 0.001,
+            "title": "Stack Allowance Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "frame_pitch_x_mm",
+          "frame_pitch_y_mm",
+          "exit_side",
+          "max_above_mm",
+          "max_below_mm"
+        ],
+        "title": "Site",
+        "type": "object"
+      },
       "Write": {
         "additionalProperties": false,
         "properties": {
@@ -992,7 +1127,8 @@
                 "discriminator": {
                   "mapping": {
                     "custom.v1": "#/components/schemas/Custom",
-                    "enclosure.v1": "#/components/schemas/Enclosure"
+                    "enclosure.v1": "#/components/schemas/Enclosure",
+                    "instrument.v1": "#/components/schemas/Instrument"
                   },
                   "propertyName": "kind"
                 },
@@ -1002,6 +1138,9 @@
                   },
                   {
                     "$ref": "#/components/schemas/Custom"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Instrument"
                   }
                 ]
               },
@@ -1232,6 +1371,58 @@
         "title": "Artifact",
         "type": "object"
       },
+      "BoardDuty": {
+        "additionalProperties": false,
+        "properties": {
+          "ambient_c": {
+            "maximum": 60,
+            "minimum": -20,
+            "title": "Ambient C",
+            "type": "number"
+          },
+          "heat_w": {
+            "description": "Heat in addition to divider dissipation",
+            "maximum": 20,
+            "minimum": 0,
+            "title": "Heat W",
+            "type": "number"
+          },
+          "min_film_w_m2k": {
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Min Film W M2K",
+            "type": "number"
+          },
+          "max_surface_c": {
+            "maximum": 120,
+            "minimum": 0,
+            "title": "Max Surface C",
+            "type": "number"
+          },
+          "min_nominal_sense_v": {
+            "maximum": 3.3,
+            "minimum": 0,
+            "title": "Min Nominal Sense V",
+            "type": "number"
+          },
+          "max_nominal_sense_v": {
+            "maximum": 3.3,
+            "minimum": 0,
+            "title": "Max Nominal Sense V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ambient_c",
+          "heat_w",
+          "min_film_w_m2k",
+          "max_surface_c",
+          "min_nominal_sense_v",
+          "max_nominal_sense_v"
+        ],
+        "title": "BoardDuty",
+        "type": "object"
+      },
       "CatalogDevice": {
         "additionalProperties": false,
         "properties": {
@@ -1328,17 +1519,6 @@
       "Housing": {
         "additionalProperties": false,
         "properties": {
-          "max_mass_g": {
-            "exclusiveMinimum": 0,
-            "maximum": 100000,
-            "title": "Max Mass G",
-            "type": "number"
-          },
-          "kind": {
-            "const": "house_reference_board.v1",
-            "title": "Kind",
-            "type": "string"
-          },
           "ambient_c": {
             "maximum": 60,
             "minimum": -20,
@@ -1376,6 +1556,17 @@
             "title": "Max Nominal Sense V",
             "type": "number"
           },
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "house_reference_board.v1",
+            "title": "Kind",
+            "type": "string"
+          },
           "max_width_mm": {
             "default": 120,
             "exclusiveMinimum": 0,
@@ -1405,16 +1596,96 @@
           }
         },
         "required": [
-          "max_mass_g",
-          "kind",
           "ambient_c",
           "heat_w",
           "min_film_w_m2k",
           "max_surface_c",
           "min_nominal_sense_v",
-          "max_nominal_sense_v"
+          "max_nominal_sense_v",
+          "max_mass_g",
+          "kind"
         ],
         "title": "Housing",
+        "type": "object"
+      },
+      "Installation": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "install_instruments.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "site": {
+            "$ref": "#/components/schemas/Site"
+          },
+          "circuit": {
+            "$ref": "#/components/schemas/BoardDuty"
+          },
+          "thermal_reserve_c": {
+            "default": 0,
+            "description": "Additional margin below the surface limit",
+            "maximum": 30,
+            "minimum": 0,
+            "title": "Thermal Reserve C",
+            "type": "number"
+          },
+          "panel_material": {
+            "enum": [
+              "clear_pc",
+              "6061_t6",
+              "either"
+            ],
+            "title": "Panel Material",
+            "type": "string"
+          },
+          "min_panel_mm": {
+            "description": "Minimum nominal plate thickness",
+            "exclusiveMinimum": 0,
+            "maximum": 25,
+            "title": "Min Panel Mm",
+            "type": "number"
+          },
+          "housing_material": {
+            "default": "polymer",
+            "enum": [
+              "polymer",
+              "aluminum"
+            ],
+            "title": "Housing Material",
+            "type": "string"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          },
+          "max_listed_usd_cents": {
+            "description": "Stock and mounting hardware only",
+            "exclusiveMinimum": 0,
+            "maximum": 1000000000,
+            "title": "Max Listed Usd Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "site",
+          "circuit",
+          "panel_material",
+          "min_panel_mm",
+          "max_listed_usd_cents"
+        ],
+        "title": "Installation",
         "type": "object"
       },
       "Mount": {
@@ -1680,6 +1951,7 @@
             "discriminator": {
               "mapping": {
                 "house_reference_board.v1": "#/components/schemas/Housing",
+                "install_instruments.v1": "#/components/schemas/Installation",
                 "mount_equipment.v1": "#/components/schemas/MountingPlate",
                 "support_load.v1": "#/components/schemas/Support"
               },
@@ -1694,6 +1966,9 @@
               },
               {
                 "$ref": "#/components/schemas/MountingPlate"
+              },
+              {
+                "$ref": "#/components/schemas/Installation"
               }
             ],
             "title": "Requirement"
@@ -1890,6 +2165,47 @@
             ]
           },
           {
+            "description": "Regular polygon centred on the bottom face. Flat normal along +X.",
+            "type": "object",
+            "properties": {
+              "across_flats": {
+                "type": "number",
+                "format": "double"
+              },
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "regular_prism"
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "sides": {
+                "type": "integer",
+                "format": "uint8",
+                "maximum": 255,
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "origin",
+              "sides",
+              "across_flats",
+              "height"
+            ]
+          },
+          {
             "type": "object",
             "properties": {
               "op": {
@@ -1933,7 +2249,7 @@
           }
         ]
       },
-      "Occurrence": {
+      "Frame": {
         "type": "object",
         "properties": {
           "origin": {
@@ -1945,8 +2261,67 @@
             "maxItems": 3,
             "minItems": 3
           },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rotation": {
+            "description": "Proper row-major rotation. Parent point = rotation * local point + origin.",
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "maxItems": 3,
+            "minItems": 3
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "origin"
+        ]
+      },
+      "Occurrence": {
+        "type": "object",
+        "properties": {
+          "frame": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origin": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            },
+            "maxItems": 3,
+            "minItems": 3
+          },
           "part": {
             "type": "string"
+          },
+          "rotation": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "maxItems": 3,
+            "minItems": 3
           }
         },
         "additionalProperties": false,
@@ -1994,6 +2369,12 @@
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/Feature"
+            }
+          },
+          "frames": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Frame"
             }
           },
           "occurrences": {

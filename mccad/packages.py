@@ -14,6 +14,7 @@ from pydantic import Field
 from .api import outputs, worker
 from .electronics import verify_nominal
 from .enclosure import Enclosure, estimates, model
+from .instrument import Instrument
 from .panel import emit
 from .revisions import ROOT, Materialize, Missing, compile_model, load, sign
 from .study import digest
@@ -39,6 +40,9 @@ def save(root, name, data):
 def generate(root, source, plan, verify_spice):
     """Build in a private directory so a caller can check the result before publishing."""
     s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
+    instrument = Instrument.model_validate(source) if source["kind"] == "instrument.v1" else None
+    if instrument:
+        s = instrument.housing
     if verify_spice and not s:
         raise ValueError("SPICE requires an enclosure circuit")
     save(root, "source.json", source)
@@ -52,15 +56,22 @@ def generate(root, source, plan, verify_spice):
     if conflicts:
         warnings.append("SOLID_INTERFERENCE")
     if s:
-        emit(root, s)
-        thermal = estimates(s)
+        emit(root, s, mounted=instrument is not None)
+        thermal = instrument.metrics() if instrument else estimates(s)
         save(root, "screen.json", thermal)
         if not thermal["within_surface_limit"]:
             warnings.append("SURFACE_TEMPERATURE")
         if verify_spice:
             spice = verify_nominal(root, s, surface_c=thermal["surface_c"])
             save(root, "spice.json", spice)
+    extra = {}
+    if instrument:
+        from .installation import issue
+
+        extra["installation"] = issue(instrument, root, prop, plan)
+        warnings.extend(extra["installation"]["failed"])
     return {
+        **extra,
         "warnings": warnings,
         "interference_count": len(conflicts),
         "mass_g": prop["mass_g"],
@@ -116,6 +127,14 @@ def materialize(request: Materialize):
     record = load(request)
     source = record["source"]
     s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
+    if source["kind"] == "instrument.v1":
+        from .revisions import prepare
+
+        _, trial = prepare(Instrument.model_validate(source))
+        if trial["fingerprints"] != record["plan"]["fingerprints"]:
+            raise RuntimeError(
+                "installed design or supplier snapshot changed, recompile a new revision"
+            )
     if s and digest(compile_model(model(s))["model"]) != record["model_sha256"]:
         raise RuntimeError("enclosure generator changed, recompile as a new revision")
     with TemporaryDirectory(dir=outputs() / "v2") as temp:

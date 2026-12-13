@@ -22,25 +22,28 @@ def interfaces(layout, brief):
     for p in positions:
         d = parts.pop(p["id"])
         x, y = p["x_mm"], p["y_mm"]
-        if p["rotation_deg"] == 0:
-            dx, dy = (1, 0), (0, 1)
-            width, height = d["width_mm"], d["depth_mm"]
-        elif p["rotation_deg"] == 90 and d["allow_quarter_turn"]:
-            dx, dy = (0, 1), (-1, 0)
-            width, height = d["depth_mm"], d["width_mm"]
-        else:
+        orientation = p["rotation_deg"]
+        if orientation not in (0, 90, 180, 270) or (orientation and not d["allow_quarter_turn"]):
             raise ValueError("unexpected device orientation")
+        angle = math.radians(orientation)
+        dx, dy = (
+            (round(math.cos(angle)), round(math.sin(angle))),
+            (-round(math.sin(angle)), round(math.cos(angle))),
+        )
+        width, height = d["width_mm"], d["depth_mm"]
+        if orientation % 180:
+            width, height = height, width
         if (p["width_mm"], p["depth_mm"]) != (width, height) or min(
             x, y, w - x - width, h - y - height
         ) < 12 - 1e-6:
             raise ValueError("device overlaps mounting rim or changed size")
         for hole in d["mounts"]:
-            u, v = hole["x_mm"], hole["y_mm"]
+            u, v = hole["x_mm"] - d["width_mm"] / 2, hole["y_mm"] - d["depth_mm"] / 2
             required.append(
                 (
                     p["id"],
-                    x + dx[0] * u + dy[0] * (v - d["depth_mm"]),
-                    y + dx[1] * u + dy[1] * v,
+                    x + width / 2 + dx[0] * u + dy[0] * v,
+                    y + height / 2 + dx[1] * u + dy[1] * v,
                     hole["shank_mm"],
                 )
             )

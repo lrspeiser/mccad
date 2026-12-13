@@ -7,6 +7,7 @@ from typing import ClassVar
 from pydantic import Field
 
 from .enclosure import Enclosure
+from .instrument import Instrument
 from .revisions import Custom
 from .study import digest
 from .validation import Strict
@@ -53,7 +54,7 @@ class Requirement(Strict):
     def candidates(self):
         raise NotImplementedError
 
-    def source(self, trial: Candidate) -> Custom | Enclosure:
+    def source(self, trial: Candidate) -> Custom | Enclosure | Instrument:
         raise NotImplementedError
 
     def verify(self, root, trial: Candidate, built: dict) -> list[Check]:

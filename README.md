@@ -2,7 +2,22 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.3** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.4** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Installed assemblies
+
+An agent specifies frame dimensions, cable direction, electrical and cooling requirements, mass and budget. The solver designs one or two enclosed boards, derives the plate, selects attachment hardware and checks the exported assembly. The [installed instrument guide](docs/installed.md) explains both examples and their limits.
+
+![Installed lab instrument with exploded housing and fastener stack](examples/installed/results/lab-assembly.svg)
+
+| Example | Model | Download | Listed materials |
+|---|---|---|---|
+| [Robot instrument](examples/installed/robot.json) | 31 solids, 119.41 g, one board | [STEP, DXF, PCB, SPICE and evidence](examples/installed/results/robot.zip) | [Three-panel batch](examples/installed/results/robot-buy.csv) |
+| [Lab machine](examples/installed/lab.json) | 61 solids, 723.98 g, two boards | [STEP, DXF, PCB, SPICE and evidence](examples/installed/results/lab.zip) | [Four-panel batch](examples/installed/results/lab-buy.csv) |
+
+In both examples, reserving an extra 2 °C for cooling changed the housing and the corresponding holes while retaining the external frame pattern. A 2 mm underside limit left no feasible design. [See the comparison](examples/installed/results/comparison.json). These packages include nominal electronics, sheet stock and modeled joints. They identify unpriced hardware and missing qualification work.
+
+## Component design
 
 **[Start with the synthesis API](docs/synthesis.md)** · [Sample briefs](examples/synthesis/) · [Results](examples/synthesis/results/results.json)
 

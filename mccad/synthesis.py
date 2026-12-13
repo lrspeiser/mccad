@@ -12,6 +12,7 @@ from pydantic import Field
 
 from .api import outputs
 from .housing import Housing
+from .installation import Installation
 from .mounting import MountingPlate
 from .packages import generate, publish, save, sha
 from .requirements import Check, Requirement
@@ -24,7 +25,9 @@ from .validation import Strict
 class Synthesize(Strict):
     project: Project
     base: Sha | None = None
-    requirement: Annotated[Support | Housing | MountingPlate, Field(discriminator="kind")]
+    requirement: Annotated[
+        Support | Housing | MountingPlate | Installation, Field(discriminator="kind")
+    ]
     max_attempts: int = Field(default=6, ge=1, le=12)
     parallel_trials: int = Field(
         default=1, ge=1, le=3, description="Run complete batches, then select in score order"

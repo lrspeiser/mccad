@@ -1,0 +1,515 @@
+{
+  "robot": {
+    "nominal": {
+      "revision": "d06ac732b9e245a5a647385fc52f52320b5d77b22f3e53984dda21e99706e86b",
+      "evaluated": 10080,
+      "screen_passed": 600,
+      "thermal_reserve_c": 0.0,
+      "housing_mm": [
+        84.0,
+        52.0,
+        28.0
+      ],
+      "channel_count": 1,
+      "mass_g": 115.09379246464853,
+      "solids": 31,
+      "surface_c": 49.91229375674212,
+      "sense_v": 1.612115,
+      "screw_mm": 12,
+      "listed_batch_usd_cents": 4007,
+      "plate_xy_mm": [
+        [
+          6,
+          6
+        ],
+        [
+          6,
+          90.0
+        ],
+        [
+          154.0,
+          6
+        ],
+        [
+          154.0,
+          90.0
+        ],
+        [
+          31.0,
+          33.0
+        ],
+        [
+          31.0,
+          65.0
+        ],
+        [
+          129.0,
+          33.0
+        ],
+        [
+          129.0,
+          65.0
+        ]
+      ]
+    },
+    "reserved": {
+      "revision": "e4ccb9fed52ca88d94518d09b9e9aa0f94041922569287f14bb871c2d88023f0",
+      "evaluated": 10080,
+      "screen_passed": 288,
+      "thermal_reserve_c": 2.0,
+      "housing_mm": [
+        84.0,
+        54.0,
+        34.0
+      ],
+      "channel_count": 1,
+      "mass_g": 119.41244745154097,
+      "solids": 31,
+      "surface_c": 47.9091498192693,
+      "sense_v": 1.612115,
+      "screw_mm": 12,
+      "listed_batch_usd_cents": 4007,
+      "plate_xy_mm": [
+        [
+          6,
+          6
+        ],
+        [
+          6,
+          90.0
+        ],
+        [
+          154.0,
+          6
+        ],
+        [
+          154.0,
+          90.0
+        ],
+        [
+          31.0,
+          32.0
+        ],
+        [
+          31.0,
+          66.0
+        ],
+        [
+          129.0,
+          32.0
+        ],
+        [
+          129.0,
+          66.0
+        ]
+      ],
+      "changed": [
+        "analysis.thermal",
+        "feature.case_blank",
+        "feature.case_boss_4",
+        "feature.case_boss_5",
+        "feature.case_boss_6",
+        "feature.case_boss_7",
+        "feature.case_clear_0",
+        "feature.case_clear_1",
+        "feature.case_clear_2",
+        "feature.case_clear_3",
+        "feature.case_cover",
+        "feature.case_foot_0_body",
+        "feature.case_foot_1_blank",
+        "feature.case_foot_1_body",
+        "feature.case_foot_1_ear",
+        "feature.case_foot_1_tool",
+        "feature.case_foot_2_body",
+        "feature.case_foot_3_blank",
+        "feature.case_foot_3_body",
+        "feature.case_foot_3_ear",
+        "feature.case_foot_3_tool",
+        "feature.case_join_0",
+        "feature.case_join_1",
+        "feature.case_join_2",
+        "feature.case_join_3",
+        "feature.case_join_4",
+        "feature.case_join_5",
+        "feature.case_join_6",
+        "feature.case_join_7",
+        "feature.case_lid_tool_1",
+        "feature.case_lid_tool_3",
+        "feature.case_lid_with_tab",
+        "feature.case_notch",
+        "feature.case_open_port",
+        "feature.case_pilot_4",
+        "feature.case_pilot_5",
+        "feature.case_pilot_6",
+        "feature.case_pilot_7",
+        "feature.case_pocket",
+        "feature.case_post_4",
+        "feature.case_post_5",
+        "feature.case_post_6",
+        "feature.case_post_7",
+        "feature.case_tab",
+        "feature.case_tray",
+        "feature.cut_4",
+        "feature.cut_5",
+        "feature.cut_6",
+        "feature.cut_7",
+        "feature.tool_4",
+        "feature.tool_5",
+        "feature.tool_6",
+        "feature.tool_7",
+        "frame.unit_1",
+        "frame.unit_1_joint_0",
+        "frame.unit_1_joint_1",
+        "frame.unit_1_joint_2",
+        "frame.unit_1_joint_3",
+        "installation.interfaces",
+        "occurrence.plate",
+        "occurrence.unit_1_base",
+        "occurrence.unit_1_board_screw_0",
+        "occurrence.unit_1_board_screw_1",
+        "occurrence.unit_1_board_screw_2",
+        "occurrence.unit_1_board_screw_3",
+        "occurrence.unit_1_j1",
+        "occurrence.unit_1_joint_0_bolt",
+        "occurrence.unit_1_joint_0_lower",
+        "occurrence.unit_1_joint_0_nut",
+        "occurrence.unit_1_joint_0_upper",
+        "occurrence.unit_1_joint_1_bolt",
+        "occurrence.unit_1_joint_1_lower",
+        "occurrence.unit_1_joint_1_nut",
+        "occurrence.unit_1_joint_1_upper",
+        "occurrence.unit_1_joint_2_bolt",
+        "occurrence.unit_1_joint_2_lower",
+        "occurrence.unit_1_joint_2_nut",
+        "occurrence.unit_1_joint_2_upper",
+        "occurrence.unit_1_joint_3_bolt",
+        "occurrence.unit_1_joint_3_lower",
+        "occurrence.unit_1_joint_3_nut",
+        "occurrence.unit_1_joint_3_upper",
+        "occurrence.unit_1_lid",
+        "occurrence.unit_1_lid_screw_0",
+        "occurrence.unit_1_lid_screw_1",
+        "occurrence.unit_1_lid_screw_2",
+        "occurrence.unit_1_lid_screw_3",
+        "occurrence.unit_1_pcb",
+        "occurrence.unit_1_r1",
+        "occurrence.unit_1_r2",
+        "part.case_base",
+        "part.case_lid",
+        "part.plate"
+      ],
+      "archive_sha256": "0011f8a938f5ac29751a53be5c6729b9fa65624c2a8a2829bf81bc0b9aac6818"
+    },
+    "underside_2mm": {
+      "above_mm": 1008,
+      "cross_lane_required_mm": 2880,
+      "installed_mass_g": 1041,
+      "lane_required_mm": 1680,
+      "max_underside_mm": 10080,
+      "panel_mm": 5040,
+      "planning_surface_c": 3896,
+      "sense_v": 6720,
+      "surface_c": 1544
+    }
+  },
+  "lab": {
+    "nominal": {
+      "revision": "673c33f24e0917355bc401653adf29ad7a8546c9f97fc75b12e5aa19e12c884b",
+      "evaluated": 10080,
+      "screen_passed": 308,
+      "thermal_reserve_c": 0.0,
+      "housing_mm": [
+        92.0,
+        52.0,
+        34.0
+      ],
+      "channel_count": 2,
+      "mass_g": 709.446325915168,
+      "solids": 61,
+      "surface_c": 49.96972123709512,
+      "sense_v": 1.612115,
+      "screw_mm": 16,
+      "listed_batch_usd_cents": 34953,
+      "plate_xy_mm": [
+        [
+          6,
+          6
+        ],
+        [
+          6,
+          306.0
+        ],
+        [
+          102.0,
+          6
+        ],
+        [
+          102.0,
+          306.0
+        ],
+        [
+          69.0,
+          25.0
+        ],
+        [
+          37.0,
+          25.0
+        ],
+        [
+          69.0,
+          131.0
+        ],
+        [
+          37.0,
+          131.0
+        ],
+        [
+          69.0,
+          181.0
+        ],
+        [
+          37.0,
+          181.0
+        ],
+        [
+          69.0,
+          287.0
+        ],
+        [
+          37.0,
+          287.0
+        ]
+      ]
+    },
+    "reserved": {
+      "revision": "2d59cbbed7794067bafb7422e8ed1be3471eb669c197ca53f8d66223371feedc",
+      "evaluated": 10080,
+      "screen_passed": 84,
+      "thermal_reserve_c": 2.0,
+      "housing_mm": [
+        96.0,
+        64.0,
+        34.0
+      ],
+      "channel_count": 2,
+      "mass_g": 723.9823259151683,
+      "solids": 61,
+      "surface_c": 47.840875010443014,
+      "sense_v": 1.612115,
+      "screw_mm": 16,
+      "listed_batch_usd_cents": 34953,
+      "plate_xy_mm": [
+        [
+          6,
+          6
+        ],
+        [
+          6,
+          306.0
+        ],
+        [
+          102.0,
+          6
+        ],
+        [
+          102.0,
+          306.0
+        ],
+        [
+          75.0,
+          23.0
+        ],
+        [
+          31.0,
+          23.0
+        ],
+        [
+          75.0,
+          133.0
+        ],
+        [
+          31.0,
+          133.0
+        ],
+        [
+          75.0,
+          179.0
+        ],
+        [
+          31.0,
+          179.0
+        ],
+        [
+          75.0,
+          289.0
+        ],
+        [
+          31.0,
+          289.0
+        ]
+      ],
+      "changed": [
+        "analysis.thermal",
+        "feature.case_blank",
+        "feature.case_boss_0",
+        "feature.case_boss_1",
+        "feature.case_boss_2",
+        "feature.case_boss_3",
+        "feature.case_boss_5",
+        "feature.case_boss_6",
+        "feature.case_boss_7",
+        "feature.case_clear_0",
+        "feature.case_clear_1",
+        "feature.case_clear_2",
+        "feature.case_clear_3",
+        "feature.case_cover",
+        "feature.case_foot_0_body",
+        "feature.case_foot_1_blank",
+        "feature.case_foot_1_body",
+        "feature.case_foot_1_ear",
+        "feature.case_foot_1_tool",
+        "feature.case_foot_2_blank",
+        "feature.case_foot_2_body",
+        "feature.case_foot_2_ear",
+        "feature.case_foot_2_tool",
+        "feature.case_foot_3_blank",
+        "feature.case_foot_3_body",
+        "feature.case_foot_3_ear",
+        "feature.case_foot_3_tool",
+        "feature.case_join_0",
+        "feature.case_join_1",
+        "feature.case_join_2",
+        "feature.case_join_3",
+        "feature.case_join_4",
+        "feature.case_join_5",
+        "feature.case_join_6",
+        "feature.case_join_7",
+        "feature.case_lid_tool_1",
+        "feature.case_lid_tool_2",
+        "feature.case_lid_tool_3",
+        "feature.case_lid_with_tab",
+        "feature.case_notch",
+        "feature.case_open_port",
+        "feature.case_pilot_0",
+        "feature.case_pilot_1",
+        "feature.case_pilot_2",
+        "feature.case_pilot_3",
+        "feature.case_pilot_5",
+        "feature.case_pilot_6",
+        "feature.case_pilot_7",
+        "feature.case_pocket",
+        "feature.case_post_0",
+        "feature.case_post_1",
+        "feature.case_post_2",
+        "feature.case_post_3",
+        "feature.case_post_5",
+        "feature.case_post_6",
+        "feature.case_post_7",
+        "feature.case_tab",
+        "feature.case_tray",
+        "feature.cut_10",
+        "feature.cut_11",
+        "feature.cut_4",
+        "feature.cut_5",
+        "feature.cut_6",
+        "feature.cut_7",
+        "feature.cut_8",
+        "feature.cut_9",
+        "feature.tool_10",
+        "feature.tool_11",
+        "feature.tool_4",
+        "feature.tool_5",
+        "feature.tool_6",
+        "feature.tool_7",
+        "feature.tool_8",
+        "feature.tool_9",
+        "frame.unit_1",
+        "frame.unit_1_joint_0",
+        "frame.unit_1_joint_1",
+        "frame.unit_1_joint_2",
+        "frame.unit_1_joint_3",
+        "frame.unit_2",
+        "frame.unit_2_joint_0",
+        "frame.unit_2_joint_1",
+        "frame.unit_2_joint_2",
+        "frame.unit_2_joint_3",
+        "installation.interfaces",
+        "occurrence.plate",
+        "occurrence.unit_1_base",
+        "occurrence.unit_1_board_screw_0",
+        "occurrence.unit_1_board_screw_1",
+        "occurrence.unit_1_board_screw_2",
+        "occurrence.unit_1_board_screw_3",
+        "occurrence.unit_1_j1",
+        "occurrence.unit_1_joint_0_bolt",
+        "occurrence.unit_1_joint_0_lower",
+        "occurrence.unit_1_joint_0_nut",
+        "occurrence.unit_1_joint_0_upper",
+        "occurrence.unit_1_joint_1_bolt",
+        "occurrence.unit_1_joint_1_lower",
+        "occurrence.unit_1_joint_1_nut",
+        "occurrence.unit_1_joint_1_upper",
+        "occurrence.unit_1_joint_2_bolt",
+        "occurrence.unit_1_joint_2_lower",
+        "occurrence.unit_1_joint_2_nut",
+        "occurrence.unit_1_joint_2_upper",
+        "occurrence.unit_1_joint_3_bolt",
+        "occurrence.unit_1_joint_3_lower",
+        "occurrence.unit_1_joint_3_nut",
+        "occurrence.unit_1_joint_3_upper",
+        "occurrence.unit_1_lid",
+        "occurrence.unit_1_lid_screw_0",
+        "occurrence.unit_1_lid_screw_1",
+        "occurrence.unit_1_lid_screw_2",
+        "occurrence.unit_1_lid_screw_3",
+        "occurrence.unit_1_pcb",
+        "occurrence.unit_1_r1",
+        "occurrence.unit_1_r2",
+        "occurrence.unit_2_base",
+        "occurrence.unit_2_board_screw_0",
+        "occurrence.unit_2_board_screw_1",
+        "occurrence.unit_2_board_screw_2",
+        "occurrence.unit_2_board_screw_3",
+        "occurrence.unit_2_j1",
+        "occurrence.unit_2_joint_0_bolt",
+        "occurrence.unit_2_joint_0_lower",
+        "occurrence.unit_2_joint_0_nut",
+        "occurrence.unit_2_joint_0_upper",
+        "occurrence.unit_2_joint_1_bolt",
+        "occurrence.unit_2_joint_1_lower",
+        "occurrence.unit_2_joint_1_nut",
+        "occurrence.unit_2_joint_1_upper",
+        "occurrence.unit_2_joint_2_bolt",
+        "occurrence.unit_2_joint_2_lower",
+        "occurrence.unit_2_joint_2_nut",
+        "occurrence.unit_2_joint_2_upper",
+        "occurrence.unit_2_joint_3_bolt",
+        "occurrence.unit_2_joint_3_lower",
+        "occurrence.unit_2_joint_3_nut",
+        "occurrence.unit_2_joint_3_upper",
+        "occurrence.unit_2_lid",
+        "occurrence.unit_2_lid_screw_0",
+        "occurrence.unit_2_lid_screw_1",
+        "occurrence.unit_2_lid_screw_2",
+        "occurrence.unit_2_lid_screw_3",
+        "occurrence.unit_2_pcb",
+        "occurrence.unit_2_r1",
+        "occurrence.unit_2_r2",
+        "part.case_base",
+        "part.case_lid",
+        "part.plate"
+      ],
+      "archive_sha256": "52c58220b25bce783ad228677350e8abe90d608afad50d2d9dc47b5f2c15ab9a"
+    },
+    "underside_2mm": {
+      "above_mm": 1008,
+      "installed_mass_g": 75,
+      "lane_required_mm": 3360,
+      "max_underside_mm": 10080,
+      "panel_mm": 5040,
+      "planning_surface_c": 7752,
+      "sense_v": 6720,
+      "surface_c": 5032
+    }
+  }
+}

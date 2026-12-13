@@ -133,7 +133,7 @@ def model(s: Enclosure):
     return {"version": "model.v1", "unit": "mm", "features": f, "parts": parts, "occurrences": occs}
 
 
-def estimates(s: Enclosure):
+def estimates(s: Enclosure, *, mounted=False):
     """Independent shape integrals and a steady, isothermal outer-surface heat balance."""
     w, d, h, t, c = s.width_mm, s.depth_mm, s.height_mm, s.wall_mm, s.clearance_mm
     z = t + 6.6
@@ -159,6 +159,8 @@ def estimates(s: Enclosure):
     sense = VIN / (2 + r / LOAD_OHM)
     watts = ((VIN - sense) ** 2 + sense**2) / r
     area = 2 * (w * d + (w + d) * (h + 2)) * 1e-6
+    if mounted:
+        area -= w * d * 1e-6
     surface = s.ambient_c + (s.auxiliary_heat_w + watts) / (s.film_w_m2k * area)
     return {
         "part_mm3": volumes,

@@ -16,6 +16,7 @@ from pydantic import Field, JsonValue, model_validator
 
 from .api import outputs
 from .enclosure import Enclosure, Grid, estimates, model, sweep
+from .instrument import Instrument
 from .study import digest
 from .validation import Strict
 
@@ -71,7 +72,7 @@ class Write(Strict):
     project: Project
     key: str = Field(pattern="^[A-Za-z0-9._-]{1,80}$")
     base: Sha | None = None
-    source: Annotated[Enclosure | Custom, Field(discriminator="kind")] | None = None
+    source: Annotated[Enclosure | Custom | Instrument, Field(discriminator="kind")] | None = None
     operations: list[Annotated[SetLength | SetDivider | Replace, Field(discriminator="op")]] = (
         Field(default_factory=list, max_length=64)
     )
@@ -208,6 +209,15 @@ def edited(request, parent):
     if request.source:
         return request.source
     data = deepcopy(parent["source"])
+    if data["kind"] == "instrument.v1":
+        for op in request.operations:
+            if isinstance(op, SetLength) and op.id != "port_x_mm":
+                data["housing"][op.id] = op.value.mm()
+            elif isinstance(op, SetDivider):
+                data["housing"]["divider"] = op.value
+            else:
+                raise ValueError("change site-controlled interfaces via a new brief")
+        return Instrument.model_validate(data)
     for op in request.operations:
         if isinstance(op, Replace) and data["kind"] == "custom.v1":
             if op.id not in data["graph"]["features"]:
@@ -222,8 +232,29 @@ def edited(request, parent):
     return (Custom if data["kind"] == "custom.v1" else Enclosure).model_validate(data)
 
 
-def prepare(source: Custom | Enclosure):
+def prepare(source: Custom | Enclosure | Instrument):
     """Compile a trial with exactly the same normalization used for accepted revisions."""
+    if isinstance(source, Instrument):
+        plan = compile_model(source.graph())
+        s = source.housing
+        marks = plan["fingerprints"]
+        marks["electronics.pcb"] = digest([s.port_x_mm, s.divider])
+        marks["electronics.dc"] = digest(s.divider)
+        marks["analysis.thermal"] = digest(
+            [
+                s.model_dump(),
+                source.metrics()["surface_c"],
+                source.site.channels,
+                source.thermal_reserve_c,
+            ]
+        )
+        marks["installation.interfaces"] = digest(
+            [source.layout().candidate.parameters, source.stack]
+        )
+        marks["procurement"] = digest(
+            [source.layout().hardware, source.sheet.record(), source.quantity]
+        )
+        return source, plan
     plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
     if isinstance(source, Custom):
         source = Custom(kind="custom.v1", graph=plan["model"])

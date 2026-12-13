@@ -28,7 +28,7 @@ def equipment_catalog() -> dict[str, object]:
 
 @server.tool()
 def design_synthesize(request: Synthesize) -> dict[str, object]:
-    """Size a support, house the reference board or arrange equipment on a plate.
+    """Design supports, enclosures, equipment plates or installed multi-channel instruments.
     Supply engineering limits. Use screen_only for a dry run. A selected trial creates
     an editable revision and a signed bundle. Use artifact_read to retrieve its files.
     Set base to the current revision when changing an existing project.

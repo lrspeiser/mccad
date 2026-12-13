@@ -1,0 +1,5 @@
+vendor,sku,description,unit,quantity,price_usd_cents,subtotal_usd_cents,observed,url,status,pieces_needed,pieces_extra
+AndyMark,am-5675,6061_t6 0.250 in,sheet,1,33100,33100,2026-12-12,https://andymark.com/products/47-in-x-24-in-aluminum-sheets?variant=44880816177324,"reference price only, recheck price, availability, dimensions and tolerances",,
+goBILDA,2800-0004-0016,M4 x 0.7 socket head screw 16 mm,pack of 25,2,379,758,2026-12-12,https://www.gobilda.com/m4-x-0-7mm-zinc-plated-socket-head-screw-16mm-length/,"reference only, check dimensions, availability and price",32,18
+goBILDA,2801-0004-0008,4 x 8 mm washer,pack of 25,3,199,597,2026-12-12,https://www.gobilda.com/2801-series-zinc-plated-steel-washer-4mm-id-x-8mm-od/,"reference only, check dimensions, availability and price",64,11
+goBILDA,2811-0004-0007,M4 x 0.7 hex nut,pack of 25,2,249,498,2026-12-12,https://www.gobilda.com/2811-series-zinc-plated-steel-hex-nut-m4-x-0-7mm-7mm-hex-25-pack/,"reference only, check dimensions, availability and price",32,18
