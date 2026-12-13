@@ -1,0 +1,241 @@
+{
+  "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+  "assumed_allowance_mm": 2.3,
+  "review_reserve_mm": 0.5,
+  "candidates": 1260,
+  "candidates_with_review_reserve": 55,
+  "candidates_without_new_fixed_solid_contacts": 0,
+  "previous": {
+    "ball_center_yz_mm": [
+      15.057000000000002,
+      173.1
+    ],
+    "ball_offset_yz_mm": [
+      0,
+      0
+    ],
+    "roller_delta_z_mm": [
+      0,
+      0
+    ],
+    "nominal_margin_mm": 0.4464493483667695,
+    "assumed_margin_mm": -1.8535506516332303,
+    "limiting_occurrence": "1.11.30.77:0",
+    "unresolved_invalid": [
+      "1.11.21:0",
+      "1.11.27:0",
+      "1.11.30.81:0",
+      "1.11.30.83:0",
+      "1.11.32:7"
+    ]
+  },
+  "best_with_unmoved_rollers": {
+    "ball_center_yz_mm": [
+      15.057000000000002,
+      173.1
+    ],
+    "ball_offset_yz_mm": [
+      0,
+      0
+    ],
+    "roller_delta_z_mm": [
+      0,
+      0
+    ],
+    "nominal_margin_mm": 0.4464493483667695,
+    "assumed_margin_mm": -1.8535506516332303,
+    "limiting_occurrence": "1.11.30.77:0",
+    "unresolved_invalid": [
+      "1.11.21:0",
+      "1.11.27:0",
+      "1.11.30.81:0",
+      "1.11.30.83:0",
+      "1.11.32:7"
+    ]
+  },
+  "lowest_axis_travel_with_review_reserve": {
+    "ball_center_yz_mm": [
+      18.057000000000002,
+      173.1
+    ],
+    "ball_offset_yz_mm": [
+      3,
+      0
+    ],
+    "roller_delta_z_mm": [
+      -4,
+      4
+    ],
+    "nominal_margin_mm": 3.1926825179518232,
+    "assumed_margin_mm": 0.8926825179518234,
+    "limiting_occurrence": "1.11.32:5",
+    "unresolved_invalid": [
+      "1.11.21:0",
+      "1.11.27:0",
+      "1.11.30.81:0",
+      "1.11.30.83:0",
+      "1.11.32:7"
+    ]
+  },
+  "best_clearance": {
+    "ball_center_yz_mm": [
+      19.057000000000002,
+      173.1
+    ],
+    "ball_offset_yz_mm": [
+      4,
+      0
+    ],
+    "roller_delta_z_mm": [
+      -5,
+      6
+    ],
+    "nominal_margin_mm": 4.215061566481282,
+    "assumed_margin_mm": 1.915061566481282,
+    "limiting_occurrence": "1.5.532:12",
+    "unresolved_invalid": [
+      "1.11.21:0",
+      "1.11.27:0",
+      "1.11.30.81:0",
+      "1.11.30.83:0",
+      "1.11.32:7"
+    ]
+  },
+  "installation_contacts": [
+    {
+      "occurrence": "1.11.30.77:0",
+      "delta_z_mm": -6,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {
+        "1.11.30.1:0": 17.4506405626486,
+        "1.11.30.5:0": 17.450640562649728,
+        "1.11.30.80:0": 1536.4418612382597
+      },
+      "added_overlaps": [
+        "1.11.30.1:0",
+        "1.11.30.5:0",
+        "1.11.30.80:0"
+      ],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.30.83:0"
+      ]
+    },
+    {
+      "occurrence": "1.11.30.77:0",
+      "delta_z_mm": -5,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {
+        "1.11.30.80:0": 1642.4025006989505
+      },
+      "added_overlaps": [
+        "1.11.30.80:0"
+      ],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.30.83:0"
+      ]
+    },
+    {
+      "occurrence": "1.11.30.77:0",
+      "delta_z_mm": -4,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {
+        "1.11.30.80:0": 1629.7489232302985
+      },
+      "added_overlaps": [
+        "1.11.30.80:0"
+      ],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.30.83:0"
+      ]
+    },
+    {
+      "occurrence": "1.11.30.77:0",
+      "delta_z_mm": -3,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {
+        "1.11.30.80:0": 1631.0464578927235
+      },
+      "added_overlaps": [
+        "1.11.30.80:0"
+      ],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.30.83:0"
+      ]
+    },
+    {
+      "occurrence": "1.11.32:5",
+      "delta_z_mm": 2,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {},
+      "added_overlaps": [],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.27:0",
+        "1.11.32:7"
+      ]
+    },
+    {
+      "occurrence": "1.11.32:5",
+      "delta_z_mm": 3,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {},
+      "added_overlaps": [],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.27:0",
+        "1.11.32:7"
+      ]
+    },
+    {
+      "occurrence": "1.11.32:5",
+      "delta_z_mm": 4,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {},
+      "added_overlaps": [],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.27:0",
+        "1.11.32:7"
+      ]
+    },
+    {
+      "occurrence": "1.11.32:5",
+      "delta_z_mm": 5,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {},
+      "added_overlaps": [],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.27:0",
+        "1.11.32:7"
+      ]
+    },
+    {
+      "occurrence": "1.11.32:5",
+      "delta_z_mm": 6,
+      "original_overlap_mm3": {},
+      "shifted_overlap_mm3": {},
+      "added_overlaps": [],
+      "increased_overlap": {},
+      "removed_overlaps": [],
+      "unresolved_invalid_or_surface": [
+        "1.11.27:0",
+        "1.11.32:7"
+      ]
+    }
+  ],
+  "scope": "Rigid spherical cross-feed line against exact valid STEP geometry. The two rollers translate vertically as separate CAD bodies. The original support guide and belt are intentional contact surfaces and remain outside this geometric test. Route transitions, drive alignment, moving interfaces and measured foam behavior remain unverified.",
+  "stage": "digital_concept"
+}

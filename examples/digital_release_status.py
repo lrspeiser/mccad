@@ -29,8 +29,8 @@ DIGITAL = {
     "tolerance_stack": (
         "verified",
         "failed",
-        "The exact guide search still leaves negative clearance under the assumed stack.",
-        ("digital-handoff.json", "mixtape-tolerance-screen.json"),
+        "The fixed-roller layout has a negative margin. The screened roller relocations with clearance introduce hub interference.",
+        ("digital-handoff.json", "mixtape-tolerance-screen.json", "digital-roller-relief.json"),
     ),
     "baseline": (
         "simulated",

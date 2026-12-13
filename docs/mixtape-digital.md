@@ -1,6 +1,6 @@
 # Mixtape digital validation
 
-[32-task status](mixtape-status.md) · [23-second film](../examples/milestones/16-digital-validation.mp4) · [Prototype qualification](mixtape-qualification.md)
+[32-task status](mixtape-status.md) · [23-second film](../examples/milestones/16-digital-validation.mp4) · [Review without robot access](mixtape-remote-review.md) · [Prototype qualification](mixtape-qualification.md)
 
 ## STEP and motion evidence
 

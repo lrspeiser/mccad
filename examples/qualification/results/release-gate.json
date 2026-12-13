@@ -38,10 +38,11 @@
       "protocol": "d6f81e0967a537baa30df3852300f6669b3628c27421032bda10e9453662d37a",
       "method": "verified",
       "verdict": "failed",
-      "detail": "The exact guide search still leaves negative clearance under the assumed stack.",
+      "detail": "The fixed-roller layout has a negative margin. The screened roller relocations with clearance introduce hub interference.",
       "files": {
         "digital-handoff.json": "14820fbe5052b726e645d672ad4bd0d56868039e65580d7d9b81b67181759e26",
-        "mixtape-tolerance-screen.json": "02a253e36a693e1525788d0093a2e1308ae503d0f38f7cc8096e8e47a4aa74da"
+        "mixtape-tolerance-screen.json": "02a253e36a693e1525788d0093a2e1308ae503d0f38f7cc8096e8e47a4aa74da",
+        "digital-roller-relief.json": "d41211c0666d2fd8a7fb8fed998fbd3bc793be73b3f581a5ee17e5ed210dfc1a"
       }
     },
     {
