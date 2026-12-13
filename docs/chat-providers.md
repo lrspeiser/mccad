@@ -23,7 +23,7 @@ MCCAD_CHATGPT_LOCAL_PILOT=1 /path/to/McCAD.app/Contents/MacOS/McCAD
 ```
 
 1. In **CAD Chat**, choose **ChatGPT plan**, then **Continue with ChatGPT**. Sign in and approve the requested plan access in your browser.
-2. Choose a model from the account's plan and send a design brief. McCAD shares the prompt, recent chat history, the pinned project and selection, and results from the five scoped CAD tools with OpenAI. Each response request sets `store: false`. [Plan inference documentation](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)
+2. Choose a model from the account's plan and send a design brief. McCAD shares the prompt, recent chat history, the pinned project and selection, and results from the scoped CAD tools with OpenAI. Each response request sets `store: false`. [Plan inference documentation](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)
 3. Inspect the options and apply one in the viewer. Reply text and CAD revisions are local. The provider receives plan-authorized OAuth requests and the app has no API-key billing fallback.
 4. Sign out from CAD Chat to revoke the renewable session and remove local tokens. Use **ChatGPT plan usage** to review usage or disconnect the agent in ChatGPT settings. [Session management](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)
 

@@ -226,3 +226,9 @@ The replay uses a real saved conversation and the two corresponding GLBs. The us
 [Watch the 24-second replay](../examples/milestones/21-constrained-sketch.mp4) · [Download STEP and evidence](../examples/arc-guide-fixture.zip) · [Edit this fixture](constrained-sketch.md)
 
 The fixture starts on an empty workspace. A line-and-arc sketch becomes a drilled solid alongside a separate stop. Extending a named dimension creates a measured clash. The replay shows two passing repairs and the selected assembly with a 5 mm gap. Model lines come from the part STEP. Solid views use the signed preview GLB files.
+
+## 22 · Counterbore fixture and feature order
+
+[Watch the fixture replay](../examples/milestones/22-feature-stack.mp4) · [Download the STEP files and editable source](../examples/counterbore-fixture.zip) · [Edit the fixture](feature-stack.md)
+
+Two mirrored stock blanks are thickened, drilled and finished. The drill depends on the raised top face. Moving it earlier produces a named dependency error. Compare square and beveled versions with deeper counterbores, then see the accepted two-part STEP. Each rendered shape comes from a checked GLB.

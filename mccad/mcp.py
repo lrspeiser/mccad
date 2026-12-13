@@ -24,6 +24,8 @@ from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .model_tree import ModelTree, page_tree
+from .model_tree import feature_plan as compile_feature_plan
 from .packages import Artifact, artifact, materialize
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
@@ -207,6 +209,18 @@ def sketch_solve(request: SketchSolve) -> dict[str, object]:
 def revision_write(request: Write) -> dict[str, object]:
     """Create or edit a project. Submit a source or typed operations, key and expected base."""
     return commit(request)
+
+
+@server.tool()
+def model_tree(request: ModelTree) -> dict[str, object]:
+    """Page the native revision's stable feature, step, part and occurrence IDs and dependencies."""
+    return page_tree(request)
+
+
+@server.tool()
+def feature_plan(request: Write) -> dict[str, object]:
+    """Compile a proposed edit and report dependency errors or the affected IDs before exact preview."""
+    return compile_feature_plan(request)
 
 
 @server.tool()

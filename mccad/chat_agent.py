@@ -2,6 +2,8 @@
 
 LABELS = {
     "design_schema": "Reading CAD feature types",
+    "model_tree": "Reading the attached feature tree",
+    "feature_plan": "Checking feature dependencies",
     "sketch_solve": "Solving the sketch",
     "revision_read": "Reading the attached revision",
     "plate_preview": "Building and checking a plate option",
@@ -17,6 +19,8 @@ def instructions(request):
         "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
         "use plate_preview. Use design_schema, sketch_solve and change_preview for other parts. "
         "Use a path sketch for editable closed profiles with straight lines and circular arcs. "
+        "For a feature_stack use model_tree to inspect stable step IDs and feature_plan to "
+        "validate changes before asking change_preview for exact solids. "
         "The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"

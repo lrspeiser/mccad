@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from .api import outputs
 from .assembly_edit import Handle
 from .packages import build_record, publish, save, verified_manifest
-from .revisions import Conflict, Project, Sha, Write, checked, commit, head, ledger, proposed_record
+from .revisions import Conflict, Project, Sha, Write, commit, trial_record
 from .study import digest
 from .validation import Strict
 
@@ -21,9 +21,7 @@ class Accept(Strict):
 
 
 def preview(request: Write):
-    with ledger() as db:
-        row = head(db, request.project)
-        record = proposed_record(request, checked(row) if row else None)
+    record = trial_record(request)
     revision = digest(record)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)

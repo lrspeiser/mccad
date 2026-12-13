@@ -24,6 +24,8 @@ enclosure_sweep,available,Current,Design studies,preview,OPT-01,Compare bounded 
 revision_build,available,Current,Revisions,artifact,REL-02,Regenerate a pinned revision and return signed artifacts and build checks.
 artifact_read,available,Current,Delivery,read,REL-02,Read a bounded chunk of a signed artifact.
 sketch_solve,available,Current,Modeling,preview,CAD-03,Solve XY rectangle and circle dimensions or a line-and-arc path with named constraints and conflict witnesses.
+model_tree,available,Current,Modeling,read,CAD-03 CAD-04,Page native feature and stack step IDs with dependencies along with parts and occurrences.
+feature_plan,available,Current,Modeling,preview,CAD-03 CAD-04,Compile native typed edits and return affected IDs or dependency diagnostics before exact preview.
 change_preview,available,Current,Revisions,preview,CAD-04 CAD-09 APP-03,"Build exact STEP and GLB for a proposed change, returning issues and a signed preview."
 change_commit,available,Current,Revisions,write,CAD-04 CAD-09 APP-03,Apply a signed clash-free preview to its expected base with retry safety.
 artifact_register,available,Current,Exchange,artifact,CAD-02,"Stage STEP, IGES or BREP in resumable chunks scoped to the active workspace; check size and digest."
@@ -47,10 +49,8 @@ revision_diff,planned,M1,Revisions,read,CAD-09 APP-03,"Compare changed geometry,
 revision_branch,planned,M2,Revisions,write,CAD-09,Create a named branch at a pinned revision under caller access.
 revision_merge_preview,planned,M2,Revisions,preview,CAD-09 TEAM-01,Compute a three-way merge with explicit conflict locations and expected heads.
 revision_restore,planned,M2,Revisions,write,CAD-09,Replay prior content as a new revision and keep divergent history visible.
-model_tree,planned,M1,Modeling,read,CAD-03 CAD-04,"Page feature, sketch, body and occurrence trees with dependency and selection identifiers."
 geometry_query,planned,M1,Modeling,read,CAD-04 APP-02,"Resolve picked datums, topology, interfaces and geometry properties from a fixed revision."
 geometry_measure,planned,M1,Modeling,read,APP-02 CAD-08,"Return point and surface distances, angles, radii, bounds and units with selected references."
-feature_plan,planned,M1,Modeling,preview,CAD-03 CAD-04 CAD-05 CAD-06,"Compile typed sketch, parameter, feature and direct-edit operations and return repair diagnostics."
 reference_resolve,planned,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
 assembly_tree,planned,M2,Assembly,read,CAD-07,"Page actual nested occurrences, assembly configurations, mates, transforms and subassembly links."
 assembly_mate_plan,planned,M2,Assembly,preview,CAD-07,"Propose mate, limit and transform operations on specified persistent interfaces."

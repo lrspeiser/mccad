@@ -22,6 +22,7 @@ from .swerve_brief import SwerveInputs
 from .validation import Strict
 
 Project = Annotated[str, Field(pattern="^[a-z][a-z0-9_-]{0,47}$")]
+FeatureID = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")]
 Sha = Annotated[str, Field(pattern="^[a-f0-9]{64}$")]
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -81,6 +82,27 @@ class Dimension(Strict):
     value: Length
 
 
+class StackEdit(Strict):
+    id: FeatureID
+
+
+class SuppressStep(StackEdit):
+    op: Literal["feature.suppress"]
+    step: FeatureID
+    suppressed: bool
+
+
+class ReorderSteps(StackEdit):
+    op: Literal["feature.reorder"]
+    steps: list[FeatureID] = Field(min_length=1, max_length=32)
+
+
+class ReplaceStep(StackEdit):
+    op: Literal["feature.step.replace"]
+    step: FeatureID
+    value: dict[str, JsonValue]
+
+
 class SetDivider(Strict):
     op: Literal["divider.set"]
     value: Literal["pair-1k", "pair-4k7", "pair-22k"]
@@ -92,7 +114,17 @@ class Write(Strict):
     base: Sha | None = None
     source: Annotated[Enclosure | Custom | Instrument, Field(discriminator="kind")] | None = None
     operations: list[
-        Annotated[SetLength | SetDivider | Replace | Place | Dimension, Field(discriminator="op")]
+        Annotated[
+            SetLength
+            | SetDivider
+            | Replace
+            | Place
+            | Dimension
+            | SuppressStep
+            | ReorderSteps
+            | ReplaceStep,
+            Field(discriminator="op"),
+        ]
     ] = Field(default_factory=list, max_length=64)
 
     @model_validator(mode="after")
@@ -227,6 +259,22 @@ def explore_enclosure(request: Sweep):
     }
 
 
+def edit_stack(feature, operation):
+    if feature["op"] != "feature_stack":
+        raise ValueError(f"FEATURE_STACK_REQUIRED: {operation.id}")
+    steps = {step["id"]: step for step in feature["steps"]}
+    if isinstance(operation, ReorderSteps):
+        if len(operation.steps) != len(steps) or set(operation.steps) != steps.keys():
+            raise ValueError("STACK_ORDER: list every step once")
+        feature["steps"] = [steps[name] for name in operation.steps]
+    elif operation.step not in steps:
+        raise ValueError(f"UNKNOWN_STACK_STEP: {operation.step}")
+    elif isinstance(operation, SuppressStep):
+        steps[operation.step]["suppressed"] = operation.suppressed
+    else:
+        steps[operation.step]["operation"] = operation.value
+
+
 def edited(request, parent):
     if request.source:
         return request.source
@@ -241,7 +289,7 @@ def edited(request, parent):
                 raise ValueError("change site-controlled interfaces via a new brief")
         return Instrument.model_validate(data)
     for op in request.operations:
-        if isinstance(op, (Replace, Place, Dimension)) and data["kind"] == "custom.v1":
+        if isinstance(op, (Replace, Place, Dimension, StackEdit)) and data["kind"] == "custom.v1":
             entries = data["graph"]["occurrences" if isinstance(op, Place) else "features"]
             if op.id not in entries:
                 raise ValueError(f"unknown {op.op.split('.')[0]} {op.id}")
@@ -251,6 +299,8 @@ def edited(request, parent):
                 entries[op.id] = op.value
             elif isinstance(op, Place):
                 entries[op.id]["origin"] = op.origin_mm
+            elif isinstance(op, StackEdit):
+                edit_stack(entries[op.id], op)
             else:
                 from .sketch import set_dimension
 
@@ -329,6 +379,12 @@ def proposed_record(request: Write, parent):
         "plan": plan,
         "changed": sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k)),
     }
+
+
+def trial_record(request: Write):
+    with ledger() as db:
+        parent = head(db, request.project)
+        return proposed_record(request, checked(parent) if parent else None)
 
 
 def commit(request: Write, *, reviewed_revision: str | None = None):

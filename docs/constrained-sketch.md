@@ -21,7 +21,7 @@ Use `sketch_solve` or `POST /v2/sketch/solve` with `profile: "path"`. The path c
 
 A line uses a start and end point. An arc adds a through point. Adjacent segments share endpoint IDs. Points used only by constraints can serve as construction references. A valid solution emits `sketch_extrude` with the original relations. Send it in a source graph to `change_preview` or edit a named length with a `sketch.dimension` operation. The exact build checks for degenerate and self-intersecting geometry before returning review files.
 
-The solver covers axis-aligned relations and signed projected distances on 2D points. Angles, tangent and radius constraints, nested loops and associative projections from other features remain open. A circle can use the existing circle profile and a cut operation, as the bore does in this fixture.
+Use a [feature stack](feature-stack.md) to add ordered bores and corner treatments to a sketch extrusion. The solver covers axis-aligned relations and signed projected distances on 2D points. Angles, tangent and radius constraints, nested loops and associative projections from other features remain open. A circle can use the existing circle profile and a cut operation, as the bore does in this fixture.
 
 ## Reproduce the fixture
 

@@ -44,6 +44,7 @@ from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .model_tree import ModelTree, feature_plan, page_tree
 from .packages import Artifact, artifact, materialize
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
@@ -89,6 +90,8 @@ COMMANDS = {
     "/v2/changes/preview": (Write, preview),
     "/v2/changes/commit": (Accept, accept),
     "/v2/sketch/solve": (SketchSolve, solve),
+    "/v2/model/tree": (ModelTree, page_tree),
+    "/v2/features/plan": (Write, feature_plan),
     "/v2/read": (Read, read),
     "/v2/sweep": (Sweep, explore_enclosure),
     "/v2/build": (Materialize, materialize),

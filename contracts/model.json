@@ -206,6 +206,24 @@
         }
       ]
     },
+    "Counterbore": {
+      "type": "object",
+      "properties": {
+        "depth": {
+          "type": "number",
+          "format": "double"
+        },
+        "diameter": {
+          "type": "number",
+          "format": "double"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "diameter",
+        "depth"
+      ]
+    },
     "Feature": {
       "oneOf": [
         {
@@ -458,6 +476,62 @@
           ]
         },
         {
+          "description": "A named sequence of editable operations on a solid.",
+          "type": "object",
+          "properties": {
+            "base": {
+              "description": "Feature supplying the initial solid.",
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "const": "feature_stack"
+            },
+            "steps": {
+              "description": "Operations applied in order to the current solid.",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Step"
+              },
+              "maxItems": 32,
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "base",
+            "steps"
+          ]
+        },
+        {
+          "description": "Reflect a solid about an offset global plane.",
+          "type": "object",
+          "properties": {
+            "offset": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "mirror"
+            },
+            "plane": {
+              "$ref": "#/$defs/MirrorPlane"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "source",
+            "plane",
+            "offset"
+          ]
+        },
+        {
           "type": "object",
           "properties": {
             "op": {
@@ -540,6 +614,14 @@
         "origin"
       ]
     },
+    "MirrorPlane": {
+      "type": "string",
+      "enum": [
+        "xy",
+        "xz",
+        "yz"
+      ]
+    },
     "Occurrence": {
       "type": "object",
       "properties": {
@@ -582,6 +664,143 @@
         "origin"
       ]
     },
+    "Operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "cut"
+            },
+            "tool": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "tool"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "fuse"
+            },
+            "tool": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "tool"
+          ]
+        },
+        {
+          "description": "Drill along -Z from a guarded top plane. An omitted depth means through.",
+          "type": "object",
+          "properties": {
+            "center": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "counterbore": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Counterbore"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "datum": {
+              "description": "\"base\" or the ID of an earlier enabled step.",
+              "type": "string"
+            },
+            "depth": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "format": "double"
+            },
+            "diameter": {
+              "type": "number",
+              "format": "double"
+            },
+            "kind": {
+              "type": "string",
+              "const": "drill"
+            },
+            "pattern": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Pattern"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "datum",
+            "center",
+            "diameter"
+          ]
+        },
+        {
+          "description": "Round the straight vertical edges at the four XY bounding corners.",
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "fillet"
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "radius"
+          ]
+        },
+        {
+          "description": "Bevel the straight vertical edges at the four XY bounding corners.",
+          "type": "object",
+          "properties": {
+            "distance": {
+              "type": "number",
+              "format": "double"
+            },
+            "kind": {
+              "type": "string",
+              "const": "chamfer"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "distance"
+          ]
+        }
+      ]
+    },
     "Part": {
       "type": "object",
       "properties": {
@@ -597,6 +816,38 @@
       "required": [
         "body",
         "density_kg_m3"
+      ]
+    },
+    "Pattern": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "description": "Counts along X and Y, including the first hole. Up to 32 holes total.",
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0
+          },
+          "maxItems": 2,
+          "minItems": 2
+        },
+        "pitch": {
+          "description": "Positive spacing along repeated axes. Zero along an axis with count one.",
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxItems": 2,
+          "minItems": 2
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "pitch"
       ]
     },
     "Segment": {
@@ -683,6 +934,27 @@
         "points",
         "segments",
         "constraints"
+      ]
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Stable within the stack. Base is a reserved name.",
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/Operation"
+        },
+        "suppressed": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "operation"
       ]
     },
     "Unit": {

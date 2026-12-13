@@ -154,14 +154,28 @@ struct SketchDimensionRow: Identifiable {
     var title: String { id.replacingOccurrences(of: "_", with: " ") }
 }
 
+struct FeatureStepRow: Identifiable {
+    let id: String
+    let operation: String
+    let suppressed: Bool
+
+    var title: String { id.replacingOccurrences(of: "_", with: " ") }
+}
+
 struct FeatureRow: Identifiable {
     let id: String
     let operation: String
     let dimensions: [SketchDimensionRow]
+    let steps: [FeatureStepRow]
 
     init(id: String, member: JSONObject) {
         self.id = id
         operation = member["op"] as? String ?? "feature"
+        steps = (member["steps"] as? [JSONObject] ?? []).compactMap { step in
+            guard let name = step["id"] as? String, let op = step["operation"] as? JSONObject,
+                  let kind = op["kind"] as? String else { return nil }
+            return FeatureStepRow(id: name, operation: kind, suppressed: step["suppressed"] as? Bool ?? false)
+        }
         switch operation {
         case "sketch_extrude":
             let path = member["path"] as? JSONObject

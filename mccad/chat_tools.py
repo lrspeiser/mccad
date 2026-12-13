@@ -10,6 +10,8 @@ from pydantic import Field
 
 from .api import outputs
 from .change import preview
+from .model_tree import ModelTree, page_tree
+from .model_tree import feature_plan as compile_feature_plan
 from .packages import save
 from .revisions import Missing, Project, Read, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
@@ -103,6 +105,22 @@ def profile(path: Path):
         if context.base:
             design = read(Read(project=context.project, revision=context.base))
         return {"context": context.model_dump(), "design": design}
+
+    @server.tool()
+    def model_tree(cursor: int = 0, limit: int = 32) -> dict[str, object]:
+        """Page feature and step IDs for the native revision attached to this turn."""
+        if not context.base:
+            raise ValueError("Attach an accepted native revision to inspect its feature tree")
+        return page_tree(
+            ModelTree(project=context.project, revision=context.base, cursor=cursor, limit=limit)
+        )
+
+    @server.tool()
+    def feature_plan(request: Write) -> dict[str, object]:
+        """Compile a change without running the kernel. Read dependency diagnostics before preview."""
+        if request.project != context.project or request.base != context.base:
+            raise ValueError("Use the project and base attached to this turn")
+        return compile_feature_plan(request)
 
     def stage(request, label):
         if request.project != context.project or request.base != context.base:

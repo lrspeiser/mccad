@@ -69,6 +69,8 @@ def worker(name, root, *extra, timeout_s=None):
         raise RuntimeError(f"{name} worker exceeded {timeout} seconds") from error
     if proc.returncode:
         error = proc.stderr.strip().splitlines()
+        if name == "solids" and proc.returncode == 2 and error:
+            raise ValueError(error[-1])
         raise RuntimeError(f"{name} worker failed: {error[-1] if error else proc.returncode}")
     return proc.stdout
 

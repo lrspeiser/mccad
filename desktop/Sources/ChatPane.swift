@@ -24,7 +24,8 @@ struct CADChatPane: View {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 11) {
-                        if chat.history.messages.isEmpty && chat.history.options.isEmpty && !chat.running {
+                        if chat.history.messages.isEmpty && chat.history.options.isEmpty &&
+                           !chat.running && chat.error == nil {
                             Text(provider == .demo
                                  ? "Design a rectangular plate with a centered hole. Compare two thicknesses in the viewer."
                                  : "Describe a part or an edit. Review the model’s CAD options in the viewer.")

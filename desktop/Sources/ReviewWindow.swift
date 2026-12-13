@@ -257,10 +257,13 @@ struct ReviewWindow: View {
                 .font(.subheadline).foregroundStyle(.secondary)
         } else {
             ForEach(state.evidence.features) { feature in
-                if feature.dimensions.isEmpty {
+                if feature.dimensions.isEmpty && feature.steps.isEmpty {
                     featureLabel(feature)
                 } else {
-                    DisclosureGroup { featureDimensions(feature) } label: { featureLabel(feature) }
+                    DisclosureGroup {
+                        featureDimensions(feature)
+                        featureSteps(feature)
+                    } label: { featureLabel(feature) }
                 }
             }
         }
@@ -292,6 +295,52 @@ struct ReviewWindow: View {
                 }
             }.font(.caption).padding(.vertical, 3)
         }
+    }
+
+    private func featureSteps(_ feature: FeatureRow) -> some View {
+        ForEach(Array(feature.steps.enumerated()), id: \.element.id) { index, step in
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(step.title).lineLimit(1)
+                    Spacer()
+                    Text(step.suppressed ? "Suppressed" : step.operation).foregroundStyle(.secondary)
+                }
+                if let project = state.active?.editableProject, let revision = state.active?.revision {
+                    HStack(spacing: 9) {
+                        Button(step.suppressed ? "Preview restore" : "Preview suppress") {
+                            let edit: JSONObject = ["op": "feature.suppress", "id": feature.id,
+                                                   "step": step.id, "suppressed": !step.suppressed]
+                            let label = (step.suppressed ? "Restore " : "Suppress ") + step.title
+                            showStepPreview(project, revision, feature.id, edit, label)
+                        }.buttonStyle(.link)
+                        Spacer()
+                        Button {
+                            moveStep(feature, index, to: index - 1, project: project, revision: revision)
+                        } label: { Image(systemName: "arrow.up") }
+                            .disabled(index == 0).accessibilityLabel("Move \(step.title) up")
+                        Button {
+                            moveStep(feature, index, to: index + 1, project: project, revision: revision)
+                        } label: { Image(systemName: "arrow.down") }
+                            .disabled(index + 1 == feature.steps.count).accessibilityLabel("Move \(step.title) down")
+                    }.controlSize(.small).disabled(chat.running)
+                }
+            }.font(.caption).padding(.vertical, 4)
+        }
+    }
+
+    private func moveStep(_ feature: FeatureRow, _ from: Int, to: Int, project: String, revision: String) {
+        var order = feature.steps.map(\.id)
+        guard order.indices.contains(from), order.indices.contains(to) else { return }
+        order.swapAt(from, to)
+        let edit: JSONObject = ["op": "feature.reorder", "id": feature.id, "steps": order]
+        let direction = to < from ? " up" : " down"
+        showStepPreview(project, revision, feature.id, edit, "Move " + feature.steps[from].title + direction)
+    }
+
+    private func showStepPreview(_ project: String, _ revision: String, _ feature: String,
+                                 _ edit: JSONObject, _ label: String) {
+        chat.previewFeature(project: project, revision: revision, feature: feature, edit: edit, label: label)
+        showChat = true
     }
 
     @ViewBuilder private var order: some View {

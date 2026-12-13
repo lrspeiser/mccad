@@ -81,6 +81,8 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                 "change_preview",
                 "revision_read",
                 "design_schema",
+                "model_tree",
+                "feature_plan",
                 "sketch_solve",
                 "plate_preview",
             }

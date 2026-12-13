@@ -12,6 +12,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Editable sketches** support named dimensions, straight edges and circular arcs. Edit a dimension in the Mac feature inspector or through MCP, review an exact rebuild and apply the passing option. [Watch the arc-guide fixture](examples/milestones/21-constrained-sketch.mp4) · [Download the fixture](examples/arc-guide-fixture.zip)
 
+**Feature stacks** capture the order of bores, counterbores and corner treatments. Suppress or reorder a step and review the rebuilt part before applying it. [Watch the counterbore fixture](examples/milestones/22-feature-stack.mp4) · [Open the guide](docs/feature-stack.md)
+
 ## Roadmap to primary CAD use
 
 Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)

@@ -240,7 +240,9 @@ def test_chatgpt_quota_and_early_stream_end():
 
     async def exercise():
         for reply, detail in examples:
-            async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _, reply=reply: reply)) as client:
+            async with httpx.AsyncClient(
+                transport=httpx.MockTransport(lambda _, reply=reply: reply)
+            ) as client:
                 with pytest.raises(ValueError, match=detail):
                     await response(client, {}, {}, lambda *_, **__: None)
 
@@ -297,6 +299,8 @@ def test_streamed_plan_tools_create_checked_step(tmp_path, monkeypatch):
             "change_preview",
             "revision_read",
             "design_schema",
+            "model_tree",
+            "feature_plan",
             "sketch_solve",
         }
         requests += 1

@@ -134,6 +134,16 @@ final class CADChatState: ObservableObject {
 
     func previewDimension(project: String, revision: String, feature: String,
                           dimension: SketchDimensionRow, value: Double) {
+        let edit: JSONObject = ["op": "sketch.dimension", "id": feature, "dimension": dimension.id,
+                                "value": ["value": value, "unit": "mm"]]
+        previewEdit(project: project, revision: revision, feature: feature, edit: edit, label: nil)
+    }
+
+    func previewFeature(project: String, revision: String, feature: String, edit: JSONObject, label: String) {
+        previewEdit(project: project, revision: revision, feature: feature, edit: edit, label: label)
+    }
+
+    private func previewEdit(project: String, revision: String, feature: String, edit: JSONObject, label: String?) {
         guard !running else { return }
         attach(project: project, revision: revision, selected: feature)
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
@@ -142,12 +152,13 @@ final class CADChatState: ObservableObject {
         history.applied = nil
         history.needsExport = nil
         persist()
-        launch([
-            "action": "dimension", "turn": turn,
+        var packet: JSONObject = [
+            "action": label == nil ? "dimension" : "feature", "turn": turn,
             "context": ["project": project, "base": revision, "selection": feature],
-            "edit": ["op": "sketch.dimension", "id": feature, "dimension": dimension.id,
-                     "value": ["value": value, "unit": "mm"]],
-        ], stoppable: true, initialStatus: "Building dimension preview")
+            "edit": edit,
+        ]
+        if let label { packet["label"] = label }
+        launch(packet, stoppable: true, initialStatus: "Building feature preview")
     }
 
     func checkChatGPT() {

@@ -6,7 +6,9 @@ use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub mod sketch;
+mod stack;
 use sketch::SketchExtrusion;
+use stack::Stack;
 
 type Map<T> = BTreeMap<String, T>;
 type Point = [f64; 3];
@@ -134,6 +136,14 @@ pub enum Feature {
         across_flats: f64,
         height: f64,
     },
+    /// A named sequence of editable operations on a solid.
+    FeatureStack(Stack),
+    /// Reflect a solid about an offset global plane.
+    Mirror {
+        source: String,
+        plane: MirrorPlane,
+        offset: f64,
+    },
     Cut {
         stock: String,
         tool: String,
@@ -142,6 +152,14 @@ pub enum Feature {
         left: String,
         right: String,
     },
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum MirrorPlane {
+    Xy,
+    Xz,
+    Yz,
 }
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
@@ -277,6 +295,8 @@ impl Feature {
         match self {
             Self::Cut { stock, tool } => vec![stock, tool],
             Self::Fuse { left, right } => vec![left, right],
+            Self::FeatureStack(stack) => stack.deps(),
+            Self::Mirror { source, .. } => vec![source],
             _ => vec![],
         }
     }
@@ -325,6 +345,8 @@ impl Feature {
                 length(height, factor, true)?;
             }
             Self::SketchExtrude(sketch) => sketch.normalize(factor)?,
+            Self::FeatureStack(stack) => stack.normalize(factor)?,
+            Self::Mirror { offset, .. } => length(offset, factor, false)?,
             Self::RegularPrism {
                 origin,
                 sides,

@@ -15,6 +15,7 @@ from OCP.BRepBndLib import BRepBndLib
 from OCP.gp import gp_Trsf
 
 from .enclosure import Enclosure, estimates
+from .feature_stack import cut, evaluate_stack, solid
 from .study import G
 
 
@@ -41,7 +42,7 @@ def sketch_wire(segments, points, z):
     return wire
 
 
-def evaluate(features, order, sketch_points=None):
+def evaluate(features, order, sketch_points=None, evidence=None):
     shapes = {}
     for name in order:
         op = features[name]
@@ -89,16 +90,18 @@ def evaluate(features, order, sketch_points=None):
             case "fuse":
                 body = shapes[op["left"]].fuse(shapes[op["right"]]).clean()
             case "cut":
-                stock = shapes[op["stock"]]
-                body = stock.cut(shapes[op["tool"]]).clean()
-                if body.Volume() >= stock.Volume() - 1e-9:
-                    raise ValueError(f"EMPTY_CUT: {name}")
+                body = cut(shapes[op["stock"]], shapes[op["tool"]], name)
+            case "mirror":
+                plane = op["plane"]
+                point = tuple(op["offset"] if axis not in plane else 0 for axis in "xyz")
+                body = shapes[op["source"]].mirror(plane.upper(), point)
+            case "feature_stack":
+                body, report = evaluate_stack(op, shapes)
+                if evidence is not None:
+                    evidence[name] = report
             case _:
                 raise ValueError("unsupported operation")
-        solids = body.Solids()
-        if len(solids) != 1 or not body.isValid() or solids[0].Volume() <= 0:
-            raise ValueError(f"EXPECTED_ONE_VALID_SOLID: {name}")
-        shapes[name] = solids[0]
+        shapes[name] = solid(body, name)
     return shapes
 
 
@@ -257,7 +260,8 @@ def vertical_drop(s, base):
 def produce(root: Path):
     plan = json.loads((root / "plan.json").read_text())
     graph = plan["model"]
-    solids = evaluate(graph["features"], plan["order"], plan.get("sketch_points"))
+    stack_evidence = {}
+    solids = evaluate(graph["features"], plan["order"], plan.get("sketch_points"), stack_evidence)
     parts = {}
     for name, part in graph["parts"].items():
         shape = solids[part["body"]]
@@ -294,6 +298,8 @@ def produce(root: Path):
                 ]
             )
     result = properties(objects, graph)
+    if stack_evidence:
+        result["feature_stacks"] = stack_evidence
     result["interferences"] = collisions(objects)
     result["cadquery"] = cq.__version__
     result["ocp"] = OCP.__version__
@@ -327,4 +333,8 @@ def produce(root: Path):
 
 
 if __name__ == "__main__":
-    produce(Path(sys.argv[1]))
+    try:
+        produce(Path(sys.argv[1]))
+    except ValueError as exc:
+        print(str(exc)[:500], file=sys.stderr)
+        sys.exit(2)
