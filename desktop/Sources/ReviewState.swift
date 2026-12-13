@@ -33,6 +33,9 @@ final class ReviewState: ObservableObject {
     @Published private(set) var shop: ShopReview?
     @Published private(set) var mass: MassReview?
     @Published private(set) var searchTrial: SearchTrialReview?
+    @Published private(set) var geometry: GeometryReview?
+    private var geometryMeasurement: GeometryReview.Measurement?
+    private var hitPoint: [Double]?
     @Published private(set) var structural: StructuralReview?
     @Published private(set) var structuralField: StructuralReview.Field?
     @Published private(set) var motionIndex = 0
@@ -90,6 +93,7 @@ final class ReviewState: ObservableObject {
             let jointReview = try JointReview.load(item)
             let bill = try BOMReview.load(item)
             let trial = try SearchTrialReview.load(item)
+            let exact = try GeometryReview.load(item)
             let analysis = try StructuralReview.load(item)
             let weighing = try MassReview.load(item)
             let delivery = try ShopReview.load(item)
@@ -97,6 +101,9 @@ final class ReviewState: ObservableObject {
             let cabling = try HarnessReview.load(item)
             model = scene
             searchTrial = trial
+            geometry = exact
+            geometryMeasurement = nil
+            hitPoint = nil
             structural = analysis
             mass = weighing
             shop = delivery
@@ -229,12 +236,30 @@ final class ReviewState: ObservableObject {
     func select(_ key: String?) {
         if let key, model?.names.contains(key) != true { return }
         part = key
+        hitPoint = nil
+        delta = [0, 0, 0]
+        redraw()
+    }
+
+    func pick(_ key: String?, _ position: SCNVector3?) {
+        let hasTranslation = delta.contains { $0 != 0 }
+        select(key)
+        if let position, part == key, key != nil, !hasTranslation, motion == nil {
+            hitPoint = [Double(position.x) * 1000, -Double(position.z) * 1000, Double(position.y) * 1000]
+            publishContext()
+        }
+    }
+
+    func inspectMeasurement(_ measurement: GeometryReview.Measurement) {
+        geometryMeasurement = measurement
+        requested = measurement.occurrences
         delta = [0, 0, 0]
         redraw()
     }
 
     func offset(_ axis: Int, _ millimetres: Double) {
         guard part != nil, millimetres.isFinite, (-1000...1000).contains(millimetres) else { return }
+        hitPoint = nil
         delta[axis] = millimetres
         redraw()
     }
@@ -269,6 +294,9 @@ final class ReviewState: ObservableObject {
         candidates = model?.update(active: part,
             cadOffset: SIMD3(Float(delta[0]), Float(delta[1]), Float(delta[2])),
             highlighted: requested.union(evidence.reportedClashes), hidden: hidden) ?? []
+        if let geometryMeasurement, let witness = geometryMeasurement.witness_mm {
+            model?.showMeasurement(witness, passed: geometryMeasurement.passed)
+        }
         publishContext()
     }
 
@@ -280,6 +308,8 @@ final class ReviewState: ObservableObject {
             "updated": Date().timeIntervalSince1970
         ]
         if let part { state["part"] = part }
+        if let project = active.editableProject { state["project"] = project; state["branch"] = active.branch }
+        if let hitPoint { state["hit_mm"] = hitPoint }
         if let motion { state["motion_time_s"] = motion.frames[motionIndex].at_s }
         if !active.sample { state["run"] = active.id }
         if let revision = active.revision { state["revision"] = revision }
@@ -387,7 +417,7 @@ func putOnClipboard(_ value: String) {
 }
 
 final class PartView: SCNView {
-    var selected: ((String?) -> Void)?
+    var selected: ((String?, SCNVector3?) -> Void)?
     var reset = -1
     private var origin: NSPoint?
     override func mouseDown(with event: NSEvent) {
@@ -400,7 +430,7 @@ final class PartView: SCNView {
         let finish = event.locationInWindow
         if hypot(finish.x - start.x, finish.y - start.y) < 5 {
             let found = hitTest(convert(finish, from: nil), options: [.categoryBitMask: 1])
-            selected?(found.first?.node.name)
+            selected?(found.first?.node.name, found.first?.worldCoordinates)
         }
         origin = nil
     }
@@ -409,7 +439,7 @@ final class PartView: SCNView {
 struct CanvasView: NSViewRepresentable {
     let model: ReviewScene
     let reset: Int
-    let select: (String?) -> Void
+    let select: (String?, SCNVector3?) -> Void
 
     func makeNSView(context: Context) -> PartView {
         let view = PartView()

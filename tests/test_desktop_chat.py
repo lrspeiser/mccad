@@ -29,6 +29,8 @@ CHAT_TOOL_NAMES = frozenset(
         "drawing_plan",
         "fabrication_packet",
         "feature_plan",
+        "geometry_measure",
+        "geometry_query",
         "harness_plan",
         "joint_check",
         "mass_properties",
@@ -112,6 +114,15 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
             await session.initialize()
             tools = {tool.name for tool in (await session.list_tools()).tools}
             assert tools == CHAT_TOOL_NAMES
+            foreign = await session.call_tool(
+                "geometry_query",
+                {
+                    "request": {
+                        "source": {"kind": "native", "project": "other", "revision": "a" * 64},
+                    }
+                },
+            )
+            assert foreign.isError and "attached to this turn" in foreign.content[0].text
             opened = await session.call_tool("revision_read", {})
             assert opened.structuredContent["context"]["project"] == "optical-plate"
             for field in ({"project": "different-plate"}, {"base": "b" * 64}, {"branch": "other"}):

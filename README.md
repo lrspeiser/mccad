@@ -18,6 +18,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Branch and merge** combines independent edits from separate workspaces. Review field conflicts and exact fit before applying the merge. [Watch the merge replay](examples/milestones/24-branch-merge.mp4) · [Branch and merge guide](docs/branch-merge.md)
 
+**Exact geometry measurements** resolve holes, surfaces and design datums from checked solids, measure clearance and alignment, and carry stable geometry references through edits. [Watch the fixture measurement](examples/milestones/37-metrology.mp4) · [Download the STEP and evidence](examples/metrology-fixture.zip) · [Geometry review workflow](docs/metrology.md)
+
 **Private team review** gives collaborators scoped access to the same revision, records review comments and approvals, rejects stale changes, and checks out an editable offline copy. [Watch the shared fixture](examples/milestones/36-team-review.mp4) · [Download the STEP and project](examples/team-review-fixture.zip) · [Team setup](docs/team-review.md)
 
 **Parallel design studies** screen hundreds of candidates, build several exact CAD options at once and record failure reasons before you choose a revision. [Watch the support study](examples/milestones/35-design-search.mp4) · [Download the STEP and evidence](examples/support-design-search.zip) · [Design study workflow](docs/design-search.md)

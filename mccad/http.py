@@ -75,6 +75,14 @@ from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
 from .materials import mass_properties as measure_mass
+from .metrology import (
+    GeometryMeasure,
+    GeometryQuery,
+    ReferenceResolve,
+    geometry_measure,
+    geometry_query,
+    reference_resolve,
+)
 from .model_tree import ModelTree, feature_plan, page_tree
 from .native_assembly import Fit, Tree, check_fit
 from .native_assembly import solve as solve_mates
@@ -259,6 +267,9 @@ COMMANDS = {
     "/v2/team/access": (AccessUpdate, access_update),
     "/v2/team/review": (Review, review_comments),
     "/v2/team/audit": (TeamPage, audit_list),
+    "/v2/geometry/query": (GeometryQuery, geometry_query),
+    "/v2/geometry/measure": (GeometryMeasure, geometry_measure),
+    "/v2/geometry/resolve": (ReferenceResolve, reference_resolve),
 }
 
 

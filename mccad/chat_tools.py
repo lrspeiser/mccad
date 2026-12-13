@@ -27,6 +27,9 @@ from .joint_check import joint_check as run_joint_check
 from .materials import AssignMaterial, LookupMaterial, MassProperties, material_request
 from .materials import lookup as lookup_material
 from .materials import mass_properties as measure_mass
+from .metrology import GeometryMeasure, GeometryQuery
+from .metrology import geometry_measure as measure_geometry
+from .metrology import geometry_query as query_geometry
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Tree
@@ -215,6 +218,23 @@ def profile(path: Path):
             != (context.project, context.branch, context.base)
         ):
             raise ValueError("Use the accepted native project and revision attached to this turn")
+
+    @server.tool()
+    def geometry_query(request: GeometryQuery) -> dict[str, object]:
+        """Resolve exact geometry and stable references on the accepted revision attached to this turn."""
+        check_native_context(request)
+        return query_geometry(request)
+
+    @server.tool()
+    def geometry_measure(request: GeometryMeasure) -> dict[str, object]:
+        """Measure checked CAD on the attached revision and present a published report in McCAD."""
+        check_native_context(request)
+        result = measure_geometry(request)
+        bundle = result.pop("bundle", None)
+        if bundle:
+            desktop_present(Present(handle=bundle["handle"]))
+            result["run"] = bundle["run"]
+        return result
 
     @server.tool()
     def drawing_plan(request: Drawings) -> dict[str, object]:

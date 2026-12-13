@@ -56,16 +56,16 @@ requirements_read,planned,M1,Project,read,CAD-01,"Read design intent, interfaces
 requirements_update,planned,M1,Project,write,CAD-01,"Set typed requirements, bounds, priorities and tolerances with revision checks."
 artifact_manifest,available,Current,Delivery,read,REL-02,"Read file names, hashes, size, authorization, media type and linked revision."
 cad_heal,planned,M2,Exchange,preview,CAD-02 CAD-06,"Preview named repairs and quantify shape, placement and metadata changes."
-geometry_query,planned,M1,Modeling,read,CAD-04 APP-02,"Resolve picked datums, topology, interfaces and geometry properties from a fixed revision."
-geometry_measure,planned,M1,Modeling,read,APP-02 CAD-08,"Return point and surface distances, angles, radii, bounds and units with selected references."
-reference_resolve,planned,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
+geometry_query,available,M1,Modeling,read,CAD-04 APP-02,"Resolve picked datums, topology, interfaces and geometry properties from a fixed revision."
+geometry_measure,available,M1,Modeling,read,APP-02 CAD-08,"Return point and surface distances, angles, radii, bounds and units with selected references."
+reference_resolve,available,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
 tolerance_evaluate,planned,M2,Analysis,job,CAD-08,Evaluate defined fits and stacks with sensitivity and explicitly sourced uncertainty.
 viewer_open,planned,M1,Viewer,view,APP-02 APP-03,Show an authorized project and revision or a staged preview in an existing viewer.
 viewer_context,planned,M1,Viewer,read,APP-01 APP-02,"Report project, pinned revision, configuration, selected entities and viewport state when shared."
 viewer_highlight,planned,M1,Viewer,view,APP-02 APP-03,"Isolate, mark or compare named entities, conflicts and reference locations."
 viewer_compare,planned,M1,Viewer,view,APP-03 OPT-01,"Present multiple model options with camera alignment, metrics and diagnostic overlays."
 viewer_set_view,planned,M1,Viewer,view,APP-02 APP-03,"Apply camera, section, wireframe and visibility preferences to review a pinned model."
-viewer_measure_selection,planned,M1,Viewer,read,APP-02,Resolve the current authorized selection to exact CAD measurements through geometry_measure.
+viewer_measure_selection,desktop_only,M1,Viewer,read,APP-02,Resolve the current authorized selection to exact CAD measurements through geometry_measure.
 issue_list,planned,M1,Checks,read,APP-03 REL-04,"Return categorized issues with evidence, stable geometry links and suggested next actions."
 material_lookup,available,Current,Materials,read,ENG-01,"Find locked properties or stock by process, grade and thickness with provenance."
 material_assign,available,Current,Materials,preview,ENG-01,Propose revision-scoped material and finish assignment and affected analyses.

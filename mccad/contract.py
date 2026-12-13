@@ -395,6 +395,9 @@ def definition():
         ("/v2/team/access", "projectAccessUpdate", "OperationResult"),
         ("/v2/team/review", "reviewComment", "OperationResult"),
         ("/v2/team/audit", "auditList", "OperationResult"),
+        ("/v2/geometry/query", "geometryQuery", "OperationResult"),
+        ("/v2/geometry/measure", "geometryMeasure", "OperationResult"),
+        ("/v2/geometry/resolve", "referenceResolve", "OperationResult"),
     ):
         req = COMMANDS[name][0].__name__
         paths[name] = {

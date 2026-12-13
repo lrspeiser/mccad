@@ -6,12 +6,23 @@ import time
 from hashlib import sha256
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import Literal
 
 from pydantic import Field
 
 from .api import outputs
 from .assembly_edit import Handle, Instance
+from .metrology import (
+    GeometryMeasure,
+    GeometryQuery,
+    Measurement,
+    Operand,
+    Point,
+    geometry_measure,
+    geometry_query,
+)
 from .packages import Artifact, artifact
+from .revisions import Branch, Project
 from .validation import Strict
 
 VIEW_FILES = ("robot.glb", "assembly.glb", "single.glb", "original.glb")
@@ -27,24 +38,88 @@ class Selection(Strict):
     run: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     part: Instance | None = None
+    project: Project | None = None
+    branch: Branch | None = None
+    hit_mm: Point | None = None
     offset_mm: list[float] = Field(default_factory=list, max_length=3)
     candidate_clashes: list[Instance] = Field(default_factory=list, max_length=40)
     motion_time_s: float | None = Field(default=None, ge=0, le=600)
     updated: float
 
 
-def desktop_context() -> dict[str, object]:
-    """Read the user's Mac viewer selection and its reversible translation preview."""
+def read_selection():
     path = outputs() / "desktop" / "selection.json"
     if not path.is_file() or path.stat().st_size > 32768:
+        return None
+    return Selection.model_validate_json(path.read_bytes())
+
+
+def desktop_context() -> dict[str, object]:
+    """Read the user's Mac viewer selection and its reversible translation preview."""
+    state = read_selection()
+    if state is None:
         return {"viewer_open": False}
-    state = Selection.model_validate_json(path.read_bytes())
     return {
         "viewer_open": time.time() - state.updated < 20,
-        **state.model_dump(exclude={"updated", "motion_time_s"}),
+        **state.model_dump(exclude={"updated", "motion_time_s", "project", "branch", "hit_mm"}),
         **({"motion_time_s": state.motion_time_s} if state.motion_time_s is not None else {}),
+        **({"project": state.project, "branch": state.branch or "main"} if state.project else {}),
+        **({"hit_mm": state.hit_mm} if state.hit_mm is not None else {}),
         "preview_scope": "CAD-axis translation and bounding-box candidates. Confirm intersections with the CAD kernel before issuing an edit.",
     }
+
+
+class ViewerMeasurement(Strict):
+    kind: Literal["occurrence", "face", "edge", "vertex"] = "occurrence"
+    metric: Literal["bounds", "radius", "distance", "angle", "axis_offset"] = "bounds"
+    second: Operand | None = None
+    snap_mm: float = Field(default=0.25, gt=0, le=10)
+
+
+def viewer_measure_selection(request: ViewerMeasurement) -> dict[str, object]:
+    """Resolve a live native selection and measure it in the exact CAD kernel."""
+    state = read_selection()
+    if (
+        state is None
+        or time.time() - state.updated >= 20
+        or not state.part
+        or not state.project
+        or not state.revision
+    ):
+        raise ValueError("Select an occurrence of an accepted native revision in the Mac viewer")
+    if state.motion_time_s is not None or any(state.offset_mm):
+        raise ValueError("Return to a static accepted revision to measure exact geometry")
+    point_mm = state.hit_mm if request.kind != "occurrence" else None
+    if point_mm is None and request.kind != "occurrence":
+        raise ValueError("Click the geometry in the viewer to resolve the exact topology")
+    source = {
+        "kind": "native",
+        "project": state.project,
+        "revision": state.revision,
+        "branch": state.branch or "main",
+    }
+    query = geometry_query(
+        GeometryQuery(
+            source=source,
+            occurrence=state.part,
+            kind=request.kind,
+            at_mm=point_mm,
+            snap_mm=request.snap_mm,
+        )
+    )
+    candidate = query.get("match") if point_mm is not None else next(iter(query["items"]), None)
+    if candidate is None:
+        return {"status": query["status"], "selection": query}
+    measurement = Measurement.model_validate(
+        {
+            "id": "viewer_selection",
+            "metric": request.metric,
+            "first": candidate["reference"],
+            "second": request.second,
+        }
+    )
+    report = geometry_measure(GeometryMeasure(source=source, checks=[measurement]))
+    return {"status": "measured", "selection": candidate, "report": report}
 
 
 def desktop_present(request: Present) -> dict[str, object]:

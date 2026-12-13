@@ -279,6 +279,32 @@ final class ReviewScene {
         return hits
     }
 
+    func showMeasurement(_ pair: [[Double]], passed: Bool?) {
+        guard pair.count == 2, pair.allSatisfy({ $0.count == 3 && $0.allSatisfy(\.isFinite) }) else { return }
+        let positions = pair.map { SCNVector3(Float($0[0] / 1000), Float($0[2] / 1000), Float(-$0[1] / 1000)) }
+        let material = SCNMaterial()
+        material.lightingModel = .constant
+        material.diffuse.contents = passed == false ? NSColor.systemOrange : NSColor.systemCyan
+        material.readsFromDepthBuffer = false
+        let line = SCNGeometry(sources: [SCNGeometrySource(vertices: positions)],
+            elements: [SCNGeometryElement(indices: [Int32(0), Int32(1)], primitiveType: .line)])
+        line.materials = [material]
+        let witness = SCNNode(geometry: line)
+        let markerRadius = CGFloat(max(0.0003, min(0.003, simd_length(sizeMetres) * 0.005)))
+        for point in positions {
+            let dot = SCNSphere(radius: markerRadius)
+            dot.materials = [material]
+            let marker = SCNNode(geometry: dot)
+            marker.position = point
+            marker.categoryBitMask = 2
+            witness.addChildNode(marker)
+        }
+        witness.categoryBitMask = 2
+        witness.renderingOrder = 60
+        annotations.append(witness)
+        scene.rootNode.addChildNode(witness)
+    }
+
     private func show(_ bounds: Bounds, selected: Bool) {
         let vertices = bounds.corners.map { SCNVector3($0.x, $0.y, $0.z) }
         let indices: [Int32] = [0,1, 0,2, 0,4, 1,3, 1,5, 2,3, 2,6, 3,7, 4,5, 4,6, 5,7, 6,7]

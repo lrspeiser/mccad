@@ -4568,6 +4568,150 @@
           }
         }
       }
+    },
+    "/v2/geometry/query": {
+      "post": {
+        "operationId": "geometryQuery",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeometryQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/geometry/measure": {
+      "post": {
+        "operationId": "geometryMeasure",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeometryMeasure"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/geometry/resolve": {
+      "post": {
+        "operationId": "referenceResolve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceResolve"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14891,6 +15035,346 @@
           }
         },
         "title": "TeamPage",
+        "type": "object"
+      },
+      "GeometryQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "occurrence": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Occurrence"
+          },
+          "kind": {
+            "default": "occurrence",
+            "enum": [
+              "occurrence",
+              "face",
+              "edge",
+              "vertex",
+              "connector",
+              "interface",
+              "feature"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "at_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 1000000.0,
+                  "minimum": -1000000.0,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "At Mm"
+          },
+          "snap_mm": {
+            "default": 0.25,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Snap Mm",
+            "type": "number"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 8192,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 24,
+            "maximum": 64,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "GeometryQuery",
+        "type": "object"
+      },
+      "GeometryRef": {
+        "additionalProperties": false,
+        "properties": {
+          "source_id": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "occurrence": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Occurrence"
+          },
+          "kind": {
+            "enum": [
+              "occurrence",
+              "face",
+              "edge",
+              "vertex",
+              "connector",
+              "interface",
+              "feature"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "kind",
+          "key"
+        ],
+        "title": "GeometryRef",
+        "type": "object"
+      },
+      "Measurement": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "distance",
+              "angle",
+              "radius",
+              "bounds",
+              "axis_offset"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "first": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeometryRef"
+              },
+              {
+                "$ref": "#/components/schemas/PointValue"
+              }
+            ],
+            "title": "First"
+          },
+          "second": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GeometryRef"
+              },
+              {
+                "$ref": "#/components/schemas/PointValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Second"
+          },
+          "min_value": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Value"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Value"
+          }
+        },
+        "required": [
+          "id",
+          "metric",
+          "first"
+        ],
+        "title": "Measurement",
+        "type": "object"
+      },
+      "PointValue": {
+        "additionalProperties": false,
+        "properties": {
+          "point_mm": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": -1000000.0,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Point Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "point_mm"
+        ],
+        "title": "PointValue",
+        "type": "object"
+      },
+      "GeometryMeasure": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/Measurement"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Checks",
+            "type": "array"
+          },
+          "publish": {
+            "default": false,
+            "title": "Publish",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "source",
+          "checks"
+        ],
+        "title": "GeometryMeasure",
+        "type": "object"
+      },
+      "ReferenceResolve": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "target": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Target"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/GeometryRef"
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "reference"
+        ],
+        "title": "ReferenceResolve",
         "type": "object"
       },
       "OperationResult": {

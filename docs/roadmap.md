@@ -25,6 +25,8 @@ The local [design study pilot](design-search.md) covers the first OPT-01 and OPT
 
 The [private team pilot](team-review.md) covers the first TEAM-01 and TEAM-02 workflows. Scoped member roles, revocation, revision review and identical offline checkouts work over HTTPS through the MCP connector. In-app comment controls, managed hosting, service-state backup and restore, and the two-Mac release gate remain open.
 
+The [exact geometry pilot](metrology.md) covers part of CAD-04, CAD-08 and APP-02. It measures native and checked exchange CAD, carries unique analytic references across revisions and presents uncertain matches for review. The Mac viewer can resolve a clicked point and show measurement witnesses. Arbitrary topology edit continuity, tolerance stacks and full viewport tools remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

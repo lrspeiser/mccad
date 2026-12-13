@@ -127,7 +127,10 @@ struct ReviewItem: Identifiable, Equatable {
             return shape + (trial["state"] as? String == "passed" ? " · Checks passed" : " · Check failed")
                 + " · " + String((trial["candidate"] as? String ?? "").prefix(6))
         }
-        let labels: [String?] = [demo["subtitle"] as? String, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
+        let geometryLabel = (manifest["geometry_review"] as? JSONObject).map { _ in
+            "Geometry measurements · " + String((rev ?? "").prefix(8))
+        }
+        let labels: [String?] = [demo["subtitle"] as? String, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, massLabel, revisionLabel]
         let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
@@ -155,6 +158,51 @@ struct ReviewItem: Identifiable, Equatable {
         let actual = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
         guard actual == expected else { throw ReviewError.invalid("The file no longer matches the bundle checksum.") }
         return bytes
+    }
+}
+
+struct GeometryReview: Decodable {
+    struct Operand: Decodable {
+        struct Reference: Decodable {
+            let occurrence: String?
+        }
+        let reference: Reference?
+    }
+
+    struct Measurement: Decodable, Identifiable {
+        let id: String
+        let metric: String
+        let value: Double?
+        let unit: String
+        let passed: Bool?
+        let min_value: Double?
+        let max_value: Double?
+        let size_mm: [Double]?
+        let witness_mm: [[Double]]?
+        let first: Operand
+        let second: Operand?
+
+        var occurrences: Set<String> {
+            Set([first.reference?.occurrence, second?.reference?.occurrence].compactMap { $0 })
+        }
+
+        var display: String {
+            if let value {
+                let suffix = metric == "radius" ? " mm radius" : unit == "deg" ? "°" : " " + unit
+                return String(format: "%.5g", value) + suffix
+            }
+            return (size_mm ?? []).map { String(format: "%.5g", $0) }.joined(separator: " × ") + " mm"
+        }
+    }
+
+    let measurements: [Measurement]
+    let checks_passed: Bool
+
+    static func load(_ item: ReviewItem) throws -> GeometryReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["geometry_review"] != nil else { return nil }
+        return try JSONDecoder().decode(Self.self,
+            from: item.checkedFile(item.folder.appendingPathComponent("geometry-review.json")))
     }
 }
 

@@ -63,7 +63,7 @@ struct ReviewWindow: View {
             else if state.shop != nil { inspector = .delivery }
             else if state.bom != nil { inspector = .order }
             else if state.mass != nil { inspector = .mass }
-            else if state.searchTrial != nil { inspector = .issues }
+            else if state.searchTrial != nil || state.geometry != nil { inspector = .issues }
             else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || inspector == .electronics || inspector == .harness || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
@@ -196,7 +196,7 @@ struct ReviewWindow: View {
         ZStack(alignment: .top) {
             Color(red: 0.092, green: 0.136, blue: 0.17)
             if let model = state.model {
-                CanvasView(model: model, reset: state.cameraReset, select: state.select)
+                CanvasView(model: model, reset: state.cameraReset, select: state.pick)
                     .accessibilityLabel("3D CAD viewport")
                 VStack {
                     HStack {
@@ -310,6 +310,33 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var checks: some View {
+        if let geometry = state.geometry {
+            Text("Exact CAD measurements").font(.subheadline.weight(.semibold))
+            ForEach(geometry.measurements) { row in
+                Button {
+                    state.inspectMeasurement(row)
+                } label: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Image(systemName: row.passed == false ? "exclamationmark.triangle" :
+                            row.passed == true ? "checkmark.circle" : "ruler")
+                            .foregroundStyle(row.passed == false ? Color.orange : accent)
+                        VStack(alignment: .leading) {
+                            Text(row.id.replacingOccurrences(of: "_", with: " ").capitalized)
+                            if let low = row.min_value {
+                                Text(String(format: "Minimum %.4g %@", low, row.unit)).foregroundStyle(.secondary)
+                            }
+                            if let high = row.max_value {
+                                Text(String(format: "Maximum %.4g %@", high, row.unit)).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer(minLength: 4)
+                        Text(row.display).monospacedDigit()
+                    }.font(.caption)
+                }.buttonStyle(.link)
+            }
+            Divider()
+        }
+
         if let trial = state.searchTrial {
             let passed = trial.state == "passed"
             Label(passed ? "Candidate passed exact checks" : "Candidate failed an exact check",

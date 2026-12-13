@@ -57,6 +57,10 @@ from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
 from .materials import mass_properties as measure_mass
+from .metrology import GeometryMeasure, GeometryQuery, ReferenceResolve
+from .metrology import geometry_measure as measure_geometry
+from .metrology import geometry_query as query_geometry
+from .metrology import reference_resolve as resolve_reference
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .native_assembly import Fit, Tree, check_fit
@@ -625,6 +629,24 @@ def revision_write(request: Write) -> dict[str, object]:
 
 
 @server.tool()
+def geometry_query(request: GeometryQuery) -> dict[str, object]:
+    """Resolve exact revision-pinned occurrences, faces, edges, vertices and named datums."""
+    return query_geometry(request)
+
+
+@server.tool()
+def geometry_measure(request: GeometryMeasure) -> dict[str, object]:
+    """Measure trimmed CAD distance, analytic angle or radius, axis offset and exact bounds."""
+    return measure_geometry(request)
+
+
+@server.tool()
+def reference_resolve(request: ReferenceResolve) -> dict[str, object]:
+    """Carry a pinned reference forward or return explicit candidates for review."""
+    return resolve_reference(request)
+
+
+@server.tool()
 def model_tree(request: ModelTree) -> dict[str, object]:
     """Page the native revision's stable feature, step, part and occurrence IDs and dependencies."""
     return page_tree(request)
@@ -673,10 +695,11 @@ def artifact_read(request: Artifact) -> dict[str, object]:
 
 
 if os.getenv("MCCAD_DESKTOP") == "1":
-    from .desktop_bridge import desktop_context, desktop_present
+    from .desktop_bridge import desktop_context, desktop_present, viewer_measure_selection
 
     server.tool()(desktop_context)
     server.tool()(desktop_present)
+    server.tool()(viewer_measure_selection)
 
 
 if __name__ == "__main__":
