@@ -28,6 +28,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
     @Published private(set) var bom: BOMReview?
+    @Published private(set) var pcb: PCBReview?
     @Published private(set) var shop: ShopReview?
     @Published private(set) var mass: MassReview?
     @Published private(set) var structural: StructuralReview?
@@ -89,10 +90,12 @@ final class ReviewState: ObservableObject {
             let analysis = try StructuralReview.load(item)
             let weighing = try MassReview.load(item)
             let delivery = try ShopReview.load(item)
+            let electronics = try PCBReview.load(item)
             model = scene
             structural = analysis
             mass = weighing
             shop = delivery
+            pcb = electronics
             structuralField = nil
             bom = bill
             motion = motionReview
@@ -163,6 +166,12 @@ final class ReviewState: ObservableObject {
         guard let active, shop != nil, operation == nil else { return }
         openVerified(active.folder.appendingPathComponent(name), in: active,
                      label: "Checking shop file", reveal: true)
+    }
+
+    func showPCBFile(_ name: String) {
+        guard let active, pcb != nil, operation == nil else { return }
+        openVerified(active.folder.appendingPathComponent(name), in: active,
+                     label: "Checking board file", reveal: true)
     }
 
     private func openVerified(_ file: URL, in item: ReviewItem, label: String, reveal: Bool) {
@@ -284,10 +293,12 @@ final class ReviewState: ObservableObject {
             var arguments = ["--project", "open", file.path]
             if let copyName { arguments += ["--as", copyName] }
             runCADOperation("Opening " + file.lastPathComponent, arguments, projectFile: file)
+        } else if suffix == "kicad_pcb" {
+            runCADOperation("Importing " + file.lastPathComponent, ["--project", "board", file.path])
         } else if ["step", "stp", "iges", "igs", "brep"].contains(suffix) {
             runCADOperation("Importing " + file.lastPathComponent, ["--install", file.path])
         } else {
-            problem = "Choose a STEP, IGES, BREP or .mccad file."
+            problem = "Choose a STEP, IGES, BREP, .mccad or .kicad_pcb file."
         }
     }
 

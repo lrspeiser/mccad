@@ -99,6 +99,7 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                 "mass_properties",
                 "fabrication_packet",
                 "release_preflight",
+                "mcad_ecad_check",
                 "analysis_case_plan",
                 "analysis_run",
                 "analysis_result",

@@ -1,6 +1,6 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 71 headless hooks, two desktop-only hooks and 43 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 77 headless hooks, two desktop-only hooks and 37 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
@@ -12,7 +12,8 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertis
 | Materials and mass | `material_lookup`, `material_assign`, `mass_properties` | Broader materials and stock with manufacturing-process evidence. |
 | Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `release_preflight`, `release_authorize`, `release_publish` | Assembly contact cases, broader evidence attachments and team release roles. |
 | Viewer | `desktop_context`, `desktop_present` | Stable selections, highlights, options and metrics compared in the viewport. |
-| Electronics, CAM and team sharing | Specialized deliverables within the current synthesis workflows | General ECAD editing and validation, machine postprocessor controls, scoped team access and pinned design review. |
+| Electronics | `eda_import`, `eda_design_read`, `eda_plan`, `eda_validate`, `mcad_ecad_check`, `eda_export` | General schematic and layout editing, harness routing and linked simulation. |
+| CAM and team sharing | Specialized deliverables within the current synthesis workflows | Machine postprocessor controls, scoped team access and pinned design review. |
 
 The `status` and `milestone` columns separate live capabilities from proposed work. `roadmap_ids` ties each row to a requirement. `effect` identifies what a call can do. `variant` marks existing tools whose effect depends on the operation input.
 
@@ -35,4 +36,4 @@ The `status` and `milestone` columns separate live capabilities from proposed wo
 
 The [Mac pilot guide](mac-app.md) shows the current connection and viewer behavior. The [provider plan](chat-providers.md) covers subscription sign-in work.
 
-The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `model_tree`, `feature_plan`, `change_preview`, `assembly_tree`, `assembly_solve`, `motion_case_plan`, `motion_run`, `material_lookup`, `material_assign`, `mass_properties`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `drawing_plan`, `drawing_generate`, `fabrication_packet`, `release_preflight`, `joint_check`, `catalog_search`, `catalog_part_get`, `catalog_lock`, `bom_generate` and `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.
+The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `model_tree`, `feature_plan`, `change_preview`, `assembly_tree`, `assembly_solve`, `motion_case_plan`, `motion_run`, `material_lookup`, `material_assign`, `mass_properties`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `drawing_plan`, `drawing_generate`, `fabrication_packet`, `release_preflight`, `mcad_ecad_check`, `joint_check`, `catalog_search`, `catalog_part_get`, `catalog_lock`, `bom_generate` and `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.

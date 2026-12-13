@@ -131,7 +131,9 @@
                 "step",
                 "iges",
                 "brep",
-                "mccad"
+                "mccad",
+                "kicad_pcb",
+                "kicad_sch"
               ],
               "title": "Format",
               "type": "string"
@@ -973,6 +975,276 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RegisterCAD"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/eda/import": {
+      "post": {
+        "operationId": "edaImport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBoard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/eda/read": {
+      "post": {
+        "operationId": "edaDesignRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BundleRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/eda/plan": {
+      "post": {
+        "operationId": "edaPlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardMove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/eda/validate": {
+      "post": {
+        "operationId": "edaValidate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateBoard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/eda/fit": {
+      "post": {
+        "operationId": "mcadEcadCheck",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckFit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/eda/export": {
+      "post": {
+        "operationId": "edaExport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportBoard"
               }
             }
           }
@@ -4237,7 +4509,9 @@
               "step",
               "iges",
               "brep",
-              "mccad"
+              "mccad",
+              "kicad_pcb",
+              "kicad_sch"
             ],
             "title": "Format",
             "type": "string"
@@ -4274,6 +4548,513 @@
           "size"
         ],
         "title": "RegisterCAD",
+        "type": "object"
+      },
+      "BoardFile": {
+        "additionalProperties": false,
+        "properties": {
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "format": {
+            "const": "kicad_pcb",
+            "default": "kicad_pcb",
+            "title": "Format",
+            "type": "string"
+          },
+          "size": {
+            "exclusiveMinimum": 0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha256",
+          "size"
+        ],
+        "title": "BoardFile",
+        "type": "object"
+      },
+      "SchematicFile": {
+        "additionalProperties": false,
+        "properties": {
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "format": {
+            "const": "kicad_sch",
+            "default": "kicad_sch",
+            "title": "Format",
+            "type": "string"
+          },
+          "size": {
+            "exclusiveMinimum": 0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha256",
+          "size"
+        ],
+        "title": "SchematicFile",
+        "type": "object"
+      },
+      "ImportBoard": {
+        "additionalProperties": false,
+        "properties": {
+          "board": {
+            "$ref": "#/components/schemas/BoardFile"
+          },
+          "schematic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SchematicFile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "board"
+        ],
+        "title": "ImportBoard",
+        "type": "object"
+      },
+      "BoardMove": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[a-zA-Z0-9_.+-]{1,48}$",
+            "title": "Ref",
+            "type": "string"
+          },
+          "at_mm": {
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "At Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "ref",
+          "at_mm"
+        ],
+        "title": "BoardMove",
+        "type": "object"
+      },
+      "Pinout": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "pattern": "^[a-zA-Z0-9_.+-]{1,48}$",
+            "title": "Ref",
+            "type": "string"
+          },
+          "pins": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 128,
+            "minProperties": 1,
+            "title": "Pins",
+            "type": "object"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "front",
+                  "back"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Side"
+          }
+        },
+        "required": [
+          "ref",
+          "pins"
+        ],
+        "title": "Pinout",
+        "type": "object"
+      },
+      "ValidateBoard": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "expected": {
+            "items": {
+              "$ref": "#/components/schemas/Pinout"
+            },
+            "maxItems": 64,
+            "title": "Expected",
+            "type": "array"
+          },
+          "kicad": {
+            "default": false,
+            "title": "Kicad",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ValidateBoard",
+        "type": "object"
+      },
+      "Access": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "clear_aperture.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "opening_width_mm": {
+            "maximum": 350,
+            "minimum": 30,
+            "title": "Opening Width Mm",
+            "type": "integer"
+          },
+          "opening_depth_mm": {
+            "maximum": 350,
+            "minimum": 30,
+            "title": "Opening Depth Mm",
+            "type": "integer"
+          },
+          "material": {
+            "enum": [
+              "clear_pc",
+              "6061_t6"
+            ],
+            "title": "Material",
+            "type": "string"
+          },
+          "min_sheet_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 8,
+            "title": "Min Sheet Mm",
+            "type": "number"
+          },
+          "min_clearance_mm": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 0.1,
+            "title": "Min Clearance Mm",
+            "type": "number"
+          },
+          "duration_s": {
+            "default": 1,
+            "maximum": 60,
+            "minimum": 0.05,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "max_ideal_torque_nm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.01,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Ideal Torque Nm"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/KeepOut"
+            },
+            "maxItems": 12,
+            "title": "Keepouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "opening_width_mm",
+          "opening_depth_mm",
+          "material",
+          "min_sheet_mm"
+        ],
+        "title": "Access",
+        "type": "object"
+      },
+      "Envelope": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "pattern": "^[a-zA-Z0-9_.+-]{1,48}$",
+            "title": "Ref",
+            "type": "string"
+          },
+          "size_mm": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 500,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Size Mm",
+            "type": "array"
+          },
+          "offset_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Offset Mm",
+            "type": "array"
+          },
+          "basis": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Basis",
+            "type": "string"
+          },
+          "access": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Access"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "ref",
+          "size_mm",
+          "basis"
+        ],
+        "title": "Envelope",
+        "type": "object"
+      },
+      "Mount": {
+        "additionalProperties": false,
+        "properties": {
+          "x_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1200,
+            "multipleOf": 0.001,
+            "title": "Y Mm",
+            "type": "number"
+          },
+          "shank_mm": {
+            "description": "Maximum shank diameter",
+            "maximum": 8,
+            "minimum": 1,
+            "title": "Shank Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_mm",
+          "y_mm",
+          "shank_mm"
+        ],
+        "title": "Mount",
+        "type": "object"
+      },
+      "Pose": {
+        "additionalProperties": false,
+        "properties": {
+          "translation_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Translation Mm",
+            "type": "array"
+          },
+          "axis": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "angle_deg": {
+            "default": 0,
+            "maximum": 360,
+            "minimum": -360,
+            "title": "Angle Deg",
+            "type": "number"
+          },
+          "pivot_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Pivot Mm",
+            "type": "array"
+          }
+        },
+        "title": "Pose",
+        "type": "object"
+      },
+      "CheckFit": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "mechanical": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Mechanical"
+          },
+          "board_pose": {
+            "$ref": "#/components/schemas/Pose"
+          },
+          "board_datum_mm": {
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Board Datum Mm",
+            "type": "array"
+          },
+          "envelopes": {
+            "items": {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            "maxItems": 64,
+            "title": "Envelopes",
+            "type": "array"
+          },
+          "mounts": {
+            "items": {
+              "$ref": "#/components/schemas/Mount"
+            },
+            "maxItems": 32,
+            "title": "Mounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "mechanical"
+        ],
+        "title": "CheckFit",
+        "type": "object"
+      },
+      "ExportBoard": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "manufacturing": {
+            "default": false,
+            "title": "Manufacturing",
+            "type": "boolean"
+          },
+          "layers": {
+            "items": {
+              "enum": [
+                "F.Cu",
+                "B.Cu",
+                "F.Mask",
+                "B.Mask",
+                "F.Paste",
+                "B.Paste",
+                "F.Silkscreen",
+                "B.Silkscreen",
+                "Edge.Cuts"
+              ],
+              "type": "string"
+            },
+            "maxItems": 9,
+            "minItems": 1,
+            "title": "Layers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ExportBoard",
         "type": "object"
       },
       "ImportCAD": {
@@ -4521,47 +5302,6 @@
           "pose"
         ],
         "title": "Move",
-        "type": "object"
-      },
-      "Pose": {
-        "additionalProperties": false,
-        "properties": {
-          "translation_mm": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Translation Mm",
-            "type": "array"
-          },
-          "axis": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Axis",
-            "type": "array"
-          },
-          "angle_deg": {
-            "default": 0,
-            "maximum": 360,
-            "minimum": -360,
-            "title": "Angle Deg",
-            "type": "number"
-          },
-          "pivot_mm": {
-            "items": {
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Pivot Mm",
-            "type": "array"
-          }
-        },
-        "title": "Pose",
         "type": "object"
       },
       "Replace": {
@@ -8896,94 +9636,6 @@
         "title": "Travel",
         "type": "object"
       },
-      "Access": {
-        "additionalProperties": false,
-        "properties": {
-          "max_mass_g": {
-            "exclusiveMinimum": 0,
-            "maximum": 100000,
-            "title": "Max Mass G",
-            "type": "number"
-          },
-          "kind": {
-            "const": "clear_aperture.v1",
-            "title": "Kind",
-            "type": "string"
-          },
-          "opening_width_mm": {
-            "maximum": 350,
-            "minimum": 30,
-            "title": "Opening Width Mm",
-            "type": "integer"
-          },
-          "opening_depth_mm": {
-            "maximum": 350,
-            "minimum": 30,
-            "title": "Opening Depth Mm",
-            "type": "integer"
-          },
-          "material": {
-            "enum": [
-              "clear_pc",
-              "6061_t6"
-            ],
-            "title": "Material",
-            "type": "string"
-          },
-          "min_sheet_mm": {
-            "exclusiveMinimum": 0,
-            "maximum": 8,
-            "title": "Min Sheet Mm",
-            "type": "number"
-          },
-          "min_clearance_mm": {
-            "default": 2,
-            "maximum": 20,
-            "minimum": 0.1,
-            "title": "Min Clearance Mm",
-            "type": "number"
-          },
-          "duration_s": {
-            "default": 1,
-            "maximum": 60,
-            "minimum": 0.05,
-            "title": "Duration S",
-            "type": "number"
-          },
-          "max_ideal_torque_nm": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.01,
-                "maximum": 1000,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Max Ideal Torque Nm"
-          },
-          "keepouts": {
-            "items": {
-              "$ref": "#/components/schemas/KeepOut"
-            },
-            "maxItems": 12,
-            "title": "Keepouts",
-            "type": "array"
-          }
-        },
-        "required": [
-          "max_mass_g",
-          "kind",
-          "opening_width_mm",
-          "opening_depth_mm",
-          "material",
-          "min_sheet_mm"
-        ],
-        "title": "Access",
-        "type": "object"
-      },
       "AccessZone": {
         "additionalProperties": false,
         "properties": {
@@ -9641,39 +10293,6 @@
           "depth_mm"
         ],
         "title": "KeepOut",
-        "type": "object"
-      },
-      "Mount": {
-        "additionalProperties": false,
-        "properties": {
-          "x_mm": {
-            "exclusiveMinimum": 0,
-            "maximum": 1200,
-            "multipleOf": 0.001,
-            "title": "X Mm",
-            "type": "number"
-          },
-          "y_mm": {
-            "exclusiveMinimum": 0,
-            "maximum": 1200,
-            "multipleOf": 0.001,
-            "title": "Y Mm",
-            "type": "number"
-          },
-          "shank_mm": {
-            "description": "Maximum shank diameter",
-            "maximum": 8,
-            "minimum": 1,
-            "title": "Shank Mm",
-            "type": "number"
-          }
-        },
-        "required": [
-          "x_mm",
-          "y_mm",
-          "shank_mm"
-        ],
-        "title": "Mount",
         "type": "object"
       },
       "MountingPlate": {

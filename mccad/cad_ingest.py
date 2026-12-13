@@ -23,7 +23,7 @@ from .validation import Strict
 # Keep encoded chunks plus metadata below the HTTP JSON request limit.
 CHUNK_BYTES = 45 * 1024
 CadFormat = Literal["step", "iges", "brep"]
-UploadFormat = Literal["step", "iges", "brep", "mccad"]
+UploadFormat = Literal["step", "iges", "brep", "mccad", "kicad_pcb", "kicad_sch"]
 PROJECT_UPLOAD_BYTES = 32 * 1024 * 1024
 
 
@@ -46,7 +46,10 @@ class ImportCAD(UploadSource):
 
 
 def upload_path(request):
-    ceiling = PROJECT_UPLOAD_BYTES if request.format == "mccad" else max_import_bytes()
+    if request.format in {"kicad_pcb", "kicad_sch"}:
+        ceiling = 16 * 1024 * 1024
+    else:
+        ceiling = PROJECT_UPLOAD_BYTES if request.format == "mccad" else max_import_bytes()
     if request.size > ceiling:
         raise ValueError("CAD input exceeds the configured import size limit")
     return outputs() / "uploads" / f"{request.format}-{request.sha256}-{request.size}"

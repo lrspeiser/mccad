@@ -43,6 +43,19 @@ from .cad_ingest import (
 from .change import Accept, accept, preview, preview_merge
 from .delivery import BundleRef, FabricationPacket, artifact_manifest, fabrication_packet
 from .drawings import Drawings, generate_drawing, plan_drawing
+from .eda import (
+    BoardMove,
+    CheckFit,
+    ExportBoard,
+    ImportBoard,
+    ValidateBoard,
+    eda_design_read,
+    eda_export,
+    eda_import,
+    eda_plan,
+    eda_validate,
+    mcad_ecad_check,
+)
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
@@ -129,6 +142,12 @@ COMMANDS = {
     "/v2/release/authorize": (Authorize, authorize_release),
     "/v2/release/publish": (BundleRef, publish_release),
     "/v2/artifacts/register": (RegisterCAD, register),
+    "/v2/eda/import": (ImportBoard, eda_import),
+    "/v2/eda/read": (BundleRef, eda_design_read),
+    "/v2/eda/plan": (BoardMove, eda_plan),
+    "/v2/eda/validate": (ValidateBoard, eda_validate),
+    "/v2/eda/fit": (CheckFit, mcad_ecad_check),
+    "/v2/eda/export": (ExportBoard, eda_export),
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),
     "/v2/cad/validate": (ValidateExchange, validate_exchange),

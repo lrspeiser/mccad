@@ -292,3 +292,9 @@ McCAD builds an inspection fixture with one plate and two matching risers. The 3
 [Watch the 27-second replay](../examples/milestones/32-shop-release.mp4) · [Download the released fixture package](../examples/optical-fixture-shop-release.zip) · [Shop release workflow](shop-release.md)
 
 A 5 mm base fails the 6 mm drawing requirement. McCAD rebuilds the plate and riser placements, regenerates the drawing and purchasing files, and publishes the corrected packet for shop review after checking the demonstration signature.
+
+## 33 · KiCad connector move and enclosure fit
+
+[Watch the 27-second replay](../examples/milestones/33-eda-fit.mp4) · [Download PCB, STEP and fit evidence](../examples/sensor-interface-eda.zip) · [KiCad workflow](eda-fit.md)
+
+J1 moves 10 mm on the routed sensor board, carrying both attached trace ends. The new connector position conflicts with the old wall. McCAD moves the enclosure opening, checks the connector, plug approach and mount again, and exports the corrected assembly and revised board files.

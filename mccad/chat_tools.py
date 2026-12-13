@@ -17,6 +17,8 @@ from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
 from .desktop_bridge import Present, desktop_present
 from .drawings import Drawings, generate_drawing, plan_drawing
+from .eda import CheckFit
+from .eda import mcad_ecad_check as check_ecad
 from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .materials import AssignMaterial, LookupMaterial, MassProperties, material_request
@@ -201,8 +203,8 @@ def profile(path: Path):
         desktop_present(Present(handle=result["handle"]))
         return {key: result[key] for key in ("run", "revision", "native_motion")}
 
-    def check_native_context(request):
-        source = request.source
+    def check_native_context(request, source=None):
+        source = source or request.source
         if (
             not context.base
             or not isinstance(source, NativeCADSource)
@@ -305,6 +307,14 @@ def profile(path: Path):
         ):
             raise ValueError("Select the shop packet for the attached revision")
         return review_release(request)
+
+    @server.tool()
+    def mcad_ecad_check(request: CheckFit) -> dict[str, object]:
+        """Check the supplied signed board on the accepted CAD revision attached to this turn."""
+        check_native_context(request, request.mechanical)
+        result = check_ecad(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "revision", "ecad")}
 
     @server.tool()
     def analysis_case_plan(request: StructuralPlan) -> dict[str, object]:

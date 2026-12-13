@@ -28,6 +28,13 @@ from .delivery import BundleRef, FabricationPacket
 from .delivery import artifact_manifest as list_artifacts
 from .delivery import fabrication_packet as build_packet
 from .drawings import Drawings, generate_drawing, plan_drawing
+from .eda import BoardMove, CheckFit, ExportBoard, ImportBoard, ValidateBoard
+from .eda import eda_design_read as read_board
+from .eda import eda_export as export_board
+from .eda import eda_import as import_board
+from .eda import eda_plan as plan_board
+from .eda import eda_validate as validate_board
+from .eda import mcad_ecad_check as check_ecad
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
@@ -283,6 +290,42 @@ def release_authorize(request: Authorize) -> dict[str, object]:
 def release_publish(request: BundleRef) -> dict[str, object]:
     """Freeze an authorized local shop-review package and return its signed files."""
     return publish_release(request)
+
+
+@server.tool()
+def eda_import(request: ImportBoard) -> dict[str, object]:
+    """Import staged KiCad bytes, extract board topology and build exact board STEP."""
+    return import_board(request)
+
+
+@server.tool()
+def eda_design_read(request: BundleRef) -> dict[str, object]:
+    """Read the footprints, pin nets, outline, drills and traces of a signed board revision."""
+    return read_board(request)
+
+
+@server.tool()
+def eda_plan(request: BoardMove) -> dict[str, object]:
+    """Translate a supported front footprint and reanchor its connected trace endpoints."""
+    return plan_board(request)
+
+
+@server.tool()
+def eda_validate(request: ValidateBoard) -> dict[str, object]:
+    """Check declared pinout and footprint side, with independent KiCad rules when requested."""
+    return validate_board(request)
+
+
+@server.tool()
+def mcad_ecad_check(request: CheckFit) -> dict[str, object]:
+    """Check PCB solids, connector envelopes, access and round mounts against a pinned CAD assembly."""
+    return check_ecad(request)
+
+
+@server.tool()
+def eda_export(request: ExportBoard) -> dict[str, object]:
+    """Export editable KiCad, board STEP, placement and net tables, plus optional fabrication review files."""
+    return export_board(request)
 
 
 @server.tool()

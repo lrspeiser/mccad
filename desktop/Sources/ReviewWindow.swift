@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", delivery = "Delivery", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", delivery = "Delivery", electronics = "Electronics", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -54,10 +54,11 @@ struct ReviewWindow: View {
             }
             else if state.motion != nil { inspector = .motion }
             else if state.joint != nil { inspector = .joint }
+            else if state.pcb != nil { inspector = .electronics }
             else if state.shop != nil { inspector = .delivery }
             else if state.bom != nil { inspector = .order }
             else if state.mass != nil { inspector = .mass }
-            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || (inspector == .mates && state.evidence.mates.isEmpty) {
+            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || inspector == .electronics || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
         }
@@ -267,7 +268,7 @@ struct ReviewWindow: View {
                     ForEach(Inspector.allCases.filter {
                         ($0 != .mates || !state.evidence.mates.isEmpty) &&
                             ($0 != .motion || state.motion != nil) && ($0 != .joint || state.joint != nil) &&
-                            ($0 != .analysis || state.structural != nil) && ($0 != .mass || state.mass != nil) && ($0 != .delivery || state.shop != nil)
+                            ($0 != .analysis || state.structural != nil) && ($0 != .mass || state.mass != nil) && ($0 != .delivery || state.shop != nil) && ($0 != .electronics || state.pcb != nil)
                     }) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
@@ -285,6 +286,7 @@ struct ReviewWindow: View {
                     case .analysis: structuralPanel
                     case .mass: massPanel
                     case .delivery: deliveryPanel
+                    case .electronics: electronicsPanel
                     case .order: order
                     }
                 }.padding(13)
@@ -418,6 +420,39 @@ struct ReviewWindow: View {
                     .foregroundStyle(check.passed ? Color.secondary : Color.orange)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.buttonStyle(.link)
+    }
+
+    @ViewBuilder private var electronicsPanel: some View {
+        if let pcb = state.pcb {
+            let conflict = pcb.status == "conflict"
+            let title = conflict ? "Board fit issues" : pcb.checked_envelopes.isEmpty ? "KiCad laminate" : "Declared fit checks clear"
+            Label(title, systemImage: conflict ? "exclamationmark.triangle" : "cpu")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(conflict ? .orange : accent)
+            if !pcb.checked_envelopes.isEmpty {
+                let mountLabel = pcb.mounting.count == 1 ? "mount check" : "mount checks"
+                Text("\(pcb.checked_envelopes.count) component envelopes · \(pcb.mounting.count) \(mountLabel)")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 6) {
+                Button("Show KiCad PCB") { state.showPCBFile("board.kicad_pcb") }
+                Button("Show board STEP") { state.showPCBFile("board.step") }
+            }.controlSize(.small)
+            ForEach(Array(pcb.issues.enumerated()), id: \.offset) { _, issue in
+                Button { state.highlight(issue.occurrences) } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label(issue.title, systemImage: "scope")
+                        Text(issue.occurrences.joined(separator: " · ")).foregroundStyle(.secondary)
+                    }.font(.caption)
+                }.buttonStyle(.link)
+            }
+            ForEach(pcb.mounting, id: \.hole) { row in
+                Button { state.highlight(["pcb_board", row.occurrence]) } label: {
+                    Label("Mount \(row.hole) · \(row.passed ? "clear" : "check fit")",
+                          systemImage: row.passed ? "checkmark.circle" : "exclamationmark.triangle")
+                        .font(.caption)
+                }.buttonStyle(.link)
+            }
+        }
     }
 
     @ViewBuilder private var deliveryPanel: some View {
@@ -819,7 +854,7 @@ struct ReviewWindow: View {
                 Button("Show STEP") { state.showSTEP() }.disabled(state.operation != nil)
             }
             if let solids = state.evidence.solids { Text("\(solids) STEP solids") }
-            if let mass = state.evidence.mass { Text(String(format: "%.2f kg modeled", mass / 1000)) }
+            if state.pcb == nil, let mass = state.evidence.mass { Text(String(format: "%.2f kg modeled", mass / 1000)) }
             if let sag = state.evidence.sag { Text(String(format: "%.3f mm predicted sag", sag)) }
             if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() }.buttonStyle(.link) }
         }.font(.caption).foregroundStyle(.secondary)

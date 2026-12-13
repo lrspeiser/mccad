@@ -20,6 +20,7 @@ LABELS = {
     "mass_properties": "Measuring assembly weight, balance and inertia",
     "fabrication_packet": "Collecting shop drawings, CAD and purchasing evidence",
     "release_preflight": "Checking release blockers and review items",
+    "mcad_ecad_check": "Checking board placement, connector access and mount alignment",
     "analysis_case_plan": "Resolving loads and supports on the checked solid",
     "analysis_run": "Meshing and solving static elasticity",
     "analysis_result": "Reading displacement, stress samples and convergence",

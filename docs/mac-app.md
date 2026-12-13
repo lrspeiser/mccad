@@ -67,6 +67,10 @@ Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the
 
 Ask CAD Chat for assembly or part drawings of the accepted native revision. Provide any thickness or other overall requirements you want checked and the coordinate of a section if needed. Select the resulting **Drawing review** bundle and click **Open drawing** to view the checked PDF. The Checks inspector shows the model spans alongside their targets, and **Show STEP** reveals the source CAD. [Drawing workflow and sample files](shop-drawings.md)
 
+## Review a KiCad board and its enclosure
+
+Open a `.kicad_pcb` through **Open CAD**, or use a connected agent to import and position a signed board revision on an enclosure. Select **Electronics** to open the board files and highlight body, access or mounting issues. [KiCad and enclosure workflow](eda-fit.md)
+
 ## Review a shop packet
 
 Ask CAD Chat to gather the signed CAD, drawing and BOM for the accepted revision. Use **Delivery** to open the PDF and inspection worksheet, and click a failed check to highlight the affected occurrence. A released packet displays its reviewer and offers **Show release ZIP**. [Reviewer configuration and approval workflow](shop-release.md)

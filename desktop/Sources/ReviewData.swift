@@ -75,7 +75,7 @@ struct ReviewItem: Identifiable, Equatable {
         if !sample && run.range(of: "^[a-f0-9]{32}$", options: .regularExpression) == nil {
             return nil
         }
-        let title = demo["title"] as? String ?? provenance["title"] as? String ?? (provenance["project"] as? String)?
+        let title = demo["title"] as? String ?? provenance["title"] as? String ?? ((provenance["project"] ?? manifest["project"]) as? String)?
             .replacingOccurrences(of: "-", with: " ")
             .capitalized ?? "CAD assembly"
         let isPreview = (manifest["status"] as? String) == "preview"
@@ -107,8 +107,20 @@ struct ReviewItem: Identifiable, Equatable {
             let label = state == "published" ? "Published shop packet" : state == "blocked" ? "Blocked shop packet" : "Shop packet review"
             return label + " · " + String((rev ?? "").prefix(8))
         }
-        let subtitle = demo["subtitle"] as? String ?? shopLabel ?? runLabel ?? drawingLabel ?? jointLabel ??
-            bomLabel ?? structure ?? massLabel ?? revisionLabel ?? "Imported model"
+        let pcbLabel = (manifest["eda"] as? JSONObject).map { board in
+            let state = manifest["status"] as? String
+            let hash = board["board_sha256"] as? String ?? ""
+            if state == "ecad_review" {
+                let fit = (manifest["ecad"] as? JSONObject)?["status"] as? String
+                let label = fit == "conflict" ? "Board fit conflict" : "Board fit clear"
+                return label + " · " + String((rev ?? hash).prefix(8))
+            }
+            let label = state == "eda_plan" ? "Board placement option" : "KiCad board"
+            return label + " · " + String(hash.prefix(8))
+        }
+        let labels: [String?] = [demo["subtitle"] as? String, pcbLabel, shopLabel, runLabel,
+                                 drawingLabel, jointLabel, bomLabel, structure, massLabel, revisionLabel]
+        let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
@@ -347,6 +359,40 @@ struct BOMReview: Decodable {
         guard manifest["bom"] != nil else { return nil }
         let file = item.folder.appendingPathComponent("bom.json")
         return try JSONDecoder().decode(BOMReview.self, from: item.checkedFile(file))
+    }
+}
+
+struct PCBReview: Decodable {
+    struct Issue: Decodable {
+        let code: String
+        let occurrences: [String]
+        let overlap_mm3: Double?
+        let ref: String?
+        var title: String {
+            switch code {
+            case "solid_interference": "Solid interference"
+            case "connector_access_blocked": "Connector access blocked"
+            case "mounting_hole_mismatch": "Mounting hole mismatch"
+            default: code.replacingOccurrences(of: "_", with: " ").capitalized
+            }
+        }
+    }
+    struct Mount: Decodable {
+        let hole: String
+        let occurrence: String
+        let passed: Bool
+        let radial_gap_mm: Double?
+    }
+    let status: String
+    let issues: [Issue]
+    let mounting: [Mount]
+    let checked_envelopes: [String]
+
+    static func load(_ item: ReviewItem) throws -> PCBReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["eda"] != nil else { return nil }
+        let file = item.folder.appendingPathComponent("ecad-fit.json")
+        return try JSONDecoder().decode(PCBReview.self, from: item.checkedFile(file))
     }
 }
 

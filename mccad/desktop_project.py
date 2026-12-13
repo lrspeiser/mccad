@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from pydantic import TypeAdapter
 
 from .desktop_bridge import Present, desktop_present
+from .eda import import_bytes
 from .packages import materialize
 from .project_archive import restore_file, write_archive
 from .revisions import Branch, Materialize, Project, Read
@@ -59,6 +60,8 @@ def main():
     importing.add_argument("path", type=Path)
     importing.add_argument("--as", dest="project")
     importing.add_argument("--branch", default="main")
+    board = commands.add_parser("board")
+    board.add_argument("path", type=Path)
     request = parser.parse_args()
     try:
         if request.action == "save":
@@ -67,6 +70,15 @@ def main():
                 request.path,
                 request.replace,
             )
+        elif request.action == "board":
+            if (
+                request.path.suffix.lower() != ".kicad_pcb"
+                or request.path.stat().st_size > 16 * 1024 * 1024
+            ):
+                raise ValueError("Choose a .kicad_pcb file up to 16 MiB")
+            built = import_bytes(request.path.read_bytes())
+            desktop_present(Present(handle=built["handle"]))
+            result = {"run": built["run"]}
         else:
             target = (
                 TypeAdapter(Project).validate_python(request.project) if request.project else None
