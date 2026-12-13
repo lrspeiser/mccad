@@ -17,6 +17,7 @@ READ = {
     "model_tree": "/v2/model/tree",
     "geometry_query": "/v2/geometry/query",
     "geometry_measure": "/v2/geometry/measure",
+    "issue_list": "/v2/review/issues",
     "tolerance_evaluate": "/v2/analysis/tolerance",
     "reference_resolve": "/v2/geometry/resolve",
     "assembly_tree": "/v2/assembly/tree",

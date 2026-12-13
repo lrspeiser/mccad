@@ -399,6 +399,7 @@ def definition():
         ("/v2/geometry/measure", "geometryMeasure", "OperationResult"),
         ("/v2/analysis/tolerance", "toleranceEvaluate", "OperationResult"),
         ("/v2/geometry/resolve", "referenceResolve", "OperationResult"),
+        ("/v2/review/issues", "issueList", "OperationResult"),
     ):
         req = COMMANDS[name][0].__name__
         paths[name] = {

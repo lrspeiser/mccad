@@ -1,0 +1,252 @@
+"""Send pinned review commands to the local Mac viewer and read its receipts."""
+
+import json
+import os
+import time
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from typing import Annotated, Literal
+from uuid import uuid4
+
+from pydantic import Field, model_validator
+
+from .api import outputs
+from .assembly_edit import Handle, Instance
+from .cad_evidence import NativeCADSource
+from .desktop_bridge import VIEW_FILES, desktop_context
+from .packages import Artifact, artifact, materialize, verified_manifest
+from .review_issues import collect_issues, report_file
+from .revisions import Materialize
+from .study import digest
+from .validation import Strict
+
+RunID = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
+IssueID = Annotated[str, Field(pattern=r"^[a-f0-9]{24}$")]
+Preset = Literal["isometric", "top", "front", "right"]
+
+
+class ViewerBundle(Strict):
+    kind: Literal["bundle"]
+    handle: Handle
+
+
+ViewerTarget = Annotated[ViewerBundle | NativeCADSource, Field(discriminator="kind")]
+
+
+class ViewerOpen(Strict):
+    target: ViewerTarget
+
+
+class ViewerContext(Strict):
+    command: RunID | None = None
+
+
+class ViewerHighlight(Strict):
+    handle: Handle
+    occurrences: list[Instance] = Field(default_factory=list, max_length=60)
+    issue: IssueID | None = None
+    mode: Literal["highlight", "isolate", "clear"] = "highlight"
+
+    @model_validator(mode="after")
+    def selections(self):
+        if self.mode == "clear" and (self.issue or self.occurrences):
+            raise ValueError("Clear a highlight without extra selections")
+        if self.mode != "clear" and not (self.occurrences or self.issue):
+            raise ValueError("Select an occurrence or a structured issue")
+        return self
+
+
+class ViewerCompare(Strict):
+    baseline: ViewerTarget
+    candidate: ViewerTarget
+
+
+class ViewSection(Strict):
+    axis: Literal["x", "y", "z"]
+    at_mm: float = Field(ge=-10000, le=10000)
+    keep: Literal["lower", "upper"] = "lower"
+
+
+class ViewStyle(Strict):
+    run: RunID
+    preset: Preset | None = None
+    projection: Literal["parallel", "perspective"] | None = None
+    display: Literal["solid", "wireframe"] | None = None
+    section: ViewSection | Literal["off"] | None = None
+    hidden: list[Instance] | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="after")
+    def option_given(self):
+        if not self.model_dump(exclude={"run"}, exclude_none=True):
+            raise ValueError("Specify a camera, display, section or visibility change")
+        return self
+
+
+def mailbox():
+    return outputs() / "desktop" / "commands"
+
+
+def enqueue(action, **data):
+    directory = mailbox()
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    command = uuid4().hex
+    packet = {"id": command, "action": action, "created": time.time(), **data}
+    with NamedTemporaryFile(mode="w", dir=directory, delete=False) as output:
+        json.dump(packet, output, allow_nan=False)
+        path = Path(output.name)
+    try:
+        os.replace(path, directory / f"{command}.json")
+    finally:
+        path.unlink(missing_ok=True)
+    return {"command": command, "status": "queued"}
+
+
+def verified_view(handle):
+    root, manifest, _, checksum = verified_manifest(handle)
+    viewer = next((name for name in VIEW_FILES if name in manifest["sha256"]), None)
+    if viewer is None:
+        raise ValueError("This bundle does not contain a Mac viewer model")
+    artifact(Artifact(handle=handle, name=viewer, limit=1))
+    return (
+        root,
+        manifest,
+        {"run": manifest["run"], "manifest_sha256": checksum, "viewer_file": viewer},
+    )
+
+
+def resolved_target(target):
+    if isinstance(target, ViewerBundle):
+        handle = target.handle
+    else:
+        bundle = materialize(
+            Materialize(project=target.project, branch=target.branch, revision=target.revision)
+        )
+        handle = bundle["handle"]
+    return handle, verified_view(handle)
+
+
+def _snapshot(root, manifest):
+    plan = report_file(root, manifest, "plan.json")
+    if plan:
+        model, marks = plan["model"], plan["fingerprints"]
+        return {
+            name: {
+                "definition": digest(
+                    [row["part"], marks["feature." + model["parts"][row["part"]]["body"]]]
+                ),
+                "pose": plan["placements"][name],
+            }
+            for name, row in model["occurrences"].items()
+        }, "native"
+    exchange = report_file(root, manifest, "edit-tree.json")
+    if exchange:
+        return {
+            row["id"]: {"definition": row["ref"], "pose": row["matrix"]}
+            for row in exchange["instances"]
+        }, "exchange"
+    return None, None
+
+
+def describe(root, manifest, view):
+    provenance = report_file(root, manifest, "provenance.json", {})
+    issues = collect_issues(root, manifest)
+    info = {
+        **view,
+        "revision": manifest.get("revision"),
+        "project": provenance.get("project", manifest.get("project")),
+        "status": manifest.get("status"),
+        "mass_g": manifest.get("mass_g"),
+        "solids": manifest.get("solids"),
+        "interference_count": manifest.get(
+            "interference_count", manifest.get("summary", {}).get("interference_count")
+        ),
+        "issue_count": len(issues),
+        "issues": issues[:30],
+    }
+    return info
+
+
+def difference(left, right):
+    first, kind = _snapshot(*left)
+    second, other = _snapshot(*right)
+    if first is None or second is None or kind != other:
+        return {"status": "unavailable", "changes": []}
+    if kind == "exchange" and left[1].get("source") != right[1].get("source"):
+        return {"status": "unavailable", "changes": []}
+    changes = []
+    for key in sorted(first.keys() | second.keys()):
+        if key not in first:
+            tags = ["added"]
+        elif key not in second:
+            tags = ["removed"]
+        else:
+            tags = []
+            if first[key]["definition"] != second[key]["definition"]:
+                tags.append("definition")
+            if first[key]["pose"] != second[key]["pose"]:
+                tags.append("placement")
+        if tags:
+            changes.append({"occurrence": key, "changes": tags})
+    return {"status": "compared", "basis": kind, "changes": changes[:200], "total": len(changes)}
+
+
+def viewer_open(request: ViewerOpen) -> dict[str, object]:
+    """Open an authorized signed result or materialize an accepted native revision."""
+    handle, (root, manifest, view) = resolved_target(request.target)
+    label = describe(root, manifest, view)
+    return enqueue("open", target=view) | {"handle": handle, "view": label}
+
+
+def viewer_context(request: ViewerContext) -> dict[str, object]:
+    """Read the live selection and viewport plus an optional command receipt."""
+    context = desktop_context()
+    if request.command:
+        path = mailbox() / f"{request.command}.receipt"
+        queued = mailbox() / f"{request.command}.json"
+        context["receipt"] = (
+            json.loads(path.read_text())
+            if path.is_file()
+            else {"id": request.command, "status": "queued" if queued.is_file() else "unknown"}
+        )
+    return context
+
+
+def viewer_highlight(request: ViewerHighlight) -> dict[str, object]:
+    """Mark or isolate named occurrences or a signed issue in its open model."""
+    root, manifest, view = verified_view(request.handle)
+    targets = set(request.occurrences)
+    if request.issue:
+        item = next(
+            (row for row in collect_issues(root, manifest) if row["id"] == request.issue), None
+        )
+        if item is None or not item["occurrences"]:
+            raise ValueError("The issue does not identify occurrences in this model")
+        targets.update(item["occurrences"])
+    names, _ = _snapshot(root, manifest)
+    if names is not None and not targets.issubset(names):
+        raise ValueError("Unknown occurrence in this model")
+    return enqueue("highlight", run=view["run"], mode=request.mode, occurrences=sorted(targets))
+
+
+def viewer_compare(request: ViewerCompare) -> dict[str, object]:
+    """Present two signed models with shared camera coordinates and linked diagnostics."""
+    left_handle, (left, left_manifest, left_view) = resolved_target(request.baseline)
+    right_handle, (right, right_manifest, right_view) = resolved_target(request.candidate)
+    if left_view["run"] == right_view["run"]:
+        raise ValueError("Choose two different signed results")
+    report = {
+        "baseline": describe(left, left_manifest, left_view),
+        "candidate": describe(right, right_manifest, right_view),
+        "difference": difference((left, left_manifest), (right, right_manifest)),
+    }
+    return enqueue("compare", report=report) | {
+        **report,
+        "baseline_handle": left_handle,
+        "candidate_handle": right_handle,
+    }
+
+
+def viewer_set_view(request: ViewStyle) -> dict[str, object]:
+    """Change the camera, clipping, wireframe or visibility on the pinned open model."""
+    options = request.model_dump(exclude={"run"}, exclude_none=True, mode="json")
+    return enqueue("style", run=request.run, style=options)

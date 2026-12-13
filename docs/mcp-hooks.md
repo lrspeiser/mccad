@@ -1,6 +1,6 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 92 headless hooks, three desktop-only hooks, six team-service hooks and 17 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
+The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertised MCP tool and the proposed tools for the [primary-CAD roadmap](roadmap.md). It has 93 headless hooks, eight desktop-only hooks, six team-service hooks and 11 planned hooks. The planned names are contract proposals. Current names stay callable while equivalent typed operations and clients are developed.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
@@ -10,8 +10,8 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists every currently advertis
 | Design studies and jobs | `design_synthesize`, `study_screen`, `candidate_build`, `enclosure_sweep`, `study_define`, `study_submit`, `study_results`, `study_materialize`, `job_status`, `job_list`, `job_events`, `job_cancel`, `job_retry`, `assembly_job_start`, `assembly_job_query`, `assembly_job_cancel` | GPU and remote workers, broader architecture generation and unified job queries. |
 | Catalog and procurement | `catalog_list`, `equipment_catalog`, `catalog_search`, `catalog_part_get`, `catalog_offer`, `catalog_lock`, `bom_generate`, `bom_compare`, `order_list_export` | Supplier geometry retrieval, broader interface matching and account-qualified availability. |
 | Materials and mass | `material_lookup`, `material_assign`, `mass_properties` | Broader materials and stock with manufacturing-process evidence. |
-| Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `release_preflight`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, broader evidence attachments and team release roles. |
-| Viewer | `desktop_context`, `desktop_present`, `viewer_measure_selection` | Broader persistent selections, camera-aligned comparisons and sectioning in the viewport. |
+| Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `release_preflight`, `issue_list`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, broader evidence attachments and team release roles. |
+| Viewer | `desktop_context`, `desktop_present`, `viewer_open`, `viewer_context`, `viewer_highlight`, `viewer_compare`, `viewer_set_view`, `viewer_measure_selection` | Persistent topology selection, broader overlays and richer comparison controls. |
 | Electronics | `eda_import`, `eda_design_read`, `eda_plan`, `eda_validate`, `mcad_ecad_check`, `eda_export`, `harness_plan` | General schematic and layout editing, branched harnesses and broader simulation. |
 | CAM and team sharing | `project_members`, `project_access_update`, `review_comment`, `audit_list`, `team_session`, `team_checkout` on the private team service. Specialized fabrication deliverables are available in local synthesis. | Machine postprocessor controls, in-app team review and service backup and restore. |
 
@@ -51,3 +51,7 @@ The `--team-mcp` connector advertises the tools allowed by the member’s projec
 Resolve named occurrences, exact subshapes and native design datums with `geometry_query`. Use `geometry_measure` to measure trimmed distance, bounds, radii, supporting angles and axis offsets, with optional limits and a signed viewer report. `reference_resolve` follows supported identities across revisions and returns candidates when a match needs review. The Mac connector adds `viewer_measure_selection` to snap a clicked point to exact CAD. [Geometry review workflow](metrology.md)
 
 `tolerance_evaluate` binds dimension chains to exact CAD measurements and source records for each variation. It provides worst-case bounds, contributor sensitivity and optional statistical results in a signed Mac review bundle. [Tolerance workflow](tolerance.md)
+
+## Mac viewer comparison
+
+Open a pinned revision with `viewer_open`, compare two signed previews with `viewer_compare`, and inspect structured review evidence with `issue_list`. The desktop connector can highlight or isolate the occurrences tied to an issue and apply a shared camera, wireframe or section. `viewer_context` returns the active comparison and each command’s receipt. [Viewer comparison walkthrough](viewer-comparison.md)

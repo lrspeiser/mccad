@@ -112,6 +112,7 @@ from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
 from .release import publish as publish_release
+from .review_issues import ReviewIssueList, issue_list
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
     Conflict,
@@ -272,6 +273,7 @@ COMMANDS = {
     "/v2/geometry/measure": (GeometryMeasure, geometry_measure),
     "/v2/analysis/tolerance": (ToleranceEvaluate, tolerance_evaluate),
     "/v2/geometry/resolve": (ReferenceResolve, reference_resolve),
+    "/v2/review/issues": (ReviewIssueList, issue_list),
 }
 
 

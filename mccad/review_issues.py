@@ -1,0 +1,145 @@
+"""Read actionable issues from the signed files of a CAD review bundle."""
+
+import json
+
+from pydantic import Field
+
+from .delivery import BundleRef, signed_bytes
+from .packages import verified_manifest
+from .study import digest
+
+
+class ReviewIssueList(BundleRef):
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=30, ge=1, le=100)
+
+
+def report_file(root, manifest, name, default=None):
+    if name not in manifest["sha256"]:
+        return default
+    return json.loads(signed_bytes(root, manifest, name))
+
+
+def measuring_occurrences(rows):
+    return sorted(
+        {
+            target
+            for row in rows
+            if row
+            for key in ("first", "second")
+            if (item := row.get(key)) and (target := (item.get("reference") or {}).get("occurrence"))
+        }
+    )
+
+
+def collect_issues(root, manifest):
+    issues = []
+
+    def add(
+        code, category, title, evidence, action, occurrences=(), detail=None, severity="blocker"
+    ):
+        row = {
+            "code": code,
+            "category": category,
+            "title": title,
+            "severity": severity,
+            "evidence": evidence,
+            "action": action,
+            "occurrences": sorted(set(occurrences)),
+            "detail": detail or {},
+        }
+        row["id"] = digest({"run": manifest["run"], **row})[:24]
+        issues.append(row)
+
+    props = report_file(root, manifest, "properties.json", {})
+    # Exact interference is recorded by the build; use preview entries if no properties are available.
+    clashes = props.get("interferences")
+    if clashes is None:
+        clashes = [
+            {
+                "a": row["occurrences"][0],
+                "b": row["occurrences"][1],
+                "volume_mm3": row["volume_mm3"],
+            }
+            for row in manifest.get("issues", [])
+            if row.get("code") == "SOLID_INTERFERENCE" and len(row.get("occurrences", ())) == 2
+        ]
+    occurrence_file = "properties.json" if "interferences" in props else "manifest.json"
+    for row in clashes:
+        add(
+            "SOLID_INTERFERENCE",
+            "geometry",
+            "Solids intersect",
+            occurrence_file,
+            "Revise the overlapping geometry and rebuild the preview.",
+            (row["a"], row["b"]),
+            {"volume_mm3": row["volume_mm3"]},
+        )
+
+    geometry = report_file(root, manifest, "geometry-review.json", {})
+    for row in geometry.get("measurements", ()):
+        if row["passed"] is False:
+            add(
+                "GEOMETRY_LIMIT",
+                "measurement",
+                row["id"].replace("_", " ").capitalize(),
+                "geometry-review.json",
+                "Change the affected dimension or confirm the specified limit.",
+                measuring_occurrences([row]),
+                {key: row[key] for key in ("id", "value", "unit", "min_value", "max_value")},
+            )
+    tolerances = report_file(root, manifest, "tolerance-review.json", {})
+    measured = {q["id"]: q.get("measurement") for q in tolerances.get("quantities", ())}
+    for row in tolerances.get("stack_checks", ()):
+        if not row["worst_case"]["passed"]:
+            contributors = [entry["quantity"] for entry in row["sensitivity"]]
+            add(
+                "TOLERANCE_LIMIT",
+                "tolerance",
+                row["id"].replace("_", " ").capitalize(),
+                "tolerance-review.json",
+                "Review the largest contributors and rerun the tolerance stack.",
+                measuring_occurrences([measured.get(key) for key in contributors]),
+                {"id": row["id"], "limits": row["limits"], "worst_case": row["worst_case"]},
+            )
+    preflight = report_file(root, manifest, "release-preflight.json", {})
+    for row in preflight.get("issues", ()):
+        target = row.get("target")
+        add(
+            row["id"],
+            "release",
+            row["id"].replace("_", " ").capitalize(),
+            "release-preflight.json",
+            "Review the cited preflight evidence and rebuild the release packet.",
+            (target,) if target in props.get("occurrences", {}) else (),
+            {"target": target},
+            severity=row.get("severity", "review"),
+        )
+
+    represented = {item["code"] for item in issues}
+    for warning in manifest.get("warnings", ()):
+        if isinstance(warning, str) and warning not in represented:
+            add(
+                warning,
+                "review",
+                warning.replace("_", " ").capitalize(),
+                "manifest.json",
+                "Inspect the signed review evidence for this warning.",
+                severity="review",
+            )
+    # Issue identity is pinned to this run and its evidence. Preserve one row per identical issue.
+    return list({row["id"]: row for row in issues}.values())
+
+
+def issue_list(request: ReviewIssueList):
+    root, manifest, _, manifest_hash = verified_manifest(request.handle)
+    rows = collect_issues(root, manifest)
+    end = request.offset + request.limit
+    return {
+        "run": manifest["run"],
+        "revision": manifest.get("revision"),
+        "manifest_sha256": manifest_hash,
+        "issues": rows[request.offset : end],
+        "total": len(rows),
+        "next_offset": end if end < len(rows) else None,
+    }

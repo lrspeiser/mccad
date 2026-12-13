@@ -91,6 +91,8 @@ from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
 from .release import publish as publish_release
+from .review_issues import ReviewIssueList
+from .review_issues import issue_list as list_issues
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
     Materialize,
@@ -697,6 +699,12 @@ def revision_build(request: Materialize) -> dict[str, object]:
 
 
 @server.tool()
+def issue_list(request: ReviewIssueList) -> dict[str, object]:
+    """Read categorized issues and stable occurrence links from a signed CAD review."""
+    return list_issues(request)
+
+
+@server.tool()
 def artifact_read(request: Artifact) -> dict[str, object]:
     """Read a bounded base64 chunk of a signed build artifact. Follow next_offset to EOF."""
     return artifact(request)
@@ -708,6 +716,22 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     server.tool()(desktop_context)
     server.tool()(desktop_present)
     server.tool()(viewer_measure_selection)
+    from .viewer import (
+        viewer_compare,
+        viewer_context,
+        viewer_highlight,
+        viewer_open,
+        viewer_set_view,
+    )
+
+    for viewer_tool in (
+        viewer_open,
+        viewer_context,
+        viewer_highlight,
+        viewer_compare,
+        viewer_set_view,
+    ):
+        server.tool()(viewer_tool)
 
 
 if __name__ == "__main__":

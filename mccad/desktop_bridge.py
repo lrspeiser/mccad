@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, JsonValue
 
 from .api import outputs
 from .assembly_edit import Handle, Instance
@@ -44,12 +44,13 @@ class Selection(Strict):
     offset_mm: list[float] = Field(default_factory=list, max_length=3)
     candidate_clashes: list[Instance] = Field(default_factory=list, max_length=40)
     motion_time_s: float | None = Field(default=None, ge=0, le=600)
+    viewport: dict[str, JsonValue] | None = None
     updated: float
 
 
 def read_selection():
     path = outputs() / "desktop" / "selection.json"
-    if not path.is_file() or path.stat().st_size > 32768:
+    if not path.is_file() or path.stat().st_size > 131072:
         return None
     return Selection.model_validate_json(path.read_bytes())
 
@@ -61,10 +62,13 @@ def desktop_context() -> dict[str, object]:
         return {"viewer_open": False}
     return {
         "viewer_open": time.time() - state.updated < 20,
-        **state.model_dump(exclude={"updated", "motion_time_s", "project", "branch", "hit_mm"}),
+        **state.model_dump(
+            exclude={"updated", "motion_time_s", "project", "branch", "hit_mm", "viewport"}
+        ),
         **({"motion_time_s": state.motion_time_s} if state.motion_time_s is not None else {}),
         **({"project": state.project, "branch": state.branch or "main"} if state.project else {}),
         **({"hit_mm": state.hit_mm} if state.hit_mm is not None else {}),
+        **({"viewport": state.viewport} if state.viewport is not None else {}),
         "preview_scope": "CAD-axis translation and bounding-box candidates. Confirm intersections with the CAD kernel before issuing an edit.",
     }
 

@@ -24,6 +24,15 @@ final class ReviewState: ObservableObject {
     @Published private(set) var options: [ReviewItem] = []
     @Published private(set) var active: ReviewItem?
     @Published private(set) var model: ReviewScene?
+    @Published private(set) var comparison: ViewerComparison?
+    @Published private(set) var display: ModelDisplay = .solid
+    private var preset: CameraPreset = .isometric
+    private var projection: Projection = .perspective
+    private var section: SectionPlane?
+    private var baselineHidden = Set<String>()
+    private var baselineHighlights = Set<String>()
+    private var manualCamera = false
+
     @Published private(set) var evidence = ReviewEvidence()
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
@@ -75,18 +84,21 @@ final class ReviewState: ObservableObject {
            let option = live.first(where: { $0.id == id }) {
             lastFocus = requestedAt
             choose(option, accents: Set(call["highlights"] as? [String] ?? []))
-        } else if followAgent, let newest = live.first(where: { newIDs.contains($0.id) }) {
+        } else if followAgent, comparison == nil, let newest = live.first(where: { newIDs.contains($0.id) }) {
             choose(newest)
         } else if active == nil, let first = current.first {
             choose(first)
         }
+        receiveViewerCommands(live)
         publishContext()
     }
 
-    func choose(_ item: ReviewItem, accents: Set<String> = []) {
+    @discardableResult
+    func choose(_ item: ReviewItem, accents: Set<String> = []) -> Bool {
         if active == item && model != nil {
+            if comparison != nil { closeComparison() }
             if requested != accents { requested = accents; redraw() }
-            return
+            return true
         }
         do {
             let scene = try ReviewScene(data: item.checkedViewer())
@@ -101,6 +113,14 @@ final class ReviewState: ObservableObject {
             let delivery = try ShopReview.load(item)
             let electronics = try PCBReview.load(item)
             let cabling = try HarnessReview.load(item)
+            comparison = nil
+            baselineHidden = []
+            baselineHighlights = []
+            display = .solid
+            preset = .isometric
+            projection = .perspective
+            section = nil
+            manualCamera = false
             model = scene
             searchTrial = trial
             geometry = exact
@@ -130,8 +150,10 @@ final class ReviewState: ObservableObject {
             requested = accents
             candidates = []
             redraw()
+            return true
         } catch {
             problem = error.localizedDescription
+            return false
         }
     }
 
@@ -284,8 +306,54 @@ final class ReviewState: ObservableObject {
     }
 
     func resetCamera() {
-        model?.resetCamera()
+        guard let model else { return }
+        var frame = model.modelBounds
+        if let baseline = comparison?.baseline {
+            for point in baseline.modelBounds.corners { frame.include(point) }
+        }
+        model.resetCamera(preset: preset, projection: projection, framing: frame)
+        comparison?.baseline.applyCamera(model.pose)
+        manualCamera = false
         cameraReset += 1
+        publishContext()
+    }
+
+    func setPreset(_ value: CameraPreset) {
+        preset = value
+        resetCamera()
+    }
+
+    func setDisplay(_ value: ModelDisplay) {
+        display = value
+        model?.setDisplay(value, section: section)
+        comparison?.baseline.setDisplay(value, section: section)
+        redraw()
+    }
+
+    func synchronizeCamera(_ pose: ReviewCameraPose) {
+        manualCamera = true
+        model?.applyCamera(pose)
+        comparison?.baseline.applyCamera(pose)
+        publishContext()
+    }
+
+    func closeComparison() {
+        comparison = nil
+        baselineHidden.removeAll()
+        baselineHighlights.removeAll()
+        redraw()
+    }
+
+    func inspectComparison(_ names: [String]) {
+        baselineHighlights = Set(names)
+        requested = Set(names)
+        redraw()
+    }
+
+    func pickBaseline(_ key: String?, _ position: SCNVector3?) {
+        if let key, comparison?.baseline.names.contains(key) != true { return }
+        baselineHighlights = key.map { [$0] } ?? []
+        select(key.flatMap { model?.names.contains($0) == true ? $0 : nil })
     }
 
     func highlight(_ occurrences: [String]) {
@@ -297,7 +365,11 @@ final class ReviewState: ObservableObject {
         candidates = model?.update(active: part,
             cadOffset: SIMD3(Float(delta[0]), Float(delta[1]), Float(delta[2])),
             highlighted: requested.union(evidence.reportedClashes), hidden: hidden) ?? []
-        if let geometryMeasurement, let witness = geometryMeasurement.witness_mm {
+        if let baseline = comparison?.baseline {
+            _ = baseline.update(active: nil, cadOffset: .zero, highlighted: baselineHighlights,
+                                hidden: baselineHidden)
+        }
+        if section == nil, let geometryMeasurement, let witness = geometryMeasurement.witness_mm {
             model?.showMeasurement(witness, passed: geometryMeasurement.passed)
         }
         publishContext()
@@ -310,6 +382,20 @@ final class ReviewState: ObservableObject {
             "offset_mm": delta,
             "updated": Date().timeIntervalSince1970
         ]
+        if let model {
+            var viewport: JSONObject = [
+                "preset": manualCamera ? "manual" : preset.rawValue, "display": display.rawValue,
+                "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
+            ]
+            if let section { viewport["section"] = section.context }
+            if let comparison {
+                viewport["baseline_run"] = comparison.report.baseline.asset.run
+                viewport["baseline_camera"] = comparison.baseline.pose.context
+                viewport["baseline_hidden"] = baselineHidden.sorted()
+                viewport["baseline_highlighted"] = baselineHighlights.sorted()
+            }
+            state["viewport"] = viewport
+        }
         if let part { state["part"] = part }
         if let project = active.editableProject { state["project"] = project; state["branch"] = active.branch }
         if let hitPoint { state["hit_mm"] = hitPoint }
@@ -414,6 +500,109 @@ final class ReviewState: ObservableObject {
     }
 }
 
+extension ReviewState {
+    private func receiveViewerCommands(_ live: [ReviewItem]) {
+        let directory = AppPaths.workspace.appendingPathComponent("desktop/commands")
+        let files = (try? FileManager.default.contentsOfDirectory(at: directory,
+                     includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
+        let pending: [(URL, ViewerCommand)] = files.compactMap { file in
+            guard file.pathExtension == "json",
+                  let bytes = try? Data(contentsOf: file), bytes.count <= 512 * 1024,
+                  let command = try? JSONDecoder().decode(ViewerCommand.self, from: bytes),
+                  command.id == file.deletingPathExtension().lastPathComponent
+            else { return nil }
+            return (file, command)
+        }
+        for (file, command) in pending.sorted(by: { $0.1.created < $1.1.created }).prefix(24) {
+            var receipt: JSONObject = ["id": command.id, "action": command.action.rawValue, "status": "applied"]
+            do {
+                guard command.created + 600 >= Date().timeIntervalSince1970 else {
+                    throw ReviewError.invalid("This viewer command expired before the workspace opened.")
+                }
+                try perform(command, live: live)
+                if let active { receipt["run"] = active.id }
+            } catch {
+                receipt["status"] = "rejected"
+                receipt["error"] = error.localizedDescription
+            }
+            let destination = directory.appendingPathComponent(command.id + ".receipt")
+            if let encoded = try? JSONSerialization.data(withJSONObject: receipt),
+               (try? encoded.write(to: destination, options: .atomic)) != nil {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
+    private func perform(_ command: ViewerCommand, live: [ReviewItem]) throws {
+        func resolved(_ asset: ViewerAsset) throws -> ReviewItem {
+            guard let item = live.first(where: { $0.id == asset.run }) else {
+                throw ReviewError.invalid("The signed result is unavailable in this workspace.")
+            }
+            try asset.verify(item)
+            return item
+        }
+        switch command.action {
+        case .open:
+            guard let target = command.target, choose(try resolved(target)) else {
+                throw ReviewError.invalid("Could not open the signed model.")
+            }
+        case .compare:
+            guard let report = command.report else { throw ReviewError.invalid("Comparison has no two models.") }
+            let earlier = try resolved(report.baseline.asset)
+            let later = try resolved(report.candidate.asset)
+            let baseline = try ReviewScene(data: earlier.checkedViewer())
+            guard choose(later) else { throw ReviewError.invalid("Could not display the comparison candidate.") }
+            comparison = ViewerComparison(report: report, baseline: baseline)
+            projection = .parallel
+            baselineHighlights = Set(report.difference.changes
+                .filter { !$0.changes.contains("added") }.map(\.occurrence))
+            requested = Set(report.difference.changes
+                .filter { !$0.changes.contains("removed") }.map(\.occurrence))
+            resetCamera()
+            redraw()
+        case .highlight, .style:
+            let left = comparison != nil && comparison?.report.baseline.asset.run == command.run
+            guard let run = command.run, left || run == active?.id,
+                  let scene = left ? comparison?.baseline : model else {
+                throw ReviewError.invalid("This command refers to a model that is no longer displayed.")
+            }
+            if command.action == .highlight, let mode = command.mode {
+                let names = Set(command.occurrences ?? [])
+                guard names.isSubset(of: Set(scene.names)) else {
+                    throw ReviewError.invalid("An occurrence is missing from the displayed model.")
+                }
+                switch mode {
+                case .highlight:
+                    if left { baselineHighlights = names } else { requested = names }
+                case .isolate:
+                    if left { baselineHidden = Set(scene.names).subtracting(names) }
+                    else { hidden = Set(scene.names).subtracting(names) }
+                case .clear:
+                    if left { baselineHighlights.removeAll(); baselineHidden.removeAll() }
+                    else { requested.removeAll(); hidden.removeAll() }
+                }
+                redraw()
+            } else if command.action == .style, let style = command.style {
+                if let names = style.hidden {
+                    guard Set(names).isSubset(of: Set(scene.names)) else {
+                        throw ReviewError.invalid("An occurrence is missing from the displayed model.")
+                    }
+                    if left { baselineHidden = Set(names) } else { hidden = Set(names) }
+                }
+                if let newPreset = style.preset { preset = newPreset }
+                if let newProjection = style.projection { projection = newProjection }
+                if let slice = style.section {
+                    switch slice { case let .plane(plane): section = plane; case .off: section = nil }
+                }
+                setDisplay(style.display ?? display)
+                if style.preset != nil || style.projection != nil { resetCamera() }
+            } else {
+                throw ReviewError.invalid("Malformed viewer command.")
+            }
+        }
+    }
+}
+
 func putOnClipboard(_ value: String) {
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(value, forType: .string)
@@ -421,10 +610,43 @@ func putOnClipboard(_ value: String) {
 
 final class PartView: SCNView {
     var selected: ((String?, SCNVector3?) -> Void)?
+    weak var review: ReviewScene?
+    var cameraChanged: ((ReviewCameraPose) -> Void)?
+
+    private func refreshCameraTarget() {
+        if let target = review?.cameraTarget {
+            defaultCameraController.target = SCNVector3(target.x, target.y, target.z)
+        }
+    }
+
+    private func reportCamera() {
+        if let cameraChanged, let camera = pointOfView {
+            let point = defaultCameraController.target
+            cameraChanged(ReviewCameraPose(node: camera, target: SIMD3(Float(point.x), Float(point.y), Float(point.z))))
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        super.mouseDragged(with: event)
+        reportCamera()
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        refreshCameraTarget()
+        super.scrollWheel(with: event)
+        reportCamera()
+    }
+
+    override func magnify(with event: NSEvent) {
+        refreshCameraTarget()
+        super.magnify(with: event)
+        reportCamera()
+    }
     var reset = -1
     private var origin: NSPoint?
     override func mouseDown(with event: NSEvent) {
         origin = event.locationInWindow
+        refreshCameraTarget()
         super.mouseDown(with: event)
     }
     override func mouseUp(with event: NSEvent) {
@@ -432,8 +654,12 @@ final class PartView: SCNView {
         guard let start = origin else { return }
         let finish = event.locationInWindow
         if hypot(finish.x - start.x, finish.y - start.y) < 5 {
-            let found = hitTest(convert(finish, from: nil), options: [.categoryBitMask: 1])
-            selected?(found.first?.node.name, found.first?.worldCoordinates)
+            let found = hitTest(convert(finish, from: nil), options: [
+                .categoryBitMask: 1, .searchMode: SCNHitTestSearchMode.all.rawValue,
+            ]).first(where: { review?.visibleHit($0) ?? true })
+            selected?(found?.node.name, found?.worldCoordinates)
+        } else {
+            reportCamera()
         }
         origin = nil
     }
@@ -443,6 +669,7 @@ struct CanvasView: NSViewRepresentable {
     let model: ReviewScene
     let reset: Int
     let select: (String?, SCNVector3?) -> Void
+    var cameraChanged: ((ReviewCameraPose) -> Void)? = nil
 
     func makeNSView(context: Context) -> PartView {
         let view = PartView()
@@ -452,11 +679,17 @@ struct CanvasView: NSViewRepresentable {
         view.antialiasingMode = .multisampling4X
         view.defaultCameraController.interactionMode = .orbitTurntable
         view.selected = select
+        view.review = model
+        view.cameraChanged = cameraChanged
+        view.defaultCameraController.inertiaEnabled = cameraChanged == nil
         return view
     }
 
     func updateNSView(_ view: PartView, context: Context) {
         view.selected = select
+        view.review = model
+        view.cameraChanged = cameraChanged
+        view.defaultCameraController.inertiaEnabled = cameraChanged == nil
         if view.scene !== model.scene || view.reset != reset {
             view.scene = model.scene
             view.pointOfView = model.camera

@@ -41,6 +41,9 @@ final class ReviewScene {
     private var total = Bounds()
 
     var names: [String] { indexed.keys.sorted() }
+    var modelBounds: Bounds { total }
+    var cameraTarget: SIMD3<Float> { aim.simdPosition }
+    private var section: SectionPlane?
     var sizeMetres: SIMD3<Float> { total.hi - total.lo }
 
     func centre(of part: String) -> SIMD3<Float>? {
@@ -246,14 +249,52 @@ final class ReviewScene {
         SCNTransaction.commit()
     }
 
-    func resetCamera() {
-        let center = (total.lo + total.hi) / 2
-        let radius = max(simd_length(total.hi - total.lo), 0.04)
+    func resetCamera(preset: CameraPreset = .isometric, projection: Projection = .perspective,
+                     framing: Bounds? = nil) {
+        let bounds = framing ?? total
+        let center = (bounds.lo + bounds.hi) / 2
+        let radius = max(simd_length(bounds.hi - bounds.lo), 0.04)
         aim.simdPosition = center
-        camera.simdPosition = center + SIMD3(1.12, 0.94, 1.15) * radius
+        camera.simdPosition = center + simd_normalize(preset.direction) * (1.8 * radius)
         camera.camera?.zNear = Double(radius) * 0.01
         camera.camera?.zFar = Double(radius) * 16
-        camera.look(at: SCNVector3(center.x, center.y, center.z))
+        camera.camera?.usesOrthographicProjection = projection == .parallel
+        camera.camera?.orthographicScale = Double(radius) * 0.8
+        camera.simdLook(at: center, up: preset.up, localFront: SIMD3(0, 0, -1))
+    }
+
+    var pose: ReviewCameraPose { ReviewCameraPose(node: camera, target: cameraTarget) }
+
+    func applyCamera(_ pose: ReviewCameraPose) {
+        pose.apply(to: camera)
+        aim.simdPosition = pose.target
+    }
+
+    func setDisplay(_ display: ModelDisplay, section plane: SectionPlane?) {
+        section = plane
+        for node in indexed.values {
+            guard let geometry = node.geometry else { continue }
+            for finish in geometry.materials {
+                finish.fillMode = display == .wireframe ? .lines : .fill
+            }
+            if let plane {
+                let axis = plane.worldNormal
+                let at = plane.at_mm / 1000
+                let comparison = plane.keep == .lower ? ">" : "<"
+                geometry.shaderModifiers = [.fragment: """
+                    #pragma body
+                    float3 reviewWorld = (scn_frame.inverseViewTransform * float4(_surface.position, 1.0)).xyz;
+                    if (dot(reviewWorld, float3(\(axis.x), \(axis.y), \(axis.z))) \(comparison) \(at))
+                        discard_fragment();
+                    """]
+            } else {
+                geometry.shaderModifiers = nil
+            }
+        }
+    }
+
+    func visibleHit(_ hit: SCNHitTestResult) -> Bool {
+        section?.contains(hit.worldCoordinates) ?? true
     }
 
     func update(active: String?, cadOffset: SIMD3<Float>, highlighted: Set<String>,
@@ -271,7 +312,7 @@ final class ReviewScene {
         for box in annotations { box.removeFromParentNode() }
         annotations = []
         let selected = active.map { Set([$0]) } ?? []
-        for key in highlighted.union(hits).union(selected).sorted().prefix(60) where !hidden.contains(key) {
+        for key in highlighted.union(hits).union(selected).sorted().prefix(60) where !hidden.contains(key) && section == nil {
             guard let original = bounds[key] else { continue }
             let box = key == active ? original.translated(world) : original
             show(box, selected: key == active)

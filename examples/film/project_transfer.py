@@ -14,11 +14,11 @@ from examples.film.render import FINISH, SCALE, configure, finish
 from examples.film.replay import H, W, paint, pipe, still, view
 
 
-def solid(workspace, event, cache, stage):
+def solid(workspace, event, cache, stage, *, center_mm=(67.5, 18, 4), ortho_mm=170):
     scene = configure(W, 12, "CPU")
     scene.render.resolution_y = H
     bpy.ops.import_scene.gltf(filepath=str(verified(workspace, event, "assembly.glb")))
-    center = Vector((67.5, 18, 4))
+    center = Vector(center_mm)
     shift = Matrix.Translation(-center * SCALE) @ Matrix.Scale(10, 4)
     bpy.context.view_layer.update()
     meshes = [item for item in scene.objects if item.type == "MESH"]
@@ -32,7 +32,7 @@ def solid(workspace, event, cache, stage):
         item.data.materials.clear()
         material = "transfer-front" if item.name.startswith("front") else "transfer-rear"
         item.data.materials.append(finish(material))
-    view(scene, center, -72, 57, 170)
+    view(scene, center, -72, 57, ortho_mm)
     return still(scene, cache / f"{stage}.png", meshes)
 
 

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import SceneKit
 
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
@@ -35,6 +36,8 @@ struct ReviewWindow: View {
                 if showChat {
                     CADChatPane(chat: chat, active: state.active, part: state.part, select: { state.openRun($0) })
                         .frame(width: 365)
+                } else if let comparison = state.comparison {
+                    compareInspector(comparison.report).frame(width: 320)
                 } else {
                     details.frame(width: 320)
                 }
@@ -192,11 +195,20 @@ struct ReviewWindow: View {
         }.padding(.top, 13)
     }
 
-    private var viewport: some View {
+    @ViewBuilder private var viewport: some View {
+        if let comparison = state.comparison, let model = state.model {
+            comparisonViewport(comparison, model: model)
+        } else {
+            singleViewport
+        }
+    }
+
+    private var singleViewport: some View {
         ZStack(alignment: .top) {
             Color(red: 0.092, green: 0.136, blue: 0.17)
             if let model = state.model {
-                CanvasView(model: model, reset: state.cameraReset, select: state.pick)
+                CanvasView(model: model, reset: state.cameraReset, select: state.pick,
+                           cameraChanged: state.synchronizeCamera)
                     .accessibilityLabel("3D CAD viewport")
                 VStack {
                     HStack {
@@ -221,9 +233,7 @@ struct ReviewWindow: View {
                 .allowsHitTesting(false)
                 HStack {
                     Spacer()
-                    Button { state.resetCamera() } label: {
-                        Color.clear.frame(width: 34, height: 26).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel("Reset view")
+                    cameraMenu
                 }.padding(.top, 12).padding(.trailing, 10)
             } else {
                 VStack(spacing: 10) {
@@ -232,6 +242,134 @@ struct ReviewWindow: View {
                 }.foregroundStyle(.white.opacity(0.8)).frame(maxHeight: .infinity)
             }
         }
+    }
+
+    private var cameraMenu: some View {
+        Menu {
+            ForEach(CameraPreset.allCases, id: \.self) { preset in
+                Button(preset.title) { state.setPreset(preset) }
+            }
+            Divider()
+            Button(state.display == .solid ? "Show wireframe" : "Show solid") {
+                state.setDisplay(state.display == .solid ? .wireframe : .solid)
+            }
+            Button("Fit models") { state.resetCamera() }
+        } label: {
+            Label("View", systemImage: "viewfinder")
+        }.controlSize(.small)
+    }
+
+    private func comparisonViewport(_ comparison: ViewerComparison, model: ReviewScene) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Label("Compare designs", systemImage: "rectangle.split.2x1")
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                cameraMenu
+                Button("Close comparison", systemImage: "xmark") { state.closeComparison() }
+                    .controlSize(.small)
+            }.padding(10)
+            Divider()
+            HStack(spacing: 1) {
+                comparisonPane("Baseline", side: comparison.report.baseline, model: comparison.baseline,
+                               select: state.pickBaseline)
+                comparisonPane("Candidate", side: comparison.report.candidate, model: model,
+                               select: state.pick)
+            }.background(Color(nsColor: .separatorColor))
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func comparisonPane(_ title: String, side: ViewerSide, model: ReviewScene,
+                                select: @escaping (String?, SCNVector3?) -> Void) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(title).font(.caption.weight(.semibold))
+                Spacer()
+                Text(side.shortID).font(.caption.monospaced()).foregroundStyle(.secondary)
+                if side.status == "preview" { Text("Preview").font(.caption).foregroundStyle(.secondary) }
+            }.padding(10)
+            CanvasView(model: model, reset: state.cameraReset, select: select,
+                       cameraChanged: state.synchronizeCamera)
+                .accessibilityLabel(title + " 3D CAD viewport")
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func compareInspector(_ report: ViewerComparisonReport) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Comparison").font(.headline)
+                Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 7) {
+                    GridRow {
+                        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                        Text("Baseline").foregroundStyle(.secondary)
+                        Text("Candidate").foregroundStyle(.secondary)
+                    }
+                    GridRow {
+                        Text("Mass")
+                        Text(report.baseline.mass_g.map { String(format: "%.4g g", $0) } ?? "—")
+                        Text(report.candidate.mass_g.map { String(format: "%.4g g", $0) } ?? "—")
+                    }
+                    GridRow {
+                        Text("STEP solids")
+                        Text(report.baseline.solids.map(String.init) ?? "—")
+                        Text(report.candidate.solids.map(String.init) ?? "—")
+                    }
+                    GridRow {
+                        Text("Interferences")
+                        Text(report.baseline.interference_count.map(String.init) ?? "—")
+                        Text(report.candidate.interference_count.map(String.init) ?? "—")
+                    }
+                }.font(.caption).monospacedDigit()
+                Divider()
+                if report.difference.status == "compared" {
+                    Text("Changed occurrences").font(.subheadline.weight(.semibold))
+                    if report.difference.changes.isEmpty {
+                        Text("No definition or placement changes").foregroundStyle(.secondary).font(.caption)
+                    }
+                    ForEach(Array(report.difference.changes.prefix(20))) { change in
+                        Button {
+                            state.inspectComparison([change.occurrence])
+                        } label: {
+                            HStack {
+                                Text(change.occurrence).fontWeight(.medium)
+                                Spacer()
+                                Text(change.changes.map { $0.capitalized }.joined(separator: ", "))
+                                    .foregroundStyle(.secondary)
+                            }.font(.caption)
+                        }.buttonStyle(.link)
+                    }
+                    if let total = report.difference.total, total > 20 {
+                        Text("\(total) changed occurrences").foregroundStyle(.secondary).font(.caption)
+                    }
+                }
+                comparisonIssues("Baseline issues", side: report.baseline)
+                comparisonIssues("Candidate issues", side: report.candidate)
+            }.padding(14)
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func comparisonIssues(_ title: String, side: ViewerSide) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.subheadline.weight(.semibold))
+            if side.issues.isEmpty {
+                Text("No recorded issues").foregroundStyle(.secondary).font(.caption)
+            }
+            ForEach(side.issues) { issue in
+                Button {
+                    state.inspectComparison(issue.occurrences)
+                } label: {
+                    HStack {
+                        Label(issue.title, systemImage: issue.severity == "blocker" ?
+                              "exclamationmark.triangle" : "info.circle")
+                            .foregroundStyle(issue.severity == "blocker" ? Color.orange : accent)
+                        if let volume = issue.detail.volume_mm3 {
+                            Text(String(format: "%.5g mm³", volume)).foregroundStyle(.secondary)
+                        }
+                    }
+                }.buttonStyle(.link).disabled(issue.occurrences.isEmpty).font(.caption)
+                Text(issue.action).font(.caption).foregroundStyle(.secondary)
+            }
+        }.padding(.top, 4)
     }
 
     private var details: some View {
