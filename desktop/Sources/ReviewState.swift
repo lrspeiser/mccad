@@ -2,7 +2,23 @@ import AppKit
 import Combine
 import SceneKit
 import SwiftUI
-import UniformTypeIdentifiers
+
+private final class CADPanelFilter: NSObject, NSOpenSavePanelDelegate {
+    let extensions: Set<String>
+
+    init(_ extensions: Set<String>) { self.extensions = extensions }
+
+    func panel(_ sender: Any, validate url: URL) throws {
+        guard extensions.contains(url.pathExtension.lowercased()) else {
+            throw ReviewError.invalid("Save the native project with the .mccad extension.")
+        }
+    }
+}
+
+struct ProjectNameConflict: Identifiable {
+    let file: URL
+    var id: URL { file }
+}
 
 final class ReviewState: ObservableObject {
     @Published private(set) var options: [ReviewItem] = []
@@ -17,6 +33,7 @@ final class ReviewState: ObservableObject {
     @Published var followAgent = true
     @Published var operation: String?
     @Published var problem: String?
+    @Published var projectNameConflict: ProjectNameConflict?
     private var liveIDs: Set<String> = []
     private var requested: Set<String> = []
     private var lastFocus: Double = 0
@@ -161,19 +178,59 @@ final class ReviewState: ObservableObject {
         putOnClipboard(description)
     }
 
-    func importSTEP() {
+    func openCAD() {
         guard operation == nil else { return }
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = ["step", "stp", "iges", "igs", "brep"]
-            .compactMap { UTType(filenameExtension: $0) }
-        panel.title = "Open a CAD assembly"
+        panel.allowedContentTypes = []
+        panel.title = "Open CAD"
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        guard panel.runModal() == .OK, let chosen = panel.url else { return }
-        operation = "Importing " + chosen.lastPathComponent
+        panel.canChooseFiles = true
+        panel.begin { [weak self] result in
+            guard result == .OK, let chosen = panel.url else { return }
+            self?.openCADFile(chosen)
+        }
+    }
+
+    func openCADFile(_ file: URL, copyName: String? = nil) {
+        let suffix = file.pathExtension.lowercased()
+        if suffix == "mccad" {
+            var arguments = ["--project", "open", file.path]
+            if let copyName { arguments += ["--as", copyName] }
+            runCADOperation("Opening " + file.lastPathComponent, arguments, projectFile: file)
+        } else if ["step", "stp", "iges", "igs", "brep"].contains(suffix) {
+            runCADOperation("Importing " + file.lastPathComponent, ["--install", file.path])
+        } else {
+            problem = "Choose a STEP, IGES, BREP or .mccad file."
+        }
+    }
+
+    func saveProject() {
+        guard operation == nil, let project = active?.editableProject,
+              let revision = active?.revision else { return }
+        let panel = NSSavePanel()
+        let filter = CADPanelFilter(["mccad"])
+        panel.delegate = filter
+        panel.isExtensionHidden = false
+        panel.nameFieldStringValue = project + ".mccad"
+        panel.title = "Save editable project"
+        guard withExtendedLifetime(filter, { panel.runModal() }) == .OK,
+              let file = panel.url else { return }
+        saveProjectFile(file, project: project, revision: revision, replace: true)
+    }
+
+    func saveProjectFile(_ file: URL, project: String, revision: String, replace: Bool = false) {
+        var args = ["--project", "save", project, revision, file.path]
+        if replace { args.append("--replace") }
+        runCADOperation("Saving " + file.lastPathComponent, args)
+    }
+
+    private func runCADOperation(_ label: String, _ arguments: [String], projectFile: URL? = nil) {
+        guard operation == nil else { return }
+        operation = label
         let process = Process()
         process.executableURL = Bundle.main.executableURL
-        process.arguments = ["--install", chosen.path]
+        process.arguments = arguments
         let pipe = Pipe()
         process.standardOutput = FileHandle.nullDevice
         process.standardError = pipe
@@ -190,7 +247,11 @@ final class ReviewState: ObservableObject {
             let outcome = trouble
             DispatchQueue.main.async {
                 self.operation = nil
-                self.problem = outcome
+                if let projectFile, outcome?.contains("PROJECT_EXISTS:") == true {
+                    self.projectNameConflict = ProjectNameConflict(file: projectFile)
+                } else {
+                    self.problem = outcome
+                }
                 self.refresh()
             }
         }

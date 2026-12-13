@@ -232,3 +232,9 @@ The fixture starts on an empty workspace. A line-and-arc sketch becomes a drille
 [Watch the fixture replay](../examples/milestones/22-feature-stack.mp4) · [Download the STEP files and editable source](../examples/counterbore-fixture.zip) · [Edit the fixture](feature-stack.md)
 
 Two mirrored stock blanks are thickened, drilled and finished. The drill depends on the raised top face. Moving it earlier produces a named dependency error. Compare square and beveled versions with deeper counterbores, then see the accepted two-part STEP. Each rendered shape comes from a checked GLB.
+
+## 23 · Portable native project
+
+[Watch the 22-second handoff](../examples/milestones/23-portable-project.mp4) · [Open the McCAD project](../examples/sensor-fixture.mccad) · [Download the STEP evidence](../examples/sensor-fixture-deliverables.zip)
+
+Two sensor plates go from a brief to two accepted revisions, then travel as editable native source to a separate workspace. The recipient recovers the requirement and ancestry, widens the plates, and exports the new assembly. Gmsh verifies the same 21 mm gap before and after transfer and a 15 mm gap after the edit.

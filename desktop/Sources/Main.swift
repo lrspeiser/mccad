@@ -27,6 +27,8 @@ struct DesktopApp: App {
         case "--install":
             guard command.count == 2 else { fail("Provide one CAD file.") }
             runPython(["-m", "mccad.imports", "--install", command[1]])
+        case "--project":
+            runPython(["-m", "mccad.desktop_project"] + command.dropFirst())
         case "--install-wcp":
             runPython(["-m", "mccad.wcp"] + command.dropFirst())
         case "--engine-check":
@@ -37,7 +39,7 @@ struct DesktopApp: App {
         case nil:
             DesktopApp.main()
         default:
-            fail("Use --mcp, --chat, --install, --install-wcp, --engine-check or --viewer-check.")
+            fail("Use --mcp, --chat, --install, --project, --install-wcp, --engine-check or --viewer-check.")
         }
     }
 

@@ -2,6 +2,8 @@
 
 McCAD 0.11 adds [a fitted base with belly pan, controls, wiring plans and bumpers](outfit.md). McCAD 0.10 added [a WCP X2 frame, machine drawings and detailed STEP](swerve.md). McCAD 0.9 added [plate bending, failure cases and optional support rails](service.md). McCAD 0.8 added [riveted panel design and inspection](splice.md). McCAD 0.7 added [joint motion](motion.md) and [stand stress and per-fastener analysis](strength.md). McCAD 0.6 added [generated plate topologies](topology.md) and simple polygon extrusion. McCAD 0.5 added [cross-material design comparisons, display stands and assembly films](stand.md). McCAD 0.4 introduced [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
 
+[Portable native projects](portable-projects.md) cover metadata, history paging, revision comparisons, export and restore.
+
 ## Install
 
 Use Python 3.11 or 3.12, uv, and a Rust toolchain supporting edition 2024. This release was tested with Rust 1.95 on Apple Silicon. From a checkout, run the following commands.

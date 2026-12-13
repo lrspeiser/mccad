@@ -16,6 +16,7 @@ struct ReviewWindow: View {
     @State private var connection = false
     @State private var showChat = false
     @State private var dimensionEdit: SketchDimensionEdit?
+    @State private var pathEdit: CADPathAction?
     private let tick = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -49,6 +50,18 @@ struct ReviewWindow: View {
                 showChat = true
             }
         }
+        .sheet(item: $pathEdit) { action in
+            CADPathDialog(action: action) { file in
+                switch action {
+                case .open: state.openCADFile(file)
+                case let .save(project, revision):
+                    state.saveProjectFile(file, project: project, revision: revision)
+                }
+            }
+        }
+        .sheet(item: $state.projectNameConflict) { conflict in
+            ProjectCopyName(file: conflict.file) { state.openCADFile(conflict.file, copyName: $0) }
+        }
         .alert("McCAD review", isPresented: Binding(
             get: { state.problem != nil }, set: { if !$0 { state.problem = nil } })) {
                 Button("Dismiss", role: .cancel) { state.problem = nil }
@@ -66,7 +79,11 @@ struct ReviewWindow: View {
             Spacer()
             Toggle("Follow agent", isOn: $state.followAgent).toggleStyle(.switch)
                 .controlSize(.small).padding(.trailing, 8)
-            Button("Open CAD", systemImage: "folder") { state.importSTEP() }
+            Menu {
+                Button("Open from path…") { pathEdit = .open }
+            } label: {
+                Label("Open CAD", systemImage: "folder")
+            } primaryAction: { state.openCAD() }
                 .disabled(state.operation != nil)
             Button(showChat ? "Inspector" : "CAD Chat", systemImage: showChat ? "sidebar.right" : "bubble.left") {
                 showChat.toggle()
@@ -376,6 +393,14 @@ struct ReviewWindow: View {
                 Text("Local workspace")
             }
             Spacer()
+            if let project = state.active?.editableProject, let revision = state.active?.revision {
+                Menu {
+                    Button("Save to path…") { pathEdit = .save(project: project, revision: revision) }
+                } label: {
+                    Text("Save project…")
+                } primaryAction: { state.saveProject() }
+                    .disabled(state.operation != nil)
+            }
             if state.active?.step != nil {
                 Button("Show STEP") { state.showSTEP() }.disabled(state.operation != nil)
             }
@@ -458,5 +483,82 @@ private struct SketchDimensionEditor: View {
                 }.keyboardShortcut(.defaultAction).disabled(value == nil)
             }
         }.padding(20).frame(width: 310).onAppear { valueFocused = true }
+    }
+}
+
+private struct ProjectCopyName: View {
+    let file: URL
+    let openCopy: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Open as a project copy").font(.headline)
+            Text("A different revision already uses this project name.")
+                .font(.caption).foregroundStyle(.secondary)
+            Text(file.lastPathComponent).font(.caption).lineLimit(1)
+            TextField("New project name", text: $name).textFieldStyle(.roundedBorder)
+            Text("Use lowercase letters, digits, hyphens or underscores.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Open copy") {
+                    dismiss()
+                    openCopy(name)
+                }.keyboardShortcut(.defaultAction)
+                    .disabled(name.range(of: "^[a-z][a-z0-9_-]{0,47}$", options: .regularExpression) == nil)
+            }
+        }.padding(20).frame(width: 350)
+    }
+}
+
+private enum CADPathAction: Identifiable {
+    case open
+    case save(project: String, revision: String)
+
+    var id: String { title }
+    var title: String {
+        switch self {
+        case .open: return "Open CAD from a path"
+        case .save: return "Save a project to a path"
+        }
+    }
+    var button: String {
+        switch self {
+        case .open: return "Open"
+        case .save: return "Save"
+        }
+    }
+}
+
+private struct CADPathDialog: View {
+    let action: CADPathAction
+    let submit: (URL) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+    @State private var path = ""
+
+    private var file: URL? {
+        let typed = path.trimmingCharacters(in: .whitespacesAndNewlines) as NSString
+        let expanded = typed.expandingTildeInPath
+        return expanded.hasPrefix("/") ? URL(fileURLWithPath: expanded) : nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(action.title).font(.headline)
+            TextField("Absolute file path", text: $path).textFieldStyle(.roundedBorder).focused($focused)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                Button(action.button) {
+                    guard let file else { return }
+                    dismiss()
+                    submit(file)
+                }.keyboardShortcut(.defaultAction).disabled(file == nil)
+            }
+        }.padding(20).frame(width: 480).onAppear { focused = true }
     }
 }

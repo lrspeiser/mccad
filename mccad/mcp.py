@@ -27,6 +27,22 @@ from .joint_sweep import sweep as sweep_joints
 from .model_tree import ModelTree, page_tree
 from .model_tree import feature_plan as compile_feature_plan
 from .packages import Artifact, artifact, materialize
+from .project_archive import (
+    CloneProject,
+    ImportProject,
+    import_project,
+)
+from .project_archive import project_bundle as export_native_project
+from .project_archive import project_clone as clone_native_project
+from .project_history import (
+    ProjectList,
+    RevisionDiff,
+    RevisionList,
+    difference,
+    history,
+    projects,
+)
+from .project_history import project_open as open_native_project
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
 from .revisions import (
@@ -49,7 +65,7 @@ server = FastMCP("mccad")
 
 @server.tool()
 def artifact_register(request: RegisterCAD) -> dict[str, object]:
-    """Upload STEP, IGES or BREP in base64 chunks of up to 46080 bytes. Provide size and SHA-256. Omit data to query the next offset."""
+    """Upload STEP, IGES, BREP or a native .mccad project in base64 chunks of up to 46080 bytes. Provide size and SHA-256. Omit data to query the next offset."""
     return register(request)
 
 
@@ -206,8 +222,50 @@ def sketch_solve(request: SketchSolve) -> dict[str, object]:
 
 
 @server.tool()
+def project_list(request: ProjectList) -> dict[str, object]:
+    """Page native projects and their current heads in this workspace."""
+    return projects(request)
+
+
+@server.tool()
+def project_open(request: Read) -> dict[str, object]:
+    """Read a pinned native project revision and its title, intent, requirements and interfaces."""
+    return open_native_project(request)
+
+
+@server.tool()
+def project_bundle(request: Read) -> dict[str, object]:
+    """Export a pinned native project and its ancestry as a signed .mccad file."""
+    return export_native_project(request)
+
+
+@server.tool()
+def project_import(request: ImportProject) -> dict[str, object]:
+    """Restore a complete registered .mccad upload. Supply a new project name to import a copy."""
+    return import_project(request)
+
+
+@server.tool()
+def project_clone(request: CloneProject) -> dict[str, object]:
+    """Clone a pinned project and its ancestry to a different name in this workspace."""
+    return clone_native_project(request)
+
+
+@server.tool()
+def revision_list(request: RevisionList) -> dict[str, object]:
+    """Page newest-first history. Pin the returned revision when requesting another page."""
+    return history(request)
+
+
+@server.tool()
+def revision_diff(request: RevisionDiff) -> dict[str, object]:
+    """Compare design intent and dependency fingerprints for two exact native revisions."""
+    return difference(request)
+
+
+@server.tool()
 def revision_write(request: Write) -> dict[str, object]:
-    """Create or edit a project. Submit a source or typed operations, key and expected base."""
+    """Create or edit a project. Submit a source, typed operations or metadata with a key and expected base."""
     return commit(request)
 
 

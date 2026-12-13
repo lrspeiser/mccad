@@ -123,8 +123,6 @@ def publish(root, record, built):
     plan = json.loads((root / "plan.json").read_text())
     if plan != record["plan"] or json.loads((root / "source.json").read_text()) != record["source"]:
         raise RuntimeError("source or plan changed since trial")
-    run = uuid4().hex
-    directory = outputs() / "v2"
     prop = json.loads((root / "properties.json").read_text())
     provenance = {
         "revision": record["revision"],
@@ -145,18 +143,30 @@ def publish(root, record, built):
             ]
         },
     }
+    if title := record.get("metadata", {}).get("title"):
+        provenance["title"] = title
     save(root, "provenance.json", provenance)
+    return publish_files(
+        root,
+        {
+            "revision": record["revision"],
+            "status": "exploratory",
+            **built,
+        },
+    )
+
+
+def publish_files(root, metadata):
+    run = uuid4().hex
     manifest = {
         "run": run,
-        "revision": record["revision"],
-        "status": "exploratory",
-        **built,
+        **metadata,
         **index_large_files(root),
         "sha256": {path.name: sha(path) for path in sorted(root.iterdir())},
     }
     save(root, "manifest.json", manifest)
     handle = run + "." + sign(run + ":" + sha(root / "manifest.json"))
-    root.rename(directory / run)
+    root.rename(outputs() / "v2" / run)
     return {**manifest, "handle": handle}
 
 

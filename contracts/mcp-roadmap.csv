@@ -20,6 +20,13 @@ design_motion,available,Current,Analysis,artifact,CAD-08 ENG-04,Check hinge or s
 design_schema,available,Current,Modeling,read,CAD-01 CAD-04,Return the versioned source model JSON schema.
 revision_write,available,Current,Revisions,write,CAD-01 CAD-09,Create a project revision from source or apply supported typed operations to its expected base.
 revision_read,available,Current,Revisions,read,CAD-09,Read a branch head or pinned source revision.
+project_list,available,Current,Project,read,CAD-01,Page the current native project heads in the workspace.
+project_open,available,Current,Project,read,CAD-01,Read the selected native revision and its authored design intent.
+project_bundle,available,Current,Project,artifact,CAD-01 REL-02,Export the pinned native project ancestry as a signed .mccad file.
+project_import,available,Current,Project,write,CAD-01,Recompile and restore registered portable project history in this workspace.
+project_clone,available,Current,Project,write,CAD-01,Clone pinned native history into a new project and map source revision IDs.
+revision_list,available,Current,Revisions,read,CAD-01 CAD-09,Page native history from a pinned revision.
+revision_diff,available,Current,Revisions,read,CAD-09 APP-03,Compare native model fingerprints and design intent across exact revisions.
 enclosure_sweep,available,Current,Design studies,preview,OPT-01,Compare bounded enclosure mass and thermal estimates.
 revision_build,available,Current,Revisions,artifact,REL-02,Regenerate a pinned revision and return signed artifacts and build checks.
 artifact_read,available,Current,Delivery,read,REL-02,Read a bounded chunk of a signed artifact.
@@ -28,24 +35,19 @@ model_tree,available,Current,Modeling,read,CAD-03 CAD-04,Page native feature and
 feature_plan,available,Current,Modeling,preview,CAD-03 CAD-04,Compile native typed edits and return affected IDs or dependency diagnostics before exact preview.
 change_preview,available,Current,Revisions,preview,CAD-04 CAD-09 APP-03,"Build exact STEP and GLB for a proposed change, returning issues and a signed preview."
 change_commit,available,Current,Revisions,write,CAD-04 CAD-09 APP-03,Apply a signed clash-free preview to its expected base with retry safety.
-artifact_register,available,Current,Exchange,artifact,CAD-02,"Stage STEP, IGES or BREP in resumable chunks scoped to the active workspace; check size and digest."
+artifact_register,available,Current,Exchange,artifact,CAD-02,"Stage STEP, IGES, BREP or .mccad in resumable workspace-scoped chunks with size and digest checks."
 cad_import,available,Current,Exchange,artifact,CAD-02,"Install a staged file, normalize to millimetres, and report declared units, hierarchy and source checks."
 cad_export,available,Current,Exchange,artifact,CAD-02 REL-02,"Re-export an imported source or edited revision using a checked AP242 or AP214 STEP profile."
 cad_validate_exchange,available,Current,Exchange,read,CAD-02 REL-02,Reopen a signed assembly export in a fresh worker and verify named occurrences and geometry.
 desktop_context,desktop_only,Current,Viewer,read,APP-01 APP-02,"Read the desktop workspace, occurrence selection, move preview and overlap candidates."
 desktop_present,desktop_only,Current,Viewer,view,APP-03,Present a signed result and highlight specified occurrences in McCAD.
 workspace_capabilities,planned,M1,Project,read,CAD-01 APP-01,"Report supported versions, workspaces, formats, effect scopes, workers and release profiles."
-project_list,planned,M1,Project,read,CAD-01,Page projects visible to the caller and their heads.
-project_open,planned,M1,Project,read,CAD-01,"Resolve project metadata, default branch, display units, access and allowed operations."
 project_create,planned,M1,Project,write,CAD-01,Create an empty or template-derived project with a unit system and coordinate conventions.
 project_configure,planned,M2,Project,write,CAD-01,"Apply typed metadata, parameters, configurations, archive or clone commands."
-project_bundle,planned,M2,Project,artifact,CAD-01 REL-02,"Produce a portable native project with pinned sources, resolved references and migration metadata."
 requirements_read,planned,M1,Project,read,CAD-01,"Read design intent, interfaces, constraints and acceptance criteria for a revision."
 requirements_update,planned,M1,Project,write,CAD-01,"Set typed requirements, bounds, priorities and tolerances with revision checks."
 artifact_manifest,planned,M1,Delivery,read,REL-02,"Read file names, hashes, size, authorization, media type and linked revision."
 cad_heal,planned,M2,Exchange,preview,CAD-02 CAD-06,"Preview named repairs and quantify shape, placement and metadata changes."
-revision_list,planned,M1,Revisions,read,CAD-01 CAD-09,"Page revision graph, parents, status and provenance by branch."
-revision_diff,planned,M1,Revisions,read,CAD-09 APP-03,"Compare changed geometry, interfaces, evidence, features and BOM between two revisions."
 revision_branch,planned,M2,Revisions,write,CAD-09,Create a named branch at a pinned revision under caller access.
 revision_merge_preview,planned,M2,Revisions,preview,CAD-09 TEAM-01,Compute a three-way merge with explicit conflict locations and expected heads.
 revision_restore,planned,M2,Revisions,write,CAD-09,Replay prior content as a new revision and keep divergent history visible.

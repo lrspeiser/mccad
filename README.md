@@ -14,6 +14,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 **Feature stacks** capture the order of bores, counterbores and corner treatments. Suppress or reorder a step and review the rebuilt part before applying it. [Watch the counterbore fixture](examples/milestones/22-feature-stack.mp4) · [Open the guide](docs/feature-stack.md)
 
+**Portable projects** carry editable source, design intent and revision history in a .mccad file. Save one from the Mac viewer or MCP and continue editing after opening it in another workspace. [Watch the handoff](examples/milestones/23-portable-project.mp4) · [Open the example project](examples/sensor-fixture.mccad)
+
 ## Roadmap to primary CAD use
 
 Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)

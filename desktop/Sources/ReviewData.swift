@@ -73,7 +73,7 @@ struct ReviewItem: Identifiable, Equatable {
         if !sample && run.range(of: "^[a-f0-9]{32}$", options: .regularExpression) == nil {
             return nil
         }
-        let title = demo["title"] as? String ?? (provenance["project"] as? String)?
+        let title = demo["title"] as? String ?? provenance["title"] as? String ?? (provenance["project"] as? String)?
             .replacingOccurrences(of: "-", with: " ")
             .capitalized ?? "CAD assembly"
         let isPreview = (manifest["status"] as? String) == "preview"

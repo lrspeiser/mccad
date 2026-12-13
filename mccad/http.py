@@ -31,9 +31,9 @@ from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
 from .cad_ingest import (
-    CadSource,
     ImportCAD,
     RegisterCAD,
+    UploadSource,
     finish_stream,
     import_cad,
     register,
@@ -46,6 +46,22 @@ from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
 from .model_tree import ModelTree, feature_plan, page_tree
 from .packages import Artifact, artifact, materialize
+from .project_archive import (
+    CloneProject,
+    ImportProject,
+    import_project,
+    project_bundle,
+    project_clone,
+)
+from .project_history import (
+    ProjectList,
+    RevisionDiff,
+    RevisionList,
+    difference,
+    history,
+    project_open,
+    projects,
+)
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
 from .revisions import (
@@ -90,6 +106,13 @@ COMMANDS = {
     "/v2/changes/preview": (Write, preview),
     "/v2/changes/commit": (Accept, accept),
     "/v2/sketch/solve": (SketchSolve, solve),
+    "/v2/projects/list": (ProjectList, projects),
+    "/v2/projects/open": (Read, project_open),
+    "/v2/projects/bundle": (Read, project_bundle),
+    "/v2/projects/import": (ImportProject, import_project),
+    "/v2/projects/clone": (CloneProject, project_clone),
+    "/v2/revisions/list": (RevisionList, history),
+    "/v2/revisions/diff": (RevisionDiff, difference),
     "/v2/model/tree": (ModelTree, page_tree),
     "/v2/features/plan": (Write, feature_plan),
     "/v2/read": (Read, read),
@@ -184,12 +207,12 @@ async def project_dispatch(req):
 
 
 async def upload(req):
-    """Stream a large binary with bounded disk usage rather than buffering a JSON body."""
+    """Stream a large CAD or project file with bounded disk usage rather than buffering a JSON body."""
     length = req.headers.get("content-length", "")
     if not re.fullmatch("[1-9][0-9]{0,18}", length):
         return JSONResponse({"error": "A positive Content-Length is required"}, 411)
     try:
-        source = CadSource(**req.path_params, size=int(length))
+        source = UploadSource(**req.path_params, size=int(length))
     except ValidationError as exc:
         return JSONResponse({"error": exc.errors(include_input=False, include_context=False)}, 422)
     try:
@@ -211,7 +234,7 @@ async def upload(req):
                 return JSONResponse({"error": "Body is shorter than Content-Length"}, 422)
             return JSONResponse(await run_in_threadpool(finish_stream, source, spool))
         except ClientDisconnect:
-            return JSONResponse({"error": "CAD upload was interrupted"}, 400)
+            return JSONResponse({"error": "File upload was interrupted"}, 400)
         except Conflict as exc:
             return JSONResponse({"error": str(exc)}, 409)
 

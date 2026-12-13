@@ -23,27 +23,31 @@ from .validation import Strict
 # Keep encoded chunks plus metadata below the HTTP JSON request limit.
 CHUNK_BYTES = 45 * 1024
 CadFormat = Literal["step", "iges", "brep"]
+UploadFormat = Literal["step", "iges", "brep", "mccad"]
+PROJECT_UPLOAD_BYTES = 32 * 1024 * 1024
 
 
-class CadSource(Strict):
+class UploadSource(Strict):
     sha256: Sha
-    format: CadFormat
+    format: UploadFormat
     size: int = Field(gt=0)
 
 
-class RegisterCAD(CadSource):
+class RegisterCAD(UploadSource):
     offset: int = Field(default=0, ge=0)
     data_base64: str | None = Field(default=None, min_length=4, max_length=4 * CHUNK_BYTES // 3)
 
 
-class ImportCAD(CadSource):
+class ImportCAD(UploadSource):
+    format: CadFormat
     expected_unit: Literal["mm", "cm", "m", "um", "in", "ft"] | None = None
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=25, ge=1, le=100)
 
 
 def upload_path(request):
-    if request.size > max_import_bytes():
+    ceiling = PROJECT_UPLOAD_BYTES if request.format == "mccad" else max_import_bytes()
+    if request.size > ceiling:
         raise ValueError("CAD input exceeds the configured import size limit")
     return outputs() / "uploads" / f"{request.format}-{request.sha256}-{request.size}"
 
@@ -98,7 +102,7 @@ def register(request: RegisterCAD):
         return receipt(request, received)
 
 
-def finish_stream(request: CadSource, spool):
+def finish_stream(request: UploadSource, spool):
     """Promote one verified binary upload to the same store used by registered chunks."""
     if spool.stat().st_size != request.size or sha(spool) != request.sha256:
         raise Conflict("UPLOAD_DIGEST: file size or SHA-256 differs from its declaration")

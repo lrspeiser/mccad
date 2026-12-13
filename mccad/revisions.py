@@ -17,6 +17,7 @@ from pydantic import Field, JsonValue, model_validator
 from .api import outputs
 from .enclosure import Enclosure, Grid, estimates, model, sweep
 from .instrument import Instrument
+from .project_intent import ProjectIntent
 from .study import digest
 from .swerve_brief import SwerveInputs
 from .validation import Strict
@@ -108,11 +109,15 @@ class SetDivider(Strict):
     value: Literal["pair-1k", "pair-4k7", "pair-22k"]
 
 
+Source = Annotated[Enclosure | Custom | Instrument, Field(discriminator="kind")]
+
+
 class Write(Strict):
     project: Project
     key: str = Field(pattern="^[A-Za-z0-9._-]{1,80}$")
     base: Sha | None = None
-    source: Annotated[Enclosure | Custom | Instrument, Field(discriminator="kind")] | None = None
+    source: Source | None = None
+    metadata: ProjectIntent | None = Field(default=None, exclude_if=lambda value: value is None)
     operations: list[
         Annotated[
             SetLength
@@ -129,10 +134,13 @@ class Write(Strict):
 
     @model_validator(mode="after")
     def exclusive(self):
-        if (self.source is not None) == bool(self.operations):
+        if self.source is not None and self.operations:
             raise ValueError("submit either a source or one or more typed operations")
-        if self.operations and not self.base:
-            raise ValueError("edits require a base revision")
+        if self.source is None:
+            if not self.operations and self.metadata is None:
+                raise ValueError("submit a source, typed operations or project metadata")
+            if not self.base:
+                raise ValueError("edits require a base revision")
         return self
 
 
@@ -199,6 +207,9 @@ def ledger():
                 command_key TEXT NOT NULL, request_sha TEXT NOT NULL, record TEXT NOT NULL,
                 UNIQUE(project,command_key));
             CREATE INDEX IF NOT EXISTS history ON revisions(project,seq);
+            CREATE TABLE IF NOT EXISTS project_imports(
+                project TEXT NOT NULL, archive_sha TEXT NOT NULL, receipt TEXT NOT NULL,
+                PRIMARY KEY(project,archive_sha));
             CREATE TABLE IF NOT EXISTS signing(key BLOB NOT NULL, singleton INTEGER PRIMARY KEY CHECK(singleton=1));
         """)
         with db:
@@ -369,16 +380,37 @@ def proposed_record(request: Write, parent):
     if current != request.base:
         raise Conflict(f"STALE_BASE: head is {current}")
     source, plan = prepare(edited(request, parent))
-    old = parent["plan"]["fingerprints"] if parent else {}
-    new = plan["fingerprints"]
-    return {
-        "project": request.project,
-        "parent": current,
+    intent = (
+        request.metadata.model_dump()
+        if request.metadata is not None
+        else (parent.get("metadata") if parent else None)
+    )
+    return compose_record(request.project, parent, source, plan, intent)
+
+
+def compose_record(project, parent, source, plan, metadata):
+    """Hash native content using the same record on edits, restores and clones."""
+    before = parent["plan"]["fingerprints"].copy() if parent else {}
+    after = plan["fingerprints"].copy()
+    if parent and "metadata" in parent:
+        before["project.metadata"] = digest(parent["metadata"])
+    if metadata is not None:
+        frames = plan["model"].get("frames", {})
+        for name, interface in metadata["interfaces"].items():
+            if interface["frame"] is not None and interface["frame"] not in frames:
+                raise ValueError(f"UNKNOWN_INTERFACE_FRAME: {name} refers to {interface['frame']}")
+        after["project.metadata"] = digest(metadata)
+    record = {
+        "project": project,
+        "parent": parent["revision"] if parent else None,
         "source": source.model_dump(),
         "model_sha256": digest(plan["model"]),
         "plan": plan,
-        "changed": sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k)),
+        "changed": sorted(k for k in before.keys() | after.keys() if before.get(k) != after.get(k)),
     }
+    if metadata is not None:
+        record["metadata"] = metadata
+    return record
 
 
 def trial_record(request: Write):
