@@ -44,7 +44,7 @@ def explore(request: Request):
 
 
 def worker(name, root, *extra):
-    timeout = 300 if name == "swerve_vendor" else 120
+    timeout = 420 if name == "swerve_vendor" else 240 if name == "solids" else 120
     try:
         proc = subprocess.run(
             [sys.executable, "-m", f"mccad.{name}", str(root), *extra],

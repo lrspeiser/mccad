@@ -27,6 +27,10 @@ def evaluate(features, order):
                 body = cq.Solid.makeBox(*op["size"], pnt=tuple(op["origin"]))
             case "cylinder":
                 body = cq.Solid.makeCylinder(op["radius"], op["height"], pnt=tuple(op["origin"]))
+            case "cylinder_y":
+                body = cq.Solid.makeCylinder(
+                    op["radius"], op["height"], pnt=tuple(op["origin"]), dir=(0, 1, 0)
+                )
             case "extrude":
                 body = (
                     cq.Workplane("XY", origin=(0, 0, op["z"]))

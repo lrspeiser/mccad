@@ -1,0 +1,14 @@
+part,qty,stock,length_mm,width_mm,height_mm,wall_mm,step,dxf,second_face,operation
+pan,1,AL36,673.1,673.1,3.175,,part-pan.step,pan.dxf,,"Route perimeter, drill and slot as drawn"
+cross,2,WCP-0922,685.8,25.4,50.8,3.175,part-cross.step,cross.dxf,cross-outside.dxf,"Saw to length, drill both walls. Ignore reference outline."
+side,2,WCP-0922,635.0,25.4,50.8,3.175,part-side.step,side.dxf,side-outside.dxf,"Saw to length, drill both walls. Ignore reference outline."
+brace,2,WCP-1022,673.1,25.4,25.4,3.175,part-brace.step,brace.dxf,,"Saw to length, drill both walls. Ignore reference outline."
+endstop,2,WCP-1022,76.2,25.4,25.4,3.175,part-endstop.step,endstop.dxf,,"Saw to length, drill both walls. Ignore reference outline."
+sill,2,WCP-1022,50.8,25.4,25.4,3.175,part-sill.step,sill.dxf,,"Saw to length, drill both walls. Ignore reference outline."
+bridge,1,AL36,240,98,3.175,,part-bridge.step,bridge.dxf,,"Route perimeter, drill and slot as drawn"
+switchplate,1,AL36,134,91,3.175,,part-switchplate.step,switchplate.dxf,,"Route perimeter, drill and slot as drawn"
+back_x,2,PLY19,723.9,120.65,19.05,,part-back_x.step,back_x.dxf,,Route and counterbore outboard face before covering
+back_y,2,PLY19,685.8,120.65,19.05,,part-back_y.step,back_y.dxf,,Route and counterbore outboard face before covering
+gusset,4,AL36,127,127,3.175,,part-gusset.step,gusset.dxf,,"Route perimeter, drill and slot as drawn"
+pad_x,2,PE,850.9,63.5,120.65,,part-pad_x.step,,,Cut foam. Test wrap both colors.
+pad_y,2,PE,685.8,63.5,120.65,,part-pad_y.step,,,Cut foam. Test wrap both colors.

@@ -1,0 +1,115 @@
+part,qty,face,x_mm,y_mm,diameter_mm,slot_overall_mm,through,counterbore,purpose
+pan,1,top,196.55,6.35,5.3,,sheet,,rail
+pan,1,top,196.55,666.75,5.3,,sheet,,rail
+pan,1,top,336.55,6.35,5.3,,sheet,,rail
+pan,1,top,336.55,666.75,5.3,,sheet,,rail
+pan,1,top,476.55,6.35,5.3,,sheet,,rail
+pan,1,top,476.55,666.75,5.3,,sheet,,rail
+pan,1,top,6.35,196.55,5.3,,sheet,,rail
+pan,1,top,666.75,196.55,5.3,,sheet,,rail
+pan,1,top,6.35,247.65,5.3,,sheet,,rail and brace
+pan,1,top,666.75,247.65,5.3,,sheet,,rail and brace
+pan,1,top,6.35,425.45,5.3,,sheet,,rail and brace
+pan,1,top,666.75,425.45,5.3,,sheet,,rail and brace
+pan,1,top,6.35,476.55,5.3,,sheet,,rail
+pan,1,top,666.75,476.55,5.3,,sheet,,rail
+pan,1,top,229.85,311.15,5.3,,sheet,,endstop
+pan,1,top,229.85,247.65,5.3,,sheet,,brace
+pan,1,top,323.85,281.85,5.3,,sheet,,sill
+pan,1,top,74.75,228.6,4.6,,sheet,,PDH
+pan,1,top,512.55,272.55,4.6,,sheet,,Systemcore
+pan,1,top,229.85,361.95,5.3,,sheet,,endstop
+pan,1,top,229.85,425.45,5.3,,sheet,,brace
+pan,1,top,323.85,391.25,5.3,,sheet,,sill
+pan,1,top,74.75,444.5,4.6,,sheet,,PDH
+pan,1,top,512.55,400.55,4.6,,sheet,,Systemcore
+pan,1,top,443.25,311.15,5.3,,sheet,,endstop
+pan,1,top,443.25,247.65,5.3,,sheet,,brace
+pan,1,top,349.25,281.85,5.3,,sheet,,sill
+pan,1,top,176.35,228.6,4.6,,sheet,,PDH
+pan,1,top,576.55,272.55,4.6,,sheet,,Systemcore
+pan,1,top,443.25,361.95,5.3,,sheet,,endstop
+pan,1,top,443.25,425.45,5.3,,sheet,,brace
+pan,1,top,349.25,391.25,5.3,,sheet,,sill
+pan,1,top,176.35,444.5,4.6,,sheet,,PDH
+pan,1,top,576.55,400.55,4.6,,sheet,,Systemcore
+pan,1,top,226.55,514.55,5.3,,sheet,,bridge post
+pan,1,top,226.55,592.55,5.3,,sheet,,bridge post
+pan,1,top,446.55,514.55,5.3,,sheet,,bridge post
+pan,1,top,446.55,592.55,5.3,,sheet,,bridge post
+pan,1,top,279.55,74.05,5.3,,sheet,,switchplate post
+pan,1,top,279.55,145.05,5.3,,sheet,,switchplate post
+pan,1,top,393.55,74.05,5.3,,sheet,,switchplate post
+pan,1,top,393.55,145.05,5.3,,sheet,,switchplate post
+pan,1,top,294.55,289.55,6.4,34,"sheet, slot along X",,strap
+pan,1,top,294.55,383.55,6.4,34,"sheet, slot along X",,strap
+pan,1,top,378.55,289.55,6.4,34,"sheet, slot along X",,strap
+pan,1,top,378.55,383.55,6.4,34,"sheet, slot along X",,strap
+cross,2,top,63.5,12.7,5.3,,both walls,,X2
+cross,2,top,76.2,12.7,5.3,,both walls,,X2
+cross,2,top,88.9,12.7,5.3,,both walls,,X2
+cross,2,top,101.6,12.7,5.3,,both walls,,X2
+cross,2,top,114.3,12.7,5.3,,both walls,,X2
+cross,2,top,571.5,12.7,5.3,,both walls,,X2
+cross,2,top,584.2,12.7,5.3,,both walls,,X2
+cross,2,top,596.9,12.7,5.3,,both walls,,X2
+cross,2,top,609.6,12.7,5.3,,both walls,,X2
+cross,2,top,622.3,12.7,5.3,,both walls,,X2
+cross,2,top,202.9,12.7,5.3,,both walls,,pan
+cross,2,top,342.9,12.7,5.3,,both walls,,pan
+cross,2,top,482.9,12.7,5.3,,both walls,,pan
+cross,2,outside,238.9,25.4,7,,both walls,,bumper
+cross,2,outside,446.9,25.4,7,,both walls,,bumper
+side,2,top,38.1,12.7,5.3,,both walls,,X2
+side,2,top,50.8,12.7,5.3,,both walls,,X2
+side,2,top,63.5,12.7,5.3,,both walls,,X2
+side,2,top,76.2,12.7,5.3,,both walls,,X2
+side,2,top,88.9,12.7,5.3,,both walls,,X2
+side,2,top,546.1,12.7,5.3,,both walls,,X2
+side,2,top,558.8,12.7,5.3,,both walls,,X2
+side,2,top,571.5,12.7,5.3,,both walls,,X2
+side,2,top,584.2,12.7,5.3,,both walls,,X2
+side,2,top,596.9,12.7,5.3,,both walls,,X2
+side,2,top,177.5,12.7,5.3,,both walls,,pan
+side,2,top,228.6,12.7,5.3,,both walls,,pan
+side,2,top,406.4,12.7,5.3,,both walls,,pan
+side,2,top,457.5,12.7,5.3,,both walls,,pan
+side,2,outside,213.5,25.4,7,,both walls,,bumper
+side,2,outside,421.5,25.4,7,,both walls,,bumper
+brace,2,top,6.35,12.7,5.3,,both walls,,rail
+brace,2,top,229.85,12.7,5.3,,both walls,,pan
+brace,2,top,666.75,12.7,5.3,,both walls,,rail
+brace,2,top,443.25,12.7,5.3,,both walls,,pan
+endstop,2,top,12.7,12.7,5.3,,both walls,,pan
+endstop,2,top,63.5,12.7,5.3,,both walls,,pan
+sill,2,top,12.7,12.7,5.3,,both walls,,pan
+sill,2,top,38.1,12.7,5.3,,both walls,,pan
+bridge,1,top,10.0,10.0,5.3,,sheet,,post
+bridge,1,top,10.0,88.0,5.3,,sheet,,post
+bridge,1,top,230.0,10.0,5.3,,sheet,,post
+bridge,1,top,230.0,88.0,5.3,,sheet,,post
+bridge,1,top,197,49,22.5,,sheet,,am-3583 stem
+bridge,1,top,48.5,16,5,10,"sheet, slot along X",,radio tie
+bridge,1,top,48.5,82,5,10,"sheet, slot along X",,radio tie
+bridge,1,top,125.5,16,5,10,"sheet, slot along X",,radio tie
+bridge,1,top,125.5,82,5,10,"sheet, slot along X",,radio tie
+switchplate,1,top,10.0,10.0,5.3,,sheet,,post
+switchplate,1,top,10.0,81.0,5.3,,sheet,,post
+switchplate,1,top,124.0,10.0,5.3,,sheet,,post
+switchplate,1,top,124.0,81.0,5.3,,sheet,,post
+switchplate,1,top,38.425,31.53,6.8,,sheet,,CB185
+switchplate,1,top,95.575,59.47,6.8,,sheet,,CB185
+back_x,2,outboard,257.95,82.55,8.0,,sheet,18.6 x 1.5 deep,tee nut
+back_x,2,outboard,465.95,82.55,8.0,,sheet,18.6 x 1.5 deep,tee nut
+back_y,2,outboard,238.9,82.55,8.0,,sheet,18.6 x 1.5 deep,tee nut
+back_y,2,outboard,446.9,82.55,8.0,,sheet,18.6 x 1.5 deep,tee nut
+gusset,4,top,63.5,12.7,5.3,,sheet,,X2
+gusset,4,top,76.2,12.7,5.3,,sheet,,X2
+gusset,4,top,88.9,12.7,5.3,,sheet,,X2
+gusset,4,top,101.6,12.7,5.3,,sheet,,X2
+gusset,4,top,114.3,12.7,5.3,,sheet,,X2
+gusset,4,top,12.7,63.5,5.3,,sheet,,X2
+gusset,4,top,12.7,76.2,5.3,,sheet,,X2
+gusset,4,top,12.7,88.9,5.3,,sheet,,X2
+gusset,4,top,12.7,101.6,5.3,,sheet,,X2
+gusset,4,top,12.7,114.3,5.3,,sheet,,X2

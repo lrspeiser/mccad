@@ -35,7 +35,7 @@ def mesh(dest):
         )
 
 
-def render(src, dest, device):
+def render(src, dest, device, fitted=False):
     import bpy
     from mathutils import Matrix, Vector
     from PIL import Image
@@ -66,6 +66,10 @@ def render(src, dest, device):
             "electric": ("c5692c", 0.45, 0.28),
         }
     )
+    if fitted:
+        from examples.film.outfit import finishes
+
+        FINISH.update(finishes())
     items = []
 
     def add(path, group, objects):
@@ -111,6 +115,10 @@ def render(src, dest, device):
         (14.66, 343, 343, 109, -50, 17, 1110),
         (16, 343, 343, 110, -62, 26, 1110),
     ]
+    if fitted:
+        from examples.film.outfit import frames
+
+        return frames(src, dest, scene, items, add)
     for i in range(288):
         path = dest / f"frame-{i:03}.png"
         if path.exists():

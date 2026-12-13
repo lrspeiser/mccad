@@ -1,0 +1,28 @@
+{
+  "modeled_kg": 21.191563220566636,
+  "within_modeled_kg": {
+    "belly_pan": 3.001738329119556,
+    "battery": 5.8459992768,
+    "bumpers_including_attachment": 5.332784826913805
+  },
+  "four_modules_without_motors_kg": 6.93270578308,
+  "eight_motors_kg": 4.354486752,
+  "estimated_assembly_kg": 32.47875575564663,
+  "basis": [
+    {
+      "sku": "KIT-0093",
+      "variant": "Standard tube mount, steel gears, aluminum wheel and tread, motors excluded",
+      "lb_each": 3.821,
+      "quantity": 4,
+      "reference": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/overview-and-features/general-specs"
+    },
+    {
+      "sku": "WCP-0940",
+      "variant": "Kraken X60 with integrated controller",
+      "lb_each": 1.2,
+      "quantity": 8,
+      "reference": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/physical-specifications"
+    }
+  ],
+  "scope": "Estimate with battery and bumpers. Harness, fabric, buckles and installation details omitted. Check wheel options and possible shared hardware or sensor mass against actual modules. Model mass limit, center and inertia apply to the generated solids alone. Weigh after assembly."
+}

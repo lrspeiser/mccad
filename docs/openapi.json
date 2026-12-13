@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.10.0"
+    "version": "0.11.0"
   },
   "servers": [
     {
@@ -1233,7 +1233,7 @@
           },
           "max_mass_g": {
             "default": 5000,
-            "description": "Frame, gussets and screw envelopes only. Excludes the four purchased modules.",
+            "description": "Modeled solids including any installed equipment envelopes. Excludes the four purchased modules.",
             "exclusiveMinimum": 0,
             "maximum": 100000,
             "title": "Max Mass G",
@@ -1282,6 +1282,12 @@
             "maximum": 300,
             "title": "Max Shank Shear Mpa",
             "type": "number"
+          },
+          "outfit": {
+            "default": false,
+            "description": "Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
+            "title": "Outfit",
+            "type": "boolean"
           },
           "include_vendor_step": {
             "default": false,
@@ -3280,7 +3286,7 @@
         "properties": {
           "max_mass_g": {
             "default": 5000,
-            "description": "Frame, gussets and screw envelopes only. Excludes the four purchased modules.",
+            "description": "Modeled solids including any installed equipment envelopes. Excludes the four purchased modules.",
             "exclusiveMinimum": 0,
             "maximum": 100000,
             "title": "Max Mass G",
@@ -3350,6 +3356,12 @@
             "maximum": 300,
             "title": "Max Shank Shear Mpa",
             "type": "number"
+          },
+          "outfit": {
+            "default": false,
+            "description": "Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
+            "title": "Outfit",
+            "type": "boolean"
           },
           "include_vendor_step": {
             "default": false,
@@ -4027,6 +4039,40 @@
               "op": {
                 "type": "string",
                 "const": "cylinder"
+              },
+              "origin": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "radius": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "origin",
+              "radius",
+              "height"
+            ]
+          },
+          {
+            "description": "Cylinder with its axis along +Y, for drilling the other face of a tube.",
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "cylinder_y"
               },
               "origin": {
                 "type": "array",

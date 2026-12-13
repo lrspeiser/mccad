@@ -19,8 +19,10 @@ from mccad.packages import sha
 BASE = Path(__file__).parent / "swerve"
 
 
-async def run(dest, detailed):
-    request = json.loads((BASE / "drive.json").read_text())
+async def run(dest, detailed, outfit=False):
+    request = json.loads(
+        ((BASE.with_name("outfit") if outfit else BASE) / "drive.json").read_text()
+    )
     if not detailed:
         request["project"] += "-frame"
         request["requirement"]["include_vendor_step"] = False
@@ -55,6 +57,8 @@ async def run(dest, detailed):
             assert chunk["sha256"] == bundle["sha256"][filename]
     dest.mkdir(parents=True, exist_ok=True)
     archive = dest / ("wcp-x2-drive.zip" if detailed else "wcp-x2-frame.zip")
+    if outfit:
+        archive = dest / ("wcp-x2-fitted.zip" if detailed else "wcp-x2-fitted-frame.zip")
     # No vendor STEP is included in the Git fixture. Local examples retain the signed original in MCCAD_OUT.
     with ZipFile(archive, "w", ZIP_DEFLATED, compresslevel=6) as z:
         for k, digest in bundle["sha256"].items():
@@ -62,8 +66,30 @@ async def run(dest, detailed):
             if sha(source) != digest:
                 raise ValueError("changed file " + k)
             z.write(source, k)
-            if detailed or (
-                k.endswith((".pdf", ".dxf", ".step", ".csv")) and not k.startswith("group-")
+            if (
+                detailed
+                or (
+                    outfit
+                    and k
+                    in {
+                        "assembly.step",
+                        "part-pan.step",
+                        "pan.dxf",
+                        "buy.csv",
+                        "drill.csv",
+                        "make.csv",
+                        "wiring.csv",
+                        "can.csv",
+                        "shop.pdf",
+                        "drawing-check.json",
+                        "mass-budget.json",
+                    }
+                )
+                or (
+                    not outfit
+                    and k.endswith((".pdf", ".dxf", ".step", ".csv"))
+                    and not k.startswith("group-")
+                )
             ):
                 copyfile(source, dest / k)
         z.write(root / "manifest.json", "manifest.json")
@@ -86,6 +112,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--detailed", action="store_true")
     ap.add_argument("--dest", type=Path)
+    ap.add_argument("--outfit", action="store_true")
     args = ap.parse_args()
-    dest = args.dest or (Path("out/wcp-x2-drive") if args.detailed else BASE / "results")
-    asyncio.run(run(dest, args.detailed))
+    if args.outfit:
+        BASE = BASE.with_name("outfit")
+    dest = args.dest or (
+        Path("out/wcp-x2-fitted" if args.outfit else "out/wcp-x2-drive")
+        if args.detailed
+        else BASE / "results"
+    )
+    asyncio.run(run(dest, args.detailed, args.outfit))

@@ -1,5 +1,7 @@
 # Build a WCP X2 drive base
 
+**For the revised chassis use the [fitted base](outfit.md).** The original frame below lacks pan and bumper holes. Its controls list records the older roboRIO configuration. Use the fitted bill for the Systemcore base.
+
 [16-second assembly](../examples/milestones/10-swerve.mp4) · [Four drawing sheets](../examples/swerve/results/shop.pdf) · [Frame CAD and shop package](../examples/swerve/results/wcp-x2-frame.zip) · [Detailed request](../examples/swerve/drive.json)
 
 The example uses four standard bottom-mounted WCP X2 modules on a 27 × 27 in aluminum frame before bumpers. Steering axes are 20 in apart in both directions. Frame coordinates start at the rear left outside corner with +Y forward and +Z up. The assembled wheel contact plane is Z = 0 at nominal tread diameter.

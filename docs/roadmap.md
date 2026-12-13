@@ -6,7 +6,9 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.10 adds [WCP swerve base synthesis](swerve.md). The frame and shop packet can be rebuilt via MCP or HTTP. The detailed path registers and checks pinned vendor CAD. Multi-module dynamic loads, electronics installation, wiring and physical qualification remain open.
+Release 0.11 adds [the fitted base](outfit.md) and general side drilling. The fitted option connects mounting patterns, a wiring list and an estimated assembly mass to the CAD build. Next steps include production device verification, harness routing, bumper impact testing and a measured first article.
+
+Release 0.10 added [WCP swerve base synthesis](swerve.md). The frame and shop packet can be rebuilt via MCP or HTTP. The detailed path registers and checks pinned vendor CAD. The original frame supports bare mechanical builds.
 
 Release 0.9 added [assembled loads and automatic redesign](service.md) to instrument and equipment-panel synthesis. The check couples rigid device masses to flexible plates, ranks failures by demand relative to the specified limits and compares support patterns or stock. Weight, price and motion change together. Validate prototype bending and load sharing, characterize the supporting structure and obtain measured joint data before relying on the predictions.
 

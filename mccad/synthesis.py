@@ -99,7 +99,11 @@ def rank(requirement: Requirement):
         "evaluated": count,
         "screen_passed": len(choices),
         "rejected_by": dict(sorted(failures.items())),
-        "objectives_minimize_in_order": list(requirement.objectives),
+        "objectives_minimize_in_order": (
+            ["fitted_mass_g", "tube_purchase_usd"]
+            if isinstance(requirement, Swerve) and requirement.outfit
+            else list(requirement.objectives)
+        ),
         "shortlist": [
             {"id": c.id, "parameters": c.parameters, "score": list(c.score)} for c in choices[:5]
         ],
@@ -152,6 +156,10 @@ def synthesize(request: Synthesize):
         "selected": None,
         "bundle": None,
     }
+    if isinstance(task, Swerve) and task.outfit:
+        from .outfit import LIMITS
+
+        report["limitations"] = LIMITS
     if request.service:
         choices = request.service.trial_order(choices)
         report["limitations"].extend(SCOPE)

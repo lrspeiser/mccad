@@ -22,9 +22,9 @@ def fmt(n):
     return (f"{n:.3f}").rstrip("0").rstrip(".")
 
 
-def plot(root, p, buy, load):
+def drawing(root, title, product, revision, count):
     c = Canvas(str(root / "shop.pdf"), pagesize=landscape(A3), invariant=1)
-    c.setTitle("McCAD / WCP X2 - mechanical shop packet")
+    c.setTitle(title)
 
     def text(x, y, s, size=14, color=INK, bold=False, anchor="left"):
         c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
@@ -71,9 +71,17 @@ def plot(root, p, buy, load):
 
     def start(n, title, ref):
         rect(0, 822, 1191, 20, TEAL)
-        text(54, 784, "McCAD    /    WCP X2     +     MECHANICAL DRIVE BASE", 14, TEAL, True)
+        text(54, 784, "McCAD    /    WCP X2     +     " + product, 14, TEAL, True)
         text(54, 735, title, 32, INK, True)
-        text(1134, 784, f"REVIEW    /    REV A    /    {n:02d}  OF  04", 14, AMBER, True, "right")
+        text(
+            1134,
+            784,
+            f"REVIEW    /    REV {revision}    /    {n:02d}  OF  {count:02d}",
+            14,
+            AMBER,
+            True,
+            "right",
+        )
         text(1134, 739, ref, 15, MUTED, True, "right")
         line(54, 710, 1135, 710)
 
@@ -91,6 +99,13 @@ def plot(root, p, buy, load):
         )
         c.showPage()
 
+    return c, text, line, rect, dot, dim, section, note, start, end
+
+
+def plot(root, p, buy, load):
+    c, text, line, rect, dot, dim, section, note, start, end = drawing(
+        root, "McCAD / WCP X2 - mechanical shop packet", "MECHANICAL DRIVE BASE", "A", 4
+    )
     w, d = p["width_mm"], p["depth_mm"]
     start(
         1,

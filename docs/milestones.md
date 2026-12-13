@@ -138,3 +138,17 @@ uv run --locked python -m examples.film.swerve mesh out/wcp-x2-drive .tools/film
 .tools/film/bin/python -m examples.film.swerve render out/wcp-x2-drive .tools/film10 --device METAL
 .tools/film/bin/python -m examples.film.swerve encode out/wcp-x2-drive .tools/film10
 ```
+
+## 11 · The pan, battery, controls and bumpers
+
+[Watch the 33-second assembly](../examples/milestones/11-outfit.mp4) · [Fitted base and shop packet](outfit.md) · [MCP brief](../examples/outfit/drive.json)
+
+The fitted base uses the same vendor mesh pipeline. At 15 seconds the film isolates two straps and two braces at the recorded [rejected placements](../examples/outfit/results/interference.json). At 17 seconds the braces change to the final placements. The brace solids are identical across those trials. Only the locations and mating drill patterns changed. The [intersection report](../examples/outfit/results/drawing-check.json) measures each pairing in both layouts. Subsequent stages show the battery cradle, simplified equipment, decks and bumper segments. Assembly paths and color finishes are illustrative.
+
+Run the [detailed build](outfit.md#generate-with-an-agent) first. Use an empty frame directory when preparing new geometry. The renderer resumes existing PNGs. The camera and titles are for the 27 inch example.
+
+```sh
+uv run --locked python -m examples.film.swerve mesh out/wcp-x2-fitted .tools/film11
+.tools/film/bin/python -m examples.film.outfit out/wcp-x2-fitted .tools/film11 --device METAL
+.tools/film/bin/python -m examples.film.outfit out/wcp-x2-fitted .tools/film11 --encode examples/milestones/11-outfit.mp4
+```

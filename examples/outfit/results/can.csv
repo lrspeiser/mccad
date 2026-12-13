@@ -1,0 +1,14 @@
+corner,device,bus,suggested_id,measured_offset_turns,inversion
+RR,RR_drive,CAN0,1,,verify
+RR,RR_steer,CAN0,2,,verify
+RR,RR_azimuth,CAN0,3,,verify
+FR,FR_drive,CAN0,4,,verify
+FR,FR_steer,CAN0,5,,verify
+FR,FR_azimuth,CAN0,6,,verify
+FL,FL_drive,CAN0,7,,verify
+FL,FL_steer,CAN0,8,,verify
+FL,FL_azimuth,CAN0,9,,verify
+RL,RL_drive,CAN0,10,,verify
+RL,RL_steer,CAN0,11,,verify
+RL,RL_azimuth,CAN0,12,,verify
+,PDH,CAN0,20,,

@@ -1,0 +1,35 @@
+net,from,to,channel,protection,cable,allowance_mm,notes
+supply,BAT,SB,,,6 AWG copper pair,700,"Use insulated battery lead set, polarity keyed"
+positive,SB,CB,,,6 AWG red,500,Battery side post. Insulate boot and lug.
+positive,CB,PDH,,120 A CB185-120,6 AWG red,800,Load post to hub positive
+return,SB,PDH,,,6 AWG black,500,Direct negative. No chassis return.
+control,PDH,SC,20,10 A provisional,Supplied MicroFit PWR/BRIDGE lead,700,"Dedicated non-switched. Confirm final fuse, adapter and conductor."
+radio,PDH,VH,21,10 A,18 AWG pair to direct 12 V input,850,Dedicated non-switched. VH-109 v1.5 in field client mode. No downstream PoE.
+sensors,PDH,SPLICE,22,5 A,18 AWG pair,450,One lead per terminal. Insulated distribution point for the four sensors.
+ethernet,SC,VH,,,Cat5e or better,900,Use the RIO port for v1.5. Confirm revision before connecting.
+signal,SC,RSL,,,FIRST RSL adapter,750,Verify supplied production cable and status indication
+motor,PDH,RR_drive,0,40 A,10 AWG red/black pair,1200,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+motor,PDH,RR_steer,1,40 A,10 AWG red/black pair,1200,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+sensor,SPLICE,RR_azimuth,,,18 AWG pair to vendor pigtail,1150,Respect manufacturer lead size and polarity
+motor,PDH,FR_drive,2,40 A,10 AWG red/black pair,1200,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+motor,PDH,FR_steer,3,40 A,10 AWG red/black pair,1200,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+sensor,SPLICE,FR_azimuth,,,18 AWG pair to vendor pigtail,850,Respect manufacturer lead size and polarity
+motor,PDH,FL_drive,4,40 A,10 AWG red/black pair,650,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+motor,PDH,FL_steer,5,40 A,10 AWG red/black pair,650,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+sensor,SPLICE,FL_azimuth,,,18 AWG pair to vendor pigtail,550,Respect manufacturer lead size and polarity
+motor,PDH,RL_drive,6,40 A,10 AWG red/black pair,650,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+motor,PDH,RL_steer,7,40 A,10 AWG red/black pair,650,Stock X60 leads 457 mm. Extend if needed with compatible terminations.
+sensor,SPLICE,RL_azimuth,,,18 AWG pair to vendor pigtail,850,Respect manufacturer lead size and polarity
+CAN0,SC,RR_drive,,,22 AWG twisted yellow/green,700,Daisy chain. Check production adapter and endpoint termination.
+CAN0,RR_drive,RR_steer,,,22 AWG twisted yellow/green,200,Daisy chain. Check production adapter and endpoint termination.
+CAN0,RR_steer,RR_azimuth,,,22 AWG twisted yellow/green,300,Daisy chain. Check production adapter and endpoint termination.
+CAN0,RR_azimuth,FR_drive,,,22 AWG twisted yellow/green,900,Daisy chain. Check production adapter and endpoint termination.
+CAN0,FR_drive,FR_steer,,,22 AWG twisted yellow/green,200,Daisy chain. Check production adapter and endpoint termination.
+CAN0,FR_steer,FR_azimuth,,,22 AWG twisted yellow/green,300,Daisy chain. Check production adapter and endpoint termination.
+CAN0,FR_azimuth,FL_drive,,,22 AWG twisted yellow/green,900,Daisy chain. Check production adapter and endpoint termination.
+CAN0,FL_drive,FL_steer,,,22 AWG twisted yellow/green,200,Daisy chain. Check production adapter and endpoint termination.
+CAN0,FL_steer,FL_azimuth,,,22 AWG twisted yellow/green,300,Daisy chain. Check production adapter and endpoint termination.
+CAN0,FL_azimuth,RL_drive,,,22 AWG twisted yellow/green,900,Daisy chain. Check production adapter and endpoint termination.
+CAN0,RL_drive,RL_steer,,,22 AWG twisted yellow/green,200,Daisy chain. Check production adapter and endpoint termination.
+CAN0,RL_steer,RL_azimuth,,,22 AWG twisted yellow/green,300,Daisy chain. Check production adapter and endpoint termination.
+CAN0,RL_azimuth,PDH,,,22 AWG twisted yellow/green,600,Daisy chain. Check production adapter and endpoint termination.

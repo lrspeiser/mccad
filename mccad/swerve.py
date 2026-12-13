@@ -68,7 +68,7 @@ def blanks(p):
     return result
 
 
-def model(p):
+def bare(p):
     features, parts, occ, frames = {}, {}, {}, {}
     t = p["wall_mm"]
 
@@ -128,6 +128,15 @@ def model(p):
     }
 
 
+def model(p):
+    graph = bare(p)
+    if p.get("outfit"):
+        from .outfit import integrated
+
+        return integrated(graph, p)
+    return graph
+
+
 def sequence(plan, p):
     stack = lambda names, dz, delay: (names, (0, 0, dz), delay, 0)
     stages = [
@@ -147,7 +156,11 @@ def sequence(plan, p):
             ],
         ),
     ]
-    seq = assemble(plan, stages, 16)
+    if p.get("outfit"):
+        from .outfit import timeline
+
+        stages.extend(timeline(plan))
+    seq = assemble(plan, stages, 29 if p.get("outfit") else 16)
     seq["module_tracks"] = {
         key: {
             "start_s": 5 + 0.61 * i,
@@ -250,6 +263,8 @@ class Swerve(SwerveInputs, Requirement):
                 "wall_mm": wall,
                 "tube": sku,
             }
+            if self.outfit:
+                p["outfit"] = True
             load = stress(self, p)
             mass = estimate_mass(p)
             checks = [
@@ -267,6 +282,18 @@ class Swerve(SwerveInputs, Requirement):
                     self.max_single_wall_bearing_mpa,
                 ),
             ]
+            if self.outfit:
+                from .outfit import added_mass
+
+                mass += added_mass(p)
+                checks[0] = Check("fitted_mass_g", mass, self.max_mass_g)
+                checks.extend(
+                    [
+                        Check("minimum_width_in", self.width_in, 26, True),
+                        Check("minimum_depth_in", self.depth_in, 26, True),
+                        Check("perimeter_in", 2 * (self.width_in + self.depth_in), 110),
+                    ]
+                )
             yield Candidate(p, checks, (mass, cents * 4 / 100))
 
     def source(self, trial):
@@ -282,10 +309,15 @@ class Swerve(SwerveInputs, Requirement):
         p = trial.parameters
         load = stress(self, p)
         save(root, "design.json", p)
-        save(root, "loads.json", load | {"scope": list(self.limitations)})
+        scope = list(self.limitations)
+        if self.outfit:
+            from .outfit import LIMITS
+
+            scope = LIMITS
+        save(root, "loads.json", load | {"scope": scope})
         plan = json.loads((root / "plan.json").read_text())
         save(root, "sequence.json", sequence(plan, p))
-        buy = order(root, p)
+        buy = {} if self.outfit else order(root, p)
         save(
             root,
             "drive.json",
@@ -298,9 +330,27 @@ class Swerve(SwerveInputs, Requirement):
                 "scope": "Kinematic inputs only. Measure rolling radius, zero, coupling, inversions and device IDs on hardware.",
             },
         )
-        shop = issue(root, p, buy, load)
+        if self.outfit:
+            from .outfit_parts import budget
+            from .outfit_shop import release
+
+            masses = json.loads((root / "properties.json").read_text())["occurrences"]
+            mass_budget = budget(masses)
+            save(root, "mass-budget.json", mass_budget)
+            shop = release(root, p, buy, load, mass_budget)
+            frame_mass = sum(
+                v["mass_g"]
+                for v in masses.values()
+                if v["part"] in ("cross", "side", "gusset", "screw")
+            )
+        else:
+            shop = issue(root, p, buy, load)
         checks = [
-            Check("frame_mass_error_g", abs(built["mass_g"] - trial.score[0]), 1e-4),
+            Check(
+                "modeled_mass_error_g" if self.outfit else "frame_mass_error_g",
+                abs(built["mass_g"] - trial.score[0]),
+                1e-4,
+            ),
             Check("mount_axis_error_mm", shop["max_axis_error_mm"], 1e-4),
             Check("thread_projection_mm", LENGTH - H - PLATE - 2 * PLATE, 0, True),
         ]
@@ -327,10 +377,19 @@ class Swerve(SwerveInputs, Requirement):
         built["swerve"] = {
             "purchase": buy,
             "drive_file": "drive.json",
-            "frame_mass_g": built["mass_g"],
+            "frame_mass_g": frame_mass if self.outfit else built["mass_g"],
             "shop": shop,
             "load_screen": load,
             "vendor": vendor,
             "hardware_qualified": False,
         }
+        if self.outfit:
+            built["swerve"]["fitted_mass_g"] = built["mass_g"]
+            built["swerve"]["mass_budget"] = mass_budget
+            checks.extend(
+                [
+                    Check("starter_bumper_height_mm", shop["zone_margin_mm"], 0, True),
+                    Check("battery_support_sag_mm", shop["brace_sag_mm"], 1),
+                ]
+            )
         return checks

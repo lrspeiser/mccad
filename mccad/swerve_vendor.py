@@ -133,6 +133,21 @@ def export(root):
     if sorted(tap_centers(raw[0].moved(location(poses["rl"])))) != sorted(HOLES):
         raise ValueError("vendor pattern mismatch")
     result = interference(frame.Solids(), raw, poses) | sweep_bound(raw)
+    if design.get("outfit"):
+        # The entire volume of each part reaching below the fixed plate is
+        # included, even if its closest feature is above the rotating region.
+        lower = [s for s in frame.Solids() if extents(s)[2] < Z - 2 * PLATE - 1e-5]
+        distances = {}
+        for corner, pose in poses.items():
+            x, y, _ = pose["origin"]
+            axis = cq.Edge.makeLine((x, y, -500), (x, y, 500))
+            distances[corner] = min(s.distance(axis) for s in lower)
+        result.update(
+            frame_underplate_count=len(lower),
+            nearest_radial_mm=distances,
+            sweep_clearance_mm=min(distances.values()) - result["sweep_radius_bound_mm"],
+            sweep_scope="16-direction swept radial bound at nominal wheel roll vs all modeled solids extending below the fixed plate. No harness or tire deformation.",
+        )
     assembly = cq.Assembly(name="McCAD-X2")
     parts = {
         k: cq.importers.importStep(str(root / f"part-{k}.step")).val()
@@ -165,7 +180,8 @@ def readback(root):
     if report["file_sha256"] != sha(out):
         raise ValueError("changed STEP")
     solids = cq.importers.importStep(str(out)).val().Solids()
-    if len(solids) != 408 or not all(s.isValid() for s in solids):
+    expected = 360 + len(json.loads((root / "plan.json").read_text())["placements"])
+    if len(solids) != expected or not all(s.isValid() for s in solids):
         raise ValueError(
             f"drivetrain STEP readback: {len(solids)} bodies, invalid {[i for i, s in enumerate(solids) if not s.isValid()]}"
         )

@@ -1,0 +1,8 @@
+stage,inspection,result
+1,"Inspect and trial-fit actual device footprints, bumper removal, tube clamp and all screws.",unverified
+2,"Check battery cannot leave cradle in any orientation. Insulate terminals, shims and strap edges.",unverified
+3,"Check full azimuth travel, radio LED sightline, RSL visibility and immediate breaker access.",unverified
+4,"Have electrical lead verify current rules, cables, fuses, isolation, polarity, terminations and CAN resistance before connecting power.",unverified
+5,"Validate driver station, radio configuration, endpoint IDs, firmware and emergency disable with wheels supported.",unverified
+6,"Set drive current limits, offsets, gyro alignment and inversions. Test one module at a time before controlled low-speed testing.",unverified
+7,Weigh finished assembly with and without bumpers. Obtain inspection before competition.,unverified

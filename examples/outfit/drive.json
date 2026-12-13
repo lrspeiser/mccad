@@ -1,0 +1,18 @@
+{
+  "project": "wcp-x2-fitted-27",
+  "requirement": {
+    "kind": "swerve_base.v1",
+    "width_in": 27,
+    "depth_in": 27,
+    "rail_point_load_n": 500,
+    "max_sag_mm": 0.45,
+    "max_bend_mpa": 60,
+    "module_lateral_n": 300,
+    "max_single_wall_bearing_mpa": 50,
+    "max_shank_shear_mpa": 50,
+    "max_mass_g": 32000,
+    "include_vendor_step": true,
+    "outfit": true
+  },
+  "max_attempts": 1
+}

@@ -2,9 +2,17 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.10** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.11** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
 
-## Build a WCP X2 swerve drive
+## Build the swerve base with controls and bumpers
+
+**[Watch the 33-second assembly](examples/milestones/11-outfit.mp4)** · [Shop drawings](examples/outfit/results/shop.pdf) · [Buy list](examples/outfit/results/buy.csv) · [Wiring](examples/outfit/results/wiring.csv) · [Download fitted frame and DXFs](examples/outfit/results/wcp-x2-fitted-frame.zip) · [Generate full STEP](docs/outfit.md)
+
+The [fitted brief](examples/outfit/drive.json) adds a removable aluminum belly pan, two braces, a restrained battery, Systemcore and power hub mounts, two elevated control decks and four removable bumpers. At 15 seconds the film shows the original interference between straps and braces. The correction leaves 28.4 mm at each crossing. Use the revised two-face drilling patterns for this build.
+
+![Fitted drive with raised controls, strapped battery, four X2 modules and red bumpers](examples/outfit/results/assembled.png)
+
+## Build just the WCP X2 frame
 
 **[Watch the 16-second assembly](examples/milestones/10-swerve.mp4)** · [Shop drawings](examples/swerve/results/shop.pdf) · [Parts to buy](examples/swerve/results/buy.csv) · [Frame STEP and DXFs](examples/swerve/results/wcp-x2-frame.zip) · [Generate the full drivetrain](docs/swerve.md)
 

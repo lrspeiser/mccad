@@ -148,10 +148,11 @@ DEVICES = {
 
 
 def parts_catalog():
+    from .outfit_parts import sources
     from .swerve_stock import catalog
 
     return {
-        "wcp_x2": catalog(),
+        "wcp_x2": catalog() | {"fitted": sources()},
         "scope": "Plate stock, WCP drivetrain and equipment patterns. Recheck price, fit and inventory.",
         "sheets": [s.record() for s in SHEETS],
         "blind_rivets": [item.record() for item in RIVETS.values()],

@@ -114,6 +114,40 @@
           ]
         },
         {
+          "description": "Cylinder with its axis along +Y, for drilling the other face of a tube.",
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "cylinder_y"
+            },
+            "origin": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "format": "double"
+              },
+              "maxItems": 3,
+              "minItems": 3
+            },
+            "radius": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "origin",
+            "radius",
+            "height"
+          ]
+        },
+        {
           "description": "Simple XY loop in model units, implicitly closed, extruded from z toward +Z.",
           "type": "object",
           "properties": {

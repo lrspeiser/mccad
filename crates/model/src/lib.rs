@@ -103,6 +103,12 @@ pub enum Feature {
         radius: f64,
         height: f64,
     },
+    /// Cylinder with its axis along +Y, for drilling the other face of a tube.
+    CylinderY {
+        origin: Point,
+        radius: f64,
+        height: f64,
+    },
     /// Simple XY loop in model units, implicitly closed, extruded from z toward +Z.
     Extrude {
         #[schemars(length(min = 3, max = 256))]
@@ -268,7 +274,12 @@ impl Feature {
                     length(v, factor, true)?
                 }
             }
-            Self::Cylinder {
+            Self::CylinderY {
+                origin,
+                radius,
+                height,
+            }
+            | Self::Cylinder {
                 origin,
                 radius,
                 height,
@@ -363,9 +374,9 @@ fn resolve_frame(
 }
 
 pub fn compile(mut model: Model) -> Result<Compiled, String> {
-    names(&model.features, 256)?;
-    names(&model.parts, 32)?;
-    names(&model.occurrences, 128)?;
+    names(&model.features, 512)?;
+    names(&model.parts, 64)?;
+    names(&model.occurrences, 256)?;
     let factor = match model.unit {
         Unit::Mm => 1000.,
         Unit::Um => 1.,
@@ -502,10 +513,10 @@ mod tests {
     #[test]
     fn occurrence_limit_covers_complete_mounted_assemblies() {
         let mut v = fixture();
-        for i in 1..128 {
+        for i in 1..256 {
             v["occurrences"][format!("copy_{i}")] = v["occurrences"]["one"].clone();
         }
-        assert_eq!(check(v.clone()).unwrap().placements.len(), 128);
+        assert_eq!(check(v.clone()).unwrap().placements.len(), 256);
         v["occurrences"]["one_more"] = v["occurrences"]["one"].clone();
         assert!(check(v).is_err());
     }

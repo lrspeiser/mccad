@@ -15,7 +15,7 @@ class SwerveInputs(Strict):
         default=5000,
         gt=0,
         le=100000,
-        description="Frame, gussets and screw envelopes only. Excludes the four purchased modules.",
+        description="Modeled solids including any installed equipment envelopes. Excludes the four purchased modules.",
     )
     rail_point_load_n: float = Field(
         default=500,
@@ -33,6 +33,11 @@ class SwerveInputs(Strict):
     )
     max_single_wall_bearing_mpa: float = Field(default=50, gt=0, le=300)
     max_shank_shear_mpa: float = Field(default=50, gt=0, le=300)
+    outfit: bool = Field(
+        default=False,
+        exclude_if=lambda x: not x,
+        description="Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
+    )
     include_vendor_step: bool = Field(
         default=False,
         description="Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",

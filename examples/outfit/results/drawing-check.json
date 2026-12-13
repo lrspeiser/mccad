@@ -1,0 +1,51 @@
+{
+  "max_axis_error_mm": 1.6077746776921858e-13,
+  "mount_axes": 40,
+  "pan_axes": 14,
+  "dxf_readback": 13,
+  "lathe_operations": 0,
+  "strap_checks": [
+    {
+      "pair": [
+        "brace_0",
+        "hold_0"
+      ],
+      "first_volume_mm3": 1032.2560000000092,
+      "final_volume_mm3": 0.0,
+      "final_distance_mm": 28.399999999999977
+    },
+    {
+      "pair": [
+        "brace_0",
+        "hold_1"
+      ],
+      "first_volume_mm3": 1032.256000000009,
+      "final_volume_mm3": 0.0,
+      "final_distance_mm": 28.399999999999977
+    },
+    {
+      "pair": [
+        "brace_1",
+        "hold_0"
+      ],
+      "first_volume_mm3": 1032.2560000000067,
+      "final_volume_mm3": 0.0,
+      "final_distance_mm": 28.400000000000034
+    },
+    {
+      "pair": [
+        "brace_1",
+        "hold_1"
+      ],
+      "first_volume_mm3": 1032.2560000000067,
+      "final_volume_mm3": 0.0,
+      "final_distance_mm": 28.400000000000034
+    }
+  ],
+  "zone_margin_mm": 19.049999999999997,
+  "perimeter_in": 108.0,
+  "brace_sag_mm": 0.38297409400441385,
+  "brace_load_n": 85.99451385,
+  "brace_mpa": 9.233988428797659,
+  "scope": "Independent simple beams. 3g equivalent vertical load on battery only. Equal sharing. No impact or fastener qualification."
+}
