@@ -118,7 +118,11 @@ struct ReviewItem: Identifiable, Equatable {
             let label = state == "eda_plan" ? "Board placement option" : "KiCad board"
             return label + " · " + String(hash.prefix(8))
         }
-        let labels: [String?] = [demo["subtitle"] as? String, pcbLabel, shopLabel, runLabel,
+        let harnessLabel = (manifest["harness"] as? JSONObject).map { report in
+            let label = report["status"] as? String == "clear" ? "Harness route clear" : "Harness route blocked"
+            return label + " · " + String((rev ?? "").prefix(8))
+        }
+        let labels: [String?] = [demo["subtitle"] as? String, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, massLabel, revisionLabel]
         let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
@@ -359,6 +363,59 @@ struct BOMReview: Decodable {
         guard manifest["bom"] != nil else { return nil }
         let file = item.folder.appendingPathComponent("bom.json")
         return try JSONDecoder().decode(BOMReview.self, from: item.checkedFile(file))
+    }
+}
+
+struct HarnessReview: Decodable {
+    struct Issue: Decodable {
+        let code: String
+        let occurrences: [String]
+        let actual_mm: Double?
+        let required_mm: Double?
+        let detail: String?
+        var title: String {
+            switch code {
+            case "harness_cable_interference": "Cable interference"
+            case "harness_plug_interference": "Plug withdrawal blocked"
+            case "harness_cable_clearance": "Cable clearance below limit"
+            case "bend_radius_below_limit": "Bend radius below limit"
+            case "pin_net_mismatch": "Pin net mismatch"
+            default: code.replacingOccurrences(of: "_", with: " ").capitalized
+            }
+        }
+    }
+    struct Bend: Decodable {
+        let radius_mm: Double
+    }
+    struct Candidate: Decodable, Identifiable {
+        let id: String
+        let length_mm: Double?
+        let bends: [Bend]?
+        let nearest_clearance_mm: Double?
+        let bend_radius_mm: Double
+        let viewer_file: String?
+        let step_file: String?
+        let issues: [Issue]
+    }
+    let status: String
+    let selected: String?
+    let candidates: [Candidate]
+    let plug_service_travel_mm: Double
+
+    static func load(_ item: ReviewItem) throws -> HarnessReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["harness"] != nil else { return nil }
+        let file = item.folder.appendingPathComponent("harness-fit.json")
+        let report = try JSONDecoder().decode(HarnessReview.self, from: item.checkedFile(file))
+        for row in report.candidates {
+            let slug = row.id.range(of: "^[a-z][a-z0-9_]{0,47}$", options: .regularExpression) != nil
+            let stem = report.selected == row.id ? "assembly" : "route-" + row.id
+            guard slug,
+                  row.viewer_file == nil || row.viewer_file == stem + ".glb",
+                  row.step_file == nil || row.step_file == stem + ".step"
+            else { throw ReviewError.invalid("The harness report contains invalid route filenames.") }
+        }
+        return report
     }
 }
 

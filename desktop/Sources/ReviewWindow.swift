@@ -4,7 +4,7 @@ import SwiftUI
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", delivery = "Delivery", electronics = "Electronics", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", delivery = "Delivery", electronics = "Electronics", harness = "Harness", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -14,6 +14,7 @@ struct ReviewWindow: View {
     @State private var inspector = Inspector.issues
     @State private var filter = ""
     @State private var jointIndex = 0
+    @State private var harnessRouteID = ""
     @State private var structuralIndex = 0
     @State private var connection = false
     @State private var showChat = false
@@ -54,11 +55,15 @@ struct ReviewWindow: View {
             }
             else if state.motion != nil { inspector = .motion }
             else if state.joint != nil { inspector = .joint }
+            else if let harness = state.harness {
+                inspector = .harness
+                harnessRouteID = harness.selected ?? harness.candidates.first?.id ?? ""
+            }
             else if state.pcb != nil { inspector = .electronics }
             else if state.shop != nil { inspector = .delivery }
             else if state.bom != nil { inspector = .order }
             else if state.mass != nil { inspector = .mass }
-            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || inspector == .electronics || (inspector == .mates && state.evidence.mates.isEmpty) {
+            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || inspector == .electronics || inspector == .harness || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
         }
@@ -265,10 +270,18 @@ struct ReviewWindow: View {
                         .foregroundStyle(.secondary).font(.subheadline)
                 }
                 Picker("Inspector view", selection: $inspector) {
-                    ForEach(Inspector.allCases.filter {
-                        ($0 != .mates || !state.evidence.mates.isEmpty) &&
-                            ($0 != .motion || state.motion != nil) && ($0 != .joint || state.joint != nil) &&
-                            ($0 != .analysis || state.structural != nil) && ($0 != .mass || state.mass != nil) && ($0 != .delivery || state.shop != nil) && ($0 != .electronics || state.pcb != nil)
+                    ForEach(Inspector.allCases.filter { tab in
+                        switch tab {
+                        case .mates: !state.evidence.mates.isEmpty
+                        case .motion: state.motion != nil
+                        case .joint: state.joint != nil
+                        case .analysis: state.structural != nil
+                        case .mass: state.mass != nil
+                        case .delivery: state.shop != nil
+                        case .electronics: state.pcb != nil
+                        case .harness: state.harness != nil
+                        default: true
+                        }
                     }) { tab in
                         Text(tab.rawValue).tag(tab)
                     }
@@ -287,6 +300,7 @@ struct ReviewWindow: View {
                     case .mass: massPanel
                     case .delivery: deliveryPanel
                     case .electronics: electronicsPanel
+                    case .harness: harnessPanel
                     case .order: order
                     }
                 }.padding(13)
@@ -420,6 +434,55 @@ struct ReviewWindow: View {
                     .foregroundStyle(check.passed ? Color.secondary : Color.orange)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.buttonStyle(.link)
+    }
+
+    @ViewBuilder private var harnessPanel: some View {
+        if let harness = state.harness {
+            Picker("Cable route", selection: $harnessRouteID) {
+                ForEach(harness.candidates) { route in
+                    Text(route.id.replacingOccurrences(of: "_", with: " ").capitalized).tag(route.id)
+                }
+            }.onChange(of: harnessRouteID) { _, id in
+                if let route = harness.candidates.first(where: { $0.id == id }) {
+                    state.showHarnessRoute(route)
+                }
+            }
+            if let route = harness.candidates.first(where: { $0.id == harnessRouteID }) {
+                let clear = route.issues.isEmpty
+                let mm = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2))
+                Label(clear ? "Route checks clear" : "Route blocked",
+                      systemImage: clear ? "checkmark.circle" : "exclamationmark.triangle")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(clear ? accent : .orange)
+                if let length = route.length_mm {
+                    let span = "Centerline \(length.formatted(mm)) mm"
+                    let radius = route.bends?.map(\.radius_mm).min()
+                    let size = radius.map { " · Bend R\($0.formatted(mm)) mm" } ?? ""
+                    Text(span + size).font(.caption)
+                }
+                if let gap = route.nearest_clearance_mm {
+                    Text("Closest cable gap \(gap, format: mm) mm").font(.caption)
+                }
+                Text("Checked straight plug travel \(harness.plug_service_travel_mm, format: mm) mm")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    if let file = route.step_file { Button("Route STEP") { state.showSTEP(file) } }
+                    if route.id == harness.selected && harness.status == "clear" {
+                        Button("Cut list") { state.showHarnessCuts() }
+                    }
+                }.controlSize(.small)
+                ForEach(Array(route.issues.enumerated()), id: \.offset) { _, issue in
+                    Button { state.highlight(issue.occurrences) } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Label(issue.title, systemImage: "scope")
+                            if let a = issue.actual_mm, let b = issue.required_mm {
+                                Text("R\(a, format: mm) mm · requires R\(b, format: mm) mm")
+                            } else if let detail = issue.detail { Text(detail) }
+                            else if !issue.occurrences.isEmpty { Text(issue.occurrences.joined(separator: " · ")) }
+                        }.font(.caption)
+                    }.buttonStyle(.link)
+                }
+            }
+        }
     }
 
     @ViewBuilder private var electronicsPanel: some View {

@@ -19,6 +19,9 @@ from .desktop_bridge import Present, desktop_present
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import CheckFit
 from .eda import mcad_ecad_check as check_ecad
+from .harness import HarnessPlan, HarnessSimulation
+from .harness import harness_plan as route_harness
+from .harness import simulation_export as export_simulation
 from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .materials import AssignMaterial, LookupMaterial, MassProperties, material_request
@@ -307,6 +310,31 @@ def profile(path: Path):
         ):
             raise ValueError("Select the shop packet for the attached revision")
         return review_release(request)
+
+    def check_harness_context(handle):
+        _, manifest, _, _ = verified_manifest(handle)
+        if (manifest.get("project"), manifest.get("branch"), manifest.get("revision")) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError(
+                "Use harness or board fit evidence for the accepted revision attached to this turn"
+            )
+
+    @server.tool()
+    def harness_plan(request: HarnessPlan) -> dict[str, object]:
+        """Compare cable routes on the checked board and attached mechanical revision."""
+        check_harness_context(request.handle)
+        result = route_harness(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("handle", "run", "revision", "harness")}
+
+    @server.tool()
+    def simulation_export(request: HarnessSimulation) -> dict[str, object]:
+        """Export the checked harness and a generated passive DC analysis deck."""
+        check_harness_context(request.handle)
+        return export_simulation(request)
 
     @server.tool()
     def mcad_ecad_check(request: CheckFit) -> dict[str, object]:

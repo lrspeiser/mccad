@@ -298,3 +298,9 @@ A 5 mm base fails the 6 mm drawing requirement. McCAD rebuilds the plate and ris
 [Watch the 27-second replay](../examples/milestones/33-eda-fit.mp4) · [Download PCB, STEP and fit evidence](../examples/sensor-interface-eda.zip) · [KiCad workflow](eda-fit.md)
 
 J1 moves 10 mm on the routed sensor board, carrying both attached trace ends. The new connector position conflicts with the old wall. McCAD moves the enclosure opening, checks the connector, plug approach and mount again, and exports the corrected assembly and revised board files.
+
+## 34 · Harness routing and DC analysis
+
+[Watch the 28-second replay](../examples/milestones/34-harness.mp4) · [Download STEP, cut list and SPICE](../examples/sensor-harness.zip) · [Harness workflow](harness-routing.md)
+
+The direct sensor cable hits the installed guard. A tight detour clears the guard but fails the stated bend radius. The passing route has 4 mm bends and 1.50 mm nearest modeled clearance. The exact harness shapes, pin mapping and ngspice reference case are part of the replay.

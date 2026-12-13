@@ -56,6 +56,7 @@ from .eda import (
     eda_validate,
     mcad_ecad_check,
 )
+from .harness import HarnessPlan, HarnessSimulation, harness_plan, simulation_export
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
@@ -142,6 +143,8 @@ COMMANDS = {
     "/v2/release/authorize": (Authorize, authorize_release),
     "/v2/release/publish": (BundleRef, publish_release),
     "/v2/artifacts/register": (RegisterCAD, register),
+    "/v2/eda/harness": (HarnessPlan, harness_plan),
+    "/v2/analysis/simulation-export": (HarnessSimulation, simulation_export),
     "/v2/eda/import": (ImportBoard, eda_import),
     "/v2/eda/read": (BundleRef, eda_design_read),
     "/v2/eda/plan": (BoardMove, eda_plan),

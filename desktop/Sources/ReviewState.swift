@@ -28,6 +28,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
     @Published private(set) var bom: BOMReview?
+    @Published private(set) var harness: HarnessReview?
     @Published private(set) var pcb: PCBReview?
     @Published private(set) var shop: ShopReview?
     @Published private(set) var mass: MassReview?
@@ -91,11 +92,13 @@ final class ReviewState: ObservableObject {
             let weighing = try MassReview.load(item)
             let delivery = try ShopReview.load(item)
             let electronics = try PCBReview.load(item)
+            let cabling = try HarnessReview.load(item)
             model = scene
             structural = analysis
             mass = weighing
             shop = delivery
             pcb = electronics
+            harness = cabling
             structuralField = nil
             bom = bill
             motion = motionReview
@@ -166,6 +169,26 @@ final class ReviewState: ObservableObject {
         guard let active, shop != nil, operation == nil else { return }
         openVerified(active.folder.appendingPathComponent(name), in: active,
                      label: "Checking shop file", reveal: true)
+    }
+
+    func showHarnessRoute(_ route: HarnessReview.Candidate) {
+        guard let active, harness != nil else { return }
+        do {
+            let data = try route.viewer_file.map {
+                try active.checkedFile(active.folder.appendingPathComponent($0))
+            } ?? active.checkedViewer()
+            model = try ReviewScene(data: data)
+            select(nil)
+            hidden = []
+            requested = []
+            redraw()
+        } catch { problem = error.localizedDescription }
+    }
+
+    func showHarnessCuts() {
+        guard let active, harness?.status == "clear", operation == nil else { return }
+        openVerified(active.folder.appendingPathComponent("harness-cuts.csv"), in: active,
+                     label: "Checking cut list", reveal: true)
     }
 
     func showPCBFile(_ name: String) {

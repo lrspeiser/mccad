@@ -35,6 +35,9 @@ from .eda import eda_import as import_board
 from .eda import eda_plan as plan_board
 from .eda import eda_validate as validate_board
 from .eda import mcad_ecad_check as check_ecad
+from .harness import HarnessPlan, HarnessSimulation
+from .harness import harness_plan as route_harness
+from .harness import simulation_export as export_simulation
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
@@ -290,6 +293,18 @@ def release_authorize(request: Authorize) -> dict[str, object]:
 def release_publish(request: BundleRef) -> dict[str, object]:
     """Freeze an authorized local shop-review package and return its signed files."""
     return publish_release(request)
+
+
+@server.tool()
+def harness_plan(request: HarnessPlan) -> dict[str, object]:
+    """Compare swept cable routes and check pin mapping, bends, and plug access."""
+    return route_harness(request)
+
+
+@server.tool()
+def simulation_export(request: HarnessSimulation) -> dict[str, object]:
+    """Export the checked harness geometry inputs and an optional ngspice-verified DC loop."""
+    return export_simulation(request)
 
 
 @server.tool()

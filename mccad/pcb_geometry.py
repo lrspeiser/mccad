@@ -84,30 +84,37 @@ def box(center, size):
     return cq.Solid.makeBox(*size, pnt=tuple(origin))
 
 
+def envelope_frame(board, spec, datum):
+    ref = spec["ref"]
+    row = board["components"].get(ref)
+    if not row:
+        raise ValueError(f"Missing footprint {ref} for the declared envelope")
+    size = spec["size_mm"]
+    x, y, z = spec["offset_mm"]
+    back = row["layer"] == "B.Cu"
+    h = size[2]
+    center = (x, -y if back else y, -z - h / 2 if back else board["thickness_mm"] + z + h / 2)
+    loc = cq.Location(point(row["at_mm"], datum), (0, 0, 1), row["angle_deg"])
+    access = spec["access"]
+    if not access:
+        return loc, center, size, None
+    axis = 0 if access["direction"].endswith("x") else 1
+    side = 1 if access["direction"][0] == "+" else -1
+    if back and axis == 1:
+        side *= -1
+    return loc, center, size, (axis, side)
+
+
 def component_solids(board, envelopes, datum):
     bodies, corridors = {}, {}
     for spec in envelopes:
-        ref = spec["ref"]
-        row = board["components"].get(ref)
-        if not row:
-            raise ValueError(f"Missing footprint {ref} for the declared envelope")
-        name = "pcb_" + ref
-        w, d, h = spec["size_mm"]
-        x, y, z = spec["offset_mm"]
-        # Envelope dimensions are front footprint-local XY, reflected on the board's back face.
-        back = row["layer"] == "B.Cu"
-        center = (x, -y if back else y, -z - h / 2 if back else board["thickness_mm"] + z + h / 2)
-        loc = cq.Location(point(row["at_mm"], datum), (0, 0, 1), row["angle_deg"])
-        bodies[name] = box(center, [w, d, h]).moved(loc)
-        access = spec["access"]
-        if access:
-            axis, side = (
-                (0 if access["direction"].endswith("x") else 1),
-                (1 if access["direction"][0] == "+" else -1),
-            )
-            if back and axis == 1:
-                side *= -1
-            size, offset = [w, d, h], list(center)
+        name = "pcb_" + spec["ref"]
+        loc, center, size, direction = envelope_frame(board, spec, datum)
+        bodies[name] = box(center, size).moved(loc)
+        if direction:
+            access = spec["access"]
+            axis, side = direction
+            size, offset = list(size), list(center)
             offset[axis] += side * (size[axis] + access["travel_mm"]) / 2
             size[axis] = access["travel_mm"]
             for i in set(range(3)) - {axis}:
@@ -163,11 +170,11 @@ def mounting_result(declared, board, mechanical, frame, datum):
     return result
 
 
-def deliver(root, objects, kinds):
+def deliver(root, objects, kinds, *, basename="assembly"):
     assembly = cq.Assembly(name="mccad_ecad_review")
     for name, shape in objects.items():
         assembly.add(shape, name=name)
-    step = root / "assembly.step"
+    step = root / f"{basename}.step"
     assembly.export(str(step))
     observed = readback(step, objects)
     tree = {"source": sha(step), "definitions": {}, "instances": []}
@@ -175,6 +182,8 @@ def deliver(root, objects, kinds):
         "board": [0.09, 0.49, 0.31, 1],
         "component": [0.73, 0.52, 0.24, 1],
         "mechanical": [0.25, 0.43, 0.57, 1],
+        "cable": [0.10, 0.57, 0.63, 1],
+        "plug": [0.87, 0.56, 0.21, 1],
     }
     with TemporaryDirectory(dir=root) as temp:
         cache = Path(temp)
@@ -198,7 +207,7 @@ def deliver(root, objects, kinds):
         check = summary(cache, tree)
         if check["unmeshed_occurrences"]:
             raise ValueError("Review meshes are incomplete")
-        glb(cache, tree, root / "assembly.glb")
+        glb(cache, tree, root / f"{basename}.glb")
     return check
 
 

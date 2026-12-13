@@ -67,6 +67,10 @@ Ask CAD Chat to plan a clearance study on the accepted native assembly. Give the
 
 Ask CAD Chat for assembly or part drawings of the accepted native revision. Provide any thickness or other overall requirements you want checked and the coordinate of a section if needed. Select the resulting **Drawing review** bundle and click **Open drawing** to view the checked PDF. The Checks inspector shows the model spans alongside their targets, and **Show STEP** reveals the source CAD. [Drawing workflow and sample files](shop-drawings.md)
 
+## Review cable routes
+
+Ask CAD Chat or a connected agent to run the harness check from the pinned board-fit review. Give it the remote endpoint and pin map, wire and plug information, and the proposed waypoints. In **Harness**, switch candidate routes and click an issue to highlight the affected solid. The selected passing route provides its STEP and cut list. [Harness workflow and DC export](harness-routing.md)
+
 ## Review a KiCad board and its enclosure
 
 Open a `.kicad_pcb` through **Open CAD**, or use a connected agent to import and position a signed board revision on an enclosure. Select **Electronics** to open the board files and highlight body, access or mounting issues. [KiCad and enclosure workflow](eda-fit.md)

@@ -1011,6 +1011,96 @@
         }
       }
     },
+    "/v2/eda/harness": {
+      "post": {
+        "operationId": "harnessPlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HarnessPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/analysis/simulation-export": {
+      "post": {
+        "operationId": "simulationExport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HarnessSimulation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/eda/import": {
       "post": {
         "operationId": "edaImport",
@@ -4548,6 +4638,335 @@
           "size"
         ],
         "title": "RegisterCAD",
+        "type": "object"
+      },
+      "Plug": {
+        "additionalProperties": false,
+        "properties": {
+          "length_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Length Mm",
+            "type": "number"
+          },
+          "diameter_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Diameter Mm",
+            "type": "number"
+          },
+          "service_travel_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Service Travel Mm",
+            "type": "number"
+          },
+          "termination": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Termination",
+            "type": "string"
+          },
+          "basis": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "length_mm",
+          "diameter_mm",
+          "service_travel_mm",
+          "termination",
+          "basis"
+        ],
+        "title": "Plug",
+        "type": "object"
+      },
+      "Remote": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "at_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "At Mm",
+            "type": "array"
+          },
+          "entry_direction": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Entry Direction",
+            "type": "array"
+          },
+          "pins": {
+            "maxProperties": 64,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[0-9A-Za-z_.+-]+$": {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "propertyNames": {
+              "maxLength": 32,
+              "minLength": 1
+            },
+            "title": "Pins",
+            "type": "object"
+          },
+          "termination": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Termination",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "at_mm",
+          "entry_direction",
+          "pins",
+          "termination"
+        ],
+        "title": "Remote",
+        "type": "object"
+      },
+      "Route": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "via_mm": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 16,
+            "title": "Via Mm",
+            "type": "array"
+          },
+          "bend_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Bend Radius Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "bend_radius_mm"
+        ],
+        "title": "Route",
+        "type": "object"
+      },
+      "Wire": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "source_pin": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9A-Za-z_.+-]+$",
+            "title": "Source Pin",
+            "type": "string"
+          },
+          "remote_pin": {
+            "maxLength": 32,
+            "minLength": 1,
+            "pattern": "^[0-9A-Za-z_.+-]+$",
+            "title": "Remote Pin",
+            "type": "string"
+          },
+          "awg": {
+            "maximum": 40,
+            "minimum": 8,
+            "title": "Awg",
+            "type": "integer"
+          },
+          "color": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Color",
+            "type": "string"
+          },
+          "insulated_od_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Insulated Od Mm",
+            "type": "number"
+          },
+          "strip_mm": {
+            "maximum": 25,
+            "minimum": 0,
+            "title": "Strip Mm",
+            "type": "number"
+          },
+          "service_allowance_mm": {
+            "default": 0,
+            "maximum": 500,
+            "minimum": 0,
+            "title": "Service Allowance Mm",
+            "type": "number"
+          },
+          "contact_ohm_each_end": {
+            "default": 0,
+            "maximum": 10,
+            "minimum": 0,
+            "title": "Contact Ohm Each End",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "source_pin",
+          "remote_pin",
+          "awg",
+          "color",
+          "insulated_od_mm",
+          "strip_mm"
+        ],
+        "title": "Wire",
+        "type": "object"
+      },
+      "HarnessPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "footprint": {
+            "pattern": "^[a-zA-Z0-9_.+-]{1,48}$",
+            "title": "Footprint",
+            "type": "string"
+          },
+          "plug": {
+            "$ref": "#/components/schemas/Plug"
+          },
+          "remote": {
+            "$ref": "#/components/schemas/Remote"
+          },
+          "wires": {
+            "items": {
+              "$ref": "#/components/schemas/Wire"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Wires",
+            "type": "array"
+          },
+          "bundle_od_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Bundle Od Mm",
+            "type": "number"
+          },
+          "minimum_bend_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Minimum Bend Radius Mm",
+            "type": "number"
+          },
+          "clearance_mm": {
+            "default": 0.5,
+            "maximum": 30,
+            "minimum": 0,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "footprint",
+          "plug",
+          "remote",
+          "wires",
+          "bundle_od_mm",
+          "minimum_bend_radius_mm",
+          "routes"
+        ],
+        "title": "HarnessPlan",
+        "type": "object"
+      },
+      "HarnessSimulation": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "supply_wire": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Supply Wire",
+            "type": "string"
+          },
+          "return_wire": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Return Wire",
+            "type": "string"
+          },
+          "source_voltage_v": {
+            "exclusiveMinimum": 0,
+            "maximum": 60,
+            "title": "Source Voltage V",
+            "type": "number"
+          },
+          "load_ohm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Load Ohm",
+            "type": "number"
+          },
+          "verify_ngspice": {
+            "default": false,
+            "title": "Verify Ngspice",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "handle",
+          "supply_wire",
+          "return_wire",
+          "source_voltage_v",
+          "load_ohm"
+        ],
+        "title": "HarnessSimulation",
         "type": "object"
       },
       "BoardFile": {
