@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "servers": [
     {
@@ -1516,6 +1516,43 @@
         "title": "Footprint",
         "type": "object"
       },
+      "ForcePort": {
+        "additionalProperties": false,
+        "properties": {
+          "x_mm": {
+            "maximum": 240,
+            "minimum": 0,
+            "title": "X Mm",
+            "type": "integer"
+          },
+          "y_mm": {
+            "maximum": 180,
+            "minimum": 0,
+            "title": "Y Mm",
+            "type": "integer"
+          },
+          "fx_n": {
+            "maximum": 500,
+            "minimum": -500,
+            "title": "Fx N",
+            "type": "number"
+          },
+          "fy_n": {
+            "maximum": 500,
+            "minimum": -500,
+            "title": "Fy N",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_mm",
+          "y_mm",
+          "fx_n",
+          "fy_n"
+        ],
+        "title": "ForcePort",
+        "type": "object"
+      },
       "Housing": {
         "additionalProperties": false,
         "properties": {
@@ -1853,6 +1890,36 @@
         "title": "MountingPlate",
         "type": "object"
       },
+      "Reserve": {
+        "additionalProperties": false,
+        "properties": {
+          "x_mm": {
+            "maximum": 240,
+            "minimum": 0,
+            "title": "X Mm",
+            "type": "integer"
+          },
+          "y_mm": {
+            "maximum": 180,
+            "minimum": 0,
+            "title": "Y Mm",
+            "type": "integer"
+          },
+          "radius_mm": {
+            "maximum": 120,
+            "minimum": 1,
+            "title": "Radius Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x_mm",
+          "y_mm",
+          "radius_mm"
+        ],
+        "title": "Reserve",
+        "type": "object"
+      },
       "Riser": {
         "additionalProperties": false,
         "properties": {
@@ -1976,6 +2043,29 @@
         "title": "Riser",
         "type": "object"
       },
+      "SiteXY": {
+        "additionalProperties": false,
+        "properties": {
+          "x_mm": {
+            "maximum": 240,
+            "minimum": 0,
+            "title": "X Mm",
+            "type": "integer"
+          },
+          "y_mm": {
+            "maximum": 180,
+            "minimum": 0,
+            "title": "Y Mm",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "x_mm",
+          "y_mm"
+        ],
+        "title": "SiteXY",
+        "type": "object"
+      },
       "Support": {
         "additionalProperties": false,
         "properties": {
@@ -2049,6 +2139,116 @@
         "title": "Support",
         "type": "object"
       },
+      "Transfer": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "transfer_load.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "width_mm": {
+            "maximum": 240,
+            "minimum": 60,
+            "multipleOf": 4,
+            "title": "Width Mm",
+            "type": "integer"
+          },
+          "height_mm": {
+            "maximum": 180,
+            "minimum": 40,
+            "multipleOf": 4,
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/SiteXY"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Anchors",
+            "type": "array"
+          },
+          "loads": {
+            "description": "Each port defines a separate static load case in the XY plane.",
+            "items": {
+              "$ref": "#/components/schemas/ForcePort"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/Reserve"
+            },
+            "maxItems": 6,
+            "title": "Keepouts",
+            "type": "array"
+          },
+          "clearance_mm": {
+            "default": 2,
+            "maximum": 15,
+            "minimum": 0.5,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "max_motion_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Max Motion Mm",
+            "type": "number"
+          },
+          "max_stress_mpa": {
+            "description": "Limit on sampled elastic von Mises stress, including hole regions.",
+            "exclusiveMinimum": 0,
+            "maximum": 200,
+            "title": "Max Stress Mpa",
+            "type": "number"
+          },
+          "min_engagement_mm": {
+            "default": 5,
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Min Engagement Mm",
+            "type": "number"
+          },
+          "tapped_depth_mm": {
+            "default": 8,
+            "maximum": 20,
+            "minimum": 2,
+            "title": "Tapped Depth Mm",
+            "type": "number"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "width_mm",
+          "height_mm",
+          "anchors",
+          "loads",
+          "max_motion_mm",
+          "max_stress_mpa"
+        ],
+        "title": "Transfer",
+        "type": "object"
+      },
       "Synthesize": {
         "additionalProperties": false,
         "properties": {
@@ -2077,7 +2277,8 @@
                 "install_instruments.v1": "#/components/schemas/Installation",
                 "mount_equipment.v1": "#/components/schemas/MountingPlate",
                 "raise_display.v1": "#/components/schemas/Riser",
-                "support_load.v1": "#/components/schemas/Support"
+                "support_load.v1": "#/components/schemas/Support",
+                "transfer_load.v1": "#/components/schemas/Transfer"
               },
               "propertyName": "kind"
             },
@@ -2096,6 +2297,9 @@
               },
               {
                 "$ref": "#/components/schemas/Riser"
+              },
+              {
+                "$ref": "#/components/schemas/Transfer"
               }
             ],
             "title": "Requirement"
@@ -2288,6 +2492,45 @@
               "op",
               "origin",
               "radius",
+              "height"
+            ]
+          },
+          {
+            "description": "Simple XY loop in model units, implicitly closed, extruded from z toward +Z.",
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "extrude"
+              },
+              "profile": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "maxItems": 256,
+                "minItems": 3
+              },
+              "z": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "profile",
+              "z",
               "height"
             ]
           },

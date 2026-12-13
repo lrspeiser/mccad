@@ -1,6 +1,6 @@
 # Design, edit and build through agents
 
-McCAD 0.5 adds [cross-material design comparisons, display stands and assembly films](stand.md). McCAD 0.4 introduced [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
+McCAD 0.6 adds [generated plate topologies](topology.md) and simple polygon extrusion. McCAD 0.5 added [cross-material design comparisons, display stands and assembly films](stand.md). McCAD 0.4 introduced [installed systems and nested assemblies](installed.md). McCAD 0.3 added [functional synthesis and a reference equipment library](synthesis.md). McCAD 0.2 introduced a local revision service, a Rust compiler for constructive solid geometry, and an electromechanical enclosure generator. The original [carrier study](demo.md) remains available. This guide describes the running software. The [production design](architecture.md) covers future extensions.
 
 ## Install
 
@@ -118,6 +118,7 @@ The [Rust model](../crates/model/src/lib.rs) defines the [graph schema](../contr
 |---|---|
 | `box` | Minimum corner and three positive lengths |
 | `cylinder` | Bottom center, positive radius and height along +Z |
+| `extrude` | Supply `profile` as 3–256 XY vertices in order, bottom `z` and positive `height`. The loop closes automatically. Use simple loops without repeated or consecutive collinear vertices. Use separate cutters for holes and internal windows. |
 | `regular_prism` | A regular polygon with 3–64 sides. Provide `sides`, `across_flats`, `origin` and `height`. The first face has outward normal +X. |
 | `cut` | Subtract tool from stock. Empty cuts fail at build time. |
 | `fuse` | Unite two features. Every evaluated feature must produce one valid solid. |

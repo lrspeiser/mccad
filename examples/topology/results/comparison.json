@@ -1,0 +1,325 @@
+{
+  "robot": {
+    "brief_sha256": "84c84aeb9f9e15edf9690a8306b9c49f8f3152304adceb22b8454bc24a82c4be",
+    "revision": "fd1d5deb7fbdb7f8009c126dea45e159d853e7282f0d80073be6dc8189a0e41c",
+    "parent": null,
+    "trial": "f14cc68363dbb7a4d0e3c1d1",
+    "properties": {
+      "fit": {
+        "assembly_sha256": "222bd9c5522603c6d246726ed32d1a1e8e379487d0ea8764d343d3591f40d7f8",
+        "dxf": {
+          "segments": 126,
+          "circles": 3
+        },
+        "joints": 3,
+        "interfaces": [
+          {
+            "center_mm": [
+              12,
+              12
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          },
+          {
+            "center_mm": [
+              12,
+              84
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          },
+          {
+            "center_mm": [
+              148,
+              48
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          }
+        ],
+        "clearances_mm": [
+          3.4153955171870765
+        ],
+        "obstructions": 0
+      },
+      "cases": [
+        {
+          "at_mm": [
+            148,
+            48
+          ],
+          "load_n": [
+            0.0,
+            -100.0
+          ],
+          "motion_mm": 0.023289486778390857,
+          "peak_mpa": 11.728606706426724,
+          "force_imbalance": 2.46480049884918e-12,
+          "moment_imbalance": 2.3419488570652904e-12,
+          "support_n": [
+            -1.7337242752546445e-12,
+            100.00000000024649
+          ]
+        }
+      ],
+      "batch_usd_cents": 20338
+    },
+    "archive_sha256": "d3a1553a1261f5e67e40cbc14ffaa30124fed0ebaff0ffa689595ccf71b2ed80",
+    "mass_g": 50.94437842284094,
+    "solids": 7,
+    "screen_passed": 11,
+    "attempts": [
+      {
+        "trial": "f14cc68363dbb7a4d0e3c1d1",
+        "profile": "d4bbdb459fac10099523f78405203eb0c5321f664b962f479bd94b9f0645e4b5",
+        "mass_g": 50.94437842284094,
+        "displacement_mm": [
+          0.023289486778390857
+        ],
+        "failed": []
+      },
+      {
+        "trial": "ad223ab7314a424bf2cace68",
+        "profile": "de44af0afea2fad5167914424cd9285a8dbf80a2ace97b242cd00bc47d946556",
+        "mass_g": 54.40862306501348,
+        "displacement_mm": [
+          0.020013344579317322
+        ],
+        "failed": []
+      }
+    ]
+  },
+  "lab": {
+    "brief_sha256": "5dc1e4b115ce8750e40a227ee5eef934ce0946c769a09ad2ec9c132e9b980bb0",
+    "revision": "68ef099e26d875cf20561fb14466cbaa5eadb891dd3ddce76b03cd1c51d91582",
+    "parent": null,
+    "trial": "8992ca51d7f81569f705f09e",
+    "properties": {
+      "fit": {
+        "assembly_sha256": "ac8a29159483dcc65aac5d98502ef7efb74f302c9a6628bff69e53d416251b6d",
+        "dxf": {
+          "segments": 126,
+          "circles": 4
+        },
+        "joints": 4,
+        "interfaces": [
+          {
+            "center_mm": [
+              12,
+              12
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          },
+          {
+            "center_mm": [
+              164,
+              12
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          },
+          {
+            "center_mm": [
+              40,
+              108
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          },
+          {
+            "center_mm": [
+              144,
+              96
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          }
+        ],
+        "clearances_mm": [
+          4.806553815166351
+        ],
+        "obstructions": 0
+      },
+      "cases": [
+        {
+          "at_mm": [
+            40,
+            108
+          ],
+          "load_n": [
+            65.0,
+            -45.0
+          ],
+          "motion_mm": 0.0036734762722142648,
+          "peak_mpa": 4.632500100594884,
+          "force_imbalance": 1.233064150582394e-13,
+          "moment_imbalance": 1.791010202326139e-14,
+          "support_n": [
+            -65.00000000000975,
+            45.00000000000002
+          ]
+        },
+        {
+          "at_mm": [
+            144,
+            96
+          ],
+          "load_n": [
+            -50.0,
+            -80.0
+          ],
+          "motion_mm": 0.003808056524168693,
+          "peak_mpa": 5.438692925873822,
+          "force_imbalance": 3.608178621812192e-13,
+          "moment_imbalance": 9.903550681860384e-14,
+          "support_n": [
+            50.000000000034035,
+            80.00000000000045
+          ]
+        }
+      ],
+      "batch_usd_cents": 20338
+    },
+    "archive_sha256": "2d566da1ae3e9432cd614348a08384a3f0378a09ab1eea99e53599c1c0db1d0b",
+    "mass_g": 55.026108535341336,
+    "solids": 9,
+    "screen_passed": 14,
+    "attempts": [
+      {
+        "trial": "8992ca51d7f81569f705f09e",
+        "profile": "26c877be90d905902704a7d238924192b22da3f6a3097e97fc54ec6266614fd0",
+        "mass_g": 55.026108535341336,
+        "displacement_mm": [
+          0.0036734762722142648,
+          0.003808056524168693
+        ],
+        "failed": []
+      },
+      {
+        "trial": "ab09cd31c544ff5259ecb36f",
+        "profile": "b17c792358237f3673a48bac20e26ae9b263b9ed28b04f25cbaa1169c41effbc",
+        "mass_g": 58.66677495748004,
+        "displacement_mm": [
+          0.003190976022591028,
+          0.003622183386730511
+        ],
+        "failed": []
+      }
+    ]
+  },
+  "precision": {
+    "brief_sha256": "f96550fc33014cb5403864418d9c67c04792221158293f5eb03ebbe718fb9a70",
+    "revision": "d9df71c9e9be64717d656e9ab0838d364c8b7352a9a4017e153a611657d461f3",
+    "parent": "fd1d5deb7fbdb7f8009c126dea45e159d853e7282f0d80073be6dc8189a0e41c",
+    "trial": "7a0831497b7681591b5d9f1f",
+    "properties": {
+      "fit": {
+        "assembly_sha256": "0c2c5d8905ca629566311de035e83fb2b6d0986b4d242ea5a7bb68e9406ed10b",
+        "dxf": {
+          "segments": 122,
+          "circles": 3
+        },
+        "joints": 3,
+        "interfaces": [
+          {
+            "center_mm": [
+              12,
+              12
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          },
+          {
+            "center_mm": [
+              12,
+              84
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          },
+          {
+            "center_mm": [
+              148,
+              48
+            ],
+            "engagement_mm": 5.825,
+            "radial_gap_mm": 0.25
+          }
+        ],
+        "clearances_mm": [
+          3.4153955171871027
+        ],
+        "obstructions": 0
+      },
+      "cases": [
+        {
+          "at_mm": [
+            148,
+            48
+          ],
+          "load_n": [
+            0.0,
+            -100.0
+          ],
+          "motion_mm": 0.017971141534007768,
+          "peak_mpa": 12.835053875263336,
+          "force_imbalance": 8.210519138601048e-13,
+          "moment_imbalance": 1.2173586583230645e-12,
+          "support_n": [
+            1.467093113660667e-11,
+            100.00000000008079
+          ]
+        }
+      ],
+      "batch_usd_cents": 20338
+    },
+    "archive_sha256": "be7aef6e616fb08fa0a25d7464443039d9d870d385a076764c82cea481748a98",
+    "mass_g": 60.432410218583485,
+    "solids": 7,
+    "screen_passed": 11,
+    "attempts": [
+      {
+        "trial": "f14cc68363dbb7a4d0e3c1d1",
+        "profile": "d4bbdb459fac10099523f78405203eb0c5321f664b962f479bd94b9f0645e4b5",
+        "mass_g": 50.94437842284094,
+        "displacement_mm": [
+          0.023289486778390857
+        ],
+        "failed": [
+          "load_0.motion_mm"
+        ]
+      },
+      {
+        "trial": "ad223ab7314a424bf2cace68",
+        "profile": "de44af0afea2fad5167914424cd9285a8dbf80a2ace97b242cd00bc47d946556",
+        "mass_g": 54.40862306501348,
+        "displacement_mm": [
+          0.020013344579317322
+        ],
+        "failed": [
+          "load_0.motion_mm"
+        ]
+      },
+      {
+        "trial": "7a0831497b7681591b5d9f1f",
+        "profile": "112e5fae78e1ef985f2e3657a66b5ac676406e16b2911ec82b3ff1c0bdd1602b",
+        "mass_g": 60.432410218583485,
+        "displacement_mm": [
+          0.017971141534007768
+        ],
+        "failed": []
+      },
+      {
+        "trial": "dec454714b7509e5fb601712",
+        "profile": "d21ddfbeef63565f39748cc2eef80bed47a46e3cc25803eafd986d19c133ad8c",
+        "mass_g": 69.38711704275099,
+        "displacement_mm": [
+          0.015657142647833133
+        ],
+        "failed": []
+      }
+    ]
+  }
+}

@@ -67,3 +67,17 @@ uv run --locked python -m examples.stand_pack out/stand-demo out/display-stand.z
 ```
 
 Use a fresh frame directory per run. The renderers in this guide are examples tailored to the recorded designs. A new design family needs its own camera, captions and assembly order. Preserve the distinction between the solver's checks, a deliberate failure demonstration and physical tests.
+
+## 06 · Shapes generated from loads and obstacles
+
+[Watch the engineering review](../examples/milestones/06-topology.mp4) · [Inputs, check results and STEP files](topology.md)
+
+The first shot shows supports, loads and a clearance envelope. The animation uses the solver's recorded density samples every two iterations. It displays the trial geometry and the stress field recovered from the stiffer design's STEP file. The final assembly begins on a blank background. Screw rotation and surface finishes are illustrative. The fixture shot shows two independent load cases together to locate both force inputs.
+
+After generating the packages with `uv run --locked --extra fea python -m examples.topology_runs out/topology`, run the following commands with the isolated film environment above. Use a fresh directory on every geometry change.
+
+```sh
+.tools/film/bin/python -m examples.film.transfer_render .tools/transfer --results out/topology
+.tools/film/bin/python -m examples.film.transfer .tools/transfer out/transfer.mp4 --results out/topology
+.tools/film/bin/python -m examples.film.transfer_poster .tools/transfer out/topology/comparison.jpg --results out/topology
+```

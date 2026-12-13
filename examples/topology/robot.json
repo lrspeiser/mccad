@@ -1,0 +1,16 @@
+{
+  "project": "robot-offset-bracket",
+  "requirement": {
+    "kind": "transfer_load.v1",
+    "width_mm": 160, "height_mm": 96,
+    "anchors": [{"x_mm": 12, "y_mm": 12}, {"x_mm": 12, "y_mm": 84}],
+    "loads": [{"x_mm": 148, "y_mm": 48, "fx_n": 0, "fy_n": -100}],
+    "keepouts": [{"x_mm": 74, "y_mm": 48, "radius_mm": 23}],
+    "clearance_mm": 3,
+    "max_motion_mm": 0.08,
+    "max_stress_mpa": 110,
+    "max_mass_g": 140,
+    "quantity": 2
+  },
+  "parallel_trials": 2
+}

@@ -2,7 +2,15 @@
 
 **Headless electromechanical CAD for agents.** Send a design brief through an API or MCP. Explore competing mechanical structures and circuits, compare their tradeoffs, then build CAD files and simulation evidence for a selected design. McCAD has no interactive editor.
 
-**McCAD 0.5** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+**McCAD 0.6** can take functional limits, select dimensions and parts, simulate finalists and publish a passing design as an editable revision. The same headless service handles an FRC control plate, a lab fixture, a computer mount, a structural support and a reference electronics enclosure. These are bounded engineering studies. Hardware validation and manufacturing release remain open.
+
+## Generate geometry from loads
+
+Supply anchor locations, force vectors, a region to keep clear and limits on mass, displacement and stress. McCAD searches for load paths and turns them into a new cut profile. It generates STEP and DXF, chooses fasteners and verifies the exported plate on two independent meshes. Tightening the displacement limit from 0.080 to 0.020 mm caused two rejections and a change from a 50.94 g bracket to a 60.43 g one.
+
+**[Watch the geometry and assembly film](examples/milestones/06-topology.mp4)** · [Inspect the solver and its assumptions](docs/topology.md) · [Robot package](examples/topology/results/precision.zip) · [Fixture package](examples/topology/results/lab.zip)
+
+![Two sets of mounting points and loads, their computed material layouts and resulting STEP assemblies](examples/topology/results/comparison.jpg)
 
 ## Design a display stand
 

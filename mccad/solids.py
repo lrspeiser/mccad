@@ -27,6 +27,14 @@ def evaluate(features, order):
                 body = cq.Solid.makeBox(*op["size"], pnt=tuple(op["origin"]))
             case "cylinder":
                 body = cq.Solid.makeCylinder(op["radius"], op["height"], pnt=tuple(op["origin"]))
+            case "extrude":
+                body = (
+                    cq.Workplane("XY", origin=(0, 0, op["z"]))
+                    .polyline([tuple(p) for p in op["profile"]])
+                    .close()
+                    .extrude(op["height"])
+                    .val()
+                )
             case "regular_prism":
                 angle = math.pi / op["sides"]
                 radius = op["across_flats"] / (2 * math.cos(angle))

@@ -98,7 +98,7 @@ def orders(length, count):
     return [SCREWS[length].order(count), WASHER.order(2 * count), NUT.order(count)]
 
 
-def add_hardware(graph, length):
+def add_hardware(graph, length, *, with_nut=True):
     """Smooth mating cylinders represent threads. Effective density preserves catalog mass."""
     f = graph["features"]
 
@@ -126,10 +126,11 @@ def add_hardware(graph, length):
     hexagon("m4_socket", 3, 2, 3)
     cut("m4_screw", "m4_blank", "m4_socket")
     define("m4_screw", pi * (length * 4 + HEAD_MM * 3.5**2) - sqrt(3) * 3**2, SCREWS[length])
-    hexagon("nut_blank", NUT_FLATS, 0, NUT_MM)
     cylinder("m4_clear", 2, -1, 5)
-    cut("m4_nut", "nut_blank", "m4_clear")
-    define("m4_nut", (sqrt(3) * NUT_FLATS**2 / 2 - 4 * pi) * NUT_MM, NUT)
+    if with_nut:
+        hexagon("nut_blank", NUT_FLATS, 0, NUT_MM)
+        cut("m4_nut", "nut_blank", "m4_clear")
+        define("m4_nut", (sqrt(3) * NUT_FLATS**2 / 2 - 4 * pi) * NUT_MM, NUT)
     cylinder("washer_blank", 4, 0, WASHER_MM)
     cut("m4_washer", "washer_blank", "m4_clear")
     define("m4_washer", 12 * pi * WASHER_MM, WASHER)

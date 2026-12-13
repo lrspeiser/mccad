@@ -6,7 +6,9 @@ The sequence below is an engineering proposal. Counts and tolerances are initial
 
 ## Current implementation
 
-Release 0.5 adds [display risers and grouped comparisons](stand.md). For each major design milestone, show a [short film](milestones.md) from blank workspace through modeled assembly. Show the evidence behind the selection, label diagnostic faults and distinguish physical validation from CAD checks.
+Release 0.6 adds [inverse design of aluminum plates](topology.md), editable polygon extrusions, mesh replay from plate STEP and load-case feedback into selection. The search supports a bounded planar domain. Mechanisms, full joint behavior, out-of-plane effects and physical testing remain open.
+
+Release 0.5 added [display risers and grouped comparisons](stand.md). For each major design milestone, show a [short film](milestones.md) from blank workspace through modeled assembly. Show the evidence behind the selection, label diagnostic faults and distinguish physical validation from CAD checks.
 
 Release 0.4 added [nested assembly frames and installed electronics](installed.md). The solver now transfers a housing's placement and mounting pattern to the panel, selects a tolerance-aware fastener stack, reopens the assembly and checks access. Moving joints, structural load transfer, measured component data and full build qualification are open.
 

@@ -28,7 +28,7 @@ def equipment_catalog() -> dict[str, object]:
 
 @server.tool()
 def design_synthesize(request: Synthesize) -> dict[str, object]:
-    """Design supports, enclosures, equipment plates, installed instruments or display risers.
+    """Design supports, enclosures, equipment plates, instruments, risers or load-bearing profiles.
     Supply engineering limits. Use screen_only for a dry run. A selected trial creates
     an editable revision and a signed bundle. Use artifact_read to retrieve its files.
     Set base to the current revision when changing an existing project.

@@ -103,6 +103,13 @@ pub enum Feature {
         radius: f64,
         height: f64,
     },
+    /// Simple XY loop in model units, implicitly closed, extruded from z toward +Z.
+    Extrude {
+        #[schemars(length(min = 3, max = 256))]
+        profile: Vec<[f64; 2]>,
+        z: f64,
+        height: f64,
+    },
     /// Regular polygon centred on the bottom face. Flat normal along +X.
     RegularPrism {
         origin: Point,
@@ -199,6 +206,50 @@ fn hash(value: impl Serialize) -> String {
     )
 }
 
+// Work in exact integer microns after normalization. Differences are at most
+// 10^7, so cross-products fit in i64, even at the coordinate limit.
+type Vertex = [i64; 2];
+
+fn orientation(a: Vertex, b: Vertex, c: Vertex) -> i64 {
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+}
+
+fn intersects(a: Vertex, b: Vertex, c: Vertex, d: Vertex) -> bool {
+    for i in 0..2 {
+        if a[i].max(b[i]) < c[i].min(d[i]) || c[i].max(d[i]) < a[i].min(b[i]) {
+            return false;
+        }
+    }
+    orientation(a, b, c).signum() * orientation(a, b, d).signum() <= 0
+        && orientation(c, d, a).signum() * orientation(c, d, b).signum() <= 0
+}
+
+fn profile_loop(points: &mut [[f64; 2]], factor: f64) -> Result<(), String> {
+    let n = points.len();
+    if !(3..=256).contains(&n) {
+        return Err("INVALID_PROFILE_SIZE".into());
+    }
+    let mut p = Vec::with_capacity(n);
+    for point in points {
+        for x in point.iter_mut() {
+            length(x, factor, false)?;
+        }
+        p.push(point.map(|v| (v * 1000.).round() as i64));
+    }
+    for i in 0..n {
+        let (a, b, c) = (p[i], p[(i + 1) % n], p[(i + 2) % n]);
+        if orientation(a, b, c) == 0 {
+            return Err("DEGENERATE_PROFILE: repeated or collinear vertices".into());
+        }
+        for j in (i + 2)..n {
+            if (j + 1) % n != i && intersects(a, b, p[j], p[(j + 1) % n]) {
+                return Err("SELF_INTERSECTING_PROFILE".into());
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Feature {
     fn deps(&self) -> Vec<&str> {
         match self {
@@ -226,6 +277,11 @@ impl Feature {
                     length(v, factor, false)?
                 }
                 length(radius, factor, true)?;
+                length(height, factor, true)?;
+            }
+            Self::Extrude { profile, z, height } => {
+                profile_loop(profile, factor)?;
+                length(z, factor, false)?;
                 length(height, factor, true)?;
             }
             Self::RegularPrism {
@@ -404,6 +460,33 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
 mod tests {
     use super::*;
     use serde_json::{Value, json};
+
+    #[test]
+    fn simple_extrusion_in_microns() {
+        let mut v = fixture();
+        v["features"]["base"] = json!({"op":"extrude","z":0,"height":25400,
+            "profile":[[0,0],[25400,0],[13000,17000],[0,25400]]});
+        v["unit"] = json!("um");
+        v["features"]["hole"] =
+            json!({"op":"cylinder","origin":[10000,10000,0],"radius":2000,"height":30000});
+        let model = serde_json::to_value(check(v).unwrap().model).unwrap();
+        assert_eq!(model["features"]["base"]["profile"][1][0], 25.4);
+    }
+
+    #[test]
+    fn reject_bad_profiles() {
+        for profile in [
+            json!([[0, 0], [10, 10], [0, 10], [10, 0]]),
+            json!([[0, 0], [10, 0], [10, 10], [5, 0], [0, 10]]),
+            json!([[0, 0], [1, 0], [1, 0], [0, 1]]),
+            json!([[0, 0], [1, 0], [2, 0]]),
+            json!([[0, 0], [1, 1]]),
+        ] {
+            let mut v = fixture();
+            v["features"]["base"] = json!({"op":"extrude","profile":profile,"z":0,"height":1});
+            assert!(check(v).is_err());
+        }
+    }
 
     fn fixture() -> Value {
         json!({"version":"model.v1","unit":"mm",

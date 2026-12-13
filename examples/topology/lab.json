@@ -1,0 +1,17 @@
+{
+  "project": "fixture-two-ports",
+  "requirement": {
+    "kind": "transfer_load.v1",
+    "width_mm": 176, "height_mm": 120,
+    "anchors": [{"x_mm": 12, "y_mm": 12}, {"x_mm": 164, "y_mm": 12}],
+    "loads": [{"x_mm": 40, "y_mm": 108, "fx_n": 65, "fy_n": -45},
+              {"x_mm": 144, "y_mm": 96, "fx_n": -50, "fy_n": -80}],
+    "keepouts": [{"x_mm": 80, "y_mm": 40, "radius_mm": 18}],
+    "clearance_mm": 4,
+    "max_motion_mm": 0.12,
+    "max_stress_mpa": 110,
+    "max_mass_g": 190,
+    "quantity": 6
+  },
+  "parallel_trials": 2
+}
