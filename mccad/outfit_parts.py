@@ -455,6 +455,37 @@ def purchasing(root, p, buy):
             BASE + "wire" if item != "charge" else BASE + "batteries-accessories",
             "Planning quantity. Confirm actual routes, pigtails and terminations.",
         )
+    if payload := p.get("payload"):
+        from .payload import POST_DIAMETER, outline
+
+        l, b, t = outline(payload)
+        add(
+            "CARGO-6061",
+            f"6061-T6 plate, {t:g} mm finished nominal thickness",
+            1,
+            MC + "aluminum/",
+            f"One {l:g} x {b:g} mm deck blank. Allow for workholding.",
+        )
+        add(
+            "CARGO-ROUND",
+            f"6061-T6 round bar, {POST_DIAMETER:g} mm diameter",
+            1,
+            MC + "aluminum/",
+            f"Four {payload['post_mm']:g} mm finished posts. Add kerf and facing allowance.",
+        )
+        add(
+            "CARGO-SCREWS",
+            "#10-32 x 1/2 in button-head screws",
+            8,
+            MC + "screws/",
+            "Four upper and four lower platform attachments. Confirm final thread engagement.",
+        )
+        strap = next(r for r in rows if r["sku"] == "WCP-0385")
+        strap["quantity"] += 2
+        strap["extended_usd"] = round(strap["quantity"] * strap["unit_usd"], 2)
+        strap["note"] += (
+            " Two additional straps for the payload platform. Check the fitted buckle location."
+        )
     write_csv(root, "buy.csv", rows)
     cat["vendor"] = "Mixed. Order links per item"
     cat["fitted"] = sources()

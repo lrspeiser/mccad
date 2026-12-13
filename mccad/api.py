@@ -54,8 +54,8 @@ def worker_env():
     }
 
 
-def worker(name, root, *extra):
-    timeout = 420 if name == "swerve_vendor" else 240 if name == "solids" else 120
+def worker(name, root, *extra, timeout_s=None):
+    timeout = timeout_s or (420 if name == "swerve_vendor" else 240 if name == "solids" else 120)
     try:
         proc = subprocess.run(
             [sys.executable, "-m", f"mccad.{name}", str(root), *extra],

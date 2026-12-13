@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "McCAD local study API",
-    "version": "0.15.0"
+    "version": "0.16.0"
   },
   "servers": [
     {
@@ -1328,6 +1328,19 @@
             ],
             "default": null
           },
+          "swerve_candidate": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Swerve Candidate"
+          },
           "kind": {
             "const": "custom.v1",
             "title": "Kind",
@@ -1545,6 +1558,74 @@
         "title": "Length",
         "type": "object"
       },
+      "Payload": {
+        "additionalProperties": false,
+        "properties": {
+          "width_mm": {
+            "maximum": 260,
+            "minimum": 180,
+            "multipleOf": 1,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "depth_mm": {
+            "maximum": 210,
+            "minimum": 100,
+            "multipleOf": 1,
+            "title": "Depth Mm",
+            "type": "number"
+          },
+          "height_mm": {
+            "maximum": 250,
+            "minimum": 30,
+            "multipleOf": 1,
+            "title": "Height Mm",
+            "type": "number"
+          },
+          "mass_kg": {
+            "maximum": 12,
+            "minimum": 0.5,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "max_top_mm": {
+            "default": 550,
+            "maximum": 700,
+            "minimum": 250,
+            "title": "Max Top Mm",
+            "type": "number"
+          },
+          "max_sag_mm": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Max Sag Mm",
+            "type": "number"
+          },
+          "vertical_g": {
+            "default": 2,
+            "maximum": 4,
+            "minimum": 1,
+            "title": "Vertical G",
+            "type": "number"
+          },
+          "lateral_g": {
+            "default": 1,
+            "maximum": 3,
+            "minimum": 0.25,
+            "title": "Lateral G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "width_mm",
+          "depth_mm",
+          "height_mm",
+          "mass_kg"
+        ],
+        "title": "Payload",
+        "type": "object"
+      },
       "Replace": {
         "additionalProperties": false,
         "properties": {
@@ -1732,7 +1813,10 @@
         "additionalProperties": false,
         "properties": {
           "kind": {
-            "const": "swerve_base.v1",
+            "enum": [
+              "swerve_base.v1",
+              "swerve_robot.v1"
+            ],
             "title": "Kind",
             "type": "string"
           },
@@ -1815,6 +1899,47 @@
             "description": "Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
             "title": "Include Vendor Step",
             "type": "boolean"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Payload"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "min_width_in": {
+            "anyOf": [
+              {
+                "maximum": 29,
+                "minimum": 26,
+                "multipleOf": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Width In"
+          },
+          "min_depth_in": {
+            "anyOf": [
+              {
+                "maximum": 29,
+                "minimum": 26,
+                "multipleOf": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Depth In"
           }
         },
         "required": [
@@ -3048,35 +3173,6 @@
         "title": "PanelMaterial",
         "type": "object"
       },
-      "Payload": {
-        "additionalProperties": false,
-        "properties": {
-          "mass_g": {
-            "exclusiveMinimum": 0,
-            "maximum": 1000000.0,
-            "title": "Mass G",
-            "type": "number"
-          },
-          "center_mm": {
-            "description": "In the unrotated footprint including margins, measured up from the top of the panel",
-            "items": {
-              "maximum": 10000,
-              "minimum": -10000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Center Mm",
-            "type": "array"
-          }
-        },
-        "required": [
-          "mass_g",
-          "center_mm"
-        ],
-        "title": "Payload",
-        "type": "object"
-      },
       "PointForce": {
         "additionalProperties": false,
         "properties": {
@@ -3304,7 +3400,7 @@
             "maxProperties": 4,
             "patternProperties": {
               "^[a-z][a-z0-9_]{0,23}$": {
-                "$ref": "#/components/schemas/Payload"
+                "$ref": "#/components/schemas/mccad__service__Payload"
               }
             },
             "title": "Payloads",
@@ -3814,7 +3910,10 @@
             "type": "number"
           },
           "kind": {
-            "const": "swerve_base.v1",
+            "enum": [
+              "swerve_base.v1",
+              "swerve_robot.v1"
+            ],
             "title": "Kind",
             "type": "string"
           },
@@ -3889,6 +3988,47 @@
             "description": "Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
             "title": "Include Vendor Step",
             "type": "boolean"
+          },
+          "payload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/mccad__swerve_brief__Payload"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "min_width_in": {
+            "anyOf": [
+              {
+                "maximum": 29,
+                "minimum": 26,
+                "multipleOf": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Width In"
+          },
+          "min_depth_in": {
+            "anyOf": [
+              {
+                "maximum": 29,
+                "minimum": 26,
+                "multipleOf": 0.5,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Depth In"
           }
         },
         "required": [
@@ -4025,6 +4165,103 @@
         "title": "Transfer",
         "type": "object"
       },
+      "mccad__service__Payload": {
+        "additionalProperties": false,
+        "properties": {
+          "mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000.0,
+            "title": "Mass G",
+            "type": "number"
+          },
+          "center_mm": {
+            "description": "In the unrotated footprint including margins, measured up from the top of the panel",
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Center Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mass_g",
+          "center_mm"
+        ],
+        "title": "Payload",
+        "type": "object"
+      },
+      "mccad__swerve_brief__Payload": {
+        "additionalProperties": false,
+        "properties": {
+          "width_mm": {
+            "maximum": 260,
+            "minimum": 180,
+            "multipleOf": 1,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "depth_mm": {
+            "maximum": 210,
+            "minimum": 100,
+            "multipleOf": 1,
+            "title": "Depth Mm",
+            "type": "number"
+          },
+          "height_mm": {
+            "maximum": 250,
+            "minimum": 30,
+            "multipleOf": 1,
+            "title": "Height Mm",
+            "type": "number"
+          },
+          "mass_kg": {
+            "maximum": 12,
+            "minimum": 0.5,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "max_top_mm": {
+            "default": 550,
+            "maximum": 700,
+            "minimum": 250,
+            "title": "Max Top Mm",
+            "type": "number"
+          },
+          "max_sag_mm": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Max Sag Mm",
+            "type": "number"
+          },
+          "vertical_g": {
+            "default": 2,
+            "maximum": 4,
+            "minimum": 1,
+            "title": "Vertical G",
+            "type": "number"
+          },
+          "lateral_g": {
+            "default": 1,
+            "maximum": 3,
+            "minimum": 0.25,
+            "title": "Lateral G",
+            "type": "number"
+          }
+        },
+        "required": [
+          "width_mm",
+          "depth_mm",
+          "height_mm",
+          "mass_kg"
+        ],
+        "title": "Payload",
+        "type": "object"
+      },
       "Synthesize": {
         "additionalProperties": false,
         "properties": {
@@ -4057,6 +4294,7 @@
                 "raise_display.v1": "#/components/schemas/Riser",
                 "support_load.v1": "#/components/schemas/Support",
                 "swerve_base.v1": "#/components/schemas/Swerve",
+                "swerve_robot.v1": "#/components/schemas/Swerve",
                 "transfer_load.v1": "#/components/schemas/Transfer"
               },
               "propertyName": "kind"

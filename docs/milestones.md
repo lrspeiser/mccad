@@ -196,3 +196,9 @@ The cassette assembly uses exported STEP geometry. The final top-down sequence d
 [Watch the 23-second milestone](../examples/milestones/16-digital-validation.mp4) · [Validation evidence](mixtape-digital.md)
 
 The film builds the cassette from real STEP-derived geometry, compares the three full-frame Onshape views, and follows recorded ball positions from matched MuJoCo runs. Circles mark solver contact positions and a cross marks a recorded jam. The final shot records the digital clearance deficit and the numerical sensitivity. The physical build is still in review.
+
+## 17 · Design and revise a cargo robot
+
+[Watch the 24-second assembly](../examples/milestones/17-robot-trial.mp4) · [Try it through MCP](robot-trial.md)
+
+The film uses the model meshes and assembly positions from the two signed robot revisions. It builds up the chassis and controls, then seats the cargo platform and payload. The final comparison shows the thicker deck selected when the agent reduced the allowed sag. The offline assembly film shows the X2 mounting interfaces. The detailed vendor modules can be added using the pinned local STEP.

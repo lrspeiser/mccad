@@ -1,0 +1,20 @@
+{
+  "project": "practice-cargo-robot",
+  "requirement": {
+    "kind": "swerve_robot.v1",
+    "width_in": 27,
+    "depth_in": 28,
+    "max_mass_g": 32000,
+    "payload": {
+      "width_mm": 240,
+      "depth_mm": 160,
+      "height_mm": 110,
+      "mass_kg": 4,
+      "max_top_mm": 455,
+      "max_sag_mm": 0.85,
+      "vertical_g": 2,
+      "lateral_g": 1
+    }
+  },
+  "max_attempts": 4
+}

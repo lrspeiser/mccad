@@ -36,6 +36,9 @@ class Missing(ValueError):
 
 class Custom(Strict):
     swerve: SwerveInputs | None = Field(default=None, exclude_if=lambda x: x is None)
+    swerve_candidate: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{24}$", exclude_if=lambda x: x is None
+    )
     kind: Literal["custom.v1"]
     graph: dict[str, JsonValue] = Field(
         description="See contracts/model.json. Normalized to mm on commit."
@@ -225,6 +228,7 @@ def edited(request, parent):
             if op.id not in data["graph"]["features"]:
                 raise ValueError(f"unknown feature {op.id}")
             data.pop("swerve", None)  # Arbitrary geometry edits invalidate manufacturing evidence.
+            data.pop("swerve_candidate", None)
             data["graph"]["features"][op.id] = op.value
         elif isinstance(op, SetLength) and data["kind"] == "enclosure.v1":
             data[op.id] = op.value.mm()
@@ -264,11 +268,18 @@ def prepare(source: Custom | Enclosure | Instrument):
             from .swerve import replay
             from .swerve_stock import catalog
 
-            task, trial = replay(source.swerve, plan["model"])
+            task, trial = replay(source.swerve, plan["model"], source.swerve_candidate)
             plan["fingerprints"]["swerve.design"] = digest(
                 [task.model_dump(), trial.parameters, catalog()]
             )
-        source = Custom(kind="custom.v1", graph=plan["model"], swerve=source.swerve)
+        if source.swerve_candidate and not source.swerve:
+            raise ValueError("a swerve candidate requires its manufacturing brief")
+        source = Custom(
+            kind="custom.v1",
+            graph=plan["model"],
+            swerve=source.swerve,
+            swerve_candidate=source.swerve_candidate,
+        )
     else:
         marks = plan["fingerprints"]
         marks["electronics.pcb"] = digest([source.port_x_mm, source.divider])

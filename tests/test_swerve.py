@@ -5,7 +5,9 @@ import base64
 import csv
 import json
 import os
+import struct
 import sys
+from pathlib import Path
 from zipfile import ZipFile
 
 import ezdxf
@@ -194,3 +196,58 @@ def test_frame_fixture():
         assert json.loads(z.read("drive.json"))["drive_motor_per_wheel"] == pytest.approx(
             6.39473684
         )
+
+
+def test_cargo_robot_search_and_shared_viewer(tmp_path, monkeypatch):
+    req = json.loads(Path("examples/robot-trial/practice.json").read_text())
+    original = Synthesize.model_validate(req)
+    ranked, screen = rank(original.requirement)
+    assert screen["evaluated"] == 810
+    assert ranked[0].parameters["payload"]["thickness_mm"] == 4.763
+    req["requirement"]["payload"]["max_sag_mm"] = 0.35
+    stiffer = Synthesize.model_validate(req)
+    assert rank(stiffer.requirement)[0][0].parameters["payload"]["thickness_mm"] == 6.35
+    req["requirement"]["payload"]["max_sag_mm"] = 0.05
+    assert synthesize(Synthesize.model_validate(req))["outcome"] == "no_screen_match"
+
+    monkeypatch.setenv("MCCAD_PROJECTS", '{"build-team":"team-key","other":"other-key"}')
+
+    async def run():
+        transport = ASGITransport(app=app)
+        team = {"Authorization": "Bearer team-key"}
+        async with AsyncClient(transport=transport, base_url="http://test") as creator:
+            response = await creator.post(
+                "/v2/synthesize", json=original.model_dump(), headers=team
+            )
+            assert response.status_code == 200, response.text
+            report = response.json()
+            assert report["outcome"] == "selected"
+            bundle = report["bundle"]
+        params = {"handle": bundle["handle"], "name": "robot.glb", "limit": 512}
+        async with AsyncClient(transport=transport, base_url="http://test") as reviewer:
+            response = await reviewer.post("/v2/artifact", json=params, headers=team)
+            assert response.status_code == 200
+            assert base64.b64decode(response.json()["base64"]).startswith(b"glTF")
+            assert (
+                await reviewer.post(
+                    "/v2/artifact", json=params, headers={"Authorization": "Bearer other-key"}
+                )
+            ).status_code == 404
+        return bundle
+
+    bundle = asyncio.run(run())
+    root = tmp_path / "projects" / "build-team" / "v2" / bundle["run"]
+    proof = json.loads((root / "viewer-check.json").read_text())
+    with (root / "robot.glb").open("rb") as f:
+        chunk_size = struct.unpack("<4sIIII", f.read(20))[3]
+        nodes = json.loads(f.read(chunk_size))["nodes"]
+    assert proof["step_sha256"] == bundle["sha256"]["assembly.step"]
+    assert bundle["solids"] == len(nodes) - 1 == 212
+    assert proof["unmeshed_occurrences"] == []
+    assert bundle["swerve"]["shop"]["lathe_operations"] == 4
+    assert bundle["swerve"]["shop"]["cargo_mount_axis_error_mm"] < 1e-6
+    assert bundle["swerve"]["payload"]["payload_mass_g"] == pytest.approx(4000, abs=0.01)
+    with (root / "buy.csv").open() as f:
+        buy = {row["sku"]: row for row in csv.DictReader(f)}
+    assert buy["WCP-0385"]["quantity"] == "4"
+    assert buy["CARGO-SCREWS"]["quantity"] == "8"

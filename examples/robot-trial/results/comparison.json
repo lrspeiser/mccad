@@ -1,0 +1,321 @@
+{
+  "project": "practice-cargo-robot",
+  "revisions": [
+    {
+      "revision": "5710e6622b1d203e26a38a66ef6f46946d88df7a28b1338971b0d7e3573bc61e",
+      "trial": {
+        "width_mm": 660.4,
+        "depth_mm": 660.4,
+        "wall_mm": 3.175,
+        "tube": "WCP-0922",
+        "outfit": true,
+        "payload": {
+          "width_mm": 240.0,
+          "depth_mm": 160.0,
+          "height_mm": 110.0,
+          "mass_kg": 4.0,
+          "max_top_mm": 455.0,
+          "max_sag_mm": 0.85,
+          "vertical_g": 2.0,
+          "lateral_g": 1.0,
+          "thickness_mm": 4.763,
+          "post_mm": 184.15,
+          "anchor_y_mm": 61
+        }
+      },
+      "evaluation_count": 810,
+      "screen_passed": 180,
+      "verification": [
+        {
+          "metric": "interferences",
+          "actual": 0,
+          "operator": "<=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "build_warnings",
+          "actual": 0,
+          "operator": "<=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "solid_mass_g",
+          "actual": 25960.732693324575,
+          "operator": "<=",
+          "limit": 32000.0,
+          "passed": true
+        },
+        {
+          "metric": "modeled_mass_error_g",
+          "actual": 1.8189894035458565e-11,
+          "operator": "<=",
+          "limit": 0.0001,
+          "passed": true
+        },
+        {
+          "metric": "mount_axis_error_mm",
+          "actual": 1.6077746776921858e-13,
+          "operator": "<=",
+          "limit": 0.0001,
+          "passed": true
+        },
+        {
+          "metric": "thread_projection_mm",
+          "actual": 3.1750000000000025,
+          "operator": ">=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "starter_bumper_height_mm",
+          "actual": 19.049999999999997,
+          "operator": ">=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "battery_support_sag_mm",
+          "actual": 0.3404625750352166,
+          "operator": "<=",
+          "limit": 1,
+          "passed": true
+        },
+        {
+          "metric": "payload_mount_axis_error_mm",
+          "actual": 8.038873388460929e-14,
+          "operator": "<=",
+          "limit": 0.0001,
+          "passed": true
+        },
+        {
+          "metric": "viewer_bounds_mm",
+          "actual": 0.0636444091796875,
+          "operator": "<=",
+          "limit": 0.5,
+          "passed": true
+        },
+        {
+          "metric": "payload_top_mm",
+          "actual": 402.113,
+          "operator": "<=",
+          "limit": 455.0,
+          "passed": true
+        },
+        {
+          "metric": "payload_deck_sag_mm",
+          "actual": 0.4951134745654006,
+          "operator": "<=",
+          "limit": 0.85,
+          "passed": true
+        },
+        {
+          "metric": "payload_deck_stress_mpa",
+          "actual": 13.798198717465253,
+          "operator": "<=",
+          "limit": 60,
+          "passed": true
+        },
+        {
+          "metric": "payload_post_bending_mpa",
+          "actual": 5.346917663626483,
+          "operator": "<=",
+          "limit": 60,
+          "passed": true
+        }
+      ],
+      "solids": 212,
+      "vendor": null,
+      "mass_budget": {
+        "modeled_kg": 25.960732693324577,
+        "within_modeled_kg": {
+          "belly_pan": 2.7133888556176506,
+          "battery": 5.8459992768,
+          "bumpers_including_attachment": 5.148899026944204
+        },
+        "four_modules_without_motors_kg": 6.93270578308,
+        "eight_motors_kg": 4.354486752,
+        "estimated_assembly_kg": 37.247925228404576,
+        "basis": [
+          {
+            "sku": "KIT-0093",
+            "variant": "Standard tube mount, steel gears, aluminum wheel and tread, motors excluded",
+            "lb_each": 3.821,
+            "quantity": 4,
+            "reference": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/overview-and-features/general-specs"
+          },
+          {
+            "sku": "WCP-0940",
+            "variant": "Kraken X60 with integrated controller",
+            "lb_each": 1.2,
+            "quantity": 8,
+            "reference": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/physical-specifications"
+          }
+        ],
+        "scope": "Estimate with battery and bumpers. Harness, fabric, buckles and installation details omitted. Check wheel options and possible shared hardware or sensor mass against actual modules. Model mass limit, center and inertia apply to the generated solids alone. Weigh after assembly."
+      },
+      "archive_sha256": "153305abd8695dfaf75afcb471bece04bc34d372b7e93d7f2ac4744c35c13eef",
+      "viewer_sha256": "5b0d5019aa525a79c01fcda40b5238d4743401e4445db013a0080abc71b0cf95",
+      "step_sha256": "ffbe25dca9173776a1d95e1f5f51faa85970420e2047f5851d194b88750d018a"
+    },
+    {
+      "revision": "c8856d662442e0d403f77bdfcb567f5581cf5c154f704154abaf8c0943c88eb8",
+      "trial": {
+        "width_mm": 660.4,
+        "depth_mm": 660.4,
+        "wall_mm": 3.175,
+        "tube": "WCP-0922",
+        "outfit": true,
+        "payload": {
+          "width_mm": 240.0,
+          "depth_mm": 160.0,
+          "height_mm": 110.0,
+          "mass_kg": 4.0,
+          "max_top_mm": 455.0,
+          "max_sag_mm": 0.35,
+          "vertical_g": 2.0,
+          "lateral_g": 1.0,
+          "thickness_mm": 6.35,
+          "post_mm": 184.15,
+          "anchor_y_mm": 61
+        }
+      },
+      "evaluation_count": 810,
+      "screen_passed": 90,
+      "verification": [
+        {
+          "metric": "interferences",
+          "actual": 0,
+          "operator": "<=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "build_warnings",
+          "actual": 0,
+          "operator": "<=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "solid_mass_g",
+          "actual": 26215.524592987127,
+          "operator": "<=",
+          "limit": 32000.0,
+          "passed": true
+        },
+        {
+          "metric": "modeled_mass_error_g",
+          "actual": 1.8189894035458565e-11,
+          "operator": "<=",
+          "limit": 0.0001,
+          "passed": true
+        },
+        {
+          "metric": "mount_axis_error_mm",
+          "actual": 1.6077746776921858e-13,
+          "operator": "<=",
+          "limit": 0.0001,
+          "passed": true
+        },
+        {
+          "metric": "thread_projection_mm",
+          "actual": 3.1750000000000025,
+          "operator": ">=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "starter_bumper_height_mm",
+          "actual": 19.049999999999997,
+          "operator": ">=",
+          "limit": 0,
+          "passed": true
+        },
+        {
+          "metric": "battery_support_sag_mm",
+          "actual": 0.3404625750352166,
+          "operator": "<=",
+          "limit": 1,
+          "passed": true
+        },
+        {
+          "metric": "payload_mount_axis_error_mm",
+          "actual": 8.038873388460929e-14,
+          "operator": "<=",
+          "limit": 0.0001,
+          "passed": true
+        },
+        {
+          "metric": "viewer_bounds_mm",
+          "actual": 0.0636444091796875,
+          "operator": "<=",
+          "limit": 0.5,
+          "passed": true
+        },
+        {
+          "metric": "payload_top_mm",
+          "actual": 403.70000000000005,
+          "operator": "<=",
+          "limit": 455.0,
+          "passed": true
+        },
+        {
+          "metric": "payload_deck_sag_mm",
+          "actual": 0.20894179170498337,
+          "operator": "<=",
+          "limit": 0.35,
+          "passed": true
+        },
+        {
+          "metric": "payload_deck_stress_mpa",
+          "actual": 7.763116572633144,
+          "operator": "<=",
+          "limit": 60,
+          "passed": true
+        },
+        {
+          "metric": "payload_post_bending_mpa",
+          "actual": 5.346917663626483,
+          "operator": "<=",
+          "limit": 60,
+          "passed": true
+        }
+      ],
+      "solids": 212,
+      "vendor": null,
+      "mass_budget": {
+        "modeled_kg": 26.215524592987126,
+        "within_modeled_kg": {
+          "belly_pan": 2.7133888556176506,
+          "battery": 5.8459992768,
+          "bumpers_including_attachment": 5.148899026944204
+        },
+        "four_modules_without_motors_kg": 6.93270578308,
+        "eight_motors_kg": 4.354486752,
+        "estimated_assembly_kg": 37.502717128067125,
+        "basis": [
+          {
+            "sku": "KIT-0093",
+            "variant": "Standard tube mount, steel gears, aluminum wheel and tread, motors excluded",
+            "lb_each": 3.821,
+            "quantity": 4,
+            "reference": "https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/overview-and-features/general-specs"
+          },
+          {
+            "sku": "WCP-0940",
+            "variant": "Kraken X60 with integrated controller",
+            "lb_each": 1.2,
+            "quantity": 8,
+            "reference": "https://docs.wcproducts.com/welcome/electronics/kraken-x60/kraken-x60-motor/overview-and-features/physical-specifications"
+          }
+        ],
+        "scope": "Estimate with battery and bumpers. Harness, fabric, buckles and installation details omitted. Check wheel options and possible shared hardware or sensor mass against actual modules. Model mass limit, center and inertia apply to the generated solids alone. Weigh after assembly."
+      },
+      "archive_sha256": "9c0dac0f186d99bfc8d7c3cf31a866a1c197e6eafcff0ba5546c7471e0397531",
+      "viewer_sha256": "74629e028a11d073ee663bdc2eae701a7e0188158a0848f98acbdf0997674edc",
+      "step_sha256": "d620f0e66a9a9ffc660bd13ff5dbf6d98b78123107432f7b7438b342edc377fd"
+    }
+  ]
+}

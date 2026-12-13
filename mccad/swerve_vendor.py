@@ -8,7 +8,7 @@ import cadquery as cq
 import numpy as np
 
 from .packages import save, sha
-from .solids import extents, location
+from .solids import extents, location, orthogonal_extents
 from .swerve import HOLES, PLATE, SCREW, Z, axes
 from .swerve_stock import SHA, STEP
 from .wcp import verified
@@ -64,6 +64,7 @@ def tap_centers(plate):
 def interference(frame, raw, poses):
     # Bounding boxes only cull disjoint pairs. Every remaining interface uses a solid Boolean.
     frame_bounds = [np.array(extents(s)) for s in frame]
+    module_bounds = [extents(s) for s in raw]
     checks = 0
     tapped = 0
     collisions = []
@@ -74,7 +75,7 @@ def interference(frame, raw, poses):
         points = tap_centers(solids[0])
         taps.extend(points)
         for i, s in enumerate(solids):
-            b = np.array(extents(s))
+            b = orthogonal_extents(module_bounds[i], pose["rotation"], pose["origin"])
             for j, a in enumerate(frame_bounds):
                 if np.any(a[3:] <= b[:3] + 1e-5) or np.any(b[3:] <= a[:3] + 1e-5):
                     continue
@@ -136,12 +137,27 @@ def export(root):
     if design.get("outfit"):
         # The entire volume of each part reaching below the fixed plate is
         # included, even if its closest feature is above the rotating region.
-        lower = [s for s in frame.Solids() if extents(s)[2] < Z - 2 * PLATE - 1e-5]
+        lower = [(s, extents(s)) for s in frame.Solids()]
+        lower = [(s, b) for s, b in lower if b[2] < Z - 2 * PLATE - 1e-5]
         distances = {}
         for corner, pose in poses.items():
             x, y, _ = pose["origin"]
             axis = cq.Edge.makeLine((x, y, -500), (x, y, 500))
-            distances[corner] = min(s.distance(axis) for s in lower)
+            ordered = sorted(
+                (
+                    (
+                        float(np.hypot(max(b[0] - x, 0, x - b[3]), max(b[1] - y, 0, y - b[4]))),
+                        i,
+                    )
+                    for i, (_, b) in enumerate(lower)
+                )
+            )
+            best = float("inf")
+            for gap, i in ordered:
+                if gap > best + 1e-7:
+                    break
+                best = min(best, lower[i][0].distance(axis))
+            distances[corner] = best
         result.update(
             frame_underplate_count=len(lower),
             nearest_radial_mm=distances,
@@ -159,6 +175,10 @@ def export(root):
         assembly.add(vendor, name="WCP-1701-" + key, loc=location(pose))
     out = root / "drivetrain.step"
     assembly.export(str(out))
+    if design.get("payload"):
+        from .robot_assets import generate
+
+        generate(root, plan, parts, raw, poses)
     save(
         root,
         "vendor-fit.json",

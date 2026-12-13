@@ -107,6 +107,19 @@ def drill_map(p):
         job(name, length, BH, BACK, 2, "PLY19")
         for sign in SIGNS:
             hole(name, length / 2 + sign * 104, 127 - BZ, 8.0, "tee nut")
+    if payload := p.get("payload"):
+        from .payload import HOLE, SLOT, anchors, half_run, outline, straps
+
+        l, b, t = outline(payload)
+        job("cargo_deck", l, b, t, 1, "CARGO-6061")
+        for x, y in anchors(payload):
+            pan(x, y, HOLE, "cargo post")
+            hole("cargo_deck", l / 2 + x, b / 2 + y, HOLE, "cargo post")
+        for x in straps(payload):
+            for sign in SIGNS:
+                slot(
+                    "cargo_deck", l / 2 + x, b / 2 + sign * half_run(payload), *SLOT, "cargo strap"
+                )
     return jobs
 
 
@@ -306,16 +319,34 @@ def integrated(graph, p, *, measure=False):
 
     # Closed rectangular webbing path. Width along X, the lower return passes
     # below the sheet and the sides fit the slots. Buckles are not modeled.
-    def loop(k, width, half, gauge, height):
-        bottom = -T - gauge
+    def loop(k, width, half, gauge, height, sheet=T):
+        bottom = -sheet - gauge
         body[k] = box(
-            -width / 2, -half - gauge / 2, bottom, width, 2 * half + gauge, height + 2 * gauge + T
+            -width / 2,
+            -half - gauge / 2,
+            bottom,
+            width,
+            2 * half + gauge,
+            height + 2 * gauge + sheet,
         )
-        cut(k, box(-width / 2 - 1, -half + gauge / 2, -T, width + 2, 2 * half - gauge, height + T))
+        cut(
+            k,
+            box(
+                -width / 2 - 1,
+                -half + gauge / 2,
+                -sheet,
+                width + 2,
+                2 * half - gauge,
+                height + sheet,
+            ),
+        )
         volume(
             k,
             width
-            * ((2 * half + gauge) * (height + 2 * gauge + T) - (2 * half - gauge) * (height + T)),
+            * (
+                (2 * half + gauge) * (height + 2 * gauge + sheet)
+                - (2 * half - gauge) * (height + sheet)
+            ),
             1100,
         )
 
@@ -326,6 +357,29 @@ def integrated(graph, p, *, measure=False):
         put("strap", "hold_" + str(i), s * 42, 0, Z)
     block("battery", 184, 80, 170, round(5846e6 / (184 * 80 * 170), 3))
     put("battery", "battery", 0, 0, Z)
+
+    if payload := p.get("payload"):
+        from .payload import AXIAL_DEPTH, POST_DIAMETER, anchors, half_run, outline, straps
+
+        l, b, t = outline(payload)
+        height = payload["post_mm"]
+        deck_z = Z + height
+        put("cargo_deck", "cargo_deck", -l / 2, -b / 2, deck_z)
+        body["cargo_post"] = cyl(0, 0, 0, POST_DIAMETER, height)
+        cut("cargo_post", cyl(0, 0, -1, 5, AXIAL_DEPTH + 1))
+        cut("cargo_post", cyl(0, 0, height - AXIAL_DEPTH, 5, AXIAL_DEPTH + 1))
+        volume("cargo_post", pi / 4 * (POST_DIAMETER**2 * height - 2 * 5**2 * AXIAL_DEPTH))
+        for i, (x, y) in enumerate(anchors(payload)):
+            put("cargo_post", f"cargo_post_{i}", x, y, Z)
+            put("inch05", f"cargo_top_{i}", x, y, deck_z + t)
+            put("inch05", f"cargo_bottom_{i}", x, y, PAN, invert)
+        cargo_l, cargo_b, cargo_h = (payload["width_mm"], payload["depth_mm"], payload["height_mm"])
+        density = round(payload["mass_kg"] * 1e9 / (cargo_l * cargo_b * cargo_h), 4)
+        block("cargo_reference", cargo_l, cargo_b, cargo_h, density)
+        put("cargo_reference", "cargo_reference", 0, 0, deck_z + t)
+        loop("cargo_strap", 25.4, half_run(payload), 1.6, cargo_h, t)
+        for i, x in enumerate(straps(payload)):
+            put("cargo_strap", f"cargo_strap_{i}", x, 0, deck_z + t)
 
     # Deck hardware is inside the perimeter. The two fore/aft bumpers cover
     # the corner pads. Backers are drilled flat then rotated into place.
@@ -400,5 +454,14 @@ def timeline(plan):
         start = 22 + i * 0.94
         steps.append(
             ("Removable bumper " + str(i + 1), start, start + 0.9, [([ids], (x, y, 0), 0, 0)])
+        )
+    if "cargo_deck" in names:
+        steps.extend(
+            [
+                stage("Payload posts and lower screws", 26, 1.3, ("cargo_post_", "cargo_bottom_")),
+                stage("Cut deck and upper screws", 27.3, 1.5, ("cargo_deck", "cargo_top_")),
+                stage("Seat the reference cargo", 28.8, 1.2, ("cargo_reference",)),
+                stage("Fit the removable straps", 30, 1.2, ("cargo_strap_",)),
+            ]
         )
     return steps

@@ -1,6 +1,8 @@
 """WCP X2 standard bottom-mount chassis. Millimetres, +Z up, robot forward +Y."""
 
 import json
+from functools import lru_cache
+from itertools import product
 from math import pi
 
 from .api import worker
@@ -160,7 +162,8 @@ def sequence(plan, p):
         from .outfit import timeline
 
         stages.extend(timeline(plan))
-    seq = assemble(plan, stages, 29 if p.get("outfit") else 16)
+    duration = 34 if p.get("payload") else 29 if p.get("outfit") else 16
+    seq = assemble(plan, stages, duration)
     seq["module_tracks"] = {
         key: {
             "start_s": 5 + 0.61 * i,
@@ -175,6 +178,7 @@ def sequence(plan, p):
     return seq
 
 
+@lru_cache(maxsize=64)
 def bolt_group(force):
     # In-plane elastic bolt group. Worst force direction by 2x2 singular value.
     import numpy as np
@@ -231,12 +235,14 @@ def stress(spec, p):
     }
 
 
-def replay(inputs, graph):
+def replay(inputs, graph, candidate=None):
     """Reattach shop data only when the compiled graph exactly matches a passing trial."""
     from .revisions import compile_model
 
     task = Swerve.model_validate(inputs.model_dump())
     for trial in task.candidates():
+        if candidate is not None and trial.id != candidate:
+            continue
         if (
             all(c.evidence()["passed"] for c in trial.checks)
             and compile_model(model(trial.parameters))["model"] == graph
@@ -256,10 +262,40 @@ class Swerve(SwerveInputs, Requirement):
     )
 
     def candidates(self):
+        if not self.payload:
+            yield from self.frame_trials(self.width_in, self.depth_in)
+            return
+        from .outfit import added_mass
+        from .payload import checks, options
+
+        def dimensions(minimum, limit):
+            return [half / 2 for half in range(int(2 * (minimum or 26)), int(2 * limit) + 1)]
+
+        for width, depth in product(
+            dimensions(self.min_width_in, self.width_in),
+            dimensions(self.min_depth_in, self.depth_in),
+        ):
+            if width + depth > 55:
+                continue
+            for base in self.frame_trials(width, depth):
+                for entry in options(self.payload):
+                    p = base.parameters | {"payload": entry}
+                    mass = estimate_mass(p) + added_mass(p)
+                    yield Candidate(
+                        p,
+                        [
+                            Check("fitted_mass_g", mass, self.max_mass_g),
+                            *base.checks[1:],
+                            *checks(entry, Z),
+                        ],
+                        (mass, base.score[1]),
+                    )
+
+    def frame_trials(self, width_in, depth_in):
         for sku, (wall, cents) in TUBES.items():
             p = {
-                "width_mm": round(self.width_in * INCH, 3),
-                "depth_mm": round(self.depth_in * INCH, 3),
+                "width_mm": round(width_in * INCH, 3),
+                "depth_mm": round(depth_in * INCH, 3),
                 "wall_mm": wall,
                 "tube": sku,
             }
@@ -289,9 +325,9 @@ class Swerve(SwerveInputs, Requirement):
                 checks[0] = Check("fitted_mass_g", mass, self.max_mass_g)
                 checks.extend(
                     [
-                        Check("minimum_width_in", self.width_in, 26, True),
-                        Check("minimum_depth_in", self.depth_in, 26, True),
-                        Check("perimeter_in", 2 * (self.width_in + self.depth_in), 110),
+                        Check("minimum_width_in", width_in, 26, True),
+                        Check("minimum_depth_in", depth_in, 26, True),
+                        Check("perimeter_in", 2 * (width_in + depth_in), 110),
                     ]
                 )
             yield Candidate(p, checks, (mass, cents * 4 / 100))
@@ -301,6 +337,7 @@ class Swerve(SwerveInputs, Requirement):
             kind="custom.v1",
             graph=model(trial.parameters),
             swerve=SwerveInputs.model_validate(self.model_dump()),
+            swerve_candidate=trial.id if self.payload else None,
         )
 
     def verify(self, root, trial, built):
@@ -356,7 +393,7 @@ class Swerve(SwerveInputs, Requirement):
         ]
         vendor = None
         if self.include_vendor_step:
-            worker("swerve_vendor", root, "export")
+            worker("swerve_vendor", root, "export", timeout_s=900 if self.payload else None)
             worker("swerve_vendor", root, "readback")
             report = json.loads((root / "vendor-fit.json").read_text())
             vendor = {
@@ -390,6 +427,36 @@ class Swerve(SwerveInputs, Requirement):
                 [
                     Check("starter_bumper_height_mm", shop["zone_margin_mm"], 0, True),
                     Check("battery_support_sag_mm", shop["brace_sag_mm"], 1),
+                ]
+            )
+        if self.payload:
+            from .payload import checks as payload_checks
+            from .payload import load_cases
+
+            payload = p["payload"]
+            if not self.include_vendor_step:
+                worker("robot_assets", root)
+            viewer = json.loads((root / "viewer-check.json").read_text())
+            evidence = load_cases(payload, Z) | {
+                "payload_mass_g": masses["cargo_reference"]["mass_g"],
+                "unloaded_modeled_mass_g": built["mass_g"] - masses["cargo_reference"]["mass_g"],
+                "loaded_modeled_mass_g": built["mass_g"],
+                "axis_error_mm": shop["cargo_mount_axis_error_mm"],
+                "viewer": "robot.glb",
+                "viewer_occurrences": viewer["occurrences"],
+                "files": {
+                    "platform": "cargo_deck.dxf",
+                    "lathe": "cargo-post.pdf",
+                    "reference": "part-cargo_reference.step",
+                },
+            }
+            save(root, "payload-check.json", evidence)
+            built["swerve"]["payload"] = evidence
+            checks.extend(
+                [
+                    Check("payload_mount_axis_error_mm", evidence["axis_error_mm"], 1e-4),
+                    Check("viewer_bounds_mm", viewer["max_mesh_bounds_error_mm"], 0.5),
+                    *payload_checks(payload, Z),
                 ]
             )
         return checks

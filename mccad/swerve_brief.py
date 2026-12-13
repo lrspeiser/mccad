@@ -2,13 +2,24 @@
 
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .validation import Strict
 
 
+class Payload(Strict):
+    width_mm: float = Field(ge=180, le=260, multiple_of=1)
+    depth_mm: float = Field(ge=100, le=210, multiple_of=1)
+    height_mm: float = Field(ge=30, le=250, multiple_of=1)
+    mass_kg: float = Field(ge=0.5, le=12)
+    max_top_mm: float = Field(default=550, ge=250, le=700)
+    max_sag_mm: float = Field(default=1, gt=0, le=4)
+    vertical_g: float = Field(default=2, ge=1, le=4)
+    lateral_g: float = Field(default=1, ge=0.25, le=3)
+
+
 class SwerveInputs(Strict):
-    kind: Literal["swerve_base.v1"]
+    kind: Literal["swerve_base.v1", "swerve_robot.v1"]
     width_in: float = Field(default=27, ge=24, le=34, multiple_of=0.125)
     depth_in: float = Field(default=27, ge=24, le=34, multiple_of=0.125)
     max_mass_g: float = Field(
@@ -42,3 +53,36 @@ class SwerveInputs(Strict):
         default=False,
         description="Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
     )
+    payload: Payload | None = Field(default=None, exclude_if=lambda value: value is None)
+    min_width_in: float | None = Field(
+        default=None, ge=26, le=29, multiple_of=0.5, exclude_if=lambda value: value is None
+    )
+    min_depth_in: float | None = Field(
+        default=None, ge=26, le=29, multiple_of=0.5, exclude_if=lambda value: value is None
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def robot_defaults(cls, values):
+        if isinstance(values, dict) and values.get("kind") == "swerve_robot.v1":
+            return {"outfit": True, "max_mass_g": 32000, **values}
+        return values
+
+    @model_validator(mode="after")
+    def platform_scope(self):
+        if self.kind == "swerve_robot.v1":
+            if self.payload is None or not self.outfit:
+                raise ValueError("a swerve robot requires a payload brief and a fitted base")
+            if (self.min_width_in or 26) > self.width_in or (
+                self.min_depth_in or 26
+            ) > self.depth_in:
+                raise ValueError(
+                    "robot frame bounds must include a footprint of at least 26 in per side"
+                )
+        elif (
+            self.payload is not None
+            or self.min_width_in is not None
+            or self.min_depth_in is not None
+        ):
+            raise ValueError("use swerve_robot.v1 for a payload platform or footprint range")
+        return self

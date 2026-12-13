@@ -107,6 +107,9 @@ def equipment_catalog() -> dict[str, object]:
 def design_synthesize(request: Synthesize) -> dict[str, object]:
     """Design supports, enclosures, equipment plates, instruments, risers, plates, riveted joints, swinging covers or a WCP X2 drive base.
     For swerve_base.v1 get STEP, drill DXFs, shop PDF, vendor BOM and drive constants.
+    For swerve_robot.v1, supply a cargo envelope and weight to size a fitted robot and payload platform.
+    width_in and depth_in are maximum frame dimensions for the robot search.
+    The robot bundle adds a review GLB, payload machining drawings and loads.
     Set outfit=true and max_mass_g=32000 for a fitted base with battery, removable pan, controls, wiring plan and bumpers.
     Set include_vendor_step to add the detailed four-module assembly on a provisioned server.
     Supply engineering limits. Use screen_only for a dry run. A selected trial creates

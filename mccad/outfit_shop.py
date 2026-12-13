@@ -173,6 +173,16 @@ def verify(root):
         [deviation(groups[k], targets, 40) for k in ["rail", "bolts", "gusset"]]
         + [deviation(groups["pan"], groups["attachment"], 14)]
     )
+    cargo_axes = None
+    if "cargo_deck" in jobs:
+        bore_axes = {}
+        for part, placement in (("pan", "belly"), ("cargo_deck", "cargo_deck")):
+            px, py = plan["placements"][placement]["origin"][:2]
+            bore_axes[part] = [
+                (x + px, y + py) for x, y, _, role, _ in jobs[part]["holes"] if role == "cargo post"
+            ]
+        posts = [plan["placements"][f"cargo_post_{i}"]["origin"][:2] for i in range(4)]
+        cargo_axes = max(deviation(points, posts, 4) for points in bore_axes.values())
     # Recreate the rejected location from the actual final strap solids.
     conflicts = []
     for i, s in enumerate([-1, 1]):
@@ -208,7 +218,8 @@ def verify(root):
             "mount_axes": 40,
             "pan_axes": 14,
             "dxf_readback": n + 1,
-            "lathe_operations": 0,
+            "lathe_operations": 4 if cargo_axes is not None else 0,
+            **({"cargo_mount_axis_error_mm": cargo_axes} if cargo_axes is not None else {}),
             "strap_checks": conflicts,
             "zone_margin_mm": min(2.5 * INCH - BZ, BZ + BH - 5.75 * INCH),
             "perimeter_in": 2 * (p["width_mm"] + p["depth_mm"]) / INCH,
@@ -307,6 +318,25 @@ def release(root, p, buy, load, mass_budget):
                     "purpose": role,
                 }
             )
+    if payload := p.get("payload"):
+        from .payload import POST_DIAMETER, lathe_sheet
+
+        cuts.append(
+            {
+                "part": "cargo_post",
+                "qty": 4,
+                "stock": "CARGO-ROUND",
+                "length_mm": payload["post_mm"],
+                "width_mm": POST_DIAMETER,
+                "height_mm": POST_DIAMETER,
+                "wall_mm": "",
+                "step": "part-cargo_post.step",
+                "dxf": "",
+                "second_face": "",
+                "operation": "Face both ends, drill and tap #10-32 on axis at each end. See cargo-post.pdf.",
+            }
+        )
+        lathe_sheet(root, payload)
     write_csv(root, "make.csv", cuts)
     write_csv(root, "drill.csv", drills)
     plot(root, p, buy, load, check, jobs, mass_budget)

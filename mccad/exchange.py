@@ -165,13 +165,13 @@ def collect_rows(rows, root, colors=None):
     return defs, occ
 
 
-def mesh(root, ref, body):
+def mesh(root, ref, body, *, deflection=0.14, angle=0.27):
     if not body.Faces():
         return 0
-    mesher = BRepMesh_IncrementalMesh(body.wrapped, 0.14, False, 0.27, True)
+    mesher = BRepMesh_IncrementalMesh(body.wrapped, deflection, False, angle, True)
     if not mesher.IsDone():
         raise ValueError(f"cannot mesh {ref}")
-    v, t = body.tessellate(0.14, 0.27)
+    v, t = body.tessellate(deflection, angle)
     if not t:
         return 0
     from OCP.BRep import BRep_Tool

@@ -186,7 +186,9 @@ def materialize(request: Materialize):
             from .swerve_brief import SwerveInputs
 
             task, trial = replay(
-                SwerveInputs.model_validate(source["swerve"]), record["plan"]["model"]
+                SwerveInputs.model_validate(source["swerve"]),
+                record["plan"]["model"],
+                source.get("swerve_candidate"),
             )
             checks = task.verify(root, trial, built)
             if (

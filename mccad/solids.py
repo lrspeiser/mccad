@@ -152,6 +152,22 @@ def extents(shape):
     return b.Get()
 
 
+def orthogonal_extents(bounds, rotation, origin):
+    """Transform exact bounds through a signed permutation of coordinate axes."""
+    rotation = np.asarray(rotation)
+    axes = np.abs(rotation)
+    if not (
+        np.allclose(axes, np.round(axes), atol=1e-12, rtol=0)
+        and np.allclose(axes.sum(axis=1), 1, atol=1e-12, rtol=0)
+        and np.allclose(axes.sum(axis=0), 1, atol=1e-12, rtol=0)
+    ):
+        raise ValueError("expected axis-aligned rotation")
+    lo, hi = np.asarray(bounds).reshape(2, 3)
+    center = rotation @ ((lo + hi) / 2) + origin
+    half = axes @ ((hi - lo) / 2)
+    return np.r_[center - half, center + half]
+
+
 def readback(path, objects):
     observed = {}
     solids = cq.importers.importStep(str(path)).solids().vals()

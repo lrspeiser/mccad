@@ -82,17 +82,27 @@ def rank(requirement: Requirement):
             choices.append(candidate)
     choices.sort(key=lambda c: (c.score, c.id))
     comparison = {}
-    if requirement.compare_by:
+    groups = (
+        ("tube", "payload.thickness_mm")
+        if isinstance(requirement, Swerve) and requirement.payload
+        else requirement.compare_by
+    )
+    if groups:
         buckets = {}
         for c in choices:
-            key = tuple(c.parameters[k] for k in requirement.compare_by)
+            key = tuple(
+                c.parameters["payload"]["thickness_mm"]
+                if k == "payload.thickness_mm"
+                else c.parameters[k]
+                for k in groups
+            )
             buckets.setdefault(key, c)
         comparison = {
             "best_per_group": [
                 {"id": c.id, "parameters": c.parameters, "score": list(c.score)}
                 for c in buckets.values()
             ],
-            "grouped_by": list(requirement.compare_by),
+            "grouped_by": list(groups),
         }
     return choices, {
         **comparison,
@@ -159,7 +169,16 @@ def synthesize(request: Synthesize):
     if isinstance(task, Swerve) and task.outfit:
         from .outfit import LIMITS
 
-        report["limitations"] = LIMITS
+        report["limitations"] = [
+            *LIMITS,
+            *(
+                [
+                    "The payload carrier uses nominal CAD envelopes and separate tray/post load screens. Loaded mass includes the reference payload. Straps, pan, complete joints and driving dynamics require physical verification."
+                ]
+                if task.payload
+                else []
+            ),
+        ]
     if request.service:
         choices = request.service.trial_order(choices)
         report["limitations"].extend(SCOPE)
