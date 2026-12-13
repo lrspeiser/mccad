@@ -2,6 +2,8 @@
 
 The 0.18.0 pilot was tested on one Apple silicon Mac running macOS 27.0.1. Both the 0.17.0 and 0.18.0 signed app bundles ran against a fresh test workspace. The new app discovered the existing project in place, restored a saved `.mccad` into a separate workspace, and rebuilt exact STEP while outbound network access was blocked. The release script submits a Developer ID build to Apple, staples an accepted ticket, and checks Gatekeeper on the finished app and an extracted distribution ZIP. [Apple notarization workflow](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
+Apple accepted build 18. The stapled ticket validated and Gatekeeper reported a notarized Developer ID on the app extracted from the distribution ZIP. The release record identifies the tested build and ZIP by their hashes. [Pilot release record](../examples/mac-pilot-release.json)
+
 ## Recorded CAD and connector checks
 
 | Check | Observed result |

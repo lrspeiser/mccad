@@ -10,7 +10,8 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-from mccad.revisions import Missing, Read, read
+from examples.configuration_fixture import matching_plates, settings
+from mccad.revisions import Missing, Read, Write, commit, read
 
 CHAT_TOOL_NAMES = frozenset(
     {
@@ -41,6 +42,7 @@ CHAT_TOOL_NAMES = frozenset(
         "motion_case_plan",
         "motion_run",
         "plate_preview",
+        "project_configure",
         "release_preflight",
         "revision_read",
         "simulation_export",
@@ -100,10 +102,20 @@ def test_chat_options_apply_and_reopen(tmp_path, monkeypatch):
 
 def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
     monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    design = commit(
+        Write(
+            project="optical-plate",
+            key="configuration-base",
+            source=matching_plates(),
+            metadata=settings(),
+        )
+    )
     turn = uuid4().hex
     directory = tmp_path / "desktop" / "chats" / turn
     directory.mkdir(parents=True)
-    (directory / "context.json").write_text('{"project":"optical-plate"}')
+    (directory / "context.json").write_text(
+        json.dumps({"project": "optical-plate", "base": design["revision"]})
+    )
 
     async def exercise():
         command = StdioServerParameters(
@@ -124,6 +136,22 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                 },
             )
             assert foreign.isError and "attached to this turn" in foreign.content[0].text
+            foreign_settings = await session.call_tool(
+                "project_configure",
+                {
+                    "label": "Foreign configuration",
+                    "request": {
+                        "project": "other",
+                        "key": "change",
+                        "base": "a" * 64,
+                        "settings": {"active_configuration": "stock"},
+                    },
+                },
+            )
+            assert (
+                foreign_settings.isError
+                and "project and base attached" in foreign_settings.content[0].text
+            )
             opened = await session.call_tool("revision_read", {})
             assert opened.structuredContent["context"]["project"] == "optical-plate"
             for field in ({"project": "different-plate"}, {"base": "b" * 64}, {"branch": "other"}):
@@ -140,5 +168,28 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                     },
                 )
                 assert result.isError and "project and base attached" in result.content[0].text
+            checked = await session.call_tool(
+                "project_configure",
+                {
+                    "label": "Use standard stock",
+                    "request": {
+                        "project": "optical-plate",
+                        "key": "stock",
+                        "base": design["revision"],
+                        "settings": {"active_configuration": "stock"},
+                    },
+                },
+            )
+            assert not checked.isError and checked.structuredContent["ready"]
+            return checked.structuredContent
 
-    asyncio.run(exercise())
+    selected = asyncio.run(exercise())
+    assert read(Read(project="optical-plate"))["revision"] == design["revision"]
+    events = run_chat({"action": "apply", "turn": turn, "option": selected["id"]})
+    assert any(
+        event["event"] == "accepted" and event["revision"] == selected["revision"]
+        for event in events
+    )
+    accepted = read(Read(project="optical-plate"))
+    assert accepted["metadata"]["active_configuration"] == "stock"
+    assert accepted["source"]["graph"]["features"]["rear_outline"]["size"][0] == pytest.approx(50.8)

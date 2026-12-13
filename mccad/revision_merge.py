@@ -138,7 +138,7 @@ def merge_records(db, request, target, source):
     if merge.conflicts:
         raise MergeConflict("MERGE_FIELDS_CONFLICT", base["revision"], merge.conflicts, merge.count)
     authored = None if metadata is ABSENT else ProjectIntent.model_validate(metadata).model_dump()
-    normalized, plan = prepare(TypeAdapter(Source).validate_python(merged))
+    normalized, plan = prepare(TypeAdapter(Source).validate_python(merged), metadata=authored)
     return compose_record(request.project, target, normalized, plan, authored) | {
         "merge_parent": source["revision"],
     }

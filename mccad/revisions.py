@@ -465,8 +465,57 @@ def edited(request, parent):
     return (Custom if data["kind"] == "custom.v1" else Enclosure).model_validate(data)
 
 
-def prepare(source: Custom | Enclosure | Instrument):
+def apply_parameter_bindings(source, settings):
+    from .sketch import set_dimension
+
+    if source.kind != "custom.v1":
+        raise ValueError(
+            "PARAMETER_BINDING_SOURCE: parameter bindings require a custom native model"
+        )
+    graph = deepcopy(source.graph)
+    features = graph.get("features")
+    scales = {"mm": 1, "um": 1000, "in": 1 / 25.4}
+    unit = graph.get("unit")
+    if not isinstance(features, dict) or not isinstance(unit, str) or unit not in scales:
+        raise ValueError(
+            "PARAMETER_BINDING_SOURCE: a native model requires features and a length unit"
+        )
+    length_scale = scales[unit]
+
+    values = settings.effective_parameters()
+    for name, binding in settings.parameter_bindings.items():
+        feature = features.get(binding.feature)
+        if not isinstance(feature, dict) or "op" not in feature:
+            raise ValueError(f"PARAMETER_BINDING_FEATURE: {name} cannot find {binding.feature}")
+        quantity = values[binding.parameter]
+        value = quantity.model_dump()
+        if quantity.unit == "m":
+            value = {"value": float(Decimal(str(quantity.value)) * 1000), "unit": "mm"}
+        try:
+            if binding.op == "sketch.dimension":
+                length = Length.model_validate(value).mm()
+                set_dimension(feature, binding.dimension, length * length_scale)
+            else:
+                operation = FeatureDimension(
+                    op=binding.op,
+                    id=binding.feature,
+                    dimension=binding.dimension,
+                    section=binding.section,
+                    value=value,
+                )
+                update_formed_dimension(feature, operation, length_scale=length_scale)
+        except (ValueError, KeyError, TypeError, IndexError) as exc:
+            raise ValueError(f"PARAMETER_BINDING_TARGET: {name}: {exc}") from exc
+
+    if graph == source.graph:
+        return source
+    return source.model_copy(update={"graph": graph, "swerve": None, "swerve_candidate": None})
+
+
+def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
     """Compile a trial with exactly the same normalization used for accepted revisions."""
+    if metadata and metadata.get("parameter_bindings"):
+        source = apply_parameter_bindings(source, ProjectIntent.model_validate(metadata))
     if isinstance(source, Instrument):
         plan = compile_model(source.graph())
         s = source.housing
@@ -525,12 +574,29 @@ def proposed_record(request: Write, parent):
     current = parent["revision"] if parent else None
     if current != request.base:
         raise StaleHead(request.project, request.branch, request.base, current)
-    source, plan = prepare(edited(request, parent))
     intent = (
         request.metadata.model_dump()
         if request.metadata is not None
         else (parent.get("metadata") if parent else None)
     )
+    if request.operations and intent and intent.get("parameter_bindings"):
+        bound = {
+            binding.target: binding.parameter
+            for binding in ProjectIntent.model_validate(intent).parameter_bindings.values()
+        }
+        for operation in request.operations:
+            if isinstance(operation, Dimension | FeatureDimension):
+                target = (
+                    operation.op,
+                    operation.id,
+                    operation.dimension,
+                    getattr(operation, "section", None),
+                )
+                if parameter := bound.get(target):
+                    raise ValueError(
+                        f"BOUND_DIMENSION: {operation.id}.{operation.dimension} is driven by {parameter}"
+                    )
+    source, plan = prepare(edited(request, parent), metadata=intent)
     return compose_record(request.project, parent, source, plan, intent)
 
 
@@ -569,7 +635,8 @@ def planned_command(db, request: Command):
             raise Missing("unknown revision to restore")
         original = checked(row)
         source, plan = prepare(
-            Write(project=request.project, key=request.key, source=original["source"]).source
+            Write(project=request.project, key=request.key, source=original["source"]).source,
+            metadata=original.get("metadata"),
         )
         if digest(plan["model"]) != original["model_sha256"]:
             raise ValueError(

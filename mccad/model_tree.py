@@ -1,5 +1,7 @@
 """Page stable native feature IDs and compile edits without running the CAD kernel."""
 
+from collections import defaultdict
+
 from pydantic import Field
 
 from .revisions import Conflict, Read, Write, load, trial_record
@@ -11,7 +13,7 @@ class ModelTree(Read):
     limit: int = Field(default=32, ge=1, le=100)
 
 
-def feature_nodes(name, feature, dimensions=()):
+def feature_nodes(name, feature, dimensions=(), bindings=()):
     key = f"feature.{name}"
     op = feature["op"]
     fields = {
@@ -28,6 +30,7 @@ def feature_nodes(name, feature, dimensions=()):
             "op": op,
             "depends_on": dependencies,
             **({"dimensions": dimensions} if dimensions else {}),
+            **({"parameter_bindings": bindings} if bindings else {}),
         }
         return
 
@@ -61,11 +64,17 @@ def page_tree(request: ModelTree):
     record = load(request)
     plan = record["plan"]
     graph = plan["model"]
+    bindings = defaultdict(list)
+    for name, binding in sorted(record.get("metadata", {}).get("parameter_bindings", {}).items()):
+        bindings[binding["feature"]].append({"id": name, **binding})
     nodes = []
     for name in plan["order"]:
         nodes.extend(
             feature_nodes(
-                name, graph["features"][name], plan.get("formed_dimensions", {}).get(name)
+                name,
+                graph["features"][name],
+                plan.get("formed_dimensions", {}).get(name),
+                bindings[name],
             )
         )
     for name, part in graph["parts"].items():

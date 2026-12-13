@@ -31,7 +31,7 @@ The [tolerance pilot](tolerance.md) extends CAD-08 with revision-pinned linear s
 
 The [viewer comparison pilot](viewer-comparison.md) extends APP-02 and APP-03 with side-by-side signed models, a common camera, desktop view controls, and structured issue links. The demo compares an interfering preview with a clear repair and commits the checked candidate. Full keyboard control, persistent topology selections and broader diagnostic overlays remain open.
 
-The [blank project pilot](project-setup.md) extends CAD-01 with discovery, true empty projects, revisioned requirement edits and typed project settings. The fixture goes from a blank root to two verified STEP solids and retains its design intent across the repair and archive. Template authoring, named configurations, parameter bindings and interrupted edit recovery remain open.
+The [blank project and configuration pilot](project-setup.md) extends CAD-01 with true empty projects, revisioned requirements, typed settings, and named configurations that drive sketch and feature dimensions. The fixture compares three exact variants, blocks an interference, and restores the selected STEP shape and its editable intent. Template authoring, assembly and material configuration overrides, and recovery during an active geometry build remain open.
 
 The [imported geometry repair pilot](cad-healing.md) extends CAD-02 and CAD-06 with signed solid and shell repairs and retained assembly identities. It measures shape deltas, checks finishes on STEP readback and lets an agent continue editing the repaired assembly. Broader surface reconstruction and continuous deviation checks remain open.
 
@@ -41,7 +41,7 @@ The [CAM pilot](cam.md) covers the first REL-03 setup, stock and collision simul
 
 The [formed features pilot](formed-features.md) extends CAD-05 with revolved, swept, lofted and drafted solids, a solid intersection, and a checked single-bend flat pattern. It extends APP-04 with typed feature dimensions in the Mac inspector, including loft sections and bend geometry. Multi-bend sheet metal, tap callouts, surface editing, and broader direct manipulation remain open.
 
-The [Mac release pilot](mac-qualification.md) starts APP-05 with a repeatable notarization path and packaged tests for prior-version workspace compatibility, offline archive restore, interrupted preview recovery, SceneKit readback, and both MCP transports on one Apple silicon Mac. Cross-Mac, oldest-OS, and accessibility acceptance remain open.
+The [Mac release pilot](mac-qualification.md) extends APP-05 with an Apple-notarized and Gatekeeper-verified distribution ZIP. Packaged tests cover prior-version workspace compatibility, offline archive restore, interrupted preview recovery, SceneKit readback and both MCP transports on one Apple silicon Mac. Cross-Mac, oldest-OS and accessibility acceptance remain open.
 
 ## Product backlog
 

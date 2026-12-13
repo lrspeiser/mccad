@@ -1,0 +1,19 @@
+{
+  "app": "com.mccad.desktop",
+  "version": "0.18.0",
+  "build": 18,
+  "architecture": "arm64",
+  "tested_macos": "27.0.1",
+  "signed_cdhash": "7e44284b356f9824d7f65e411413dfe4a6fc94c5",
+  "apple_notarization": {
+    "date": "2026-12-13",
+    "decision": "Accepted",
+    "stapled_ticket_validated_on_distributed_copy": true,
+    "gatekeeper_assessment_of_distributed_copy": "accepted, Notarized Developer ID"
+  },
+  "zip": {
+    "filename": "McCAD.zip",
+    "size": 430312883,
+    "sha256": "efa8f90049b32266a763d3ef69d43db9903c5996f0eeccc674e1f66258180903"
+  }
+}

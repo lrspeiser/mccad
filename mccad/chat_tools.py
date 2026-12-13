@@ -38,6 +38,7 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import save, verified_manifest
+from .project_setup import ProjectConfigure, configure_command
 from .release import preflight as review_release
 from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
@@ -419,7 +420,9 @@ def profile(path: Path):
             raise ValueError("Give the option a short label")
         if len(list(path.glob("option-*.json"))) >= 8:
             raise ValueError("Review the existing options before generating more")
-        result = preview(request)
+        result = preview(
+            configure_command(request) if isinstance(request, ProjectConfigure) else request
+        )
         option = {
             "id": result["run"],
             "label": label,
@@ -437,6 +440,11 @@ def profile(path: Path):
     @server.tool()
     def change_preview(request: Write, label: str) -> dict[str, object]:
         """Stage a named exact CAD option in the attached project and base for user review."""
+        return stage(request, label)
+
+    @server.tool()
+    def project_configure(request: ProjectConfigure, label: str) -> dict[str, object]:
+        """Preview parameter and configuration changes for review in the attached project."""
         return stage(request, label)
 
     @server.tool()

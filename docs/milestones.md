@@ -310,3 +310,9 @@ The direct sensor cable hits the installed guard. A tight detour clears the guar
 [Watch the 26-second replay](../examples/milestones/45-mac-pilot.mp4) · [Editable fixture and checked STEP](../examples/mac-pilot.zip) · [Qualification and replay commands](mac-qualification.md)
 
 A two-plate fixture begins in an empty workspace. An 80 mm width introduces interference, and a 60 mm repair reopens with 15 mm of STEP clearance. The app commits the signed repair after the engine restarts and restores the original archived revision in a separate offline workspace.
+
+## 46 · Named configurations and driven plate dimensions
+
+[Watch the 26-second replay](../examples/milestones/46-configurations.mp4) · [Editable project and three STEP assemblies](../examples/configuration-fixture.zip) · [Workflow](project-setup.md#bind-dimensions-and-compare-configurations)
+
+One dimension drives both plate outlines. A 2-inch stock option leaves 24.2 mm clearance, and the wider 80 mm option interferes. The accepted 60 mm variant returns both valid plates and 15 mm clearance after the project is archived and restored.

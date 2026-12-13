@@ -51,7 +51,7 @@ desktop_context,desktop_only,Current,Viewer,read,APP-01 APP-02,"Read the desktop
 desktop_present,desktop_only,Current,Viewer,view,APP-03,Present a signed result and highlight specified occurrences in McCAD.
 workspace_capabilities,available,M1,Project,read,CAD-01 APP-01,"Discover advertised tools, model units, exchange formats and local compiler availability."
 project_create,available,M1,Project,write,CAD-01,Create a blank native revision with initial design intent.
-project_configure,available,M2,Project,preview,CAD-01,"Preview changes to title, intent, display units, dimensioned parameters, properties and interfaces."
+project_configure,available,M2,Project,preview,CAD-01 CAD-03,"Preview changes to project settings, dimension bindings and named configurations against a pinned revision."
 requirements_read,available,M1,Project,read,CAD-01,"Read a pinned revision's requirements and interfaces."
 requirements_update,available,M1,Project,preview,CAD-01,"Stage additions, edits and removals of typed requirements for revision approval."
 artifact_manifest,available,Current,Delivery,read,REL-02,"Read file names, hashes, size, authorization, media type and linked revision."

@@ -172,10 +172,10 @@ def rebuild(exported, index, target, restored, previous):
         record.parent != previous or record.merge_parent or record.restored_from
     ):
         raise ValueError("PROJECT_HISTORY: v1 records must form a linear chain")
-    source, plan = prepare(record.source)
+    metadata = record.metadata.model_dump() if record.metadata is not None else None
+    source, plan = prepare(record.source, metadata=metadata)
     if digest(plan["model"]) != record.model_sha256:
         raise ValueError(f"PROJECT_REBUILD: normalized model changed at {exported.revision[:12]}")
-    metadata = record.metadata.model_dump() if record.metadata is not None else None
     revised = compose_record(target, restored.get(record.parent), source, plan, metadata)
     for field in ("merge_parent", "restored_from"):
         if key := getattr(record, field):

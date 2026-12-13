@@ -8399,7 +8399,8 @@
               "V",
               "A",
               "s",
-              "count"
+              "count",
+              "ratio"
             ],
             "title": "Unit",
             "type": "string"
@@ -9235,6 +9236,23 @@
         "title": "Concentric",
         "type": "object"
       },
+      "Configuration": {
+        "additionalProperties": false,
+        "properties": {
+          "overrides": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Quantity"
+              }
+            },
+            "title": "Overrides",
+            "type": "object"
+          }
+        },
+        "title": "Configuration",
+        "type": "object"
+      },
       "Connector": {
         "type": "object",
         "properties": {
@@ -10035,6 +10053,56 @@
         "title": "MaterialPlan",
         "type": "object"
       },
+      "ParameterBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "parameter": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Parameter",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "sketch.dimension",
+              "feature.dimension"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "feature": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Feature",
+            "type": "string"
+          },
+          "dimension": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Dimension",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          }
+        },
+        "required": [
+          "parameter",
+          "op",
+          "feature",
+          "dimension"
+        ],
+        "title": "ParameterBinding",
+        "type": "object"
+      },
       "Payload": {
         "additionalProperties": false,
         "properties": {
@@ -10284,6 +10352,39 @@
             },
             "title": "Parameters",
             "type": "object"
+          },
+          "parameter_bindings": {
+            "maxProperties": 128,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/ParameterBinding"
+              }
+            },
+            "title": "Parameter Bindings",
+            "type": "object"
+          },
+          "configurations": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Configuration"
+              }
+            },
+            "title": "Configurations",
+            "type": "object"
+          },
+          "active_configuration": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active Configuration"
           },
           "procurement": {
             "anyOf": [
@@ -16027,6 +16128,39 @@
             },
             "title": "Parameters",
             "type": "object"
+          },
+          "parameter_bindings": {
+            "maxProperties": 128,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/ParameterBinding"
+              }
+            },
+            "title": "Parameter Bindings",
+            "type": "object"
+          },
+          "configurations": {
+            "maxProperties": 64,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Configuration"
+              }
+            },
+            "title": "Configurations",
+            "type": "object"
+          },
+          "active_configuration": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Active Configuration"
           }
         },
         "title": "ProjectSettings",

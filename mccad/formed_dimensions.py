@@ -31,7 +31,7 @@ def dimensions(feature):
     ]
 
 
-def update(feature, operation):
+def update(feature, operation, *, length_scale=1):
     entry = next(
         (
             row
@@ -41,10 +41,12 @@ def update(feature, operation):
         None,
     )
     if entry is None:
-        raise ValueError(f"FEATURE_DIMENSION: {operation.dimension} does not identify an editable field")
+        raise ValueError(
+            f"FEATURE_DIMENSION: {operation.dimension} does not identify an editable field"
+        )
     value = operation.value
     unit = value.unit if value.unit in {"deg", "ratio"} else "mm"
     if unit != entry["unit"]:
         raise ValueError(f"FEATURE_DIMENSION_UNIT: {operation.dimension} requires {entry['unit']}")
     target = feature if operation.section is None else feature["sections"][operation.section - 1]
-    target[operation.dimension] = value.mm() if unit == "mm" else value.value
+    target[operation.dimension] = value.mm() * length_scale if unit == "mm" else value.value

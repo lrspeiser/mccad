@@ -627,7 +627,7 @@ def project_create(request: ProjectCreate) -> dict[str, object]:
 
 @server.tool()
 def project_configure(request: ProjectConfigure) -> dict[str, object]:
-    """Stage selected project settings against a pinned base. Approve with change_commit."""
+    """Preview project settings, named parameters and configuration geometry. Approve with change_commit."""
     return configure_project(request)
 
 

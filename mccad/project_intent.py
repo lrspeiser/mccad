@@ -15,7 +15,13 @@ Text = Annotated[str, Field(min_length=1, max_length=2000)]
 
 class Quantity(Strict):
     value: float = Field(ge=-1e12, le=1e12)
-    unit: Literal["mm", "in", "m", "g", "kg", "N", "MPa", "deg", "W", "V", "A", "s", "count"]
+    unit: Literal[
+        "mm", "in", "m", "g", "kg", "N", "MPa", "deg", "W", "V", "A", "s", "count", "ratio"
+    ]
+
+    @property
+    def family(self):
+        return {"in": "mm", "m": "mm", "kg": "g"}.get(self.unit, self.unit)
 
 
 class Requirement(Strict):
@@ -47,6 +53,22 @@ class Interface(Strict):
     point_mm: list[Annotated[float, Field(ge=-5000, le=5000)]] = Field(min_length=3, max_length=3)
 
 
+class ParameterBinding(Strict):
+    parameter: Name
+    op: Literal["sketch.dimension", "feature.dimension"]
+    feature: Name
+    dimension: Name
+    section: int | None = Field(default=None, ge=1, le=12, exclude_if=lambda value: value is None)
+
+    @property
+    def target(self):
+        return self.op, self.feature, self.dimension, self.section
+
+
+class Configuration(Strict):
+    overrides: dict[Name, Quantity] = Field(default_factory=dict, max_length=64)
+
+
 class ProjectIntent(Strict):
     title: Label | None = None
     intent: Text | None = None
@@ -57,5 +79,46 @@ class ProjectIntent(Strict):
     parameters: dict[Name, Quantity] = Field(
         default_factory=dict, max_length=64, exclude_if=lambda value: not value
     )
+    parameter_bindings: dict[Name, ParameterBinding] = Field(
+        default_factory=dict, max_length=128, exclude_if=lambda value: not value
+    )
+    configurations: dict[Name, Configuration] = Field(
+        default_factory=dict, max_length=64, exclude_if=lambda value: not value
+    )
+    active_configuration: Name | None = Field(default=None, exclude_if=lambda value: value is None)
     procurement: Procurement | None = Field(default=None, exclude_if=lambda value: value is None)
     materials: MaterialPlan | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def parameter_references(self):
+        if (
+            self.active_configuration is not None
+            and self.active_configuration not in self.configurations
+        ):
+            raise ValueError(f"UNKNOWN_CONFIGURATION: {self.active_configuration}")
+        targets = set()
+        for name, binding in self.parameter_bindings.items():
+            if binding.parameter not in self.parameters:
+                raise ValueError(f"UNKNOWN_PARAMETER: {name} refers to {binding.parameter}")
+            if binding.section is not None and binding.op == "sketch.dimension":
+                raise ValueError(f"PARAMETER_SECTION: {name} must select a feature dimension")
+            if binding.target in targets:
+                raise ValueError(
+                    f"DUPLICATE_PARAMETER_TARGET: {name} drives an already bound dimension"
+                )
+            targets.add(binding.target)
+        for name, configuration in self.configurations.items():
+            for parameter, override in configuration.overrides.items():
+                baseline = self.parameters.get(parameter)
+                if baseline is None:
+                    raise ValueError(f"UNKNOWN_PARAMETER: {name} overrides {parameter}")
+                if baseline.family != override.family:
+                    raise ValueError(
+                        f"CONFIGURATION_UNIT: {name} must use a compatible unit for {parameter}"
+                    )
+        return self
+
+    def effective_parameters(self):
+        if self.active_configuration is None:
+            return self.parameters
+        return self.parameters | self.configurations[self.active_configuration].overrides

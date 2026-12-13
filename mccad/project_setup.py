@@ -8,7 +8,17 @@ from pydantic import Field, model_validator
 
 from .change import preview
 from .project_history import project_open
-from .project_intent import Interface, Label, Name, ProjectIntent, Quantity, Requirement, Text
+from .project_intent import (
+    Configuration,
+    Interface,
+    Label,
+    Name,
+    ParameterBinding,
+    ProjectIntent,
+    Quantity,
+    Requirement,
+    Text,
+)
 from .revisions import ROOT, Branch, Custom, Key, Project, Read, Sha, Write, commit, model_binary
 from .team import CURRENT
 from .team_transport import TOOLS
@@ -79,6 +89,9 @@ class ProjectSettings(Strict):
     interfaces: dict[Name, Interface] = Field(default_factory=dict, max_length=32)
     properties: dict[Name, Label] = Field(default_factory=dict, max_length=64)
     parameters: dict[Name, Quantity] = Field(default_factory=dict, max_length=64)
+    parameter_bindings: dict[Name, ParameterBinding] = Field(default_factory=dict, max_length=128)
+    configurations: dict[Name, Configuration] = Field(default_factory=dict, max_length=64)
+    active_configuration: Name | None = None
 
     @model_validator(mode="after")
     def supplied(self):
@@ -116,27 +129,32 @@ def create_project(request: ProjectCreate):
     return project_open(Read(project=request.project, revision=accepted["revision"]))
 
 
-def preview_metadata(request: ProjectEdit, current, proposed):
+def metadata_edit(request: ProjectEdit, current, proposed):
     metadata = ProjectIntent.model_validate(proposed)
     if current == metadata.model_dump():
         raise ValueError("Project metadata is unchanged")
-    result = preview(
-        Write(
-            project=request.project,
-            branch=request.branch,
-            base=request.base,
-            key=request.key,
-            metadata=metadata,
-        )
+    return Write(
+        project=request.project,
+        branch=request.branch,
+        base=request.base,
+        key=request.key,
+        metadata=metadata,
     )
-    return result | {"metadata": metadata.model_dump()}
+
+
+def preview_metadata(command):
+    return preview(command) | {"metadata": command.metadata.model_dump()}
+
+
+def configure_command(request: ProjectConfigure):
+    existing = request.pinned()["metadata"] or {}
+    return metadata_edit(
+        request, existing, existing | request.settings.model_dump(exclude_unset=True)
+    )
 
 
 def configure_project(request: ProjectConfigure):
-    existing = request.pinned()["metadata"] or {}
-    return preview_metadata(
-        request, existing, existing | request.settings.model_dump(exclude_unset=True)
-    )
+    return preview_metadata(configure_command(request))
 
 
 def read_requirements(request: Read):
@@ -159,4 +177,6 @@ def update_requirements(request: RequirementEdits):
     for name in request.remove:
         del requirements[name]
     requirements.update({name: value.model_dump() for name, value in request.set.items()})
-    return preview_metadata(request, existing, existing | {"requirements": requirements})
+    return preview_metadata(
+        metadata_edit(request, existing, existing | {"requirements": requirements})
+    )
