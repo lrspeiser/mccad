@@ -55,7 +55,7 @@ project_configure,available,M2,Project,preview,CAD-01,"Preview changes to title,
 requirements_read,available,M1,Project,read,CAD-01,"Read a pinned revision's requirements and interfaces."
 requirements_update,available,M1,Project,preview,CAD-01,"Stage additions, edits and removals of typed requirements for revision approval."
 artifact_manifest,available,Current,Delivery,read,REL-02,"Read file names, hashes, size, authorization, media type and linked revision."
-cad_heal,planned,M2,Exchange,preview,CAD-02 CAD-06,"Preview named repairs and quantify shape, placement and metadata changes."
+cad_heal,available,M2,Exchange,preview,CAD-02 CAD-06,"Preview selected solid repair or shell sewing with signed geometric deltas and checked STEP."
 geometry_query,available,M1,Modeling,read,CAD-04 APP-02,"Resolve picked datums, topology, interfaces and geometry properties from a fixed revision."
 geometry_measure,available,M1,Modeling,read,APP-02 CAD-08,"Return point and surface distances, angles, radii, bounds and units with selected references."
 reference_resolve,available,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.

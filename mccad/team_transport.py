@@ -44,6 +44,7 @@ EDIT = {
     "project_import": "/v2/projects/import",
     "cad_import": "/v2/cad/import",
     "cad_export": "/v2/cad/export",
+    "cad_heal": "/v2/cad/heal",
     "cad_validate_exchange": "/v2/cad/validate",
     "assembly_edit": "/v2/assembly/edit",
     "drawing_plan": "/v2/drawings/plan",

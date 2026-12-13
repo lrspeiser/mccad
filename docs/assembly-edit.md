@@ -51,6 +51,7 @@ Use `cad_export` with an installed `source` or signed edited `base` to produce a
 | `assembly_edit` | `POST /v2/assembly/edit` |
 | `assembly_revision` | `POST /v2/assembly/revision` |
 | `cad_export` | `POST /v2/cad/export` |
+| `cad_heal` | `POST /v2/cad/heal` |
 | `cad_validate_exchange` | `POST /v2/cad/validate` |
 
 For loopback HTTP send the inner request object. See the [OpenAPI contract](openapi.json).
@@ -70,5 +71,7 @@ The example uploads a nested inch-based STEP positioning fixture, a BREP adapter
 The previous Mixtape report compared source bodies checked in local coordinates to STEP solids checked in installed world poses and matched by bounds. The six additional flags were attributed to STEP even though those six X44 occurrences also trigger the checker at the original poses. The writer now exports named occurrences and the verifier matches each ID after reopening the XDE hierarchy. It compares local validity and world transforms, bounds, topology counts and solid volumes. The Mixtape replay also compares placed checks before and after with the same procedure. See the [STEP findings](step-readback.md) and [fixture tests](../tests/test_assembly_edit.py).
 
 Source defects stay visible in the reports. Group frames are recorded for new imports. Existing McCAD 0.12 caches have leaf poses and hierarchy paths, so their group frames default to identity while leaf world poses are preserved. Nested references are emitted with repeated body definitions. Finishes use sampled body colors. Disconnected surfaces survive alongside solids. The STEP verifier records a Face-to-Shell wrapper change when the same surface reopens inside a single-face shell. Curve-only selections can be exported when STEP supports the geometry and are listed as unmeshed in the GLB report.
+
+Use [CAD healing](cad-healing.md) when a specific occurrence has a repairable solid or a surface skin with a small seam. The repair report measures the change and preserves the original source for comparison.
 
 The film uses the CAD scene and illustrative motion. It does not measure assembly sequence or fastening access.

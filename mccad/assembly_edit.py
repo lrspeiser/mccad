@@ -10,14 +10,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
 from typing import Annotated, Literal
-from uuid import uuid4
 
 from pydantic import Field, model_validator
 
 from .api import outputs, worker_env
 from .imports import home, source_file
-from .packages import index_large_files, save, sha, verified_manifest
-from .revisions import Missing, sign
+from .packages import publish_files, save, sha, verified_manifest
+from .revisions import Missing
 from .validation import Strict
 
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -395,19 +394,18 @@ def shape_library(definitions):
     def shape(ref):
         if ref not in shapes:
             meta = definitions[ref]
-            shapes[ref] = cq.Shape.importBin(
-                str(libraries[meta["source"]] / (meta["library_ref"] + ".bin"))
-            )
+            asset = libraries[meta["source"]] / (meta["library_ref"] + ".bin")
+            if meta.get("library_sha256") and sha(asset) != meta["library_sha256"]:
+                raise ValueError("Repaired body cache no longer matches its signed revision")
+            shapes[ref] = cq.Shape.importBin(str(asset))
         return shapes[ref]
 
     return libraries, shapes, shape
 
 
 def build_revision(request):
-    from .assembly_assets import glb
     from .exchange import placement
     from .solids import extents
-    from .step_instances import verify_instances, write_instances
 
     tree = installed(request.source) if request.source else revision(request.base)[1]
     is_edit = isinstance(request, AssemblyEdit)
@@ -447,49 +445,73 @@ def build_revision(request):
             "summary": summary,
             "items": [row for row in rows if row["id"] in changed][:100],
         }
+    return publish_revision(
+        tree,
+        request.base,
+        summary,
+        libraries,
+        shapes,
+        profile=None if is_edit else request.profile,
+        documents={
+            "edit-log.json": {
+                "operations": [op.model_dump(mode="json") for op in operations],
+                "effects": records,
+            }
+        },
+    )
+
+
+def publish_revision(tree, base, summary, libraries, shapes, *, profile, documents, healed=()):
+    from .assembly_assets import glb
+    from .step_instances import verify_instances, write_instances
 
     directory = outputs() / "v2"
     directory.mkdir(exist_ok=True, parents=True)
-    run = uuid4().hex
     stage = os.getenv("MCCAD_ASSEMBLY_STAGING") or directory
+    rows = tree["instances"]
+    definitions = tree["definitions"]
     with TemporaryDirectory(dir=stage) as work:
         root = Path(work)
         save(root, "edit-tree.json", tree)
-        save(
-            root,
-            "edit-log.json",
-            {"operations": [op.model_dump(mode="json") for op in operations], "effects": records},
-        )
+        for name, data in documents.items():
+            save(root, name, data)
         step = root / "assembly.step"
         progress("write STEP", 45)
-        profile = None if is_edit else request.profile
         write_instances(step, rows, definitions, shapes, tree["groups"], profile=profile)
         progress("verify STEP", 65)
-        report = verify_instances(step, rows, shapes, tree["groups"])
+        report = verify_instances(
+            step,
+            rows,
+            shapes,
+            tree["groups"],
+            flat_failures=bool(healed),
+            finishes=definitions if healed else None,
+        )
         if report["new_invalid_ids"]:
             raise ValueError(
                 f"STEP introduced invalid geometry at {report['new_invalid_ids'][:20]}"
             )
+        if set(healed).intersection(report.get("placed_invalid_after", [])):
+            raise ValueError("Repaired body became invalid in its exported world placement")
+        if report.get("new_placed_invalid"):
+            raise ValueError("STEP introduced invalid geometry in a retained world placement")
         save(root, "reopened.json", report)
         summary["file_schema"] = report["file_schema"]
         if profile:
             summary["step_profile"] = profile
         progress("publish artifacts", 85)
         glb(None, tree, root / "assembly.glb", libraries=libraries)
-        manifest = {
-            "run": run,
-            "status": "review_only",
-            "variant": "assembly-edit",
-            "source": tree["source"],
-            "base": request.base,
-            "summary": summary,
-            "sha256": {f.name: sha(f) for f in root.iterdir()},
-            **index_large_files(root),
-        }
-        save(root, "manifest.json", manifest)
-        handle = run + "." + sign(run + ":" + sha(root / "manifest.json"))
-        root.rename(directory / run)
-    return read_revision(AssemblyRevision(handle=handle))
+        bundle = publish_files(
+            root,
+            {
+                "status": "review_only",
+                "variant": "assembly-edit",
+                "source": tree["source"],
+                "base": base,
+                "summary": summary,
+            },
+        )
+    return read_revision(AssemblyRevision(handle=bundle["handle"]))
 
 
 def validate_export(request):
@@ -501,10 +523,19 @@ def validate_export(request):
     expected = manifest["sha256"].get(step.name)
     if not step.is_file() or sha(step) != expected:
         raise ValueError("signed STEP artifact is missing or changed")
-    _, shapes, shape = shape_library(tree["definitions"])
+    definitions = tree["definitions"]
+    _, shapes, shape = shape_library(definitions)
     for row in tree["instances"]:
         shape(row["ref"])
-    report = verify_instances(step, tree["instances"], shapes, tree["groups"])
+    contains_repair = any(meta.get("library_sha256") for meta in definitions.values())
+    report = verify_instances(
+        step,
+        tree["instances"],
+        shapes,
+        tree["groups"],
+        flat_failures=contains_repair,
+        finishes=definitions if contains_repair else None,
+    )
     if report["sha256"] != expected:
         raise ValueError("STEP artifact changed during verification")
     return report | {"source": tree["source"], "handle": request.handle}
@@ -551,11 +582,16 @@ def validate_exchange(request):
 
 if __name__ == "__main__":
     action = sys.argv[2] if len(sys.argv) > 2 else "edit"
-    schema, worker = {
-        "edit": (AssemblyEdit, build_revision),
-        "export": (ExportCAD, build_revision),
-        "validate": (ValidateExchange, validate_export),
-    }[action]
+    if action == "heal":
+        from .cad_heal import HealCAD, heal_revision
+
+        schema, worker = HealCAD, heal_revision
+    else:
+        schema, worker = {
+            "edit": (AssemblyEdit, build_revision),
+            "export": (ExportCAD, build_revision),
+            "validate": (ValidateExchange, validate_export),
+        }[action]
     try:
         result = {"result": worker(schema.model_validate_json(sys.stdin.read()))}
     except Missing as exc:

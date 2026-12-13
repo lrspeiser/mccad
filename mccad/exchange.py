@@ -36,6 +36,29 @@ def color(colors, shape):
     return None
 
 
+def match_finished_faces(before, after, finishes, tolerance_mm):
+    """Map a finish only when one face matches its type, bounds and area."""
+    if not finishes:
+        return {}
+    incoming = before.Faces()
+    candidates = [(face.geomType(), extents(face), face.Area()) for face in after.Faces()]
+    mapping = {}
+    for original in finishes:
+        face = incoming[int(original)]
+        kind, bounds, area = face.geomType(), extents(face), face.Area()
+        matches = [
+            str(index)
+            for index, (other_kind, other_bounds, other_area) in enumerate(candidates)
+            if kind == other_kind
+            and max(abs(a - b) for a, b in zip(bounds, other_bounds, strict=True)) <= tolerance_mm
+            and abs(area - other_area) <= 0.001 * max(area, 1.0)
+        ]
+        if len(matches) != 1 or matches[0] in mapping.values():
+            raise ValueError(f"Face finish {original} has no unique geometric match")
+        mapping[original] = matches[0]
+    return mapping
+
+
 UNIT_NAMES = {
     "millimetre": "mm",
     "millimeter": "mm",

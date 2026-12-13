@@ -33,6 +33,8 @@ The [viewer comparison pilot](viewer-comparison.md) extends APP-02 and APP-03 wi
 
 The [blank project pilot](project-setup.md) extends CAD-01 with discovery, true empty projects, revisioned requirement edits and typed project settings. The fixture goes from a blank root to two verified STEP solids and retains its design intent across the repair and archive. Template authoring, named configurations, parameter bindings and interrupted edit recovery remain open.
 
+The [imported geometry repair pilot](cad-healing.md) extends CAD-02 and CAD-06 with signed solid and shell repairs and retained assembly identities. It measures shape deltas, checks finishes on STEP readback and lets an agent continue editing the repaired assembly. Broader surface reconstruction and continuous deviation checks remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

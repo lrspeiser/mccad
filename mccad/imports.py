@@ -289,7 +289,7 @@ def check_unit(info, unit):
         )
 
 
-def install(path, *, expected_sha=None, expected_unit=None):
+def install(path, *, expected_sha=None, expected_unit=None, publish_review=True):
     suffix = {".stp": ".step", ".igs": ".iges", ".brp": ".brep"}.get(
         path.suffix.lower(), path.suffix.lower()
     )
@@ -318,7 +318,7 @@ def install(path, *, expected_sha=None, expected_unit=None):
                 raise ValueError("CAD source is already installed under a different format")
             if expected_unit is not None:
                 check_unit(import_info(base), expected_unit)
-        if not (base / "source.handle").exists():
+        if publish_review and not (base / "source.handle").exists():
             build(source, "source")
     return source
 

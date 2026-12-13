@@ -144,6 +144,16 @@ def _snapshot(root, manifest):
             row["id"]: {"definition": row["ref"], "pose": row["matrix"]}
             for row in exchange["instances"]
         }, "exchange"
+    if manifest.get("variant") == "source":
+        original = report_file(root, manifest, "tree.json")
+        if original:
+            return {
+                row["id"]: {
+                    "definition": f"{manifest['source']}:{row['ref']}",
+                    "pose": row["matrix"],
+                }
+                for row in original["instances"]
+            }, "exchange"
     return None, None
 
 

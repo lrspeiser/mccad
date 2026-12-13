@@ -333,6 +333,7 @@ def definition():
         ("/v2/eda/export", "edaExport", "OperationResult"),
         ("/v2/cad/import", "cadImport", "AssemblyResult"),
         ("/v2/cad/export", "cadExport", "OperationResult"),
+        ("/v2/cad/heal", "cadHeal", "OperationResult"),
         ("/v2/cad/validate", "cadValidateExchange", "OperationResult"),
         ("/v2/assembly/edit", "assemblyEdit", "AssemblyEditResult"),
         ("/v2/assembly/revision", "assemblyRevision", "AssemblyEditResult"),

@@ -1545,6 +1545,54 @@
         }
       }
     },
+    "/v2/cad/heal": {
+      "post": {
+        "operationId": "cadHeal",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HealCAD"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/cad/validate": {
       "post": {
         "operationId": "cadValidateExchange",
@@ -7008,6 +7056,77 @@
           }
         },
         "title": "ExportCAD",
+        "type": "object"
+      },
+      "HealCAD": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "method": {
+            "enum": [
+              "repair_solid",
+              "sew_closed_shell"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Targets",
+            "type": "array"
+          },
+          "scope": {
+            "default": "selected",
+            "enum": [
+              "selected",
+              "shared_definition"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "tolerance_mm": {
+            "maximum": 0.05,
+            "minimum": 1e-06,
+            "title": "Tolerance Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "method",
+          "targets",
+          "tolerance_mm"
+        ],
+        "title": "HealCAD",
         "type": "object"
       },
       "ValidateExchange": {

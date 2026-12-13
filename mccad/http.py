@@ -31,6 +31,7 @@ from .assembly_jobs import Job, SubmitJob, cancel, job_status, submit
 from .assembly_layout import AssemblyLayout, layout
 from .assembly_match import AssemblyMatch, match
 from .bom import BOM, CompareBOM, OrderWorksheet, bom_compare, bom_generate, order_list_export
+from .cad_heal import HealCAD, heal_cad
 from .cad_ingest import (
     ImportCAD,
     RegisterCAD,
@@ -212,6 +213,7 @@ COMMANDS = {
     "/v2/eda/export": (ExportBoard, eda_export),
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),
+    "/v2/cad/heal": (HealCAD, heal_cad),
     "/v2/cad/validate": (ValidateExchange, validate_exchange),
     "/v2/assembly": (AssemblyReview, review),
     "/v2/assembly/edit": (AssemblyEdit, edit),

@@ -27,7 +27,8 @@ def measuring_occurrences(rows):
             for row in rows
             if row
             for key in ("first", "second")
-            if (item := row.get(key)) and (target := (item.get("reference") or {}).get("occurrence"))
+            if (item := row.get(key))
+            and (target := (item.get("reference") or {}).get("occurrence"))
         }
     )
 
@@ -74,6 +75,28 @@ def collect_issues(root, manifest):
             "Revise the overlapping geometry and rebuild the preview.",
             (row["a"], row["b"]),
             {"volume_mm3": row["volume_mm3"]},
+        )
+    repair = report_file(root, manifest, "repair-report.json", {})
+    for row in repair.get("results", ()):
+        if row["status"] == "blocked":
+            code = row["code"]
+            add(
+                code,
+                "geometry",
+                code.replace("_", " ").capitalize(),
+                "repair-report.json",
+                "Inspect the affected source faces and review the repair settings.",
+                row["occurrences"],
+                {key: row[key] for key in ("free_edges", "nonmanifold_edges") if key in row},
+            )
+    if blocker := repair.get("readback_blocker"):
+        add(
+            "REPAIR_READBACK_FAILED",
+            "exchange",
+            "STEP readback rejected the candidate",
+            "repair-report.json",
+            "Review the readback diagnostic before continuing.",
+            detail={"reason": blocker},
         )
 
     geometry = report_file(root, manifest, "geometry-review.json", {})

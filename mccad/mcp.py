@@ -23,6 +23,7 @@ from .bom import BOM, CompareBOM, OrderWorksheet
 from .bom import bom_compare as compare_bom
 from .bom import bom_generate as generate_bom
 from .bom import order_list_export as export_order_worksheet
+from .cad_heal import HealCAD, heal_cad
 from .cad_ingest import ImportCAD, RegisterCAD, import_cad, register
 from .change import Accept, accept, preview, preview_merge
 from .delivery import BundleRef, FabricationPacket
@@ -207,6 +208,12 @@ def cad_import(request: ImportCAD) -> dict[str, object]:
 def cad_export(request: ExportCAD) -> dict[str, object]:
     """Export an installed source or signed assembly edit as checked STEP AP242 by default or AP214. Returns a signed assembly and GLB bundle."""
     return export_cad(request)
+
+
+@server.tool()
+def cad_heal(request: HealCAD) -> dict[str, object]:
+    """Preview a bounded solid repair or stitch a skin. Return signed changes and checked STEP."""
+    return heal_cad(request)
 
 
 @server.tool()

@@ -5,7 +5,7 @@ import struct
 
 import numpy as np
 
-from .packages import save
+from .packages import save, sha
 
 
 def summary(cache, data):
@@ -124,7 +124,10 @@ def glb(cache, data, out, delta=None, libraries=None):
                 if libraries is not None
                 else (delta if k.startswith("added-") else cache)
             )
-            with np.load(folder / (meta.get("library_ref", k) + ".npz")) as f:
+            mesh_path = folder / (meta.get("library_ref", k) + ".npz")
+            if meta.get("mesh_sha256") and sha(mesh_path) != meta["mesh_sha256"]:
+                raise ValueError("Repaired mesh cache no longer matches its signed revision")
+            with np.load(mesh_path) as f:
                 vertices = accessor(f["v"].astype("<f4"), True)
                 triangles = f["f"].astype("<u4")
                 fallback = meta["rgba"] or [0.35, 0.42, 0.49, 1]

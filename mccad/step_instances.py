@@ -15,7 +15,7 @@ from OCP.TDocStd import TDocStd_Document
 from OCP.XCAFDoc import XCAFDoc_ColorType
 from OCP.XCAFDoc import XCAFDoc_DocumentTool as D
 
-from .exchange import components, placement, read, transform
+from .exchange import color, components, match_finished_faces, placement, read, transform
 from .packages import sha
 from .solids import extents
 
@@ -46,6 +46,16 @@ def named(label, name):
     TDataStd_Name.Set_s(label, Str(name, True))
 
 
+def step_face_finishes(body, definition):
+    finishes = definition.get("face_rgba", {})
+    fallback = definition.get("rgba")
+    # XDE can reopen a disconnected shell as a compound with no body color.
+    # Apply the effective body finish at its faces while keeping overrides.
+    if fallback is not None and body.ShapeType() in {"Shell", "Compound"}:
+        return {str(i): finishes.get(str(i), fallback) for i, _ in enumerate(body.Faces())}
+    return finishes
+
+
 def write_instances(path, rows, definitions, shapes, groups, *, profile=None):
     doc = TDocStd_Document(Str("BinXCAF"))
     D.SetLengthUnit_s(doc, 0.001)
@@ -72,21 +82,22 @@ def write_instances(path, rows, definitions, shapes, groups, *, profile=None):
         ref = row["ref"]
         title = row["names"][-1]
         if ref not in parts:
-            part = shape_tool.AddShape(shapes[ref].wrapped, False, False)
+            body = shapes[ref]
+            definition = definitions[ref]
+            part = shape_tool.AddShape(body.wrapped, False, False)
             named(part, title)
-            if value := definitions[ref].get("rgba"):
+            if value := definition.get("rgba"):
                 colors.SetColor(
                     part, Quantity_ColorRGBA(*value), XCAFDoc_ColorType.XCAFDoc_ColorGen
                 )
-            for index, face in enumerate(shapes[ref].Faces()):
-                value = definitions[ref].get("face_rgba", {}).get(str(index))
-                if value:
-                    subshape = shape_tool.AddSubShape(part, face.wrapped)
-                    if subshape.IsNull():
-                        raise ValueError(f"cannot attach finish to face {index} of {ref}")
-                    colors.SetColor(
-                        subshape, Quantity_ColorRGBA(*value), XCAFDoc_ColorType.XCAFDoc_ColorSurf
-                    )
+            faces = body.Faces()
+            for index, value in step_face_finishes(body, definition).items():
+                subshape = shape_tool.AddSubShape(part, faces[int(index)].wrapped)
+                if subshape.IsNull():
+                    raise ValueError(f"cannot attach finish to face {index} of {ref}")
+                colors.SetColor(
+                    subshape, Quantity_ColorRGBA(*value), XCAFDoc_ColorType.XCAFDoc_ColorSurf
+                )
             parts[ref] = part
         parent, frame = container(parent_id(row))
         local = frame.inverse * placement(row["matrix"])
@@ -120,7 +131,7 @@ def file_schema(path):
     return match[1].decode("ascii")
 
 
-def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
+def verify_instances(path, rows, shapes, groups, *, flat_failures=False, finishes=None):
     """Compare local shape validity and world geometry with the same baseline checks."""
     start = time.perf_counter()
     expected = {row["id"]: row for row in rows}
@@ -136,7 +147,10 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
     area_error = curve_error = 0.0
     bounds_error = volume_error = translation_error = rotation_error = 0.0
     solids = 0
-    for _, definition, names, world, body in components(read(path)):
+    doc = read(path)
+    colors = D.ColorTool_s(doc.Main()) if finishes is not None else None
+    checked_finishes = set()
+    for _, definition, names, world, body in components(doc):
         identifier = names[-1].split(" ", 1)[0]
         row = expected.pop(identifier, None)
         if row is None:
@@ -178,6 +192,26 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
         if not after:
             failures.append(identifier)
         solids += len(body.Solids())
+        if colors is not None and validity_key not in checked_finishes:
+            expected_finish = finishes[row["ref"]]
+            face_finishes = step_face_finishes(original, expected_finish)
+            mapping = match_finished_faces(original, body, face_finishes, 0.01)
+            reopened_faces = body.Faces()
+            swatches = [
+                (face_finishes[old], color(colors, reopened_faces[int(new)]))
+                for old, new in mapping.items()
+            ]
+            faces_carry_finish = original.ShapeType() in {"Shell", "Compound"} and bool(
+                face_finishes
+            )
+            if expected_finish.get("rgba") is not None and not faces_carry_finish:
+                swatches.append((expected_finish["rgba"], color(colors, body)))
+            if any(
+                actual is None or not np.allclose(wanted, actual, atol=1e-5, rtol=0)
+                for wanted, actual in swatches
+            ):
+                raise ValueError(f"STEP lost or changed a finish for {identifier}")
+            checked_finishes.add(validity_key)
 
         from_source = placement(row["matrix"])
         actual = body.moved(world)
@@ -244,4 +278,6 @@ def verify_instances(path, rows, shapes, groups, *, flat_failures=False):
             placed_invalid_after=sorted(pose_after),
             new_placed_invalid=sorted(set(pose_after) - set(pose_before)),
         )
+    if colors is not None:
+        result["finish_definitions_checked"] = len(checked_finishes)
     return result
