@@ -5,8 +5,25 @@ import SwiftUI
 
 struct DesktopApp: App {
     @StateObject private var chat = CADChatState()
+    #if canImport(Sparkle)
+    @StateObject private var updates = AppUpdates()
+    #endif
 
     var body: some Scene {
+        #if canImport(Sparkle)
+        designWindow.commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…", action: updates.check)
+                    .disabled(!updates.canCheck)
+            }
+        }
+        Settings { UpdateSettings(updates: updates) }
+        #else
+        designWindow
+        #endif
+    }
+
+    private var designWindow: some Scene {
         WindowGroup("McCAD") { ReviewWindow(chat: chat) }
             .defaultSize(width: 1260, height: 800)
     }
@@ -63,7 +80,7 @@ struct DesktopApp: App {
         unsetenv("VIRTUAL_ENV")
         unsetenv("MCCAD_PROJECTS")
         unsetenv("MCCAD_TOKEN")
-        var argv = ([python.path] + args).map { strdup($0) }
+        var argv = ([python.path, "-P"] + args).map { strdup($0) }
         argv.append(nil)
         argv.withUnsafeMutableBufferPointer { bytes in
             _ = execv(python.path, bytes.baseAddress!)

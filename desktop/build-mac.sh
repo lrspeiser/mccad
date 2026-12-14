@@ -51,9 +51,7 @@ resources="$app/Contents/Resources"
 engine="$resources/Engine"
 mkdir -p "$app/Contents/MacOS" "$engine/target/release" "$engine/crates/model" "$resources/Samples"
 
-swiftc -O -swift-version 5 -target "arm64-apple-macos$mac_target" \
-    "$repo"/desktop/Sources/*.swift -o "$app/Contents/MacOS/McCAD"
-cp "$repo/desktop/Info.plist" "$app/Contents/Info.plist"
+/bin/bash "$repo/desktop/build-mac-ui.sh" "$app"
 cp -cR "$python_root" "$engine/Python"
 site="$engine/Python/lib/python3.12/site-packages"
 mkdir -p "$site"

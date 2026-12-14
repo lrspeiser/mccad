@@ -34,6 +34,18 @@ Try this prompt once the client is connected.
 
 The agent can publish alternatives as revisions or as separate projects. Click a published design in **Designs** to switch between actual models. The two embedded robot revisions let you try the interaction immediately.
 
+## Automatic updates
+
+Install McCAD 0.19.2 once to enable updates. McCAD checks the signed release feed at launch and hourly while its window is open. It downloads updates in the background and installs them when you quit. Use **McCAD → Check for Updates…** for an immediate check, or **McCAD → Settings** to change automatic checks and installs. Projects and chat history live in the separate workspace under Application Support.
+
+The signing Mac publishes a notarized ZIP to GitHub Releases and a signed [appcast](../desktop/updates/appcast.xml) to the repository. Sparkle checks the feed and archive signatures with a public key embedded in McCAD. The private update key stays in Keychain under the Sparkle account `com.mccad.desktop`. [Sparkle update publishing](https://sparkle-project.org/documentation/publishing/)
+
+To publish a new version:
+
+1. Increase `CFBundleShortVersionString` and `CFBundleVersion` in `desktop/Info.plist`. Build with the Apple Developer ID, notarize the app, and keep the final `McCAD.zip` and its checksum.
+2. Generate and verify the feed with `python3 desktop/mac-appcast.py /path/to/release/McCAD.zip`. Run this on the signing Mac with the McCAD Sparkle key available.
+3. Publish the GitHub release under `mac-v<CFBundleShortVersionString>` with the same `McCAD.zip` and checksum. Verify the download and commit the signed `desktop/updates/appcast.xml` to `main` after the archive is available.
+
 ## Inspect a revision
 
 Drag the model to orbit, scroll to zoom and click a body or its occurrence in the sidebar. The inspector shows signed design checks, model feature order and supplier quantities. Use **Open CAD** to install a local STEP, IGES or BREP through the bundled importer. Supplier links open the store in your browser.
@@ -56,7 +68,7 @@ codesign --verify --deep --strict /absolute/path/McCAD.app
 uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/smoke-workspace
 ```
 
-[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.1) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
+[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.2) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion
