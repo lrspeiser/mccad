@@ -15,6 +15,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from pydantic import Field, TypeAdapter, ValidationError
 
+from .brief_checks import scope_for
 from .change import Accept, accept
 from .chat_tools import Context, is_plate, turn_path
 from .chat_trace import ChatTrace
@@ -31,9 +32,12 @@ from .revisions import (
     Dimension,
     FeatureDimension,
     Materialize,
+    Missing,
+    Read,
     ReorderSteps,
     ReplaceStep,
     SuppressStep,
+    read,
 )
 from .validation import Strict
 
@@ -124,6 +128,7 @@ def emit(event, **payload):
                 run=option.get("id"),
                 revision=option.get("revision"),
                 ready=option.get("ready"),
+                brief_status=option.get("brief_checks", {}).get("status"),
                 issues=option.get("issues"),
             )
     print(json.dumps({"event": event, **payload}, allow_nan=False), flush=True)
@@ -183,7 +188,7 @@ class TracedSession(ClientSession):
                 )
 
 
-async def chat_turn(request: Prompt | EditPreview, command, args):
+async def chat_turn(request: Prompt | EditPreview, command, args, respond=emit):
     params = StdioServerParameters(
         command=command, args=args, env={"MCCAD_OUT": os.getenv("MCCAD_OUT", "out")}
     )
@@ -194,9 +199,9 @@ async def chat_turn(request: Prompt | EditPreview, command, args):
         elif isinstance(request, FeaturePreview):
             await preview_edit(request, session, request.label)
         elif request.provider == "ollama":
-            await ollama_turn(request, session, emit)
+            await ollama_turn(request, session, respond)
         elif request.provider == "chatgpt":
-            await chatgpt_turn(request, session, emit)
+            await chatgpt_turn(request, session, respond)
         else:
             await local_turn(request, session)
 
@@ -268,9 +273,23 @@ def apply(request: Apply):
     folder = turn_path(request.turn)
     context = Context.model_validate_json((folder / "context.json").read_bytes())
     option = json.loads((folder / f"option-{request.option}.json").read_text())
+    _, manifest, _, _ = verified_manifest(option["handle"])
+    if (folder / "brief-scope.json").is_file():
+        if manifest.get("brief_checks", {}).get("status") != "passed":
+            raise ValueError(
+                "BRIEF_CHECKS: resolve the failed or unverified requirements before applying"
+            )
+    elif manifest.get("review_mode") != "geometry":
+        try:
+            current = read(Read(project=context.project, branch=context.branch))
+        except Missing:
+            current = {}
+        if current.get("revision") != manifest["revision"]:
+            raise ValueError(
+                "BRIEF_CHECKS: generate a new preview to verify the original requirements"
+            )
     emit("status", text="Applying the selected preview")
     if option.get("kind") == "electromechanical":
-        _, manifest, _, _ = verified_manifest(option["handle"])
         if tuple(manifest.get(key) for key in ("project", "branch", "base", "revision")) != (
             context.project,
             context.branch,
@@ -301,11 +320,43 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
     save(path, "context.json", request.context.model_dump())
-    if isinstance(request, Prompt) and request.provider == "codex":
-        await codex_turn(request, path.resolve(), executable, emit)
+    agent = isinstance(request, Prompt) and request.provider != "demo"
+    if agent:
+        user_messages = [message.content for message in request.history if message.role == "user"]
+        scope = scope_for([*user_messages, request.text])
+        save(path, "brief-scope.json", scope.model_dump())
+
+    commentary = []
+
+    def respond(event, **payload):
+        if agent and event == "delta":
+            commentary.append(payload["text"])
+        else:
+            emit(event, **payload)
+
+    if agent and request.provider == "codex":
+        await codex_turn(request, path.resolve(), executable, respond)
+    else:
+        args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
+        await chat_turn(request, executable or sys.executable, [*args, request.turn], respond)
+
+    if not agent:
         return
-    args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
-    await chat_turn(request, executable or sys.executable, [*args, request.turn])
+    # Read the staged receipts, even if a provider failed to relay one of the tool results.
+    options = [json.loads(item.read_text()) for item in sorted(path.glob("option-*.json"))]
+    if options:
+        status = [
+            f"{option['label']} — "
+            + (
+                "requirements passed."
+                if option["ready"]
+                else "preview only. See the checks on its card."
+            )
+            for option in options
+        ]
+        emit("delta", text="\n".join(status))
+    elif commentary:
+        emit("delta", text="".join(commentary))
 
 
 async def run_account(request: AccountAction):

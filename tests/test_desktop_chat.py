@@ -48,6 +48,7 @@ CHAT_TOOL_NAMES = frozenset(
         "release_preflight",
         "revision_read",
         "simulation_export",
+        "set_brief_checks",
         "sketch_solve",
         "thermal_case_plan",
         "thermal_result",

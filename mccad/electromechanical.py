@@ -6,6 +6,7 @@ from pathlib import Path
 from pydantic import model_validator
 
 from .assembly_edit import Handle
+from .brief_checks import review
 from .cad_evidence import native_pin
 from .change import preview
 from .delivery import BundleRef, copy_checked, signed_bytes, verify_files
@@ -158,7 +159,7 @@ def copy_members(root, bundle, names):
     return fingerprint
 
 
-def electromechanical_plan(request: ElectromechanicalPlan):
+def electromechanical_plan(request: ElectromechanicalPlan, *, brief=None, chat_review=False):
     pin = Read(project=request.project, branch=request.branch, revision=request.base)
     parent = load(pin)
     base_cad = native_pin(pin, parent)
@@ -275,6 +276,7 @@ def electromechanical_plan(request: ElectromechanicalPlan):
                     "plan.json",
                     "source.json",
                     "properties.json",
+                    *(["materials.json"] if "materials.json" in mechanical["sha256"] else []),
                     *(
                         name
                         for name in mechanical["sha256"]
@@ -324,6 +326,9 @@ def electromechanical_plan(request: ElectromechanicalPlan):
             "sources": sources,
         }
         save(root, "electromechanical.json", receipt)
+        verification = (
+            review(root, *brief, step_name="mechanical.step") if brief is not None else None
+        )
         return publish_files(
             root,
             {
@@ -332,7 +337,14 @@ def electromechanical_plan(request: ElectromechanicalPlan):
                 "branch": request.branch,
                 "revision": revision,
                 "base": request.base,
-                "can_commit": ready,
+                "can_commit": ready
+                and (verification is None or verification["status"] == "passed"),
+                **({"brief_checks": verification} if verification is not None else {}),
+                **(
+                    {"review_mode": "brief" if brief is not None else "geometry"}
+                    if chat_review
+                    else {}
+                ),
                 "mass_g": mechanical["mass_g"],
                 "issues": mechanical["issues"] + [{"code": name} for name in receipt["blockers"]],
                 "source": board["board_sha256"],

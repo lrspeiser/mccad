@@ -10,6 +10,7 @@ from pydantic import TypeAdapter
 
 from .api import outputs
 from .assembly_edit import Handle
+from .brief_checks import review
 from .packages import build_record, publish, save, verified_manifest
 from .revision_merge import MergeConflict
 from .revisions import Command, Conflict, Merge, Project, Sha, commit, trial_record
@@ -23,7 +24,7 @@ class Accept(Strict):
     revision: Sha
 
 
-def preview(request: Command):
+def preview(request: Command, *, brief=None, chat_review=False):
     record = trial_record(request)
     revision = digest(record)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
@@ -38,6 +39,7 @@ def preview(request: Command):
             }
             for clash in props["interferences"][:40]
         ]
+        verification = review(root, *brief) if brief is not None else None
         save(root, "command.json", request.model_dump())
         lineage = {key: record[key] for key in ("merge_parent", "restored_from") if key in record}
         return publish(
@@ -52,7 +54,14 @@ def preview(request: Command):
                 **lineage,
                 "changed": record["changed"],
                 "issues": issues,
-                "can_commit": not result["interference_count"],
+                "can_commit": not result["interference_count"]
+                and (verification is None or verification["status"] == "passed"),
+                **({"brief_checks": verification} if verification is not None else {}),
+                **(
+                    {"review_mode": "brief" if brief is not None else "geometry"}
+                    if chat_review
+                    else {}
+                ),
             },
         )
 
@@ -63,6 +72,10 @@ def accept(request: Accept):
         raise Conflict("PREVIEW_REQUIRED: supply the handle of a checked change preview")
     if manifest["project"] != request.project or manifest["revision"] != request.revision:
         raise Conflict("PREVIEW_MISMATCH: project or revision differs from the selected preview")
+    if manifest.get("brief_checks", {}).get("status", "passed") != "passed":
+        raise Conflict(
+            "BRIEF_CHECKS: resolve the failed or unverified requirements before applying"
+        )
     if not manifest["can_commit"]:
         raise Conflict("SOLID_INTERFERENCE: resolve the preview interferences before committing")
     command = (root / "command.json").read_bytes()

@@ -16,6 +16,15 @@ struct CADChatOption: Codable, Identifiable {
         let cons: [String]
     }
     struct Issue: Codable { let code: String }
+    struct BriefReview: Codable {
+        struct Check: Codable {
+            let label: String
+            let status: String
+            let detail: String
+        }
+        let status: String
+        let checks: [Check]
+    }
     let id: String
     let label: String
     let revision: String
@@ -25,6 +34,12 @@ struct CADChatOption: Codable, Identifiable {
     let kind: String?
     let design_title: String?
     let tradeoffs: Tradeoffs?
+    let review_mode: String?
+    let brief_checks: BriefReview?
+
+    var canApply: Bool {
+        ready && (brief_checks?.status == "passed" || review_mode == "geometry")
+    }
 }
 
 struct CADDesignQuestion: Codable {
@@ -289,7 +304,8 @@ final class CADChatState: ObservableObject {
     }
 
     func apply(_ option: CADChatOption) {
-        guard !running, option.ready,
+        guard !running,
+              option.canApply || (history.applied == option.id && history.needsExport == true),
               history.applied == nil || (history.applied == option.id && history.needsExport == true),
               history.options.contains(where: { $0.id == option.id }),
               let turn = history.turn else { return }

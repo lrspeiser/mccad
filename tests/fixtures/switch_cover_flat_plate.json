@@ -1,0 +1,53 @@
+{
+  "kind": "custom.v1",
+  "graph": {
+    "version": "model.v1",
+    "unit": "mm",
+    "features": {
+      "bore": {
+        "op": "cylinder",
+        "origin": [
+          40.0,
+          25.0,
+          -1.0
+        ],
+        "radius": 10.0,
+        "height": 4.0
+      },
+      "drilled_plate": {
+        "op": "cut",
+        "stock": "outline",
+        "tool": "bore"
+      },
+      "outline": {
+        "op": "rectangle_extrude",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "size": [
+          80.0,
+          50.0
+        ],
+        "height": 2.0
+      }
+    },
+    "parts": {
+      "plate": {
+        "body": "drilled_plate",
+        "density_kg_m3": 2700.0
+      }
+    },
+    "occurrences": {
+      "mounting_plate": {
+        "part": "plate",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

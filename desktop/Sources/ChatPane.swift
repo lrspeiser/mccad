@@ -255,6 +255,13 @@ struct CADChatPane: View {
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
+            if let review = option.brief_checks {
+                briefReview(review)
+            } else if option.review_mode == nil && chat.history.applied != option.id {
+                Text("Generate a new preview to check requirements.")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
             if let tradeoffs = option.tradeoffs {
                 ForEach(tradeoffs.pros.indices, id: \.self) { index in
                     Label(tradeoffs.pros[index], systemImage: "plus.circle").font(.caption)
@@ -275,7 +282,7 @@ struct CADChatPane: View {
                     }
                 } else {
                     Button("Apply") { chat.apply(option) }
-                        .disabled(chat.running || !option.ready || chat.history.applied != nil)
+                        .disabled(chat.running || !option.canApply || chat.history.applied != nil)
                 }
             }.controlSize(.small)
             if !option.issues.isEmpty {
@@ -285,6 +292,28 @@ struct CADChatPane: View {
         .padding(10).frame(width: 238, alignment: .topLeading)
         .background(visibleRun == option.id ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.08),
                     in: RoundedRectangle(cornerRadius: 7))
+    }
+
+    private func briefReview(_ review: CADChatOption.BriefReview) -> some View {
+        let passed = review.status == "passed"
+        let failed = review.status == "failed"
+        let title = passed ? "Requirements passed" : failed ? "Requirements failed" : "Verification pending"
+        return DisclosureGroup {
+            ForEach(review.checks.indices, id: \.self) { index in
+                let check = review.checks[index]
+                let status = check.status == "passed" ? "Passed" : check.status == "failed" ? "Failed" : "Unverified"
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(check.label + " · " + status).font(.caption.weight(.semibold))
+                    Text(check.detail).font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 3)
+                .textSelection(.enabled)
+            }
+        } label: {
+            Label(title, systemImage: passed ? "checkmark.circle" : failed ? "xmark.circle" : "clock")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(passed ? Color.green : Color.orange)
+        }
     }
 
     private var composer: some View {

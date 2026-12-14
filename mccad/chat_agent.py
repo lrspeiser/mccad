@@ -3,6 +3,7 @@
 LABELS = {
     "clarify_design": "Preparing design questions",
     "update_design_brief": "Updating the design requirements",
+    "set_brief_checks": "Recording what each option must satisfy",
     "design_schema": "Reading CAD feature types",
     "model_tree": "Reading the attached feature tree",
     "feature_plan": "Checking feature dependencies",
@@ -61,7 +62,7 @@ def instructions(request):
         "dimensions, stage a CAD option with tools so the user can inspect and apply it. "
         "Before building, use clarify_design when a reasonable choice would materially change "
         "the construction, interfaces, function, or manufacturability. Ask only the unresolved "
-        "questions. Give each a concise recommended answer and one distinct, workable alternative "
+        "questions, at most four per turn. Give each a concise recommended answer and one distinct, workable alternative "
         "whenever available. Use self-contained choices suitable for buttons. If only one answer "
         "is sensible, leave the alternative empty. For example, when adding hollow legs to a plate, ask how they attach and "
         "whether the tube openings pass through the plate if those choices are unspecified. "
@@ -70,6 +71,16 @@ def instructions(request):
         "Use update_design_brief after substantive user requirements or answered questions. Preserve "
         "still-relevant requirements in the existing brief. Record goal, dimensions and constraints, "
         "confirmed decisions, and open questions. Do not turn unconfirmed suggestions into requirements. "
+        "Before staging any option call set_brief_checks once. Derive checks from confirmed user "
+        "requirements independently of the proposed geometry. Record each measurable constraint; "
+        "for criteria requiring a reference, a load test, or another unsupported check use kind "
+        "external and state what evidence is needed. A span uses XYZ and millimetres; a through_bore "
+        "uses the two remaining coordinates in XYZ order, diameter limits in millimetres, and an "
+        "axis. Mass uses grams and requires locked material. A region tests allowed solid volume "
+        "fraction in an XYZ box. For a switch cover with a coat hook specifically confirm the device "
+        "type or reference, mounting and load, and distinguish a bench concept from an electrical "
+        "installation. If the user requests a bench concept, record the unresolved checks and stage "
+        "it for viewing. The signed brief_checks and ready fields determine readiness. "
         "For a specific change, preview that change directly. When the user asks to explore choices, "
         "stage distinct options, up to six as requested, for a side-by-side review. Include short pros "
         "and cons for each when change_preview or plate_preview supports tradeoffs. Check claims with "

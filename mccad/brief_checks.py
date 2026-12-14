@@ -1,0 +1,168 @@
+"""Typed acceptance criteria and deterministic review of chat-generated CAD."""
+
+import json
+import re
+from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import Field, model_validator
+
+from .api import worker
+from .material_data import MaterialID
+from .packages import save
+from .validation import Strict
+
+Label = Annotated[str, Field(min_length=1, max_length=160)]
+Point = Annotated[list[float], Field(min_length=3, max_length=3)]
+Status = Literal["passed", "failed", "unverified"]
+
+
+class Range(Strict):
+    minimum: float
+    maximum: float
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.minimum > self.maximum:
+            raise ValueError("The expected minimum exceeds the maximum")
+        return self
+
+
+class Span(Range):
+    kind: Literal["span"]
+    label: Label
+    axis: Literal["x", "y", "z"]
+
+
+class Mass(Range):
+    kind: Literal["mass"]
+    label: Label
+
+
+class Region(Range):
+    kind: Literal["region"]
+    label: Label
+    origin_mm: Point
+    size_mm: Point
+
+    @model_validator(mode="after")
+    def valid_region(self):
+        if not all(0.001 <= size <= 10_000 for size in self.size_mm):
+            raise ValueError("A probe must have positive dimensions between 0.001 and 10000 mm")
+        if not all(abs(value) <= 10_000 for value in self.origin_mm):
+            raise ValueError("A probe origin must be within 10000 mm")
+        if not 0 <= self.minimum <= self.maximum <= 1:
+            raise ValueError("Probe limits must be solid volume fractions between zero and one")
+        return self
+
+
+class ThroughBore(Range):
+    kind: Literal["through_bore"]
+    label: Label
+    axis: Literal["x", "y", "z"] = "z"
+    center_mm: Annotated[list[float], Field(min_length=2, max_length=2)]
+    position_tolerance_mm: float = Field(default=0.1, gt=0, le=10)
+
+
+class MaterialAssignment(Strict):
+    kind: Literal["material"]
+    label: Label
+    part: MaterialID
+    material: MaterialID
+
+
+class ExternalEvidence(Strict):
+    kind: Literal["external"]
+    label: Label
+    needed: Label
+
+
+Check = Annotated[
+    Span | Mass | Region | ThroughBore | MaterialAssignment | ExternalEvidence,
+    Field(discriminator="kind"),
+]
+
+
+class Contract(Strict):
+    checks: list[Check] = Field(min_length=1, max_length=24)
+
+
+class Scope(Strict):
+    wallplate_hook: bool = False
+    pla: bool = False
+    coat: bool = False
+
+
+def scope_for(user_messages):
+    """Recognize explicit wallplate/hanger requirements independently of model output."""
+    text = "\n".join(user_messages).lower()
+    wallplate = re.search(
+        r"\b(?:light[\s-]*switch|switch[\s-]*(?:cover|plate)|wall[\s-]*plate)\b", text
+    )
+    hanger = re.search(r"\b(?:coat|clothes|hang(?:er|ing)|hook)s?\b", text)
+    return Scope(
+        wallplate_hook=bool(wallplate and hanger),
+        pla=bool(re.search(r"\bpla\b", text)),
+        coat=bool(re.search(r"\bcoats?\b", text)),
+    )
+
+
+class Evidence(Strict):
+    label: str
+    status: Status
+    detail: str
+
+
+def evidence(label, status, detail):
+    return Evidence(label=label, status=status, detail=detail).model_dump()
+
+
+def report(checks, step_sha256=None):
+    statuses = {check["status"] for check in checks}
+    return {
+        "version": "brief-checks.v1",
+        "status": "failed"
+        if "failed" in statuses
+        else ("unverified" if "unverified" in statuses else "passed"),
+        "checks": checks,
+        "step_sha256": step_sha256,
+    }
+
+
+def review(root, scope: Scope, contract: Contract | None, step_name="assembly.step"):
+    if not (root / step_name).is_file():
+        return report([evidence("Solid geometry", "failed", "No STEP solid was produced.")])
+    save(
+        root,
+        "brief-check-plan.json",
+        {
+            "scope": scope.model_dump(),
+            "contract": contract.model_dump() if contract else None,
+            "step_name": step_name,
+        },
+    )
+    try:
+        worker("brief_worker", root)
+    except RuntimeError:
+        return report(
+            [
+                evidence(
+                    "CAD requirement verification",
+                    "unverified",
+                    "The exact STEP verification did not complete.",
+                )
+            ]
+        )
+    return json.loads((root / "brief-checks.json").read_text())
+
+
+def read_turn(path: Path):
+    scope_path = path / "brief-scope.json"
+    if not scope_path.is_file():
+        return None
+    scope = Scope.model_validate_json(scope_path.read_bytes())
+    checks_path = path / "brief-contract.json"
+    contract = (
+        Contract.model_validate_json(checks_path.read_bytes()) if checks_path.is_file() else None
+    )
+    return scope, contract

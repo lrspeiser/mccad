@@ -11,6 +11,7 @@ from pydantic import Field, model_validator
 from .api import outputs
 from .bom import BOM
 from .bom import bom_generate as generate_bom
+from .brief_checks import Contract, read_turn
 from .cad_evidence import NativeCADSource
 from .change import preview
 from .delivery import BundleRef, FabricationPacket
@@ -490,6 +491,26 @@ def profile(path: Path):
         save(path, "questions.json", result)
         return result
 
+    @server.tool()
+    def set_brief_checks(contract: Contract) -> dict[str, object]:
+        """Freeze the brief's required checks before building options. Measure CAD criteria where possible and use external for evidence that is still needed."""
+        if not (path / "brief-scope.json").is_file():
+            raise ValueError("Brief checks require a user chat turn")
+        destination = path / "brief-contract.json"
+        if destination.is_file() or any(path.glob("option-*.json")):
+            raise ValueError(
+                "The requirements for this turn are frozen. Begin another turn to change them."
+            )
+        temporary = path / f"brief-contract-{uuid4().hex}.tmp"
+        try:
+            temporary.write_text(contract.model_dump_json())
+            destination.hardlink_to(temporary)
+        except FileExistsError as error:
+            raise ValueError("The requirements for this turn are already frozen") from error
+        finally:
+            temporary.unlink(missing_ok=True)
+        return {"checks": len(contract.checks), "status": "recorded"}
+
     def stage(request, label, tradeoffs=None):
         if (path / "questions.json").exists():
             raise ValueError("Wait for the user's answers before staging design options")
@@ -511,11 +532,14 @@ def profile(path: Path):
             request = request.model_copy(
                 update={"metadata": metadata.model_copy(update={"title": title})}
             )
+        brief = read_turn(path)
         if isinstance(request, ElectromechanicalPlan):
-            result = plan_electromechanical(request)
+            result = plan_electromechanical(request, brief=brief, chat_review=True)
         else:
             result = preview(
-                configure_command(request) if isinstance(request, ProjectConfigure) else request
+                configure_command(request) if isinstance(request, ProjectConfigure) else request,
+                brief=brief,
+                chat_review=True,
             )
         option = {
             "id": result["run"],
@@ -526,6 +550,8 @@ def profile(path: Path):
             "mass_g": result["mass_g"],
             "issues": result["issues"],
             "ready": result["can_commit"],
+            "review_mode": result["review_mode"],
+            **({"brief_checks": result["brief_checks"]} if "brief_checks" in result else {}),
             **({"mass_review": result["mass_review"]} if "mass_review" in result else {}),
             **({"kind": "electromechanical"} if isinstance(request, ElectromechanicalPlan) else {}),
         }

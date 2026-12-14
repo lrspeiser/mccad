@@ -84,12 +84,15 @@ def report_item(event, emit):
         emit("status", text=LABELS.get(tool, "Running a McCAD tool"))
     elif event["type"] == "item.completed":
         emit("tool_finish", tool=tool, outcome=item.get("status"))
-        if detail := item.get("error"):
-            emit("provider_error", tool=tool, text=str(detail.get("message", ""))[:600])
-        if item.get("status") == "completed":
-            result = item.get("result") or {}
-            if content := result.get("structured_content"):
-                report_tool(tool, content, emit)
+        result = item.get("result") or {}
+        if item.get("status") == "failed":
+            detail = (item.get("error") or {}).get("message") or next(
+                (part.get("text") for part in result.get("content", []) if part.get("text")),
+                "CAD tool call failed",
+            )
+            emit("provider_error", tool=tool, text=str(detail)[:600])
+        if item.get("status") == "completed" and (content := result.get("structured_content")):
+            report_tool(tool, content, emit)
         emit("status", text="ChatGPT · Reviewing CAD results")
 
 
