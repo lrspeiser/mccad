@@ -61,6 +61,26 @@ from .design_search import (
 from .design_search import study_define as define_study
 from .design_search import study_materialize as materialize_study
 from .design_search import study_results as read_study
+from .design_workflow import (
+    MAX_ATTACHMENT,
+    AttachmentName,
+    AttachmentRead,
+    AttachmentRemove,
+    AttachmentUpload,
+    WorkflowEvidence,
+    WorkflowNotes,
+    WorkflowProject,
+    WorkflowReviewWrite,
+    upload_attachment,
+    workflow_analyze,
+    workflow_attach,
+    workflow_attachment_read,
+    workflow_attachment_remove,
+    workflow_link_evidence,
+    workflow_read,
+    workflow_save_notes,
+    workflow_save_review,
+)
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import (
     BoardMove,
@@ -220,6 +240,14 @@ from .viewer import (
 )
 
 COMMANDS = {
+    "/v2/workflow/evidence": (WorkflowEvidence, workflow_link_evidence),
+    "/v2/workflow/review": (WorkflowReviewWrite, workflow_save_review),
+    "/v2/workflow/analyze": (WorkflowProject, workflow_analyze),
+    "/v2/workflow/attachments/remove": (AttachmentRemove, workflow_attachment_remove),
+    "/v2/workflow/attachments/read": (AttachmentRead, workflow_attachment_read),
+    "/v2/workflow/attachments": (AttachmentUpload, workflow_attach),
+    "/v2/workflow/notes": (WorkflowNotes, workflow_save_notes),
+    "/v2/workflow/read": (WorkflowProject, workflow_read),
     "/v2/catalog/search": (CatalogSearch, catalog_search),
     "/v2/catalog/part": (ProductKey, catalog_part_get),
     "/v2/catalog/lock": (CatalogLock, catalog_lock),
@@ -449,6 +477,8 @@ def run_command(route, action, request):
 
 async def project_dispatch(req):
     if req.method == "PUT":
+        if req.url.path.startswith("/v2/workflow/attachments/"):
+            return await workflow_upload(req)
         return await upload(req)
     if req.method in ("GET", "HEAD"):
         if req.url.path == "/v2/catalog":
@@ -501,6 +531,20 @@ async def project_dispatch(req):
     return JSONResponse(result)
 
 
+async def workflow_upload(req):
+    try:
+        target = AttachmentName.model_validate(req.path_params)
+        data = bytearray()
+        async for chunk in req.stream():
+            if len(data) + len(chunk) > MAX_ATTACHMENT:
+                return JSONResponse({"error": "Attachment exceeds 8 MiB"}, 413)
+            data.extend(chunk)
+        result = await run_in_threadpool(upload_attachment, target, bytes(data))
+    except (ValueError, ClientDisconnect) as error:
+        return JSONResponse({"error": str(error)}, 422)
+    return JSONResponse(result)
+
+
 async def upload(req):
     """Stream a large CAD or project file with bounded disk usage rather than buffering a JSON body."""
     length = req.headers.get("content-length", "")
@@ -540,6 +584,7 @@ app = Starlette(
         Route("/v2/model", dispatch, methods=["GET"]),
         Route("/v1/catalog", dispatch, methods=["GET"]),
         Route("/v2/uploads/{format}/{sha256}", dispatch, methods=["PUT"]),
+        Route("/v2/workflow/attachments/{project}/{branch}/{filename}", dispatch, methods=["PUT"]),
         *(Route(path, dispatch, methods=["POST"]) for path in COMMANDS),
         Route("/v1/artifacts/{run}/{name}", dispatch, methods=["GET"]),
     ]

@@ -18,6 +18,15 @@ from .change import preview
 from .chat_iterations import Phase, describe_step
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
+from .design_workflow import (
+    WorkflowEvidence,
+    WorkflowProject,
+    WorkflowReview,
+    WorkflowReviewWrite,
+    workflow_link_evidence,
+    workflow_read,
+    workflow_save_review,
+)
 from .desktop_bridge import Present, desktop_present
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import CheckFit
@@ -477,6 +486,50 @@ def profile(path: Path):
         """Read the signed temperatures, mesh comparison and heat balance."""
         check_thermal_context(request.handle)
         return read_thermal(request)
+
+    @server.tool()
+    def read_project_workflow() -> dict[str, object]:
+        """Read this project's structured requirements and concept IDs, manufacturing plans, and risks."""
+        state = workflow_read(WorkflowProject(project=context.project, branch=context.branch))
+        return {
+            "notes": state["notes"],
+            "version": state["version"],
+            "review": state["review"],
+            "review_current": state["brief_version"] == state["review_brief_version"],
+        }
+
+    @server.tool()
+    def link_concept_preview(
+        concept: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")],
+        option: Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")],
+    ) -> dict[str, object]:
+        """Link a matching preview staged in this chat turn to a known concept in the workflow tabs."""
+        receipt = path / f"option-{option}.json"
+        if not receipt.is_file():
+            raise ValueError("Select an option staged in this turn")
+        handle = json.loads(receipt.read_text())["handle"]
+        state = workflow_link_evidence(
+            WorkflowEvidence(
+                project=context.project, branch=context.branch, concept=concept, handle=handle
+            )
+        )
+        return {"concept": concept, "run": state["evidence"][concept]["run"]}
+
+    @server.tool()
+    def set_workflow_review(review: WorkflowReview) -> dict[str, object]:
+        """Save an engineering review of the project notes, documents, and pictures for the project tabs."""
+        pin = path / "workflow-pin.json"
+        if not pin.is_file():
+            raise ValueError("Start a structured brief review first")
+        state = workflow_save_review(
+            WorkflowReviewWrite(
+                project=context.project,
+                branch=context.branch,
+                review=review,
+                **json.loads(pin.read_text()),
+            )
+        )
+        return {"version": state["version"], "concept_count": len(review.concepts)}
 
     @server.tool()
     def update_design_brief(

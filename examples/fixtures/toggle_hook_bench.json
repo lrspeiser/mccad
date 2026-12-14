@@ -1,0 +1,322 @@
+{
+  "kind": "custom.v1",
+  "graph": {
+    "version": "model.v1",
+    "unit": "mm",
+    "features": {
+      "body": {
+        "op": "fuse",
+        "left": "reinforced",
+        "right": "hook"
+      },
+      "boss": {
+        "op": "cylinder",
+        "origin": [
+          16.0,
+          -48.0,
+          2.0
+        ],
+        "radius": 8.0,
+        "height": 6.0
+      },
+      "drilled": {
+        "op": "cut",
+        "stock": "first",
+        "tool": "lower"
+      },
+      "first": {
+        "op": "cut",
+        "stock": "windowed",
+        "tool": "upper"
+      },
+      "hook": {
+        "op": "sweep",
+        "start": [
+          16.0,
+          -48.0,
+          3.0
+        ],
+        "path": [
+          {
+            "kind": "line",
+            "end": [
+              16.0,
+              -48.0,
+              26.0
+            ]
+          },
+          {
+            "kind": "arc",
+            "via": [
+              16.0,
+              -45.6,
+              33.2
+            ],
+            "end": [
+              16.0,
+              -36.0,
+              38.0
+            ]
+          },
+          {
+            "kind": "line",
+            "end": [
+              16.0,
+              -22.0,
+              38.0
+            ]
+          }
+        ],
+        "radius": 6.0
+      },
+      "lower": {
+        "op": "cylinder",
+        "origin": [
+          0.0,
+          -30.165,
+          -1.0
+        ],
+        "radius": 2.25,
+        "height": 6.0
+      },
+      "opening": {
+        "op": "box",
+        "origin": [
+          -6.0,
+          -12.0,
+          -1.0
+        ],
+        "size": [
+          12.0,
+          24.0,
+          6.0
+        ]
+      },
+      "plate": {
+        "op": "sketch_extrude",
+        "path": {
+          "points": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g",
+            "h",
+            "i",
+            "j",
+            "k",
+            "l"
+          ],
+          "segments": [
+            {
+              "kind": "line",
+              "start": "a",
+              "end": "b"
+            },
+            {
+              "kind": "arc",
+              "start": "b",
+              "via": "i",
+              "end": "c"
+            },
+            {
+              "kind": "line",
+              "start": "c",
+              "end": "d"
+            },
+            {
+              "kind": "arc",
+              "start": "d",
+              "via": "j",
+              "end": "e"
+            },
+            {
+              "kind": "line",
+              "start": "e",
+              "end": "f"
+            },
+            {
+              "kind": "arc",
+              "start": "f",
+              "via": "k",
+              "end": "g"
+            },
+            {
+              "kind": "line",
+              "start": "g",
+              "end": "h"
+            },
+            {
+              "kind": "arc",
+              "start": "h",
+              "via": "l",
+              "end": "a"
+            }
+          ],
+          "constraints": {
+            "ax": {
+              "kind": "x",
+              "point": "a",
+              "value": -31.925
+            },
+            "ay": {
+              "kind": "y",
+              "point": "a",
+              "value": -57.15
+            },
+            "bx": {
+              "kind": "x",
+              "point": "b",
+              "value": 31.925
+            },
+            "by": {
+              "kind": "y",
+              "point": "b",
+              "value": -57.15
+            },
+            "cx": {
+              "kind": "x",
+              "point": "c",
+              "value": 34.925
+            },
+            "cy": {
+              "kind": "y",
+              "point": "c",
+              "value": -54.15
+            },
+            "dx": {
+              "kind": "x",
+              "point": "d",
+              "value": 34.925
+            },
+            "dy": {
+              "kind": "y",
+              "point": "d",
+              "value": 54.15
+            },
+            "ex": {
+              "kind": "x",
+              "point": "e",
+              "value": 31.925
+            },
+            "ey": {
+              "kind": "y",
+              "point": "e",
+              "value": 57.15
+            },
+            "fx": {
+              "kind": "x",
+              "point": "f",
+              "value": -31.925
+            },
+            "fy": {
+              "kind": "y",
+              "point": "f",
+              "value": 57.15
+            },
+            "gx": {
+              "kind": "x",
+              "point": "g",
+              "value": -34.925
+            },
+            "gy": {
+              "kind": "y",
+              "point": "g",
+              "value": 54.15
+            },
+            "hx": {
+              "kind": "x",
+              "point": "h",
+              "value": -34.925
+            },
+            "hy": {
+              "kind": "y",
+              "point": "h",
+              "value": -54.15
+            },
+            "ix": {
+              "kind": "x",
+              "point": "i",
+              "value": 33.725
+            },
+            "iy": {
+              "kind": "y",
+              "point": "i",
+              "value": -56.55
+            },
+            "jx": {
+              "kind": "x",
+              "point": "j",
+              "value": 33.725
+            },
+            "jy": {
+              "kind": "y",
+              "point": "j",
+              "value": 56.55
+            },
+            "kx": {
+              "kind": "x",
+              "point": "k",
+              "value": -33.725
+            },
+            "ky": {
+              "kind": "y",
+              "point": "k",
+              "value": 56.55
+            },
+            "lx": {
+              "kind": "x",
+              "point": "l",
+              "value": -33.725
+            },
+            "ly": {
+              "kind": "y",
+              "point": "l",
+              "value": -56.55
+            }
+          }
+        },
+        "z": 0.0,
+        "height": 4.0
+      },
+      "reinforced": {
+        "op": "fuse",
+        "left": "drilled",
+        "right": "boss"
+      },
+      "upper": {
+        "op": "cylinder",
+        "origin": [
+          0.0,
+          30.165,
+          -1.0
+        ],
+        "radius": 2.25,
+        "height": 6.0
+      },
+      "windowed": {
+        "op": "cut",
+        "stock": "plate",
+        "tool": "opening"
+      }
+    },
+    "parts": {
+      "cover": {
+        "body": "body",
+        "density_kg_m3": 1240.0
+      }
+    },
+    "occurrences": {
+      "fixture": {
+        "part": "cover",
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,412 @@
+"""Shared design brief, concept review, and evidence links for an McCAD project."""
+
+import base64
+import hashlib
+import io
+import json
+import re
+import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Annotated, Literal
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+from PIL import Image
+from pydantic import Field, model_validator
+
+from .api import outputs
+from .assembly_edit import Handle
+from .packages import verified_manifest
+from .project_intent import Name
+from .revisions import Branch, Conflict, Missing, Project
+from .validation import Strict
+
+MAX_ATTACHMENT = 8 * 1024 * 1024
+MAX_FILES = 8
+TEXT_LIMIT = 8_000
+LINE = Annotated[str, Field(min_length=1, max_length=420)]
+DETAIL = Annotated[str, Field(min_length=1, max_length=1_600)]
+FileID = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+FORMATS = {".txt", ".md", ".pdf", ".docx", ".png", ".jpg", ".jpeg"}
+
+
+class WorkflowProject(Strict):
+    project: Project
+    branch: Branch = "main"
+
+
+class WorkflowNotes(WorkflowProject):
+    notes: str = Field(max_length=16_000)
+    expected_version: int = Field(ge=0)
+
+
+class AttachmentName(WorkflowProject):
+    filename: str = Field(min_length=1, max_length=180)
+
+    @model_validator(mode="after")
+    def valid_filename(self):
+        if Path(self.filename).suffix.lower() not in FORMATS or re.search(
+            r"[/\\\x00-\x1f]", self.filename
+        ):
+            raise ValueError("Upload a PDF, DOCX, plain text, Markdown, PNG, or JPEG file")
+        return self
+
+
+class AttachmentUpload(AttachmentName):
+    content: str = Field(min_length=1, max_length=(MAX_ATTACHMENT + 2) // 3 * 4)
+
+
+class AttachmentRead(WorkflowProject):
+    id: FileID
+    offset: int = Field(default=0, ge=0, le=MAX_ATTACHMENT)
+    limit: int = Field(default=65536, gt=0, le=262144)
+
+
+class AttachmentRemove(WorkflowProject):
+    id: FileID
+
+
+class WorkflowRequirement(Strict):
+    statement: LINE
+    acceptance: LINE
+    source: LINE
+
+
+class Manufacture(Strict):
+    part: LINE
+    material: LINE
+    process: LINE
+    operations: list[LINE] = Field(min_length=1, max_length=10)
+    inspection: LINE
+
+
+class Failure(Strict):
+    mode: LINE
+    effect: LINE
+    mitigation: LINE
+    validation: LINE
+    consequence: Literal["low", "medium", "high"]
+
+
+class Concept(Strict):
+    id: Name
+    name: LINE
+    approach: DETAIL
+    load_path: LINE
+    benefits: list[LINE] = Field(max_length=6)
+    tradeoffs: list[LINE] = Field(max_length=6)
+    manufacturing: list[Manufacture] = Field(min_length=1, max_length=10)
+    failures: list[Failure] = Field(min_length=1, max_length=12)
+    release_blockers: list[LINE] = Field(max_length=12)
+
+
+class WorkflowReview(Strict):
+    summary: DETAIL
+    requirements: list[WorkflowRequirement] = Field(min_length=1, max_length=24)
+    concepts: list[Concept] = Field(min_length=1, max_length=6)
+    questions: list[LINE] = Field(max_length=16)
+
+    @model_validator(mode="after")
+    def unique_concepts(self):
+        if len({item.id for item in self.concepts}) != len(self.concepts):
+            raise ValueError("Give each concept a unique ID")
+        return self
+
+
+class WorkflowReviewWrite(WorkflowProject):
+    expected_version: int = Field(ge=0)
+    review: WorkflowReview
+
+
+class WorkflowEvidence(WorkflowProject):
+    concept: Name
+    handle: Handle
+
+
+def empty(request):
+    return {
+        "project": request.project,
+        "branch": request.branch,
+        "version": 0,
+        "brief_version": 0,
+        "notes": "",
+        "attachments": [],
+        "review": None,
+        "review_brief_version": None,
+        "review_version": None,
+        "evidence": {},
+    }
+
+
+@contextmanager
+def store(request, write=False):
+    root = outputs()
+    root.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(root / "workflows.sqlite", timeout=10)
+    try:
+        db.execute(
+            """CREATE TABLE IF NOT EXISTS workflow (
+            project TEXT NOT NULL, branch TEXT NOT NULL, body TEXT NOT NULL,
+            PRIMARY KEY (project, branch))"""
+        )
+        with db:
+            if write:
+                db.execute("BEGIN IMMEDIATE")
+            key = (request.project, request.branch)
+            row = db.execute(
+                "SELECT body FROM workflow WHERE project=? AND branch=?", key
+            ).fetchone()
+            state = json.loads(row[0]) if row else empty(request)
+            yield state
+            if write:
+                db.execute(
+                    """INSERT INTO workflow VALUES (?,?,?)
+                    ON CONFLICT(project, branch) DO UPDATE SET body=excluded.body""",
+                    (*key, json.dumps(state, ensure_ascii=False, allow_nan=False)),
+                )
+    finally:
+        db.close()
+
+
+def workflow_read(request):
+    with store(request) as state:
+        return state
+
+
+def require_version(state, version):
+    if state["version"] != version:
+        raise Conflict("The workflow changed. Reload it before saving.")
+
+
+def change_brief(state):
+    state["version"] += 1
+    state["brief_version"] += 1
+
+
+def workflow_save_notes(request):
+    with store(request, write=True) as state:
+        require_version(state, request.expected_version)
+        if state["notes"] != request.notes:
+            state["notes"] = request.notes
+            change_brief(state)
+        return state
+
+
+def media(filename, data):
+    suffix = Path(filename).suffix.lower()
+    truncated = False
+    if suffix in {".png", ".jpg", ".jpeg"}:
+        mime = "image/png" if suffix == ".png" else "image/jpeg"
+        try:
+            with Image.open(io.BytesIO(data), formats=[mime.split("/")[1].upper()]) as photo:
+                if photo.width * photo.height > 30_000_000:
+                    raise ValueError("Use an image under 30 megapixels")
+                photo.verify()
+        except (OSError, Image.DecompressionBombError) as error:
+            raise ValueError("The picture is not a supported PNG or JPEG") from error
+        return mime, None, photo.size, False
+    try:
+        if suffix == ".pdf":
+            from pypdf import PdfReader
+
+            pdf = PdfReader(io.BytesIO(data), strict=True)
+            if not 1 <= len(pdf.pages) <= 40:
+                raise ValueError("Upload a PDF of at most 40 pages")
+            text = ""
+            for page in pdf.pages:
+                text += (page.extract_text() or "") + "\n"
+                if len(text) > TEXT_LIMIT:
+                    truncated = True
+                    break
+            mime = "application/pdf"
+        elif suffix == ".docx":
+            with ZipFile(io.BytesIO(data)) as doc:
+                entry = doc.getinfo("word/document.xml")
+                if entry.file_size > 2_000_000:
+                    raise ValueError("The DOCX document body exceeds the extraction limit")
+                xml = doc.read(entry)
+            if b"<!DOCTYPE" in xml:
+                raise ValueError("The DOCX document has an unsupported document type")
+            paragraphs = ElementTree.fromstring(xml).iter(
+                "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}p"
+            )
+            text = "\n".join(
+                "".join(item.text or "" for item in paragraph.iter() if item.tag.endswith("}t"))
+                for paragraph in paragraphs
+            )
+            mime = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        else:
+            text = data.decode("utf-8-sig")
+            mime = "text/markdown" if suffix == ".md" else "text/plain"
+    except Exception as error:
+        raise ValueError(f"Could not extract text from {filename}") from error
+    text = text.strip()
+    return mime, text[:TEXT_LIMIT], None, truncated or len(text) > TEXT_LIMIT
+
+
+def blob(attachment):
+    return outputs() / "workflow-files" / (attachment["id"] + attachment["extension"])
+
+
+def upload_attachment(request, data):
+    if not data or len(data) > MAX_ATTACHMENT:
+        raise ValueError("Use an attachment between 1 byte and 8 MiB")
+    mime, text, size, truncated = media(request.filename, data)
+    digest = hashlib.sha256(data).hexdigest()
+    attachment = {
+        "id": digest,
+        "filename": request.filename,
+        "media_type": mime,
+        "bytes": len(data),
+        "extension": Path(request.filename).suffix.lower(),
+        "text": text,
+        "image_size": size,
+        "truncated": truncated,
+    }
+    with store(request, write=True) as state:
+        if any(item["id"] == digest for item in state["attachments"]):
+            return state
+        if len(state["attachments"]) >= MAX_FILES:
+            raise ValueError("A brief can contain up to eight attachments")
+        file = blob(attachment)
+        file.parent.mkdir(mode=0o700, exist_ok=True)
+        file.write_bytes(data)
+        state["attachments"].append(attachment)
+        change_brief(state)
+        return state
+
+
+def workflow_attach(request):
+    try:
+        data = base64.b64decode(request.content, validate=True)
+    except ValueError as error:
+        raise ValueError("Attachment content must be base64") from error
+    return upload_attachment(request, data)
+
+
+def workflow_attachment_read(request):
+    with store(request) as state:
+        attachment = next((row for row in state["attachments"] if row["id"] == request.id), None)
+    if attachment is None:
+        raise Missing("No matching attachment on this project")
+    data = blob(attachment).read_bytes()
+    if hashlib.sha256(data).hexdigest() != attachment["id"]:
+        raise Conflict("The attachment bytes changed")
+    fragment = data[request.offset : request.offset + request.limit]
+    end = request.offset + len(fragment)
+    return {
+        "base64": base64.b64encode(fragment).decode(),
+        "offset": request.offset,
+        "next_offset": end if end < len(data) else None,
+        "sha256": attachment["id"],
+        "media_type": attachment["media_type"],
+    }
+
+
+def workflow_attachment_remove(request):
+    with store(request, write=True) as state:
+        kept = [item for item in state["attachments"] if item["id"] != request.id]
+        if kept != state["attachments"]:
+            state["attachments"] = kept
+            change_brief(state)
+        return state
+
+
+def workflow_save_review(request):
+    with store(request, write=True) as state:
+        require_version(state, request.expected_version)
+        state["review"] = request.review.model_dump()
+        state["review_brief_version"] = state["brief_version"]
+        state["version"] += 1
+        state["review_version"] = state["version"]
+        return state
+
+
+def workflow_link_evidence(request):
+    _, manifest, _, _ = verified_manifest(request.handle)
+    if (manifest.get("project"), manifest.get("branch", "main")) != (
+        request.project,
+        request.branch,
+    ) or manifest.get("status") not in ("preview", "exploratory"):
+        raise ValueError("Use a signed CAD preview or export from this project and branch")
+    with store(request, write=True) as state:
+        concepts = (state["review"] or {}).get("concepts", [])
+        if request.concept not in {item["id"] for item in concepts}:
+            raise Missing("The workflow has no concept with this ID")
+        evidence = {
+            key: manifest[key]
+            for key in (
+                "run",
+                "revision",
+                "status",
+                "solids",
+                "interference_count",
+                "brief_checks",
+                "sha256",
+            )
+            if key in manifest
+        }
+        state["evidence"][request.concept] = evidence | {
+            "handle": request.handle,
+            "review_version": state.get("review_version"),
+        }
+        return state
+
+
+def review_inputs(request):
+    state = workflow_read(request)
+    images = []
+    sources = []
+    for item in state["attachments"]:
+        attachment = {key: item[key] for key in ("filename", "media_type", "text", "truncated")}
+        if item["image_size"]:
+            file = blob(item)
+            if hashlib.sha256(file.read_bytes()).hexdigest() != item["id"]:
+                raise Conflict("The brief picture changed")
+            images.append(file)
+            attachment["image_index"] = len(images)
+        sources.append(attachment)
+    return {"version": state["version"], "notes": state["notes"], "sources": sources}, images
+
+
+def workflow_analyze(request):
+    """Use the local ChatGPT sign-in and the same scoped tool as the Mac brief tab."""
+    import os
+    import subprocess
+    import sys
+    from uuid import uuid4
+
+    turn = uuid4().hex
+    before = workflow_read(request)
+    payload = {
+        "action": "prompt",
+        "turn": turn,
+        "provider": "codex",
+        "workflow_review": True,
+        "context": request.model_dump(),
+        "text": "Structure the saved project brief and compare the proposed approaches.",
+    }
+    command = [sys.executable, "-m", "mccad.desktop_chat"]
+    if executable := os.environ.get("MCCAD_EXECUTABLE"):
+        command.append(executable)
+    result = subprocess.run(
+        command,
+        check=False,
+        input=json.dumps(payload),
+        text=True,
+        capture_output=True,
+        timeout=330,
+        env=dict(os.environ) | {"MCCAD_OUT": str(outputs())},
+    )
+    rows = [json.loads(line) for line in result.stdout.splitlines()]
+    if result.returncode or not any(row.get("event") == "workflow_review" for row in rows):
+        detail = next(
+            (row["text"] for row in rows if row.get("event") == "error"),
+            "The model did not save a structured brief review",
+        )
+        raise ValueError(detail)
+    after = workflow_read(request)
+    if after["version"] <= before["version"]:
+        raise Conflict("The structured brief review was not saved")
+    return after

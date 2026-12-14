@@ -127,3 +127,11 @@ review_comment,team_only,M4,Sharing,write,TEAM-01,Attach or resolve a comment pi
 audit_list,team_only,M4,Sharing,read,TEAM-01 TEAM-02,"Page redacted access, edit, approval and export audit events."
 team_session,team_only,M4,Sharing,read,TEAM-02,Read the authenticated member and project role.
 team_checkout,team_only,M4,Sharing,artifact,TEAM-01 TEAM-02,Download and verify an editable snapshot of a shared revision.
+workflow_read,available,Current,Project,read,APP-03,Read the flexible brief requirements and concept review.
+workflow_save_notes,available,Current,Project,write,APP-03,Save free-form design notes.
+workflow_attach,available,Current,Project,write,APP-03,Add a project document or reference picture.
+workflow_attachment_read,available,Current,Project,read,APP-03,Fetch bytes from a project reference.
+workflow_attachment_remove,available,Current,Project,write,APP-03,Detach a project reference.
+workflow_analyze,available,Current,Project,write,APP-03,Structure project notes documents and pictures using the signed-in ChatGPT account.
+workflow_save_review,available,Current,Project,write,APP-03,Save structured requirements concepts and validation plans.
+workflow_link_evidence,available,Current,Project,write,APP-03,Link verified CAD evidence to a concept.

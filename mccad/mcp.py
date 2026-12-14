@@ -1,5 +1,6 @@
 """Local stdio server. Machine-readable messages only on stdout."""
 
+import asyncio
 import os
 
 from mcp.server.fastmcp import FastMCP
@@ -48,6 +49,23 @@ from .design_search import (
 from .design_search import study_define as define_study
 from .design_search import study_materialize as materialize_study
 from .design_search import study_results as read_study
+from .design_workflow import (
+    AttachmentRead,
+    AttachmentRemove,
+    AttachmentUpload,
+    WorkflowEvidence,
+    WorkflowNotes,
+    WorkflowProject,
+    WorkflowReviewWrite,
+    workflow_analyze,
+    workflow_attach,
+    workflow_attachment_read,
+    workflow_attachment_remove,
+    workflow_link_evidence,
+    workflow_read,
+    workflow_save_notes,
+    workflow_save_review,
+)
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import BoardMove, CheckFit, ExportBoard, ImportBoard, ValidateBoard
 from .eda import eda_design_read as read_board
@@ -644,6 +662,54 @@ def design_motion(request: Travel) -> dict[str, object]:
     occurrence IDs and a world-space axis. Returns signed STEP poses, clearance
     evidence and a MuJoCo model. Inspect motion.status before using the design."""
     return analyze(request)
+
+
+@server.tool(name="workflow_read")
+def project_workflow(request: WorkflowProject) -> dict[str, object]:
+    """Read the project brief, its sources and all design review tabs."""
+    return workflow_read(request)
+
+
+@server.tool(name="workflow_save_notes")
+def save_workflow_notes(request: WorkflowNotes) -> dict[str, object]:
+    """Save free-form design notes against a pinned brief version."""
+    return workflow_save_notes(request)
+
+
+@server.tool(name="workflow_attach")
+def attach_workflow_file(request: AttachmentUpload) -> dict[str, object]:
+    """Upload a PDF, DOCX, text, Markdown, PNG or JPEG project reference as base64."""
+    return workflow_attach(request)
+
+
+@server.tool(name="workflow_attachment_read")
+def read_workflow_file(request: AttachmentRead) -> dict[str, object]:
+    """Download a byte range from a saved reference belonging to this project."""
+    return workflow_attachment_read(request)
+
+
+@server.tool(name="workflow_attachment_remove")
+def remove_workflow_file(request: AttachmentRemove) -> dict[str, object]:
+    """Detach a file from a project brief."""
+    return workflow_attachment_remove(request)
+
+
+@server.tool(name="workflow_analyze")
+async def analyze_workflow(request: WorkflowProject) -> dict[str, object]:
+    """Use the signed-in local ChatGPT agent to structure the brief and its attached references."""
+    return await asyncio.to_thread(workflow_analyze, request)
+
+
+@server.tool(name="workflow_save_review")
+def save_workflow_review(request: WorkflowReviewWrite) -> dict[str, object]:
+    """Save structured requirements, manufacturing and validation plans for the named concepts."""
+    return workflow_save_review(request)
+
+
+@server.tool(name="workflow_link_evidence")
+def link_workflow_evidence(request: WorkflowEvidence) -> dict[str, object]:
+    """Attach a signed CAD preview or export from this project to a design concept."""
+    return workflow_link_evidence(request)
 
 
 @server.tool()

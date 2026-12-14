@@ -38,6 +38,25 @@ Try this prompt once the client is connected.
 
 The agent can publish alternatives as revisions or as separate projects. Use **Projects** to switch between native models or open **CAD results** to review the two embedded robot examples and earlier results.
 
+## Project workflow tabs
+
+**Brief**, **Concepts**, **CAD & Fit**, **Manufacturing**, **Failure & Validation**, and **Release** use the same project chat and viewport. The workflow panel follows the selected project and branch. Clicking a concept's CAD opens the signed geometry in the existing viewport.
+
+In **Brief**, type and save notes, add reference files, or paste a picture. The brief accepts UTF-8 text and Markdown, text-bearing PDF, DOCX, PNG, and JPEG. Attach up to eight files, each at most 8 MiB. The panel identifies scanned files with no extractable text and text excerpts capped at 8,000 characters per document. For a scanned drawing, attach a picture of the relevant sheet. **Structure brief** sends saved notes, extracted text and pictures to the signed-in ChatGPT account via Codex. It writes requirements, alternatives, manufacturing plans, possible failures and proposed validation. You can continue discussing the design in the same chat. Changes to the brief mark an earlier review as needing refresh.
+
+The validation rows are planned checks. The CAD tab shows separate signed measurements. Release blockers remain visible until they are addressed in the project review and qualified through the normal release workflow.
+
+| Action | MCP tool | HTTP route |
+| --- | --- | --- |
+| Read the brief and all review tabs | `workflow_read` | POST `/v2/workflow/read` |
+| Update notes | `workflow_save_notes` | POST `/v2/workflow/notes` |
+| Add a reference | `workflow_attach` | PUT `/v2/workflow/attachments/{project}/{branch}/{filename}` for binary data, or POST `/v2/workflow/attachments` for small base64 files |
+| Read or detach a reference | `workflow_attachment_read`, `workflow_attachment_remove` | POST `/v2/workflow/attachments/read`, `/v2/workflow/attachments/remove` |
+| Generate or save structured review | `workflow_analyze`, `workflow_save_review` | POST `/v2/workflow/analyze`, `/v2/workflow/review` |
+| Attach a signed CAD check to a concept | `workflow_link_evidence` | POST `/v2/workflow/evidence` |
+
+To build the three switch-cover bench concepts from the checkout, run `uv run python -m examples.switch_workflow --out /path/to/results`. It generates a one-piece design, a separate hook flange with two modeled fasteners, and an independently supported bracket. Each STEP preview is checked for rigid overlaps and nominal access. These studies preserve physical-load and electrical-installation review as open work. [Standard toggle cover reference](https://leviton.com/products/80701-w)
+
 ## Use the same workflow from MCP or HTTP
 
 An agent can run the design loop without opening the Mac window. Use the app executable with `--mcp` for stdio MCP. For local HTTP, set `MCCAD_TOKEN` and launch it with `--api`. Send the token as a bearer credential to `http://127.0.0.1:8765`. The same HTTP routes work with the source service. [OpenAPI schema](openapi.json)

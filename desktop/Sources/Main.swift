@@ -48,6 +48,8 @@ struct DesktopApp: App {
         case "--install":
             guard command.count == 2 else { fail("Provide one CAD file.") }
             runPython(["-m", "mccad.imports", "--install", command[1]])
+        case "--workflow":
+            runPython(["-m", "mccad.desktop_workflow"] + command.dropFirst())
         case "--project":
             runPython(["-m", "mccad.desktop_project"] + command.dropFirst())
         case "--install-wcp":
@@ -77,6 +79,7 @@ struct DesktopApp: App {
         catch { fail(error.localizedDescription) }
         setenv("MCCAD_OUT", AppPaths.workspace.path, 1)
         setenv("MCCAD_DESKTOP", "1", 1)
+        if let executable = Bundle.main.executableURL { setenv("MCCAD_EXECUTABLE", executable.path, 1) }
         setenv("PYTHONHOME", runtime.path, 1)
         setenv("PYTHONPATH", engine.path, 1)
         setenv("PYTHONNOUSERSITE", "1", 1)

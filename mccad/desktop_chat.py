@@ -24,6 +24,7 @@ from .chatgpt_account import AccountStore, manage_account, require_pilot
 from .chatgpt_chat import chatgpt_turn
 from .codex_chat import codex_turn
 from .delivery import BundleRef
+from .design_workflow import WorkflowProject, review_inputs, workflow_read
 from .desktop_bridge import Present, desktop_present
 from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
@@ -63,6 +64,7 @@ class Prompt(Strict):
     history: list[Message] = Field(default_factory=list, max_length=8)
     brief: str = Field(default="", max_length=3000)
     candidate: Candidate | None = None
+    workflow_review: bool = False
 
 
 class DimensionPreview(Strict):
@@ -339,6 +341,31 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                 read_candidate(request.context, turn_path, request.candidate),
             )
 
+    workflow = None
+    if agent:
+        identity = WorkflowProject(project=request.context.project, branch=request.context.branch)
+        if request.workflow_review:
+            if request.provider != "codex":
+                raise ValueError("Use ChatGPT via Codex to structure this brief and its pictures")
+            workflow = review_inputs(identity)
+            data, _ = workflow
+            if not (data["notes"].strip() or data["sources"]):
+                raise ValueError("Add brief notes or references before structuring the brief")
+            save(path, "workflow-pin.json", {"expected_version": data["version"]})
+        else:
+            verified = workflow_read(identity)
+            parts = [request.brief]
+            if verified["review"] and verified["review_brief_version"] == verified["brief_version"]:
+                parts.append(
+                    "Structured workflow requirements: "
+                    + json.dumps(
+                        verified["review"]["requirements"],
+                        ensure_ascii=False,
+                    )
+                )
+            parts.append(verified["notes"])
+            request = request.model_copy(update={"brief": "\n\n".join(parts).strip()[:3000]})
+
     commentary = []
 
     def respond(event, **payload):
@@ -348,7 +375,7 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             emit(event, **payload)
 
     if agent and request.provider == "codex":
-        await codex_turn(request, path.resolve(), executable, respond)
+        await codex_turn(request, path.resolve(), executable, respond, workflow=workflow)
     else:
         args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
         await chat_turn(request, executable or sys.executable, [*args, request.turn], respond)

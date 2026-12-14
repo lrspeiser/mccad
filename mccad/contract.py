@@ -372,6 +372,14 @@ def definition():
         ("/v2/qualification/replay", "qualificationReplay", "OperationResult"),
         ("/v2/motion", "designMotion", "MotionPackage"),
         ("/v2/revisions", "revisionWrite", "Revision"),
+        ("/v2/workflow/read", "workflowRead", "OperationResult"),
+        ("/v2/workflow/notes", "workflowSaveNotes", "OperationResult"),
+        ("/v2/workflow/attachments", "workflowAttach", "OperationResult"),
+        ("/v2/workflow/attachments/read", "workflowAttachmentRead", "OperationResult"),
+        ("/v2/workflow/attachments/remove", "workflowAttachmentRemove", "OperationResult"),
+        ("/v2/workflow/analyze", "workflowAnalyze", "OperationResult"),
+        ("/v2/workflow/review", "workflowSaveReview", "OperationResult"),
+        ("/v2/workflow/evidence", "workflowLinkEvidence", "OperationResult"),
         ("/v2/design/checkpoints/preview", "designIterationPreview", "ChangePreview"),
         ("/v2/design/review/preview", "designReviewPreview", "ChangePreview"),
         ("/v2/design/preview/read", "designPreviewRead", "OperationResult"),
@@ -447,6 +455,25 @@ def definition():
                 },
             }
         }
+    paths["/v2/workflow/attachments/{project}/{branch}/{filename}"] = {
+        "put": {
+            "operationId": "workflowAttachmentUpload",
+            "parameters": [
+                {"in": "path", "name": name, "required": True, "schema": {"type": "string"}}
+                for name in ("project", "branch", "filename")
+            ],
+            "requestBody": {
+                "required": True,
+                "content": {
+                    "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+                },
+            },
+            "responses": {
+                "200": {"description": "Saved reference"},
+                "413": {"description": "File exceeds 8 MiB"},
+            },
+        }
+    }
     return {
         "openapi": "3.1.0",
         "info": {"title": "McCAD local study API", "version": "0.16.0"},

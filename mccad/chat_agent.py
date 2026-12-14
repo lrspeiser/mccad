@@ -3,6 +3,9 @@
 LABELS = {
     "clarify_design": "Preparing design questions",
     "update_design_brief": "Updating the design requirements",
+    "read_project_workflow": "Reading the project workflow",
+    "link_concept_preview": "Linking the preview to its concept",
+    "set_workflow_review": "Saving structured design concepts and checks",
     "set_brief_checks": "Recording what each option must satisfy",
     "design_schema": "Reading CAD feature types",
     "model_tree": "Reading the attached feature tree",
@@ -82,6 +85,8 @@ def instructions(request):
         "type or reference, mounting and load, and distinguish a bench concept from an electrical "
         "installation. If the user requests a bench concept, record the unresolved checks and stage "
         "it for viewing. The signed brief_checks and ready fields determine readiness. "
+        "If the user names a design concept, first call read_project_workflow for its requirements and ID. "
+        "After a matching final preview is staged, call link_concept_preview so its CAD is shown in the project tabs. "
         "For a new design with features or interacting parts, use iteration_preview in sequence before "
         "staging the final change_preview. First show the actual coarse geometry with phase wireframe. "
         "Update the model and use phase placement when part poses change. Use phase fit to show "
@@ -136,7 +141,9 @@ async def call_tool(session, name, arguments, emit):
 
 
 def report_tool(name, result, emit):
-    if name == "iteration_preview":
+    if name == "set_workflow_review":
+        emit("workflow_review", version=result["version"])
+    elif name == "iteration_preview":
         emit("iteration", checkpoint=result)
     elif name in PREVIEW_TOOLS:
         emit("option", option=result)

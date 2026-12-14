@@ -285,6 +285,19 @@ final class CADChatState: ObservableObject {
         send(answers, provider: provider, model: model, clearDraft: false)
     }
 
+    func analyzeBrief() {
+        guard !running else { return }
+        let request: JSONObject = [
+            "action": "prompt", "provider": "codex", "workflow_review": true,
+            "turn": UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: ""),
+            "text": "Structure the saved project brief and compare the proposed approaches.",
+            "context": ["project": history.project, "branch": history.key.branch],
+        ]
+        guard launch(request, stoppable: true, initialStatus: "Reviewing project references") else { return }
+        history.messages.append(CADChatMessage(role: "user", text: "Structure the saved project brief."))
+        persist()
+    }
+
     func send(provider: CADChatProvider, model: String, viewing: String?) {
         send(draft, provider: provider, model: model, clearDraft: true, viewing: viewing)
     }

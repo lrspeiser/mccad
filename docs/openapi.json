@@ -3418,6 +3418,390 @@
         }
       }
     },
+    "/v2/workflow/read": {
+      "post": {
+        "operationId": "workflowRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/notes": {
+      "post": {
+        "operationId": "workflowSaveNotes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowNotes"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/attachments": {
+      "post": {
+        "operationId": "workflowAttach",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachmentUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/attachments/read": {
+      "post": {
+        "operationId": "workflowAttachmentRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachmentRead"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/attachments/remove": {
+      "post": {
+        "operationId": "workflowAttachmentRemove",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttachmentRemove"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/analyze": {
+      "post": {
+        "operationId": "workflowAnalyze",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/review": {
+      "post": {
+        "operationId": "workflowSaveReview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowReviewWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/evidence": {
+      "post": {
+        "operationId": "workflowLinkEvidence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowEvidence"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/design/checkpoints/preview": {
       "post": {
         "operationId": "designIterationPreview",
@@ -6057,6 +6441,56 @@
           }
         }
       }
+    },
+    "/v2/workflow/attachments/{project}/{branch}/{filename}": {
+      "put": {
+        "operationId": "workflowAttachmentUpload",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved reference"
+          },
+          "413": {
+            "description": "File exceeds 8 MiB"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6067,6 +6501,489 @@
       }
     },
     "schemas": {
+      "WorkflowEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "concept": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Concept",
+            "type": "string"
+          },
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "concept",
+          "handle"
+        ],
+        "title": "WorkflowEvidence",
+        "type": "object"
+      },
+      "Concept": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "approach": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Approach",
+            "type": "string"
+          },
+          "load_path": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Load Path",
+            "type": "string"
+          },
+          "benefits": {
+            "items": {
+              "maxLength": 420,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Benefits",
+            "type": "array"
+          },
+          "tradeoffs": {
+            "items": {
+              "maxLength": 420,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Tradeoffs",
+            "type": "array"
+          },
+          "manufacturing": {
+            "items": {
+              "$ref": "#/components/schemas/Manufacture"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Manufacturing",
+            "type": "array"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/Failure"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Failures",
+            "type": "array"
+          },
+          "release_blockers": {
+            "items": {
+              "maxLength": 420,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Release Blockers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "approach",
+          "load_path",
+          "benefits",
+          "tradeoffs",
+          "manufacturing",
+          "failures",
+          "release_blockers"
+        ],
+        "title": "Concept",
+        "type": "object"
+      },
+      "Failure": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Mode",
+            "type": "string"
+          },
+          "effect": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Effect",
+            "type": "string"
+          },
+          "mitigation": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Mitigation",
+            "type": "string"
+          },
+          "validation": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Validation",
+            "type": "string"
+          },
+          "consequence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Consequence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "effect",
+          "mitigation",
+          "validation",
+          "consequence"
+        ],
+        "title": "Failure",
+        "type": "object"
+      },
+      "Manufacture": {
+        "additionalProperties": false,
+        "properties": {
+          "part": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Part",
+            "type": "string"
+          },
+          "material": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Material",
+            "type": "string"
+          },
+          "process": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Process",
+            "type": "string"
+          },
+          "operations": {
+            "items": {
+              "maxLength": 420,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "inspection": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Inspection",
+            "type": "string"
+          }
+        },
+        "required": [
+          "part",
+          "material",
+          "process",
+          "operations",
+          "inspection"
+        ],
+        "title": "Manufacture",
+        "type": "object"
+      },
+      "WorkflowRequirement": {
+        "additionalProperties": false,
+        "properties": {
+          "statement": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          },
+          "acceptance": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Acceptance",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 420,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement",
+          "acceptance",
+          "source"
+        ],
+        "title": "WorkflowRequirement",
+        "type": "object"
+      },
+      "WorkflowReview": {
+        "additionalProperties": false,
+        "properties": {
+          "summary": {
+            "maxLength": 1600,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRequirement"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Requirements",
+            "type": "array"
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/Concept"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Concepts",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "maxLength": 420,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "summary",
+          "requirements",
+          "concepts",
+          "questions"
+        ],
+        "title": "WorkflowReview",
+        "type": "object"
+      },
+      "WorkflowReviewWrite": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "review": {
+            "$ref": "#/components/schemas/WorkflowReview"
+          }
+        },
+        "required": [
+          "project",
+          "expected_version",
+          "review"
+        ],
+        "title": "WorkflowReviewWrite",
+        "type": "object"
+      },
+      "WorkflowProject": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "WorkflowProject",
+        "type": "object"
+      },
+      "AttachmentRemove": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "id"
+        ],
+        "title": "AttachmentRemove",
+        "type": "object"
+      },
+      "AttachmentRead": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 8388608,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 65536,
+            "exclusiveMinimum": 0,
+            "maximum": 262144,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "id"
+        ],
+        "title": "AttachmentRead",
+        "type": "object"
+      },
+      "AttachmentUpload": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "filename": {
+            "maxLength": 180,
+            "minLength": 1,
+            "title": "Filename",
+            "type": "string"
+          },
+          "content": {
+            "maxLength": 11184812,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "filename",
+          "content"
+        ],
+        "title": "AttachmentUpload",
+        "type": "object"
+      },
+      "WorkflowNotes": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "notes": {
+            "maxLength": 16000,
+            "title": "Notes",
+            "type": "string"
+          },
+          "expected_version": {
+            "minimum": 0,
+            "title": "Expected Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "notes",
+          "expected_version"
+        ],
+        "title": "WorkflowNotes",
+        "type": "object"
+      },
       "CatalogSearch": {
         "additionalProperties": false,
         "properties": {

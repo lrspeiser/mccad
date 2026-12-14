@@ -28,7 +28,9 @@ struct ReviewWindow: View {
     @State private var harnessRouteID = ""
     @State private var structuralIndex = 0
     @State private var connection = false
-    @State private var showChat = false
+    @StateObject private var workflow = WorkflowState()
+    @State private var workflowTab = WorkflowTab.brief
+    @State private var showInspector = false
     @State private var showResults = false
     @State private var dimensionEdit: SketchDimensionEdit?
     @State private var mateEdit: MatePositionEdit?
@@ -42,19 +44,30 @@ struct ReviewWindow: View {
             HStack(spacing: 0) {
                 sidebar.frame(width: 250)
                 Divider()
-                viewport.frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 0) {
+                    workflowNavigation
+                    Divider()
+                    VSplitView {
+                        viewport.frame(minHeight: 225, idealHeight: 420, maxHeight: .infinity)
+                        if workflowTab == .cad && showInspector {
+                            Group {
+                                if let comparison = state.comparison {
+                                    compareInspector(comparison.report)
+                                } else { details }
+                            }.frame(minHeight: 168, idealHeight: 295)
+                        } else {
+                            WorkflowPane(tab: workflowTab, workflow: workflow, chatBusy: chat.running,
+                                         analyze: { chat.analyzeBrief() }, view: { state.openRun($0) })
+                                .frame(minHeight: 168, idealHeight: 290)
+                        }
+                    }
+                }.frame(minWidth: 464, maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
-                if showChat {
-                    CADChatPane(chat: chat, active: state.active, part: state.part,
-                                edge: state.topology, edgeTitle: state.pickedEdge?.title,
-                                items: state.options, visibleRun: state.active?.id,
-                                select: { state.openRun($0, iteration: $1) })
-                        .frame(width: 365)
-                } else if let comparison = state.comparison {
-                    compareInspector(comparison.report).frame(width: 320)
-                } else {
-                    details.frame(width: 320)
-                }
+                CADChatPane(chat: chat, active: state.active, part: state.part,
+                            edge: state.topology, edgeTitle: state.pickedEdge?.title,
+                            items: state.options, visibleRun: state.active?.id,
+                            select: { state.openRun($0, iteration: $1) })
+                    .frame(width: 347)
             }
             Divider()
             footer
@@ -62,7 +75,7 @@ struct ReviewWindow: View {
         .textSelection(.enabled)
         .background(Color(nsColor: .windowBackgroundColor))
         .frame(minWidth: 1040, minHeight: 650)
-        .onReceive(tick) { _ in state.refresh() }
+        .onReceive(tick) { _ in state.refresh(); workflow.refresh() }
         .onAppear {
             state.refresh()
             showChatProject()
@@ -109,7 +122,7 @@ struct ReviewWindow: View {
                            current: edit.dimension.value, unit: edit.dimension.unit) { value in
                 chat.previewDimension(project: edit.project, revision: edit.revision, branch: edit.branch,
                                       feature: edit.feature, dimension: edit.dimension, value: value)
-                showChat = true
+                workflowTab = .cad
             }
         }
         .sheet(item: $mateEdit) { edit in
@@ -120,7 +133,7 @@ struct ReviewWindow: View {
                                             "values": [edit.coordinate.id: value]]
                 chat.previewFeature(project: edit.project, revision: edit.revision, branch: edit.branch,
                                     feature: "mate." + edit.mate.id, edit: operation, label: edit.mate.title)
-                showChat = true
+                workflowTab = .cad
             }
         }
         .sheet(item: $pathEdit) { action in
@@ -183,12 +196,33 @@ struct ReviewWindow: View {
             && current?.revision == chat.history.revision ? current : project?.item
         state.showProject(key, item: item)
         filter = ""
-        showChat = true
+        workflow.open(key)
     }
 
     private func select(_ project: SidebarProject) {
         chat.openProject(project.id, revision: project.item?.revision, title: project.item?.title)
         if chat.history.key == project.id { showChatProject() }
+    }
+
+    private var workflowNavigation: some View {
+        HStack(spacing: 4) {
+            ForEach(WorkflowTab.allCases) { section in
+                Button {
+                    workflowTab = section
+                    showInspector = false
+                } label: {
+                    Text(section.rawValue)
+                        .font(.caption.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .padding(.vertical, 7)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(workflowTab == section ? accent.opacity(0.17) : .clear,
+                                    in: RoundedRectangle(cornerRadius: 6))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(workflowTab == section ? .isSelected : [])
+            }
+        }.padding(.horizontal, 8).padding(.vertical, 4).frame(height: 42)
     }
 
     private var header: some View {
@@ -208,8 +242,9 @@ struct ReviewWindow: View {
                 Label("Open CAD", systemImage: "folder")
             } primaryAction: { state.openCAD() }
                 .disabled(state.operation != nil)
-            Button(showChat ? "Inspector" : "CAD Chat", systemImage: showChat ? "sidebar.right" : "bubble.left") {
-                showChat.toggle()
+            Button("Inspector", systemImage: "sidebar.right") {
+                showInspector = workflowTab != .cad || !showInspector
+                workflowTab = .cad
             }
             Button("Connect agent", systemImage: "link") { connection = true }
                 .buttonStyle(.borderedProminent).tint(accent)
@@ -1238,7 +1273,7 @@ struct ReviewWindow: View {
     private func showStepPreview(_ project: String, _ revision: String, _ branch: String, _ feature: String,
                                  _ edit: JSONObject, _ label: String) {
         chat.previewFeature(project: project, revision: revision, branch: branch, feature: feature, edit: edit, label: label)
-        showChat = true
+        workflowTab = .cad
     }
 
     @ViewBuilder private var order: some View {

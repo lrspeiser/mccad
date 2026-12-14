@@ -1,0 +1,84 @@
+import base64
+from io import BytesIO
+
+import pytest
+from PIL import Image
+from starlette.testclient import TestClient
+
+from examples.switch_workflow import review
+from mccad.design_workflow import (
+    AttachmentName,
+    AttachmentRead,
+    WorkflowNotes,
+    WorkflowProject,
+    WorkflowReviewWrite,
+    review_inputs,
+    upload_attachment,
+    workflow_attachment_read,
+    workflow_read,
+    workflow_save_notes,
+    workflow_save_review,
+)
+from mccad.http import app
+from mccad.revisions import Conflict, Missing
+
+
+def test_multimodal_sources_and_review_staleness(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    project = "workbench"
+    notes = WorkflowNotes(project=project, notes="Bench requirements", expected_version=0)
+    workflow_save_notes(notes)
+    with pytest.raises(Conflict, match="changed"):
+        workflow_save_notes(notes)
+    image = BytesIO()
+    Image.new("RGB", (32, 22), "white").save(image, "PNG")
+    png = image.getvalue()
+    pictures = upload_attachment(AttachmentName(project=project, filename="gauge.png"), png)
+    file_id = pictures["attachments"][0]["id"]
+    snippet = workflow_attachment_read(AttachmentRead(project=project, id=file_id, limit=12))
+    assert base64.b64decode(snippet["base64"]) == png[:12]
+    assert snippet["next_offset"] == 12
+    with pytest.raises(Missing):
+        workflow_attachment_read(AttachmentRead(project=project, branch="other", id=file_id))
+    docs = upload_attachment(
+        AttachmentName(project=project, filename="notes.md"), b"Tolerance: 0.3 mm"
+    )
+    request = WorkflowProject(project=project)
+    sources, paths = review_inputs(request)
+    assert sources["notes"] == "Bench requirements"
+    assert sources["sources"][0]["image_index"] == 1
+    assert len(paths) == 1 and paths[0].read_bytes() == png
+    assert sources["sources"][1]["text"] == "Tolerance: 0.3 mm"
+    saved = workflow_save_review(
+        WorkflowReviewWrite(project=project, expected_version=docs["version"], review=review())
+    )
+    assert len(saved["review"]["concepts"]) == 3
+    assert saved["review_brief_version"] == saved["brief_version"]
+    changed = workflow_save_notes(
+        WorkflowNotes(project=project, notes="New clearance", expected_version=saved["version"])
+    )
+    assert changed["review_brief_version"] != changed["brief_version"]
+    assert workflow_read(WorkflowProject(project=project, branch="other"))["notes"] == ""
+    with pytest.raises(Conflict, match="changed"):
+        workflow_save_review(
+            WorkflowReviewWrite(project=project, expected_version=saved["version"], review=review())
+        )
+
+
+def test_workflow_http_binary_upload(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    monkeypatch.setenv("MCCAD_TOKEN", "local-brief-test")
+    client = TestClient(app)
+    assert client.post("/v2/workflow/read", json={"project": "fixture"}).status_code == 401
+    client.headers.update({"Authorization": "Bearer local-brief-test"})
+    blob = b"bench note " * 10_000
+    response = client.put("/v2/workflow/attachments/fixture/main/long-note.md", content=blob)
+    assert response.status_code == 200
+    attachment = response.json()["attachments"][0]
+    assert attachment["bytes"] == len(blob) and attachment["truncated"]
+    saved = client.post("/v2/workflow/read", json={"project": "fixture"}).json()
+    assert saved["attachments"][0]["id"] == attachment["id"]
+    removal = client.post(
+        "/v2/workflow/attachments/remove", json={"project": "fixture", "id": attachment["id"]}
+    )
+    assert removal.status_code == 200 and removal.json()["attachments"] == []
