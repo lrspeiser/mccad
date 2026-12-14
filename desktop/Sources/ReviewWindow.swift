@@ -49,6 +49,10 @@ struct ReviewWindow: View {
         .frame(minWidth: 1040, minHeight: 650)
         .onReceive(tick) { _ in state.refresh() }
         .onAppear(perform: state.refresh)
+        .onOpenURL { url in
+            guard url.isFileURL else { return }
+            state.openCADFile(url)
+        }
         .onChange(of: state.active?.id) { _, _ in
             jointIndex = 0
             structuralIndex = 0

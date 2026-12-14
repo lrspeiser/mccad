@@ -93,12 +93,12 @@ def pack(out, trace, selected, archive, *, include_reference):
                 output.write(out / "circuit-reference" / name, "circuit-reference/" + name)
 
 
-async def replay(out, *, external=False):
+async def replay(out, *, external=False, executable=None):
     out.mkdir(parents=True, exist_ok=False)
     solvers = {
         key: os.environ[key] for key in ("MCCAD_KICAD_CLI", "MCCAD_NGSPICE") if key in os.environ
     }
-    async with workspace(out, None, env=solvers) as call:
+    async with workspace(out, executable, env=solvers) as call:
         pcb = await register(call, board())
         mirrored = await register(call, back_side_board())
         mirror_check = await call(
@@ -243,8 +243,13 @@ async def replay(out, *, external=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace", type=Path)
+    parser.add_argument("--app", help="Path to the packaged McCAD executable")
     parser.add_argument(
         "--external", action="store_true", help="run KiCad DRC/fabrication and ngspice"
     )
     args = parser.parse_args()
-    print(asyncio.run(replay(args.workspace.resolve(), external=args.external))["accepted"])
+    print(
+        asyncio.run(replay(args.workspace.resolve(), external=args.external, executable=args.app))[
+            "accepted"
+        ]
+    )

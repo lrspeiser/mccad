@@ -21,15 +21,17 @@ uv python install "$portable_version" --no-bin
 python_binary=$(uv python find --managed-python "$portable_version")
 python_root=$(cd "$(dirname "$python_binary")/.." && pwd)
 requirements="$work/runtime-requirements.txt"
-uv export --locked --no-dev --extra motion --extra fea --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
+mac_target=$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$repo/desktop/Info.plist")
+uv export --locked --no-dev --extra motion --extra fea --extra metal --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
 packages="${MCCAD_MAC_SITE_PACKAGES:-}"
 if [[ -z "$packages" ]]; then
-    lock=$(shasum -a 256 "$requirements" | cut -c1-64)
+    lock=$({ printf '%s\n' "$mac_target"; cat "$requirements"; } | shasum -a 256 | cut -c1-64)
     packages="$work/packages-$lock"
     if [[ ! -f "$packages/.installed" ]]; then
         temporary=$(mktemp -d "$work/.wheels.XXXXXXXX")
         trap 'rm -rf "$temporary"' EXIT
-        uv pip install --no-cache --link-mode copy --require-hashes --python "$python_binary" \
+        MACOSX_DEPLOYMENT_TARGET="$mac_target" uv pip install --no-cache --link-mode copy \
+            --require-hashes --python-platform aarch64-apple-darwin --python "$python_binary" \
             --target "$temporary" -r "$requirements"
         touch "$temporary/.installed"
         mv "$temporary" "$packages"
@@ -49,7 +51,7 @@ resources="$app/Contents/Resources"
 engine="$resources/Engine"
 mkdir -p "$app/Contents/MacOS" "$engine/target/release" "$engine/crates/model" "$resources/Samples"
 
-swiftc -O -swift-version 5 -target arm64-apple-macos14.0 \
+swiftc -O -swift-version 5 -target "arm64-apple-macos$mac_target" \
     "$repo"/desktop/Sources/*.swift -o "$app/Contents/MacOS/McCAD"
 cp "$repo/desktop/Info.plist" "$app/Contents/Info.plist"
 cp -cR "$python_root" "$engine/Python"
