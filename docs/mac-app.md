@@ -56,7 +56,7 @@ codesign --verify --deep --strict /absolute/path/McCAD.app
 uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/smoke-workspace
 ```
 
-The pilot targets Apple silicon and macOS 14 or later. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
+[Download the signed and notarized 0.19.0 Apple silicon pilot](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion

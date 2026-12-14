@@ -61,7 +61,7 @@ uv run --locked --extra metal python -m examples.pareto_study out/display-pareto
 .tools/film/bin/python -m examples.film.pareto_study out/display-pareto out/50-design-search-metal.mp4
 ```
 
-GPU meshing, remote workers and hardware qualification remain open. The current notarized Mac package uses its CPU runtime. A separately installed Metal-capable MCP server can send checked candidates to the viewer.
+GPU meshing, remote workers and hardware qualification remain open. The [notarized Mac 0.19.0 pilot](mac-0.19.md) bundles the optional Metal backend. CPU remains the default.
 
 ## Support benchmark
 

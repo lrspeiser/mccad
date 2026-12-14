@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 from examples.film.encode import TEAL, studio
+from examples.film.first_part import verified
 from examples.film.project_transfer import solid
 from examples.film.render import FINISH
 from examples.film.replay import RED, H, W, paint, pipe
@@ -16,7 +17,7 @@ def movie(workspace, output, product=None):
     trace = json.loads((workspace / "trace.json").read_text())
     if trace["repair"]["revision"] != trace["final"]["revision"]:
         raise ValueError("The committed CAD must match the preview after restart")
-    cache = output.parent / "mac-pilot-stills"
+    cache = workspace / "mac-pilot-stills"
     cache.mkdir(parents=True, exist_ok=True)
     FINISH.update(
         {"transfer-front": ("39789d", 0.30, 0.32), "transfer-rear": ("ba703e", 0.30, 0.31)}
@@ -85,6 +86,8 @@ def movie(workspace, output, product=None):
         if packaged["version"] != trace["builds"]["current"]:
             raise ValueError("The product checks belong to a different app version")
         thermal = packaged["thermal"]
+        result = verified(product / "offline", thermal["artifact"], "thermal-result.json")
+        field = json.loads(result.read_text())["view"]
         stages += (
             (
                 26,
@@ -98,7 +101,7 @@ def movie(workspace, output, product=None):
                     thermal["artifact"],
                     cache,
                     "packaged-thermal",
-                    thermal["surface_view"],
+                    field,
                 ),
                 TEAL,
             ),

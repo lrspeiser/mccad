@@ -62,6 +62,8 @@ Open an actual model, choose between revisions, preview a part move and inspect 
 
 Track the work from blank project and editable sketches through verified assemblies, drawings, sourcing, simulations and team review. [Product roadmap and release gates](docs/roadmap.md) · [MCP hook inventory](docs/mcp-hooks.md) · [In-app chat and subscription plan](docs/chat-providers.md)
 
+**Mac app pilot.** Download the notarized Apple silicon app with its bundled viewer, CAD engine, Metal screening and MCP connector. [Install and qualification](docs/mac-0.19.md)
+
 The first implementation pass builds an optical locator from dimensioned sketches, detects a real fit conflict and compares two repairs before committing a revision. [Watch the 19-second CAD replay](examples/milestones/18-first-part.mp4) · [Get the STEP and editable source](examples/first-part.zip) · [Run the workflow](docs/first-part.md)
 
 ## Design and revise a robot from scratch

@@ -1,0 +1,74 @@
+{
+  "app": "com.mccad.desktop",
+  "version": "0.19.0",
+  "build": 19,
+  "source_commit": "a17c759acf65d51d35a1f034cac401cb2821bc29",
+  "release_tag": "mac-v0.19.0",
+  "architecture": "arm64",
+  "deployment_target": "14.0",
+  "tested_macos": "27.0.1",
+  "arm64_macho_files_checked": 923,
+  "signed_cdhash": "69f545a6b791065ea1d07c4a2fc2cd6d7365015d",
+  "notarization": {
+    "decision": "Accepted",
+    "stapled_ticket_validated_on_zip_copy": true,
+    "gatekeeper": "accepted, Notarized Developer ID"
+  },
+  "zip": {
+    "filename": "McCAD.zip",
+    "bytes": 476890049,
+    "sha256": "ce182113060fa2de8d6fa6bbd690d0f397f31069663fe1dff8a8c8fe7856e93f",
+    "verified_against_github_asset_digest": true
+  },
+  "qualification": {
+    "mcp_protocol": "2025-11-25",
+    "tested_upgrade_from": "0.18.0",
+    "offline_sandbox": "outbound_sockets_denied",
+    "crash_recovery": "unaccepted_preview_survived_server_sigkill_and_committed_after_restart",
+    "restored_step_gap_mm": 27.0,
+    "repaired_step_gap_mm": 15.0,
+    "finder": {
+      "revision": "3aac1e679744500566e5c84beb63706e372f3c7b140441c8cba1bc55d36be4b1",
+      "solids": 2
+    },
+    "guard": {
+      "revision": "3aac1e679744500566e5c84beb63706e372f3c7b140441c8cba1bc55d36be4b1",
+      "bend_count": 4,
+      "round_holes": 6,
+      "flat_length_mm": 146.8079626650619,
+      "assembled_gap_mm": 3.0
+    },
+    "thermal": {
+      "peak_c": 33.54166666666667,
+      "limit_c": 40.0
+    },
+    "design_search": {
+      "cpu": {
+        "unique": 8192,
+        "frontier_count": 10,
+        "chosen": "c1878254bd4f3d957cb72171"
+      },
+      "metal": {
+        "unique": 8192,
+        "frontier_count": 10,
+        "chosen": "c1878254bd4f3d957cb72171"
+      }
+    },
+    "team_https": {
+      "checkout_bytes_match": true,
+      "stale_edit": "HTTP 409",
+      "revoked_access": "HTTP 401",
+      "physical_macs": 1
+    },
+    "electronics": {
+      "revision": "006d6f953a12df1a73c9fc976d83bf24356fec8f1370087fd8cb29eed8c99696",
+      "selected_route": "clearance"
+    },
+    "from_scratch_robot": {
+      "revision": "5710e6622b1d203e26a38a66ef6f46946d88df7a28b1338971b0d7e3573bc61e",
+      "solids": 212,
+      "files": 5,
+      "detailed_vendor_step": false
+    }
+  }
+}

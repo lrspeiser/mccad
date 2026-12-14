@@ -346,3 +346,9 @@ CPU and Metal produce the same frontier and shortlist from 10,944 designs. McCAD
 [Watch the 32-second replay](../examples/milestones/51-sheet-fold.mp4) · [Download the editable project, STEP, DXF, bend table and drawing](../examples/sheet-fold-guard.zip) · [Modeling and verification](sheet-fold.md)
 
 The guard clashes with the component envelope. Increasing both side flanges by 5 mm restores 3.00 mm of clearance. The accepted blank has a 146.808 mm flat length, four signed bend lines and six cut holes.
+
+## 52 · Installable Mac pilot 0.19.0
+
+[Download the Mac release](mac-0.19.md) · [Watch the 31-second replay](../examples/milestones/52-mac-release.mp4) · [Signed distribution record](../examples/mac-0.19.0-release.json)
+
+The packaged app recovers a blocked fixture edit offline, exports checked STEP and runs its bundled thermal solver. Finder opens an editable four-bend guard. The same app also exercises exact CPU and Metal design search and the private HTTPS connector.
