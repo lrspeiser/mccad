@@ -22,7 +22,7 @@ from .study import digest
 from .team import CURRENT
 from .validation import Strict
 
-AnalysisKind = Literal["structural", "motion"]
+AnalysisKind = Literal["structural", "thermal", "motion"]
 DocumentKind = Literal["datasheet", "quote", "certificate"]
 Axis = Literal["x", "y", "z"]
 
@@ -241,31 +241,35 @@ def inspection_record(record, scope, pin, root):
     )
 
 
+SIMULATION_REPORTS = {
+    "structural": (
+        "structural_review",
+        "analysis-case.json",
+        "analysis-result.json",
+        "structural",
+        "within_limits",
+    ),
+    "thermal": (
+        "thermal_review",
+        "analysis-case.json",
+        "thermal-result.json",
+        "thermal",
+        "within_limits",
+    ),
+    "motion": (None, "motion-case.json", "motion.json", "native_motion", "clear"),
+}
+
+
 def simulation_record(record, scope, pin, root):
-    if record.analysis == "structural":
-        status, case, result, summary, accepted = (
-            "structural_review",
-            "analysis-case.json",
-            "analysis-result.json",
-            "structural",
-            "within_limits",
-        )
-    else:
-        status, case, result, summary, accepted = (
-            None,
-            "motion-case.json",
-            "motion.json",
-            "native_motion",
-            "clear",
-        )
+    status, case, result, summary, accepted = SIMULATION_REPORTS[record.analysis]
     origin, index, raw, fingerprint, report = pinned_basis(record.result, status, case, pin)
     outcome = index.get(summary)
     if not isinstance(outcome, dict) or not outcome.get("status"):
         raise ValueError("The signed artifact has no supported analysis result")
-    if record.analysis == "structural" and (
+    if record.analysis in ("structural", "thermal") and (
         scope.kind != "occurrence" or scope.id != report["occurrence"]
     ):
-        raise ValueError("Structural evidence covers its analyzed occurrence")
+        raise ValueError(f"{record.analysis.capitalize()} evidence covers its analyzed occurrence")
     if record.analysis == "motion" and scope.kind != "assembly":
         raise ValueError("Motion evidence uses assembly scope and the recorded checked pairs")
     names = [case, result]
@@ -293,6 +297,17 @@ def simulation_record(record, scope, pin, root):
                 r"(coarse|fine)\.msh|fields-(coarse|fine)\.npz|"
                 r"field-[a-z0-9_]+\.vtu|view-[a-z0-9_]+-(stress|displacement)\.glb",
                 name,
+            )
+        )
+    elif record.analysis == "thermal":
+        names.extend(
+            (
+                "coarse.msh",
+                "fine.msh",
+                "thermal-coarse.npz",
+                "thermal-fine.npz",
+                "thermal-field.vtu",
+                "thermal-view.glb",
             )
         )
     copy_basis(root, origin, index, raw, names)

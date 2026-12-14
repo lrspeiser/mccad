@@ -15,11 +15,12 @@ from .solids import extents, readback
 def run(root):
     payload = json.loads((root / "analysis-input.json").read_text())
     request, pin = payload["request"], payload["pin"]
+    thermal = payload.get("thermal", False)
     _, geometry = reopen(root, pin["kind"])
     name = request["occurrence"]
     shape = geometry[name]
     if len(shape.Solids()) != 1 or not shape.isValid():
-        raise ValueError("Static elasticity requires a single valid solid occurrence")
+        raise ValueError("Analysis requires a single valid solid occurrence")
     path = root / "analysis-part.step"
     shape.Solids()[0].exportStep(str(path))
     solid = readback(path, {name: shape})[name]
@@ -50,7 +51,7 @@ def run(root):
         root,
         "analysis-case.json",
         {
-            "version": "static-elastic.v1",
+            "version": "steady-thermal.v1" if thermal else "static-elastic.v1",
             "source": pin,
             "inputs": request,
             "material_lock": payload.get("material_lock"),
@@ -61,7 +62,9 @@ def run(root):
             "bounds_mm": list(extents(solid)),
             "centroid_mm": list(solid.Center().toTuple()),
             "surfaces": surfaces,
-            "units": {"length": "mm", "force": "N", "stress": "MPa"},
+            "units": {"length": "mm", "temperature": "C", "power": "W"}
+            if thermal
+            else {"length": "mm", "force": "N", "stress": "MPa"},
         },
     )
 

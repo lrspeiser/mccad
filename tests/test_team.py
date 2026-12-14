@@ -60,6 +60,9 @@ def test_team_members_and_signed_project_access(team):
             assert discovery.json()["project"] == "fixture"
             assert "requirements_read" in discovery.json()["tools"]
             assert "requirements_update" not in discovery.json()["tools"]
+            assert "thermal_result" in discovery.json()["tools"]
+            assert "thermal_case_plan" not in discovery.json()["tools"]
+            assert "thermal_run" not in discovery.json()["tools"]
             denied = await post(
                 client, unrelated, "/v2/projects/create", {"project": "fixture", "key": "start"}
             )

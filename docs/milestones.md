@@ -328,3 +328,9 @@ The replay follows an enclosure, two display mounts, a precision fixture and a c
 [Watch the 31-second replay](../examples/milestones/48-electromechanical.mp4) · [Download the checked sensor module](../examples/electromechanical-fixture.zip) · [Qualification and replay commands](electromechanical.md)
 
 Moving J1 by 10 mm introduces a wall collision. The linked opening and bracket shift with the connector. A cable detour clears the bracket, and the approved package carries the revised board, STEP, cut data, KiCad fabrication files and a checked harness circuit.
+
+## 49 · Heat flow through exact CAD
+
+[Watch the 31-second replay](../examples/milestones/49-thermal.mp4) · [Download the CAD and solver fields](../examples/heat-spreader-analysis.zip) · [Verification cases and replay](thermal-analysis.md)
+
+McCAD draws and extrudes an 8 mm heat spreader. At 1 W it reaches 47.08 °C, exceeding the 40 °C limit. The model is edited to 16 mm and solves at 33.54 °C under the same conditions. The colors come from the computed temperature fields. A second case verifies internal heat generation against the analytical profile.

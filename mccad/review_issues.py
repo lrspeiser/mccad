@@ -148,6 +148,28 @@ def collect_issues(root, manifest):
                 {"route": candidate["id"], **row},
             )
 
+    thermal = report_file(root, manifest, "thermal-result.json", {}).get("summary", {})
+    if thermal.get("status") == "over_limit":
+        add(
+            "THERMAL_LIMIT",
+            "thermal",
+            "Peak temperature exceeds the limit",
+            "thermal-result.json",
+            "Review the thermal boundary conditions and revise the heat path before rerunning.",
+            (thermal["occurrence"],),
+            thermal,
+        )
+    elif thermal.get("status") == "unresolved_mesh":
+        add(
+            "THERMAL_MESH_UNRESOLVED",
+            "thermal",
+            "Temperature changes across mesh levels exceed the tolerance",
+            "thermal-result.json",
+            "Refine both meshes and check the specified temperatures again.",
+            (thermal["occurrence"],),
+            thermal,
+        )
+
     machining = report_file(root, manifest, "cam-simulation.json", {})
     for row in machining.get("issues", ()):
         fixture = row.get("fixture")

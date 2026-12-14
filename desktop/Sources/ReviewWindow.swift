@@ -5,7 +5,7 @@ import SceneKit
 private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
 
 enum Inspector: String, CaseIterable, Identifiable {
-    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", mass = "Mass", delivery = "Delivery", electronics = "Electronics", harness = "Harness", order = "Buy list"
+    case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", thermal = "Thermal", mass = "Mass", delivery = "Delivery", electronics = "Electronics", harness = "Harness", order = "Buy list"
     var id: String { rawValue }
 }
 
@@ -56,6 +56,10 @@ struct ReviewWindow: View {
                 inspector = .analysis
                 state.showStructuralField(analysis.loads.first?.fine.views.first)
             }
+            else if state.thermal != nil {
+                inspector = .thermal
+                state.showThermalField(true)
+            }
             else if state.motion != nil { inspector = .motion }
             else if state.joint != nil { inspector = .joint }
             else if let harness = state.harness {
@@ -67,7 +71,7 @@ struct ReviewWindow: View {
             else if state.bom != nil { inspector = .order }
             else if state.mass != nil { inspector = .mass }
             else if state.searchTrial != nil || state.geometry != nil || state.tolerances != nil { inspector = .issues }
-            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .mass || inspector == .delivery || inspector == .electronics || inspector == .harness || (inspector == .mates && state.evidence.mates.isEmpty) {
+            else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .thermal || inspector == .mass || inspector == .delivery || inspector == .electronics || inspector == .harness || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
         }
@@ -415,6 +419,7 @@ struct ReviewWindow: View {
                         case .motion: state.motion != nil
                         case .joint: state.joint != nil
                         case .analysis: state.structural != nil
+                        case .thermal: state.thermal != nil
                         case .mass: state.mass != nil
                         case .delivery: state.shop != nil
                         case .electronics: state.pcb != nil
@@ -436,6 +441,7 @@ struct ReviewWindow: View {
                     case .motion: motionPanel
                     case .joint: jointPanel
                     case .analysis: structuralPanel
+                    case .thermal: thermalPanel
                     case .mass: massPanel
                     case .delivery: deliveryPanel
                     case .electronics: electronicsPanel
@@ -900,6 +906,47 @@ struct ReviewWindow: View {
                       systemImage: limit.passed ? "checkmark.circle" : "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(limit.passed ? Color.secondary : Color.orange)
             }
+        }
+    }
+
+    @ViewBuilder private var thermalPanel: some View {
+        if let caseResult = state.thermal {
+            let summary = caseResult.summary
+            let balance = caseResult.fine.heat_balance
+            let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...4))
+            let concern = summary.status == "over_limit" || summary.status == "unresolved_mesh"
+            Label(StructuralReview.status(summary.status),
+                  systemImage: concern ? "exclamationmark.triangle" : "checkmark.circle")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(concern ? .orange : accent)
+            Text("\(caseResult.fine.tetrahedra.formatted()) tetrahedra · \(summary.occurrence)")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                Button("CAD") { state.showThermalField(false) }
+                Button("Temperature") { state.showThermalField(true) }
+                Button("VTK field") { state.showThermalVolume() }
+            }.controlSize(.small)
+            if state.thermalDisplayed {
+                HStack(spacing: 0) {
+                    ForEach(Array(caseResult.view.colors.enumerated()), id: \.offset) { _, rgba in
+                        Rectangle().fill(Color(red: rgba[0], green: rgba[1], blue: rgba[2]))
+                    }
+                }.frame(height: 10)
+                HStack {
+                    Text("\(caseResult.view.min_c, format: format) °C")
+                    Spacer()
+                    Text("\(caseResult.view.max_c, format: format) °C")
+                }.font(.caption)
+            }
+            Divider()
+            Group {
+                Text("Peak \(summary.max_temperature_c, format: format) °C")
+                if let limit = summary.limit_c { Text("Limit \(limit, format: format) °C") }
+                Text("Mesh difference \(summary.mesh_change_c, format: format) °C")
+                Text("Mesh tolerance \(summary.mesh_tolerance_c, format: format) °C")
+                Text("Heat in \(balance.heat_in_w, format: format) W")
+                Text("Heat out \(balance.convection_out_w + balance.thermostat_out_w, format: format) W")
+                Text("Heat imbalance \(balance.imbalance_w, format: .number.notation(.scientific)) W")
+            }.font(.caption).monospacedDigit()
         }
     }
 

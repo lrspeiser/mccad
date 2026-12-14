@@ -195,6 +195,7 @@ from .team import (
 )
 from .team import review as review_comments
 from .team_transport import REDEEM, SESSION, can_call, session
+from .thermal import RunThermal, ThermalPlan, thermal_case_plan, thermal_result, thermal_run
 from .tolerance import ToleranceEvaluate, tolerance_evaluate
 from .travel import Travel, analyze
 
@@ -251,6 +252,9 @@ COMMANDS = {
     "/v2/analysis/plan": (StructuralPlan, analysis_case_plan),
     "/v2/analysis/run": (RunStructural, analysis_run),
     "/v2/analysis/result": (ReadStructural, analysis_result),
+    "/v2/analysis/thermal/plan": (ThermalPlan, thermal_case_plan),
+    "/v2/analysis/thermal/run": (RunThermal, thermal_run),
+    "/v2/analysis/thermal/result": (BundleRef, thermal_result),
     "/v2/assembly/sweep": (ContinuousSweep, sweep_joints),
     "/v2/assembly/jobs/start": (SubmitJob, submit),
     "/v2/assembly/jobs/status": (Job, job_status),

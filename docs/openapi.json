@@ -2890,6 +2890,150 @@
         }
       }
     },
+    "/v2/analysis/thermal/plan": {
+      "post": {
+        "operationId": "thermalCasePlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ThermalPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/analysis/thermal/run": {
+      "post": {
+        "operationId": "thermalRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunThermal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/analysis/thermal/result": {
+      "post": {
+        "operationId": "thermalResult",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BundleRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/assembly/sweep": {
       "post": {
         "operationId": "assemblySweep",
@@ -6412,6 +6556,7 @@
           "analysis": {
             "enum": [
               "structural",
+              "thermal",
               "motion"
             ],
             "title": "Analysis",
@@ -6496,12 +6641,13 @@
             "items": {
               "enum": [
                 "structural",
+                "thermal",
                 "fasteners",
                 "motion"
               ],
               "type": "string"
             },
-            "maxItems": 3,
+            "maxItems": 4,
             "title": "Required Evidence",
             "type": "array"
           },
@@ -6510,10 +6656,11 @@
               "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
               "type": "string"
             },
-            "maxProperties": 3,
+            "maxProperties": 4,
             "propertyNames": {
               "enum": [
                 "structural",
+                "thermal",
                 "fasteners",
                 "motion"
               ]
@@ -8710,6 +8857,7 @@
           "analysis": {
             "enum": [
               "structural",
+              "thermal",
               "motion"
             ],
             "title": "Analysis",
@@ -13194,6 +13342,282 @@
           "handle"
         ],
         "title": "ReadStructural",
+        "type": "object"
+      },
+      "Convection": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "convection",
+            "title": "Kind",
+            "type": "string"
+          },
+          "region": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Region",
+            "type": "string"
+          },
+          "ambient_c": {
+            "maximum": 5000,
+            "minimum": -273.15,
+            "title": "Ambient C",
+            "type": "number"
+          },
+          "film_w_m2_k": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Film W M2 K",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "region",
+          "ambient_c",
+          "film_w_m2_k"
+        ],
+        "title": "Convection",
+        "type": "object"
+      },
+      "FixedTemperature": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "temperature",
+            "title": "Kind",
+            "type": "string"
+          },
+          "region": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Region",
+            "type": "string"
+          },
+          "temperature_c": {
+            "maximum": 5000,
+            "minimum": -273.15,
+            "title": "Temperature C",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "region",
+          "temperature_c"
+        ],
+        "title": "FixedTemperature",
+        "type": "object"
+      },
+      "HeatInput": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "heat_input",
+            "title": "Kind",
+            "type": "string"
+          },
+          "region": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Region",
+            "type": "string"
+          },
+          "heat_w": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000000,
+            "title": "Heat W",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "region",
+          "heat_w"
+        ],
+        "title": "HeatInput",
+        "type": "object"
+      },
+      "ThermalMaterial": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "conductivity_w_m_k": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Conductivity W M K",
+            "type": "number"
+          },
+          "basis": {
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Basis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "conductivity_w_m_k",
+          "basis"
+        ],
+        "title": "ThermalMaterial",
+        "type": "object"
+      },
+      "ThermalMesh": {
+        "additionalProperties": false,
+        "properties": {
+          "coarse_mm": {
+            "maximum": 250,
+            "minimum": 0.25,
+            "title": "Coarse Mm",
+            "type": "number"
+          },
+          "fine_mm": {
+            "maximum": 125,
+            "minimum": 0.15,
+            "title": "Fine Mm",
+            "type": "number"
+          },
+          "temperature_tolerance_c": {
+            "default": 0.25,
+            "exclusiveMinimum": 0,
+            "maximum": 25,
+            "title": "Temperature Tolerance C",
+            "type": "number"
+          },
+          "max_dofs": {
+            "default": 45000,
+            "maximum": 100000,
+            "minimum": 50,
+            "title": "Max Dofs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "coarse_mm",
+          "fine_mm"
+        ],
+        "title": "ThermalMesh",
+        "type": "object"
+      },
+      "ThermalPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "occurrence": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "material": {
+            "$ref": "#/components/schemas/ThermalMaterial"
+          },
+          "regions": {
+            "maxProperties": 16,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/CADFace"
+              }
+            },
+            "title": "Regions",
+            "type": "object"
+          },
+          "boundaries": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "convection": "#/components/schemas/Convection",
+                  "heat_input": "#/components/schemas/HeatInput",
+                  "temperature": "#/components/schemas/FixedTemperature"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/FixedTemperature"
+                },
+                {
+                  "$ref": "#/components/schemas/Convection"
+                },
+                {
+                  "$ref": "#/components/schemas/HeatInput"
+                }
+              ]
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Boundaries",
+            "type": "array"
+          },
+          "volume_heat_w": {
+            "default": 0,
+            "maximum": 1000000,
+            "minimum": 0,
+            "title": "Volume Heat W",
+            "type": "number"
+          },
+          "max_temperature_c": {
+            "anyOf": [
+              {
+                "maximum": 5000,
+                "minimum": -273.15,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Temperature C"
+          },
+          "mesh": {
+            "$ref": "#/components/schemas/ThermalMesh"
+          }
+        },
+        "required": [
+          "source",
+          "occurrence",
+          "material",
+          "regions",
+          "boundaries",
+          "mesh"
+        ],
+        "title": "ThermalPlan",
+        "type": "object"
+      },
+      "RunThermal": {
+        "additionalProperties": false,
+        "properties": {
+          "plan": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Plan",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan"
+        ],
+        "title": "RunThermal",
         "type": "object"
       },
       "ContinuousSweep": {

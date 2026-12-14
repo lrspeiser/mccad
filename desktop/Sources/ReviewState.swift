@@ -48,6 +48,8 @@ final class ReviewState: ObservableObject {
     private var hitPoint: [Double]?
     @Published private(set) var structural: StructuralReview?
     @Published private(set) var structuralField: StructuralReview.Field?
+    @Published private(set) var thermal: ThermalReview?
+    @Published private(set) var thermalDisplayed = false
     @Published private(set) var motionIndex = 0
     @Published private(set) var part: String?
     @Published private(set) var hidden: Set<String> = []
@@ -109,6 +111,7 @@ final class ReviewState: ObservableObject {
             let exact = try GeometryReview.load(item)
             let stackReview = try ToleranceReview.load(item)
             let analysis = try StructuralReview.load(item)
+            let thermalReview = try ThermalReview.load(item)
             let weighing = try MassReview.load(item)
             let delivery = try ShopReview.load(item)
             let electronics = try PCBReview.load(item)
@@ -128,6 +131,8 @@ final class ReviewState: ObservableObject {
             geometryMeasurement = nil
             hitPoint = nil
             structural = analysis
+            thermal = thermalReview
+            thermalDisplayed = false
             mass = weighing
             shop = delivery
             pcb = electronics
@@ -142,7 +147,20 @@ final class ReviewState: ObservableObject {
                 scene.resetCamera()
             }
             active = item
-            let report = ReviewEvidence(item)
+            var report = ReviewEvidence(item)
+            if let summary = thermalReview?.summary {
+                let location = [summary.occurrence]
+                report.checks.append(CheckRow(
+                    id: "thermal-mesh", name: "Thermal mesh comparison",
+                    detail: String(format: "%.4g / %.4g °C", summary.mesh_change_c, summary.mesh_tolerance_c),
+                    passed: summary.status != "unresolved_mesh", occurrences: location))
+                if let limit = summary.limit_c {
+                    report.checks.append(CheckRow(
+                        id: "thermal-limit", name: "Peak temperature",
+                        detail: String(format: "%.4g / %.4g °C", summary.max_temperature_c, limit),
+                        passed: summary.status == "within_limits", occurrences: location))
+                }
+            }
             evidence = report
             part = nil
             hidden = []
@@ -163,22 +181,42 @@ final class ReviewState: ObservableObject {
     }
 
     func showStructuralField(_ field: StructuralReview.Field?) {
-        guard let active, let structural else { return }
+        guard let structural,
+              showAnalysisField(field?.file, occurrence: structural.summary.occurrence) else { return }
+        structuralField = field
+    }
+
+    func showThermalField(_ visible: Bool) {
+        guard let thermal,
+              showAnalysisField(visible ? ThermalReview.viewFile : nil,
+                                occurrence: thermal.summary.occurrence) else { return }
+        thermalDisplayed = visible
+    }
+
+    func showThermalVolume() {
+        guard let active, thermal != nil, operation == nil else { return }
+        openVerified(active.folder.appendingPathComponent(ThermalReview.volumeFile),
+                     in: active, label: "Checking thermal field", reveal: true)
+    }
+
+    private func showAnalysisField(_ file: String?, occurrence: String) -> Bool {
+        guard let active else { return false }
         do {
-            let data = try field.map { try active.checkedFile(active.folder.appendingPathComponent($0.file)) }
+            let data = try file.map { try active.checkedFile(active.folder.appendingPathComponent($0)) }
                 ?? active.checkedViewer()
             let overlay = try ReviewScene(data: data)
-            if field != nil && overlay.names != [structural.summary.occurrence] {
+            if file != nil && overlay.names != [occurrence] {
                 throw ReviewError.invalid("The field does not match the selected occurrence.")
             }
             model = overlay
-            structuralField = field
             select(nil)
             hidden = []
             requested = []
             redraw()
+            return true
         } catch {
             problem = error.localizedDescription
+            return false
         }
     }
 

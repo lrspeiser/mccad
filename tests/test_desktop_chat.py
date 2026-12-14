@@ -48,6 +48,9 @@ CHAT_TOOL_NAMES = frozenset(
         "revision_read",
         "simulation_export",
         "sketch_solve",
+        "thermal_case_plan",
+        "thermal_result",
+        "thermal_run",
         "tolerance_evaluate",
     }
 )

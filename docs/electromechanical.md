@@ -30,7 +30,7 @@ Moving J1 by 10 mm reanchors both routed trace ends. Applying that move alone ma
 | Final harness | At 5 V with a 15 Ω load, the calculated wire drop was 15.8 mV. ngspice reproduced approximately 4.98423 V across the load and 0.33228 A loop current. |
 | Published circuit reference | The generated deck format reproduced 0.1 A through the 90 Ω equivalent series circuit and 1 V across its 10 Ω element. [OpenStax, Example 10.2](https://openstax.org/books/university-physics-volume-2/pages/10-2-resistors-in-series-and-parallel) |
 
-The circuit check covers the declared passive harness and load. The fixture supplies a PCB layout and declared pinout. Schematic authoring, a thermal solver benchmark, broader harness topologies and hardware qualification remain open in M3.
+The circuit check covers the declared passive harness and load. The fixture supplies a PCB layout and declared pinout. The [steady thermal benchmarks](thermal-analysis.md) verify a single-solid solver. Schematic authoring, broader harness topologies, coupled thermal studies and hardware qualification remain open in M3.
 
 ## Replay
 

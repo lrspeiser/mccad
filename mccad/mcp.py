@@ -151,6 +151,10 @@ from .supplier_catalog import catalog_offer as read_catalog_offer
 from .supplier_catalog import catalog_part_get as get_catalog_part
 from .supplier_catalog import catalog_search as search_catalog
 from .synthesis import Synthesize, synthesize
+from .thermal import RunThermal, ThermalPlan
+from .thermal import thermal_case_plan as plan_thermal
+from .thermal import thermal_result as read_thermal
+from .thermal import thermal_run as run_thermal
 from .tolerance import ToleranceEvaluate
 from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .travel import Travel, analyze
@@ -456,6 +460,24 @@ def analysis_run(request: RunStructural) -> dict[str, object]:
 def analysis_result(request: ReadStructural) -> dict[str, object]:
     """Read checked static analysis metrics, convergence and field artifact names."""
     return read_analysis(request)
+
+
+@server.tool()
+def thermal_case_plan(request: ThermalPlan) -> dict[str, object]:
+    """Pin real CAD faces, conductivity, heating and cooling for steady conduction."""
+    return plan_thermal(request)
+
+
+@server.tool()
+def thermal_run(request: RunThermal) -> dict[str, object]:
+    """Solve the signed thermal case on two meshes and export temperatures and heat flux."""
+    return run_thermal(request)
+
+
+@server.tool()
+def thermal_result(request: BundleRef) -> dict[str, object]:
+    """Read revision-pinned temperatures, heat balance, convergence and field files."""
+    return read_thermal(request)
 
 
 @server.tool()

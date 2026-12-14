@@ -21,7 +21,7 @@ from .project_archive import write_archive
 from .validation import Strict
 
 Profile = Literal["mill_review", "router_review"]
-Evidence = Literal["structural", "fasteners", "motion"]
+Evidence = Literal["structural", "thermal", "fasteners", "motion"]
 
 
 class BundleRef(Strict):
@@ -33,8 +33,8 @@ class FabricationPacket(Strict):
     profile: Profile
     drawings: Handle
     bom: Handle
-    required_evidence: list[Evidence] = Field(default_factory=list, max_length=3)
-    evidence: dict[Evidence, Handle] = Field(default_factory=dict, max_length=3)
+    required_evidence: list[Evidence] = Field(default_factory=list, max_length=4)
+    evidence: dict[Evidence, Handle] = Field(default_factory=dict, max_length=4)
     evidence_records: list[Handle] = Field(default_factory=list, max_length=16)
     required_records: list[RequiredEvidence] = Field(default_factory=list, max_length=16)
 
@@ -207,6 +207,7 @@ def packet_checks(drawing, drawing_index, bill, cad, profile):
 
 EVIDENCE_FILES = {
     "structural": ("structural_review", "analysis-result.json", "structural", "within_limits"),
+    "thermal": ("thermal_review", "thermal-result.json", "thermal", "within_limits"),
     "fasteners": ("joint_review", "joint-case.json", "joint_check", "within_inputs"),
     "motion": (None, "motion-case.json", "native_motion", "clear"),
 }

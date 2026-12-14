@@ -52,6 +52,10 @@ from .structural import case_plan as plan_analysis
 from .supplier_catalog import CatalogLock, CatalogSearch, catalog_lock_request
 from .supplier_catalog import catalog_part_get as get_catalog_part
 from .supplier_catalog import catalog_search as search_catalog
+from .thermal import RunThermal, ThermalPlan
+from .thermal import thermal_case_plan as plan_thermal
+from .thermal import thermal_result as read_thermal
+from .thermal import thermal_run as run_thermal
 from .tolerance import ToleranceEvaluate
 from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .validation import Strict
@@ -409,6 +413,40 @@ def profile(path: Path):
         """Read the loads, metrics and convergence for the attached structural case."""
         check_analysis_context(request.handle)
         return read_analysis(request)
+
+    def check_thermal_context(handle):
+        _, manifest, _, _ = verified_manifest(handle)
+        source = manifest.get("cad_source", {})
+        if (
+            not context.base
+            or source.get("kind") != "native"
+            or (source.get("project"), source.get("branch"), source.get("revision"))
+            != (context.project, context.branch, context.base)
+        ):
+            raise ValueError(
+                "Use a thermal artifact for the accepted project attached to this turn"
+            )
+
+    @server.tool()
+    def thermal_case_plan(request: ThermalPlan) -> dict[str, object]:
+        """Plan steady heat transfer on one solid in the attached native revision."""
+        check_native_context(request)
+        result = plan_thermal(request)
+        return {key: result[key] for key in ("handle", "revision", "thermal_plan")}
+
+    @server.tool()
+    def thermal_run(request: RunThermal) -> dict[str, object]:
+        """Solve the thermal plan on two meshes and show the temperature field in McCAD."""
+        check_thermal_context(request.plan)
+        result = run_thermal(request)
+        desktop_present(Present(handle=result["handle"]))
+        return {key: result[key] for key in ("run", "handle", "revision", "thermal")}
+
+    @server.tool()
+    def thermal_result(request: BundleRef) -> dict[str, object]:
+        """Read the signed temperatures, mesh comparison and heat balance."""
+        check_thermal_context(request.handle)
+        return read_thermal(request)
 
     def stage(request, label):
         if (request.project, request.branch, request.base) != (

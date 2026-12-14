@@ -100,6 +100,9 @@ struct ReviewItem: Identifiable, Equatable {
         let structure = (manifest["structural"] as? JSONObject).map { _ in
             "Structural review · " + String((rev ?? "").prefix(8))
         }
+        let thermal = (manifest["thermal"] as? JSONObject).map { _ in
+            "Thermal review · " + String((rev ?? "").prefix(8))
+        }
         let massLabel = (manifest["status"] as? String) == "mass_review"
             ? "Mass review · " + String((rev ?? "").prefix(8)) : nil
         let shopLabel = (manifest["shop_release"] as? JSONObject).map { summary in
@@ -141,7 +144,7 @@ struct ReviewItem: Identifiable, Equatable {
             "Tolerance review · " + String((rev ?? "").prefix(8))
         }
         let labels: [String?] = [demo["subtitle"] as? String, camLabel, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
-                                 drawingLabel, jointLabel, bomLabel, structure, massLabel, revisionLabel]
+                                 drawingLabel, jointLabel, bomLabel, structure, thermal, massLabel, revisionLabel]
         let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
@@ -805,6 +808,55 @@ struct StructuralReview: Decodable {
               })
         else { throw ReviewError.invalid("The structural result contains invalid display fields.") }
         return review
+    }
+}
+
+struct ThermalReview: Decodable {
+    struct Summary: Decodable {
+        let occurrence: String
+        let status: String
+        let max_temperature_c: Double
+        let limit_c: Double?
+        let mesh_change_c: Double
+        let mesh_tolerance_c: Double
+    }
+
+    struct Field: Decodable {
+        let min_c: Double
+        let max_c: Double
+        let colors: [[Double]]
+    }
+
+    struct Mesh: Decodable {
+        struct HeatBalance: Decodable {
+            let heat_in_w: Double
+            let convection_out_w: Double
+            let thermostat_out_w: Double
+            let imbalance_w: Double
+        }
+
+        let tetrahedra: Int
+        let heat_balance: HeatBalance
+    }
+
+    static let viewFile = "thermal-view.glb"
+    static let volumeFile = "thermal-field.vtu"
+    let summary: Summary
+    let view: Field
+    let fine: Mesh
+
+    static func load(_ item: ReviewItem) throws -> ThermalReview? {
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["thermal"] != nil else { return nil }
+        let data = try item.checkedFile(item.folder.appendingPathComponent("thermal-result.json"))
+        let result = try JSONDecoder().decode(ThermalReview.self, from: data)
+        guard result.view.min_c <= result.view.max_c,
+              !result.view.colors.isEmpty,
+              result.view.colors.allSatisfy({ rgba in
+                  rgba.count == 4 && rgba.allSatisfy { (0...1).contains($0) }
+              })
+        else { throw ReviewError.invalid("The thermal result contains an invalid color scale.") }
+        return result
     }
 }
 
