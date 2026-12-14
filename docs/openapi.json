@@ -10201,6 +10201,59 @@
         "title": "Place",
         "type": "object"
       },
+      "PlaceFrame": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "const": "assembly.frame.place",
+            "title": "Op",
+            "type": "string"
+          },
+          "origin_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rotation"
+          }
+        },
+        "required": [
+          "id",
+          "op",
+          "origin_mm"
+        ],
+        "title": "PlaceFrame",
+        "type": "object"
+      },
       "Planar": {
         "additionalProperties": false,
         "properties": {
@@ -11092,6 +11145,7 @@
               "discriminator": {
                 "mapping": {
                   "assembly.connector.set": "#/components/schemas/SetConnector",
+                  "assembly.frame.place": "#/components/schemas/PlaceFrame",
                   "assembly.mate.drive": "#/components/schemas/DriveMate",
                   "assembly.mate.remove": "#/components/schemas/RemoveMate",
                   "assembly.mate.set": "#/components/schemas/SetMate",
@@ -11139,6 +11193,9 @@
                   "$ref": "#/components/schemas/SetConnector"
                 },
                 {
+                  "$ref": "#/components/schemas/PlaceFrame"
+                },
+                {
                   "$ref": "#/components/schemas/SetMate"
                 },
                 {
@@ -11149,7 +11206,7 @@
                 }
               ]
             },
-            "maxItems": 64,
+            "maxItems": 384,
             "title": "Operations",
             "type": "array"
           }

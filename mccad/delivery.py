@@ -291,6 +291,13 @@ def fabrication_packet(request: FabricationPacket):
             root,
             issues,
         )
+        occurrences_by_part = {row["id"]: row["occurrences"] for row in bill["parts"]}
+        for issue in issues:
+            target = issue.get("target")
+            if linked := occurrences_by_part.get(target):
+                issue["occurrences"] = sorted(linked)
+            elif target in cad.occurrences:
+                issue["occurrences"] = [target]
         summary = {
             "state": "blocked"
             if any(row["severity"] == "blocking" for row in issues)

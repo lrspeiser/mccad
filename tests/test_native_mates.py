@@ -13,6 +13,29 @@ from mccad.revisions import Read, Write, commit, read
 from tests.test_desktop_chat import run_chat
 
 
+def test_place_nested_frame_in_parent_coordinates(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    source = fixture()
+    source["graph"].pop("mates")
+    saved = commit(Write(project=PROJECT, key="unconstrained", source=source))
+    request = {"project": PROJECT, "base": saved["revision"], "key": "translate-frame"}
+    operation = {"op": "assembly.frame.place", "id": "pod", "origin_mm": [20, -6, 1]}
+    poses = solve(Write(**request, operations=[operation]))
+    assert poses["world_poses"]["head"]["origin"] == pytest.approx([8, 20, 2])
+    changed = commit(Write(**request, operations=[operation]))
+    assert changed["source"]["graph"]["frames"]["pod"]["parent"] == "carrier"
+    bad = solve(
+        Write(
+            project=PROJECT,
+            base=changed["revision"],
+            key="missing",
+            operations=[operation | {"id": "missing"}],
+        )
+    )
+    assert bad["code"] == "FRAME_UNKNOWN"
+    assert read(Read(project=PROJECT))["revision"] == changed["revision"]
+
+
 def test_mate_preview_fit_and_nested_step_roundtrip(tmp_path, monkeypatch):
     trace = asyncio.run(run(tmp_path))
     monkeypatch.setenv("MCCAD_OUT", str(tmp_path))

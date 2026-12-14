@@ -83,7 +83,14 @@ def preflight(request: BundleRef):
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
         save(root, "release-preflight.json", decision)
-        return publish_files(root, {"status": "release_preflight", **decision})
+        return publish_files(
+            root,
+            {
+                "status": "release_preflight",
+                **{key: challenge[key] for key in ("project", "branch", "revision")},
+                **decision,
+            },
+        )
 
 
 def approval_message(challenge, reviewer, exceptions):

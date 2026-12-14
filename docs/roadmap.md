@@ -43,6 +43,8 @@ The [formed features pilot](formed-features.md) extends CAD-05 with revolved, sw
 
 The [Mac release pilot](mac-qualification.md) extends APP-05 with an Apple-notarized and Gatekeeper-verified distribution ZIP. Packaged tests cover prior-version workspace compatibility, offline archive restore, interrupted preview recovery, SceneKit readback and both MCP transports on one Apple silicon Mac. Cross-Mac, oldest-OS and accessibility acceptance remain open.
 
+The [mechanical qualification suite](mechanical-gate.md) exercises the M2 corpus across five assemblies, 57 part-definition STEP exports and a 291-operation atomic FRC edit. It restores all five accepted projects and records fit, stock, tolerance, stale-revision, unsupported-dimension and ambiguous-reference results. Full native inspection interaction, separate-tool DXF readback and independent shop handoff remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

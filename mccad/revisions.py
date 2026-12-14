@@ -22,6 +22,7 @@ from .instrument import Instrument
 from .mate_inputs import (
     AssemblyOp,
     DriveMate,
+    PlaceFrame,
     RemoveMate,
     SetConnector,
     SetMate,
@@ -174,12 +175,13 @@ class Write(Strict):
             | ReorderSteps
             | ReplaceStep
             | SetConnector
+            | PlaceFrame
             | SetMate
             | DriveMate
             | RemoveMate,
             Field(discriminator="op"),
         ]
-    ] = Field(default_factory=list, max_length=64)
+    ] = Field(default_factory=list, max_length=384)
 
     @model_validator(mode="after")
     def exclusive(self):

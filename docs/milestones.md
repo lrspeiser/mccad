@@ -316,3 +316,9 @@ A two-plate fixture begins in an empty workspace. An 80 mm width introduces inte
 [Watch the 26-second replay](../examples/milestones/46-configurations.mp4) · [Editable project and three STEP assemblies](../examples/configuration-fixture.zip) · [Workflow](project-setup.md#bind-dimensions-and-compare-configurations)
 
 One dimension drives both plate outlines. A 2-inch stock option leaves 24.2 mm clearance, and the wider 80 mm option interferes. The accepted 60 mm variant returns both valid plates and 15 mm clearance after the project is archived and restored.
+
+## 47 · Mechanical CAD qualification corpus
+
+[Watch the 31-second replay](../examples/milestones/47-mechanical-gate.mp4) · [Download the checked CAD suite](../examples/mechanical-cad-suite.zip) · [Qualification and replay commands](mechanical-gate.md)
+
+The replay follows an enclosure, two display mounts, a precision fixture and a cargo robot. The probe guide clashes with its seat and is repaired. The FRC edit applies 291 coordinated changes in one preview. The five final assemblies reopen with 237 placed solids.

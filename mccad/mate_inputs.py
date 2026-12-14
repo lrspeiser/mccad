@@ -72,6 +72,12 @@ class SetConnector(AssemblyOp):
     value: Connector
 
 
+class PlaceFrame(AssemblyOp):
+    op: Literal["assembly.frame.place"]
+    origin_mm: Vector
+    rotation: Rotation | None = None
+
+
 class SetMate(AssemblyOp):
     op: Literal["assembly.mate.set"]
     value: Mate
@@ -87,6 +93,14 @@ class RemoveMate(AssemblyOp):
 
 
 def update_assembly_graph(graph, action):
+    if isinstance(action, PlaceFrame):
+        frame = graph.get("frames", {}).get(action.id)
+        if frame is None:
+            raise ValueError(f"FRAME_UNKNOWN: {action.id}")
+        frame["origin"] = action.origin_mm
+        if action.rotation is not None:
+            frame["rotation"] = action.rotation
+        return
     if isinstance(action, SetConnector):
         parts = graph["parts"]
         if action.part not in parts:

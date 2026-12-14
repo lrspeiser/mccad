@@ -12,6 +12,7 @@ from mccad.delivery import BundleRef, FabricationPacket, fabrication_packet
 from mccad.http import app
 from mccad.packages import sha
 from mccad.release import Authorize, approval_message, authorize, preflight, publish
+from mccad.review_issues import ReviewIssueList, issue_list
 from mccad.revisions import sign
 
 
@@ -35,6 +36,15 @@ def test_exact_packet_requires_matching_revision_signed_approval_and_unchanged_e
     assert failed[0]["id"] == "dimension_z_outside_tolerance" and failed[0]["target"] == "base"
     assert failed[0]["measurement"]["actual_mm"] == pytest.approx(5)
     assert failed[0]["measurement"]["nominal_mm"] == 6
+    for event, evidence in (
+        (trace["blocked"], "shop-packet.json"),
+        (blocked, "release-preflight.json"),
+    ):
+        review = issue_list(ReviewIssueList(handle=handle(event)))
+        issue = next(row for row in review["issues"] if row["code"] == failed[0]["id"])
+        assert review["revision"] == trace["first"]["revision"]
+        assert issue["occurrences"] == ["base"] and issue["severity"] == "blocker"
+        assert issue["evidence"] == evidence
     with pytest.raises(ValueError, match="blocking issues"):
         authorize(
             Authorize(preflight=handle(blocked), reviewer="fixture_demo", signature="0" * 128)

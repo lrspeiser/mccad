@@ -139,18 +139,23 @@ def collect_issues(root, manifest):
                 measuring_occurrences([measured.get(key) for key in contributors]),
                 {"id": row["id"], "limits": row["limits"], "worst_case": row["worst_case"]},
             )
-    preflight = report_file(root, manifest, "release-preflight.json", {})
-    for row in preflight.get("issues", ()):
+    review_file = (
+        "release-preflight.json"
+        if "release-preflight.json" in manifest["sha256"]
+        else "shop-packet.json"
+    )
+    review = report_file(root, manifest, review_file, {})
+    for row in review.get("issues", ()):
         target = row.get("target")
         add(
             row["id"],
             "release",
             row["id"].replace("_", " ").capitalize(),
-            "release-preflight.json",
+            review_file,
             "Review the cited preflight evidence and rebuild the release packet.",
-            (target,) if target in props.get("occurrences", {}) else (),
+            row.get("occurrences", (target,) if target in props.get("occurrences", {}) else ()),
             {"target": target},
-            severity=row.get("severity", "review"),
+            severity="blocker" if row.get("severity") == "blocking" else "review",
         )
 
     represented = {item["code"] for item in issues}
