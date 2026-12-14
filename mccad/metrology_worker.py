@@ -16,6 +16,7 @@ from .metrology import (
     GeometryQuery,
     PointValue,
     ReferenceResolve,
+    ViewerEdges,
     identity,
 )
 from .model_tree import feature_nodes
@@ -288,6 +289,21 @@ class Model:
         return candidates[0]
 
 
+def viewer_edges(model, request):
+    entries = model.entries(request.occurrence, "edge")
+    counts = Counter(row.key for row in entries)
+    edges = []
+    for row in entries:
+        data = row.data(model.source_id, counts[row.key])
+        segments = {"LINE": 2, "CIRCLE": 49}.get(data["geometry"], 25)
+        points, _ = row.world().sample(segments)
+        data["samples_mm"] = [point(sample) for sample in points]
+        if data["closed"] and len(points) > 1 and (points[-1] - points[0]).Length > EPS:
+            data["samples_mm"].append(data["samples_mm"][0])
+        edges.append(data)
+    return model.info() | {"edges": edges}
+
+
 def query(model, request):
     entries = model.entries(request.occurrence, request.kind)
     counts = Counter(row.key for row in entries)
@@ -473,6 +489,8 @@ def run(root):
             model = Model(root)
             if mode == "query":
                 result = query(model, GeometryQuery.model_validate_json(payload))
+            elif mode == "viewer_edges":
+                result = viewer_edges(model, ViewerEdges.model_validate_json(payload))
             else:
                 request = GeometryMeasure.model_validate_json(payload)
                 rows = [measure_one(model, check) for check in request.checks]

@@ -30,6 +30,18 @@ enum ModelDisplay: String, Decodable {
     case solid, wireframe
 }
 
+enum AssemblyColors: String, CaseIterable {
+    case materials = "Original colors"
+    case occurrences = "Color by occurrence"
+    case mates = "Color by mate group"
+}
+
+enum ScaleReference: String, CaseIterable {
+    case hidden = "Hide scale reference"
+    case card = "Reference card (86 × 54 mm)"
+    case person = "Standing figure (1.75 m)"
+}
+
 struct SectionPlane: Decodable, Equatable {
     enum Axis: String, Decodable, CaseIterable { case x, y, z }
     enum Side: String, Decodable { case lower, upper }

@@ -11,6 +11,10 @@ struct CADChatMessage: Codable, Identifiable {
 }
 
 struct CADChatOption: Codable, Identifiable {
+    struct Tradeoffs: Codable {
+        let pros: [String]
+        let cons: [String]
+    }
     struct Issue: Codable { let code: String }
     let id: String
     let label: String
@@ -20,6 +24,19 @@ struct CADChatOption: Codable, Identifiable {
     let ready: Bool
     let kind: String?
     let design_title: String?
+    let tradeoffs: Tradeoffs?
+}
+
+struct CADDesignQuestion: Codable {
+    let prompt: String
+    let suggestion: String
+    let alternatives: [String]
+
+    var text: String {
+        var lines = [prompt, "Suggested answer — " + suggestion]
+        if !alternatives.isEmpty { lines.append("Other options — " + alternatives.joined(separator: " · ")) }
+        return lines.joined(separator: "\n")
+    }
 }
 
 struct CADChatHistory: Codable {
@@ -30,11 +47,24 @@ struct CADChatHistory: Codable {
     var revision: String?
     var branch: String?
     var selection: String?
+    var topology: CADTopologyReference?
     var turn: String?
     var messages: [CADChatMessage] = []
     var options: [CADChatOption] = []
     var applied: String?
     var needsExport: Bool?
+    var questions: [CADDesignQuestion]?
+    var brief: String?
+
+    var questionText: String? {
+        questions.map { $0.map(\.text).joined(separator: "\n\n") }
+    }
+
+    var transcript: String {
+        var entries = messages.map { ($0.role == "user" ? "You" : "McCAD") + "\n" + $0.text }
+        if let questionText { entries.append("Design questions\n" + questionText) }
+        return entries.joined(separator: "\n\n")
+    }
 
     var draftProject: String? { isDraft == true && revision == nil ? project : nil }
     var displayName: String { title ?? (draftProject != nil ? "New Design" : project) }
@@ -101,16 +131,18 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
-    func attach(project: String, revision: String, branch: String = "main", selected: String?, title: String? = nil) {
+    func attach(project: String, revision: String, branch: String = "main", selected: String?, title: String? = nil, topology: CADTopologyReference? = nil) {
         guard !running else { return }
         if history.project != project || (history.branch ?? "main") != branch {
-            history = CADChatHistory(project: project, title: title, revision: revision, branch: branch)
+            history = CADChatHistory(project: project, title: title, revision: revision, branch: branch,
+                                     brief: readBrief(project: project, branch: branch))
         } else if history.revision != revision {
             history.revision = revision
             history.options = []
             history.applied = nil
         }
         history.selection = selected
+        history.topology = topology
         persist()
     }
 
@@ -126,9 +158,14 @@ final class CADChatState: ObservableObject {
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         if let base = history.revision { context["base"] = base }
         if let part = history.selection { context["selection"] = part }
+        if let topology = history.topology { context["topology"] = topology.context }
         history.turn = turn
         history.options = []
         history.applied = nil
+        if let questionText = history.questionText {
+            history.messages.append(CADChatMessage(role: "assistant", text: questionText))
+        }
+        history.questions = nil
         let recent = history.messages.suffix(6).map {
             ["role": $0.role, "content": String($0.text.prefix(800))]
         }
@@ -137,6 +174,7 @@ final class CADChatState: ObservableObject {
         persist()
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
+        if let brief = history.brief { packet["brief"] = brief }
         if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         let engine = provider == .ollama ? model : provider.title
         launch(packet, stoppable: true, initialStatus: "Starting " + engine)
@@ -210,11 +248,38 @@ final class CADChatState: ObservableObject {
         process.terminate()
     }
 
+    func updateBrief(_ markdown: String) {
+        guard markdown.count <= 3000 else { return }
+        history.brief = markdown
+        persist()
+    }
+
+    private func briefFile(project: String, branch: String) -> URL? {
+        guard [project, branch].allSatisfy({
+            $0.range(of: "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$", options: .regularExpression) != nil
+        }) else { return nil }
+        return historyFile.deletingLastPathComponent()
+            .appendingPathComponent("briefs", isDirectory: true)
+            .appendingPathComponent(project, isDirectory: true)
+            .appendingPathComponent(branch + ".md")
+    }
+
+    private func readBrief(project: String, branch: String) -> String? {
+        guard let file = briefFile(project: project, branch: branch),
+              let value = try? String(contentsOf: file, encoding: .utf8), value.count <= 3000 else { return nil }
+        return value
+    }
+
     private func persist() {
         do {
             try FileManager.default.createDirectory(at: historyFile.deletingLastPathComponent(),
                withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             try JSONEncoder().encode(history).write(to: historyFile, options: .atomic)
+            if let brief = history.brief, let file = briefFile(project: history.project, branch: history.branch ?? "main") {
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
+                    withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                try Data(brief.utf8).write(to: file, options: .atomic)
+            }
             lastSaved = Date.timeIntervalSinceReferenceDate
         } catch {
             self.error = "Could not save the local conversation."
@@ -308,6 +373,15 @@ final class CADChatState: ObservableObject {
             if !account.models.isEmpty && !account.models.contains(where: { $0.id == planModel }) {
                 planModel = account.models[0].id
             }
+        case "brief":
+            if let markdown = message["text"] as? String { updateBrief(markdown) }
+        case "questions":
+            guard let data = message["questions"],
+                  let encoded = try? JSONSerialization.data(withJSONObject: data),
+                  let questions = try? JSONDecoder().decode([CADDesignQuestion].self, from: encoded)
+            else { return }
+            history.questions = questions
+            persist()
         case "option":
             guard let data = message["option"],
                   let encoded = try? JSONSerialization.data(withJSONObject: data),
@@ -321,6 +395,7 @@ final class CADChatState: ObservableObject {
             persist()
         case "accepted":
             history.revision = message["revision"] as? String
+            history.topology = nil
             history.applied = message["option"] as? String
             history.needsExport = true
             persist()

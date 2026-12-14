@@ -57,6 +57,7 @@ class Prompt(Strict):
     provider: Literal["demo", "ollama", "chatgpt", "codex"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
     history: list[Message] = Field(default_factory=list, max_length=8)
+    brief: str = Field(default="", max_length=3000)
 
 
 class DimensionPreview(Strict):
@@ -105,12 +106,17 @@ def emit(event, **payload):
             "tool_finish",
             "error",
             "provider_error",
+            "provider_result",
             "cancelled",
             "accepted",
             "published",
             "done",
         }:
             trace.write(event, **payload)
+        elif event == "brief":
+            trace.write("brief_updated")
+        elif event == "questions":
+            trace.write("questions", count=len(payload["questions"]))
         elif event == "option":
             option = payload["option"]
             trace.write(
@@ -329,8 +335,8 @@ async def cancellable(operation):
 
 if __name__ == "__main__":
     try:
-        line = sys.stdin.buffer.readline(32769)
-        if len(line) > 32768:
+        line = sys.stdin.buffer.readline(65537)
+        if len(line) > 65536:
             raise ValueError("CAD chat request is too large")
         request = Request.validate_json(line)
         if isinstance(request, Prompt) and request.provider == "chatgpt":

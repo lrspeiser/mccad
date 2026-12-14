@@ -37,11 +37,19 @@ final class ReviewScene {
     private var bounds: [String: Bounds] = [:]
     private var homes: [String: SIMD3<Float>] = [:]
     private var annotations: [SCNNode] = []
+    private var originalColors: [String: [Any?]] = [:]
+    private var scaleNode: SCNNode?
+    private var scaleBounds: Bounds?
     private var previous: String?
     private var total = Bounds()
 
     var names: [String] { indexed.keys.sorted() }
     var modelBounds: Bounds { total }
+    var framingBounds: Bounds {
+        var combined = total
+        if let scaleBounds { for corner in scaleBounds.corners { combined.include(corner) } }
+        return combined
+    }
     var cameraTarget: SIMD3<Float> { aim.simdPosition }
     private var section: SectionPlane?
     var sizeMetres: SIMD3<Float> { total.hi - total.lo }
@@ -318,6 +326,100 @@ final class ReviewScene {
             show(box, selected: key == active)
         }
         return hits
+    }
+
+    func setAssemblyColors(_ groups: [String: Int]?) {
+        for name in names {
+            guard let node = indexed[name], let original = node.geometry else { continue }
+            if originalColors[name] == nil {
+                guard groups != nil, let independent = original.copy() as? SCNGeometry else { continue }
+                independent.materials = original.materials.compactMap { $0.copy() as? SCNMaterial }
+                originalColors[name] = independent.materials.map { $0.diffuse.contents }
+                node.geometry = independent
+            }
+            guard let geometry = node.geometry else { continue }
+            let restore = originalColors[name] ?? []
+            let tint = groups.flatMap { group -> NSColor? in
+                guard let index = group[name] else { return NSColor(srgbRed: 0.56, green: 0.59, blue: 0.62, alpha: 1) }
+                let hue = Double(index) * 0.61803398875
+                return NSColor(hue: hue.truncatingRemainder(dividingBy: 1), saturation: 0.69, brightness: 0.86, alpha: 1)
+            }
+            for (index, material) in geometry.materials.enumerated() {
+                material.diffuse.contents = tint ?? (restore.indices.contains(index) ? restore[index] : nil)
+            }
+        }
+    }
+
+    func setScaleReference(_ reference: ScaleReference) {
+        scaleNode?.removeFromParentNode()
+        scaleNode = nil
+        scaleBounds = nil
+        guard reference != .hidden else { return }
+        let height: Float = reference == .card ? 0.054 : 1.75
+        let width: Float = reference == .card ? 0.086 : 0.51
+        let floor = total.lo.y
+        let gap = max(width * 0.22, sizeMetres.x * 0.12)
+        let x = total.hi.x + gap + width / 2
+        let z = (total.lo.z + total.hi.z) / 2
+        let group = SCNNode()
+        group.simdPosition = SIMD3(x, floor, z)
+        group.categoryBitMask = 2
+        let material = SCNMaterial()
+        material.diffuse.contents = NSColor(srgbRed: 0.34, green: 0.69, blue: 0.78, alpha: 1)
+        material.transparency = 0.62
+        func add(_ geometry: SCNGeometry, _ offsetX: Float, _ y: Float) {
+            geometry.materials = [material]
+            let node = SCNNode(geometry: geometry)
+            node.simdPosition = SIMD3(offsetX, y, 0)
+            node.categoryBitMask = 2
+            group.addChildNode(node)
+        }
+        if reference == .card {
+            add(SCNBox(width: 0.086, height: 0.054, length: 0.001, chamferRadius: 0.0005), 0, 0.027)
+        } else {
+            add(SCNSphere(radius: 0.103), 0, 1.647)
+            add(SCNBox(width: 0.32, height: 0.64, length: 0.18, chamferRadius: 0.045), 0, 1.23)
+            for side: Float in [-1, 1] {
+                add(SCNBox(width: 0.075, height: 0.56, length: 0.11, chamferRadius: 0.025), side * 0.209, 1.17)
+                add(SCNBox(width: 0.115, height: 0.92, length: 0.14, chamferRadius: 0.025), side * 0.082, 0.46)
+            }
+        }
+        var bounds = Bounds()
+        let halfDepth: Float = reference == .card ? 0.0005 : 0.105
+        bounds.include(SIMD3(x - width / 2, floor, z - halfDepth))
+        bounds.include(SIMD3(x + width / 2, floor + height, z + halfDepth))
+        scaleBounds = bounds
+        scaleNode = group
+        scene.rootNode.addChildNode(group)
+    }
+
+    func showCADEdges(_ edges: [CADReviewEdge], selected: CADTopologyReference?) {
+        for highlighted in [false, true] {
+            var vertices: [SCNVector3] = []
+            var indices: [Int32] = []
+            for edge in edges where (edge.reference == selected) == highlighted {
+                let points = edge.world
+                guard points.count > 1 else { continue }
+                let first = Int32(vertices.count)
+                vertices.append(contentsOf: points)
+                for index in 1..<Int32(points.count) {
+                    indices += [first + index - 1, first + index]
+                }
+            }
+            guard !indices.isEmpty else { continue }
+            let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: vertices)],
+                elements: [SCNGeometryElement(indices: indices, primitiveType: .line)])
+            let color = SCNMaterial()
+            color.lightingModel = .constant
+            color.diffuse.contents = highlighted ? NSColor.systemYellow : NSColor.systemCyan
+            color.readsFromDepthBuffer = false
+            geometry.materials = [color]
+            let node = SCNNode(geometry: geometry)
+            node.categoryBitMask = 2
+            node.renderingOrder = highlighted ? 62 : 61
+            annotations.append(node)
+            scene.rootNode.addChildNode(node)
+        }
     }
 
     func showMeasurement(_ pair: [[Double]], passed: Bool?) {

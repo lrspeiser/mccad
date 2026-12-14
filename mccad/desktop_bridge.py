@@ -15,6 +15,7 @@ from .assembly_edit import Handle, Instance
 from .metrology import (
     GeometryMeasure,
     GeometryQuery,
+    GeometryRef,
     Measurement,
     Operand,
     Point,
@@ -38,6 +39,7 @@ class Selection(Strict):
     run: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
     revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     part: Instance | None = None
+    topology: GeometryRef | None = Field(default=None, exclude_if=lambda value: value is None)
     project: Project | None = None
     branch: Branch | None = None
     hit_mm: Point | None = None
@@ -93,27 +95,31 @@ def viewer_measure_selection(request: ViewerMeasurement) -> dict[str, object]:
         raise ValueError("Select an occurrence of an accepted native revision in the Mac viewer")
     if state.motion_time_s is not None or any(state.offset_mm):
         raise ValueError("Return to a static accepted revision to measure exact geometry")
-    point_mm = state.hit_mm if request.kind != "occurrence" else None
-    if point_mm is None and request.kind != "occurrence":
-        raise ValueError("Click the geometry in the viewer to resolve the exact topology")
     source = {
         "kind": "native",
         "project": state.project,
         "revision": state.revision,
         "branch": state.branch or "main",
     }
-    query = geometry_query(
-        GeometryQuery(
-            source=source,
-            occurrence=state.part,
-            kind=request.kind,
-            at_mm=point_mm,
-            snap_mm=request.snap_mm,
+    reference = state.topology
+    if reference and reference.kind == request.kind and reference.occurrence == state.part:
+        candidate = {"reference": reference.model_dump()}
+    else:
+        point_mm = state.hit_mm if request.kind != "occurrence" else None
+        if point_mm is None and request.kind != "occurrence":
+            raise ValueError("Click the geometry in the viewer to resolve the exact topology")
+        query = geometry_query(
+            GeometryQuery(
+                source=source,
+                occurrence=state.part,
+                kind=request.kind,
+                at_mm=point_mm,
+                snap_mm=request.snap_mm,
+            )
         )
-    )
-    candidate = query.get("match") if point_mm is not None else next(iter(query["items"]), None)
-    if candidate is None:
-        return {"status": query["status"], "selection": query}
+        candidate = query.get("match") if point_mm is not None else next(iter(query["items"]), None)
+        if candidate is None:
+            return {"status": query["status"], "selection": query}
     measurement = Measurement.model_validate(
         {
             "id": "viewer_selection",

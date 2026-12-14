@@ -1,9 +1,16 @@
+import AppKit
 import SwiftUI
+import Metal
+import SceneKit
 
 struct CADChatPane: View {
     @ObservedObject var chat: CADChatState
     let active: ReviewItem?
     let part: String?
+    let edge: CADTopologyReference?
+    let edgeTitle: String?
+    let items: [ReviewItem]
+    let visibleRun: String?
     let select: (String) -> Void
     let canStartDesign: Bool
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
@@ -15,6 +22,25 @@ struct CADChatPane: View {
         Binding(get: { provider }, set: { storedProvider = $0 })
     }
     @AppStorage("cadChatOllamaModel") private var model = "qwen3:8b"
+    @State private var showTranscript = false
+    @State private var showBrief = false
+    @State private var briefDraft = ""
+
+    private var transcript: String {
+        let text = chat.history.transcript
+        guard let error = chat.error else { return text }
+        return text + (text.isEmpty ? "" : "\n\n") + "Error\n" + error
+    }
+
+    private var canSend: Bool {
+        !chat.running && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            (provider != .chatgpt || chat.planAccount?.models.isEmpty == false)
+    }
+
+    private func send() {
+        guard canSend else { return }
+        chat.send(provider: provider, model: provider == .chatgpt ? chat.planModel : model)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -35,7 +61,15 @@ struct CADChatPane: View {
                                 Text(message.text).font(.callout).textSelection(.enabled)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        ForEach(chat.history.options) { option($0) }
+                        if let questions = chat.history.questions { questionList(questions) }
+                        if !chat.history.options.isEmpty {
+                            Text("Design options").font(.headline)
+                            ScrollView(.horizontal) {
+                                LazyHStack(alignment: .top, spacing: 10) {
+                                    ForEach(chat.history.options) { option($0) }
+                                }.padding(.vertical, 2)
+                            }
+                        }
                         if let error = chat.error {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(alignment: .top) {
@@ -53,9 +87,40 @@ struct CADChatPane: View {
                 .onChange(of: chat.history.messages.last?.text) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.options.count) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.error) { _, _ in reader.scrollTo("chat-end") }
+                .onChange(of: chat.history.questionText) { _, _ in reader.scrollTo("chat-end") }
             }
             Divider()
             composer
+        }
+        .sheet(isPresented: $showTranscript) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Chat transcript").font(.headline)
+                SelectableTranscript(text: transcript)
+                    .frame(minWidth: 520, minHeight: 340)
+                HStack {
+                    Button("Copy chat") { putOnClipboard(transcript) }
+                    Spacer()
+                    Button("Done") { showTranscript = false }.keyboardShortcut(.cancelAction)
+                }
+            }.padding(16)
+        }
+        .sheet(isPresented: $showBrief) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Design requirements").font(.headline)
+                TextEditor(text: $briefDraft).font(.body)
+                    .accessibilityLabel("Design requirements")
+                    .frame(minWidth: 485, minHeight: 260)
+                if let questions = chat.history.questions { questionList(questions) }
+                HStack {
+                    Button("Copy requirements") { putOnClipboard(briefDraft) }
+                    Spacer()
+                    Button("Cancel") { showBrief = false }.keyboardShortcut(.cancelAction)
+                    Button("Save") {
+                        chat.updateBrief(briefDraft)
+                        showBrief = false
+                    }.keyboardShortcut(.defaultAction).disabled(briefDraft.count > 3000 || chat.running)
+                }
+            }.padding(16)
         }
         .onAppear { if provider == .chatgpt { chat.checkChatGPT() } }
         .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
@@ -66,6 +131,14 @@ struct CADChatPane: View {
             HStack {
                 Text("CAD Chat").font(.headline)
                 Spacer()
+                Button("Requirements", systemImage: "list.clipboard") {
+                    briefDraft = chat.history.brief ?? ""
+                    showBrief = true
+                }.controlSize(.small)
+                Menu("Transcript", systemImage: "text.quote") {
+                    Button("Copy chat") { putOnClipboard(transcript) }
+                    Button("Select chat text…") { showTranscript = true }
+                }.controlSize(.small).disabled(transcript.isEmpty)
                 Button("New", systemImage: "plus") { chat.newChat() }
                     .controlSize(.small).disabled(chat.running || !canStartDesign)
             }
@@ -93,15 +166,16 @@ struct CADChatPane: View {
                 Spacer()
                 if let active, let project = active.editableProject, let revision = active.revision,
                    chat.history.project != project || chat.history.revision != revision ||
-                   (chat.history.branch ?? "main") != active.branch || chat.history.selection != part {
+                   (chat.history.branch ?? "main") != active.branch || chat.history.selection != part ||
+                   chat.history.topology != edge {
                     Button("Attach opened design") {
-                        chat.attach(project: project, revision: revision, branch: active.branch, selected: part, title: active.title)
+                        chat.attach(project: project, revision: revision, branch: active.branch, selected: part, title: active.title, topology: edge)
                     }
                         .buttonStyle(.link).disabled(chat.running)
                 }
             }.font(.caption).foregroundStyle(.secondary)
             if let selection = chat.history.selection {
-                Label(selection, systemImage: "scope").lineLimit(1).font(.caption)
+                Label(chat.history.topology == edge ? (edgeTitle ?? selection) : selection, systemImage: "scope").lineLimit(1).font(.caption)
             }
         }.padding(14)
     }
@@ -135,16 +209,57 @@ struct CADChatPane: View {
         }.font(.caption)
     }
 
+    private func questionList(_ questions: [CADDesignQuestion]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Design questions").font(.headline)
+            ForEach(questions.indices, id: \.self) { index in
+                let item = questions[index]
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.prompt).font(.callout.weight(.semibold))
+                    Text("Suggested answer — " + item.suggestion).font(.callout)
+                    if !item.alternatives.isEmpty {
+                        Text("Other options — " + item.alternatives.joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button("Use suggested answers") {
+                chat.draft = questions.map { $0.prompt + "\nUse " + $0.suggestion }.joined(separator: "\n\n")
+                send()
+            }.controlSize(.small).disabled(chat.running || !chat.draft.isEmpty)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+    }
+
     private func option(_ option: CADChatOption) -> some View {
         VStack(alignment: .leading, spacing: 7) {
+            if let item = items.first(where: { $0.id == option.id }) {
+                Button { select(option.id) } label: { OptionThumbnail(item: item) }
+                    .buttonStyle(.plain).accessibilityLabel("View " + option.label)
+            }
+            Text(option.label).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Text(option.label).font(.callout.weight(.semibold))
-                Spacer()
                 Text((option.kind == "electromechanical" ? "CAD mass " : "") + option.mass_g.formatted(.number.precision(.fractionLength(1))) + " g")
                     .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                if let first = chat.history.options.first, first.id != option.id {
+                    let difference = option.mass_g - first.mass_g
+                    Text((difference >= 0 ? "+" : "") + difference.formatted(.number.precision(.fractionLength(1))) + " g vs first")
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+            }
+            if let tradeoffs = option.tradeoffs {
+                ForEach(tradeoffs.pros.indices, id: \.self) { index in
+                    Label(tradeoffs.pros[index], systemImage: "plus.circle").font(.caption)
+                }
+                ForEach(tradeoffs.cons.indices, id: \.self) { index in
+                    Label(tradeoffs.cons[index], systemImage: "minus.circle").font(.caption)
+                }
             }
             HStack {
-                Button("View") { select(option.id) }
+                Button(visibleRun == option.id ? "Viewing" : "View") { select(option.id) }
+                    .disabled(visibleRun == option.id)
                 Spacer()
                 if chat.history.applied == option.id {
                     if chat.history.needsExport == true {
@@ -161,8 +276,9 @@ struct CADChatPane: View {
                 Text("\(option.issues.count) fit issues").font(.caption).foregroundStyle(.orange)
             }
         }
-        .padding(10)
-        .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+        .padding(10).frame(width: 238, alignment: .topLeading)
+        .background(visibleRun == option.id ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 7))
     }
 
     private var composer: some View {
@@ -177,22 +293,144 @@ struct CADChatPane: View {
                 Text("Send uses your ChatGPT plan and shares recent chat and scoped CAD tool results with OpenAI.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            TextField("Describe a part or a change", text: $chat.draft, axis: .vertical)
-                .textFieldStyle(.roundedBorder).lineLimit(2...5)
-                .accessibilityIdentifier("cad-chat-input")
+            CADPromptInput(text: $chat.draft, submit: send)
+                .frame(height: 60)
+                .background(.background, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(alignment: .topLeading) {
+                    if chat.draft.isEmpty {
+                        Text("Describe a part or a change")
+                            .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary) }
             HStack {
                 Spacer()
                 if chat.canStop {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }
                 }
-                Button("Send", systemImage: "arrow.up") {
-                    chat.send(provider: provider, model: provider == .chatgpt ? chat.planModel : model)
-                }
+                Button("Send", systemImage: "arrow.up", action: send)
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
-                    .disabled(chat.running || chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
-                        (provider == .chatgpt && chat.planAccount?.models.isEmpty != false))
+                    .disabled(!canSend)
             }.controlSize(.small)
         }.padding(12)
+    }
+}
+
+
+private struct SelectableTranscript: NSViewRepresentable {
+    let text: String
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scroll = NSTextView.scrollableTextView()
+        guard let view = scroll.documentView as? NSTextView else { return scroll }
+        view.isEditable = false
+        view.isSelectable = true
+        view.isRichText = false
+        view.textContainerInset = NSSize(width: 8, height: 8)
+        view.font = .systemFont(ofSize: NSFont.systemFontSize)
+        view.setAccessibilityLabel("Chat transcript text")
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        guard let view = scroll.documentView as? NSTextView, view.string != text else { return }
+        let selection = view.selectedRange()
+        view.string = text
+        if NSMaxRange(selection) <= (text as NSString).length { view.setSelectedRange(selection) }
+    }
+}
+
+private struct OptionThumbnail: View {
+    let item: ReviewItem
+    @State private var image: NSImage?
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.092, green: 0.136, blue: 0.17))
+            if let image { Image(nsImage: image).resizable().scaledToFit() }
+            else { Image(systemName: "cube").foregroundStyle(.secondary) }
+        }.frame(height: 106).clipShape(RoundedRectangle(cornerRadius: 6))
+        .task(id: item.id) {
+            let imageData = await Task.detached(priority: .utility) { () -> Data? in
+                guard let data = try? item.checkedViewer(),
+                      let model = try? ReviewScene(data: data) else { return nil }
+                let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
+                renderer.scene = model.scene
+                renderer.pointOfView = model.camera
+                model.scene.background.contents = NSColor(srgbRed: 0.092, green: 0.136, blue: 0.17, alpha: 1)
+                return renderer.snapshot(atTime: 0, with: CGSize(width: 436, height: 212),
+                                         antialiasingMode: .multisampling2X).tiffRepresentation
+            }.value
+            if let imageData, !Task.isCancelled { image = NSImage(data: imageData) }
+        }
+    }
+}
+
+
+private final class CADPromptTextView: NSTextView {
+    var submit: (() -> Void)?
+
+    override func keyDown(with event: NSEvent) {
+        guard (event.keyCode == 36 || event.keyCode == 76), !hasMarkedText() else {
+            super.keyDown(with: event)
+            return
+        }
+        if event.modifierFlags.contains(.shift) {
+            insertNewline(nil)
+        } else {
+            submit?()
+        }
+    }
+}
+
+private struct CADPromptInput: NSViewRepresentable {
+    @Binding var text: String
+    let submit: () -> Void
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var text: Binding<String>
+
+        init(text: Binding<String>) { self.text = text }
+
+        func textDidChange(_ notification: Notification) {
+            if let view = notification.object as? NSTextView { text.wrappedValue = view.string }
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let container = NSTextContainer()
+        container.widthTracksTextView = true
+        let layout = NSLayoutManager()
+        layout.addTextContainer(container)
+        let store = NSTextStorage()
+        store.addLayoutManager(layout)
+        let field = CADPromptTextView(frame: .zero, textContainer: container)
+        field.delegate = context.coordinator
+        field.isRichText = false
+        field.allowsUndo = true
+        field.drawsBackground = false
+        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.textContainerInset = NSSize(width: 2, height: 5)
+        field.isVerticallyResizable = true
+        field.autoresizingMask = [.width]
+        field.setAccessibilityLabel("Describe a part or a change")
+        field.setAccessibilityIdentifier("cad-chat-input")
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        scroll.autohidesScrollers = true
+        scroll.drawsBackground = false
+        scroll.documentView = field
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.text = $text
+        guard let field = scroll.documentView as? CADPromptTextView else { return }
+        field.submit = submit
+        if field.string != text { field.string = text }
     }
 }

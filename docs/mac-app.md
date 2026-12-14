@@ -18,7 +18,11 @@ Try a brief such as:
 
 **View** opens a checked preview. **Apply** accepts the signed preview, saves an editable revision and opens the checked STEP and GLB result. **Show STEP** verifies the file and selects it in Finder. **Attach opened design** sets the current native revision and selected occurrence as the context for a follow-up.
 
-Select text in the chat and inspector to copy it. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
+Press Return to send and Shift-Return to add a line. Use **Transcript → Copy chat** for the whole conversation or **Select chat text…** to copy across several messages. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
+
+For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat can ask focused questions with suggested answers. Open **Requirements** to review, edit or copy the Markdown brief. McCAD keeps the brief for each local project and branch and supplies it to subsequent chat turns.
+
+Ask for up to six variants to compare. Scroll the **Design options** cards to see signed CAD previews, mass differences and the agent's tradeoffs. Use **View** to open a variant in the viewport, then **Apply** once you have chosen it.
 
 ## Connect your chat
 
@@ -36,7 +40,7 @@ The agent can publish alternatives as revisions or as separate projects. Click a
 
 ## Automatic updates
 
-Install McCAD 0.19.2 once to enable updates. McCAD checks the signed release feed at launch and hourly while its window is open. It downloads updates in the background and installs them when you quit. Use **McCAD → Check for Updates…** for an immediate check, or **McCAD → Settings** to change automatic checks and installs. Projects and chat history live in the separate workspace under Application Support.
+Install McCAD 0.19.2 or later once to enable updates. McCAD checks the signed release feed at launch and hourly while its window is open. It downloads updates in the background and installs them when you quit. Use **McCAD → Check for Updates…** for an immediate check, or **McCAD → Settings** to change automatic checks and installs. Projects and chat history live in the separate workspace under Application Support.
 
 The signing Mac publishes a notarized ZIP to GitHub Releases and a signed [appcast](../desktop/updates/appcast.xml) to the repository. Sparkle checks the feed and archive signatures with a public key embedded in McCAD. The private update key stays in Keychain under the Sparkle account `com.mccad.desktop`. [Sparkle update publishing](https://sparkle-project.org/documentation/publishing/)
 
@@ -47,6 +51,8 @@ To publish a new version:
 3. Publish the GitHub release under `mac-v<CFBundleShortVersionString>` with the same `McCAD.zip` and checksum. Verify the download and commit the signed `desktop/updates/appcast.xml` to `main` after the archive is available.
 
 ## Inspect a revision
+
+Use the viewport's **View** menu to show the CAD edges of a selected occurrence on an accepted native revision. Click an edge to identify it and use **Attach opened design** to give CAD Chat that reference. On the locator plate, the circular edge displays its measured diameter. **Part colors** can color each occurrence or group occurrences connected by recorded mates. **Scale reference** places a reference card or a standing figure beside the model in the viewer. The reference stays outside the project CAD and STEP export.
 
 Drag the model to orbit, scroll to zoom and click a body or its occurrence in the sidebar. The inspector shows signed design checks, model feature order and supplier quantities. Use **Open CAD** to install a local STEP, IGES or BREP through the bundled importer. Supplier links open the store in your browser.
 
@@ -68,7 +74,7 @@ codesign --verify --deep --strict /absolute/path/McCAD.app
 uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/smoke-workspace
 ```
 
-[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.2) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
+[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.3) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion

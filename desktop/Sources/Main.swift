@@ -50,6 +50,8 @@ struct DesktopApp: App {
             runPython(["-m", "mccad.desktop_project"] + command.dropFirst())
         case "--install-wcp":
             runPython(["-m", "mccad.wcp"] + command.dropFirst())
+        case "--geometry-edges":
+            runPython(["-m", "mccad.metrology"])
         case "--engine-check":
             runPython(["-m", "mccad.desktop_check"])
         case "--viewer-check":

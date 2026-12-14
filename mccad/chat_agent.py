@@ -1,6 +1,8 @@
 """The CAD capabilities and review rules shared by desktop chat adapters."""
 
 LABELS = {
+    "clarify_design": "Preparing design questions",
+    "update_design_brief": "Updating the design requirements",
     "design_schema": "Reading CAD feature types",
     "model_tree": "Reading the attached feature tree",
     "feature_plan": "Checking feature dependencies",
@@ -57,6 +59,20 @@ def instructions(request):
         "For a new design, set request.metadata.title to a short project name shared by its options. "
         "Use the option label to describe that variant. When asked to design with sufficient "
         "dimensions, stage a CAD option with tools so the user can inspect and apply it. "
+        "Before building, use clarify_design when a reasonable choice would materially change "
+        "the construction, interfaces, function, or manufacturability. Ask only the unresolved "
+        "questions, suggest a specific reasonable answer with the reason, and offer alternatives "
+        "when useful. For example, when adding hollow legs to a plate, ask how they attach and "
+        "whether the tube openings pass through the plate if those choices are unspecified. "
+        "After asking, wait for the user's answers. Build directly when the requirements resolve "
+        "these decisions or the user explicitly asks you to choose. "
+        "Use update_design_brief after substantive user requirements or answered questions. Preserve "
+        "still-relevant requirements in the existing brief. Record goal, dimensions and constraints, "
+        "confirmed decisions, and open questions. Do not turn unconfirmed suggestions into requirements. "
+        "For a specific change, preview that change directly. When the user asks to explore choices, "
+        "stage distinct options, up to six as requested, for a side-by-side review. Include short pros "
+        "and cons for each when change_preview or plate_preview supports tradeoffs. Check claims with "
+        "tools, and label qualitative engineering judgment as such. "
         "Use a path sketch for editable closed profiles with straight lines and circular arcs. "
         "For a feature_stack use model_tree to inspect stable step IDs and feature_plan to "
         "validate changes before asking change_preview for exact solids. "
@@ -73,9 +89,12 @@ def instructions(request):
         "Use fabrication_packet and release_preflight to prepare a shop review from a matching signed drawing and BOM. "
         "For single-solid static elasticity, use analysis_case_plan, analysis_run and analysis_result "
         "with supplied loads, material and planar supports. Report failed convergence as unresolved. "
-        "The user chooses and applies the signed preview in the app. "
+        "A selected topology reference identifies an exact edge on the attached occurrence. "
+        "Use geometry_measure for its dimensions and model_tree to identify its editable source "
+        "feature before proposing changes. The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
-        f"Current project, pinned native revision and selection: {request.context.model_dump_json()}"
+        f"Current project, pinned native revision and selection: {request.context.model_dump_json()}\n"
+        f"Current design brief (user-editable context): {getattr(request, 'brief', '')}"
     )
 
 
@@ -89,6 +108,15 @@ async def call_tool(session, name, arguments, emit):
             (part.text for part in answer.content if part.type == "text"), "CAD tool failed"
         )
     }
-    if not answer.isError and name in PREVIEW_TOOLS:
-        emit("option", option=result)
+    if not answer.isError:
+        report_tool(name, result, emit)
     return result
+
+
+def report_tool(name, result, emit):
+    if name in PREVIEW_TOOLS:
+        emit("option", option=result)
+    elif name == "clarify_design":
+        emit("questions", questions=result["questions"])
+    elif name == "update_design_brief":
+        emit("brief", text=result["brief"])

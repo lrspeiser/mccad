@@ -27,6 +27,12 @@ final class ReviewState: ObservableObject {
     @Published private(set) var draftProject: String?
     @Published private(set) var comparison: ViewerComparison?
     @Published private(set) var display: ModelDisplay = .solid
+    @Published private(set) var assemblyColors: AssemblyColors = .materials
+    @Published private(set) var scaleReference: ScaleReference = .hidden
+    @Published private(set) var cadEdges: [CADReviewEdge] = []
+    @Published private(set) var pickedEdge: CADReviewEdge?
+    @Published private(set) var edgeLoading = false
+    private var edgeRequest: UUID?
     private var preset: CameraPreset = .isometric
     private var projection: Projection = .perspective
     private var section: SectionPlane?
@@ -64,8 +70,11 @@ final class ReviewState: ObservableObject {
     private var liveIDs: Set<String> = []
     private var requested: Set<String> = []
     private var lastFocus: Double = 0
+    private var reviewingChatOption = false
 
     func beginDesign(project: String) {
+        clearCADEdges()
+        reviewingChatOption = false
         draftProject = project
         active = nil
         model = nil
@@ -121,7 +130,7 @@ final class ReviewState: ObservableObject {
             if draftProject == nil || draftProject == option.projectID {
                 choose(option, accents: Set(call["highlights"] as? [String] ?? []))
             }
-        } else if draftProject == nil, followAgent, comparison == nil,
+        } else if draftProject == nil, followAgent, comparison == nil, !reviewingChatOption,
                   let newest = live.first(where: { newIDs.contains($0.id) }) {
             choose(newest)
         } else if draftProject == nil, active == nil, let first = current.first {
@@ -133,6 +142,7 @@ final class ReviewState: ObservableObject {
 
     @discardableResult
     func choose(_ item: ReviewItem, accents: Set<String> = []) -> Bool {
+        reviewingChatOption = false
         if active == item && model != nil {
             if comparison != nil { closeComparison() }
             if requested != accents { requested = accents; redraw() }
@@ -199,6 +209,10 @@ final class ReviewState: ObservableObject {
                 }
             }
             evidence = report
+            applyAssemblyColors()
+            model?.setScaleReference(scaleReference)
+            if scaleReference != .hidden { resetCamera() }
+            clearCADEdges()
             part = nil
             hidden = []
             delta = [0, 0, 0]
@@ -214,7 +228,9 @@ final class ReviewState: ObservableObject {
 
     func openRun(_ run: String) {
         refresh()
-        if let item = options.first(where: { $0.id == run }) { choose(item) }
+        if let item = options.first(where: { $0.id == run }) {
+            reviewingChatOption = choose(item) && item.editableProject == nil
+        }
     }
 
     func showStructuralField(_ field: StructuralReview.Field?) {
@@ -341,6 +357,8 @@ final class ReviewState: ObservableObject {
 
     func select(_ key: String?) {
         if let key, model?.names.contains(key) != true { return }
+        if part != key { clearCADEdges() }
+        pickedEdge = nil
         part = key
         hitPoint = nil
         delta = [0, 0, 0]
@@ -354,6 +372,90 @@ final class ReviewState: ObservableObject {
             hitPoint = [Double(position.x) * 1000, -Double(position.z) * 1000, Double(position.y) * 1000]
             publishContext()
         }
+    }
+
+    var canShowCADEdges: Bool {
+        active?.editableProject != nil && comparison == nil && motion == nil && section == nil &&
+            structuralField == nil && !thermalDisplayed && harness == nil &&
+            !delta.contains { $0 != 0 }
+    }
+
+    var visibleCADEdges: [CADReviewEdge] {
+        guard canShowCADEdges, let part, !hidden.contains(part) else { return [] }
+        return cadEdges
+    }
+
+    var topology: CADTopologyReference? {
+        visibleCADEdges.isEmpty ? nil : pickedEdge?.reference
+    }
+
+    private func clearCADEdges() {
+        edgeRequest = nil
+        edgeLoading = false
+        cadEdges = []
+        pickedEdge = nil
+    }
+
+    func toggleCADEdges() {
+        if !cadEdges.isEmpty || edgeLoading {
+            clearCADEdges()
+            redraw()
+            return
+        }
+        guard canShowCADEdges, let active, let project = active.editableProject, let revision = active.revision else { return }
+        guard let key = part ?? (model?.names.count == 1 ? model?.names.first : nil) else {
+            problem = "Select an occurrence before showing its CAD edges."
+            return
+        }
+        select(key)
+        let id = UUID()
+        edgeRequest = id
+        edgeLoading = true
+        let request: JSONObject = [
+            "source": ["kind": "native", "project": project, "revision": revision, "branch": active.branch],
+            "occurrence": key
+        ]
+        DispatchQueue.global(qos: .userInitiated).async {
+            let result = Result { try Self.readCADEdges(request) }
+            DispatchQueue.main.async {
+                guard self.edgeRequest == id else { return }
+                self.edgeLoading = false
+                self.edgeRequest = nil
+                switch result {
+                case .success(let edges): self.cadEdges = edges
+                case .failure(let error): self.problem = error.localizedDescription
+                }
+                self.redraw()
+            }
+        }
+    }
+
+    private static func readCADEdges(_ request: JSONObject) throws -> [CADReviewEdge] {
+        let process = Process()
+        process.executableURL = Bundle.main.executableURL
+        process.arguments = ["--geometry-edges"]
+        let input = Pipe()
+        let output = Pipe()
+        process.standardInput = input
+        process.standardOutput = output
+        process.standardError = output
+        let bytes = try JSONSerialization.data(withJSONObject: request) + Data([10])
+        try process.run()
+        try input.fileHandleForWriting.write(contentsOf: bytes)
+        try input.fileHandleForWriting.close()
+        let reply = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            throw ReviewError.invalid(String(decoding: reply.suffix(500), as: UTF8.self))
+        }
+        return try JSONDecoder().decode(CADReviewEdges.self, from: reply).edges
+    }
+
+    func pickEdge(_ reference: CADTopologyReference) {
+        guard let edge = visibleCADEdges.first(where: { $0.unique && $0.reference == reference }) else { return }
+        pickedEdge = edge
+        hitPoint = nil
+        redraw()
     }
 
     func inspectMeasurement(_ measurement: GeometryReview.Measurement) {
@@ -388,7 +490,7 @@ final class ReviewState: ObservableObject {
 
     func resetCamera() {
         guard let model else { return }
-        var frame = model.modelBounds
+        var frame = model.framingBounds
         if let baseline = comparison?.baseline {
             for point in baseline.modelBounds.corners { frame.include(point) }
         }
@@ -402,6 +504,50 @@ final class ReviewState: ObservableObject {
     func setPreset(_ value: CameraPreset) {
         preset = value
         resetCamera()
+    }
+
+    func setScaleReference(_ value: ScaleReference) {
+        scaleReference = value
+        model?.setScaleReference(value)
+        resetCamera()
+    }
+
+    func setAssemblyColors(_ value: AssemblyColors) {
+        assemblyColors = value
+        applyAssemblyColors()
+    }
+
+    var mateLabel: String? {
+        guard assemblyColors == .mates, let part else { return nil }
+        return evidence.mates.contains { !$0.checkOnly && ($0.parent == part || $0.child == part) }
+            ? "Recorded assembly mate" : "No assembly mate recorded"
+    }
+
+    private func applyAssemblyColors() {
+        guard let model else { return }
+        switch assemblyColors {
+        case .materials: model.setAssemblyColors(nil)
+        case .occurrences:
+            model.setAssemblyColors(Dictionary(uniqueKeysWithValues: model.names.enumerated().map { ($0.element, $0.offset) }))
+        case .mates:
+            var neighbors: [String: Set<String>] = [:]
+            for mate in evidence.mates where !mate.checkOnly {
+                neighbors[mate.parent, default: []].insert(mate.child)
+                neighbors[mate.child, default: []].insert(mate.parent)
+            }
+            var groups: [String: Int] = [:]
+            var index = 0
+            for name in model.names where neighbors[name] != nil && groups[name] == nil {
+                var pending = [name]
+                while let node = pending.popLast() {
+                    guard groups[node] == nil else { continue }
+                    groups[node] = index
+                    pending.append(contentsOf: neighbors[node] ?? [])
+                }
+                index += 1
+            }
+            model.setAssemblyColors(groups)
+        }
     }
 
     func setDisplay(_ value: ModelDisplay) {
@@ -450,6 +596,7 @@ final class ReviewState: ObservableObject {
             _ = baseline.update(active: nil, cadOffset: .zero, highlighted: baselineHighlights,
                                 hidden: baselineHidden)
         }
+        model?.showCADEdges(visibleCADEdges, selected: topology)
         if section == nil, let geometryMeasurement, let witness = geometryMeasurement.witness_mm {
             model?.showMeasurement(witness, passed: geometryMeasurement.passed)
         }
@@ -478,6 +625,7 @@ final class ReviewState: ObservableObject {
             state["viewport"] = viewport
         }
         if let part { state["part"] = part }
+        if let topology { state["topology"] = topology.context }
         if let project = active.editableProject { state["project"] = project; state["branch"] = active.branch }
         if let hitPoint { state["hit_mm"] = hitPoint }
         if let motion { state["motion_time_s"] = motion.frames[motionIndex].at_s }
@@ -706,6 +854,8 @@ func putOnClipboard(_ value: String) {
 
 final class PartView: SCNView {
     var selected: ((String?, SCNVector3?) -> Void)?
+    var edges: [CADReviewEdge] = []
+    var edgeSelected: ((CADTopologyReference) -> Void)?
     weak var review: ReviewScene?
     var cameraChanged: ((ReviewCameraPose) -> Void)?
 
@@ -750,7 +900,13 @@ final class PartView: SCNView {
         guard let start = origin else { return }
         let finish = event.locationInWindow
         if hypot(finish.x - start.x, finish.y - start.y) < 5 {
-            let found = hitTest(convert(finish, from: nil), options: [
+            let pointer = convert(finish, from: nil)
+            if let edge = nearestEdge(to: pointer), let edgeSelected {
+                origin = nil
+                edgeSelected(edge)
+                return
+            }
+            let found = hitTest(pointer, options: [
                 .categoryBitMask: 1, .searchMode: SCNHitTestSearchMode.all.rawValue,
             ]).first(where: { review?.visibleHit($0) ?? true })
             selected?(found?.node.name, found?.worldCoordinates)
@@ -759,6 +915,29 @@ final class PartView: SCNView {
         }
         origin = nil
     }
+
+    private func nearestEdge(to pointer: NSPoint) -> CADTopologyReference? {
+        let cursor = SIMD2<Float>(Float(pointer.x), Float(pointer.y))
+        var nearest: (distance: Float, depth: Float, edge: CADTopologyReference)?
+        for edge in edges where edge.unique {
+            let projected = edge.world.map { projectPoint($0) }
+            for (a, b) in zip(projected, projected.dropFirst()) {
+                guard a.z.isFinite, b.z.isFinite, (0...1).contains(a.z), (0...1).contains(b.z) else { continue }
+                let start = SIMD2<Float>(Float(a.x), Float(a.y))
+                let difference = SIMD2<Float>(Float(b.x - a.x), Float(b.y - a.y))
+                let t = min(1, max(0, simd_dot(cursor - start, difference) / max(0.0001, simd_length_squared(difference))))
+                let distance = simd_length(cursor - (start + difference * t))
+                let depth = Float(a.z + (b.z - a.z) * CGFloat(t))
+                guard distance <= 8 else { continue }
+                if let old = nearest,
+                   distance > old.distance + 1 || (abs(distance - old.distance) <= 1 && depth >= old.depth) {
+                    continue
+                }
+                nearest = (distance, depth, edge.reference)
+            }
+        }
+        return nearest?.edge
+    }
 }
 
 struct CanvasView: NSViewRepresentable {
@@ -766,6 +945,8 @@ struct CanvasView: NSViewRepresentable {
     let reset: Int
     let select: (String?, SCNVector3?) -> Void
     var cameraChanged: ((ReviewCameraPose) -> Void)? = nil
+    var edges: [CADReviewEdge] = []
+    var edgeSelected: ((CADTopologyReference) -> Void)? = nil
 
     func makeNSView(context: Context) -> PartView {
         let view = PartView()
@@ -775,6 +956,8 @@ struct CanvasView: NSViewRepresentable {
         view.antialiasingMode = .multisampling4X
         view.defaultCameraController.interactionMode = .orbitTurntable
         view.selected = select
+        view.edges = edges
+        view.edgeSelected = edgeSelected
         view.review = model
         view.cameraChanged = cameraChanged
         view.defaultCameraController.inertiaEnabled = cameraChanged == nil
@@ -783,6 +966,8 @@ struct CanvasView: NSViewRepresentable {
 
     func updateNSView(_ view: PartView, context: Context) {
         view.selected = select
+        view.edges = edges
+        view.edgeSelected = edgeSelected
         view.review = model
         view.cameraChanged = cameraChanged
         view.defaultCameraController.inertiaEnabled = cameraChanged == nil

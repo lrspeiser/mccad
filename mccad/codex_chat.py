@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from .chat_agent import LABELS, PREVIEW_TOOLS, instructions
+from .chat_agent import LABELS, instructions, report_tool
 
 
 def codex_binary():
@@ -86,10 +86,10 @@ def report_item(event, emit):
         emit("tool_finish", tool=tool, outcome=item.get("status"))
         if detail := item.get("error"):
             emit("provider_error", tool=tool, text=str(detail.get("message", ""))[:600])
-        if item.get("status") == "completed" and tool in PREVIEW_TOOLS:
+        if item.get("status") == "completed":
             result = item.get("result") or {}
-            if option := result.get("structured_content"):
-                emit("option", option=option)
+            if content := result.get("structured_content"):
+                report_tool(tool, content, emit)
         emit("status", text="ChatGPT · Reviewing CAD results")
 
 

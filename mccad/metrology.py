@@ -9,7 +9,7 @@ from pydantic import Field, model_validator
 
 from .api import outputs, worker
 from .assembly_edit import Instance
-from .cad_evidence import CADSource, pin_cad
+from .cad_evidence import CADSource, NativeCADSource, pin_cad
 from .packages import publish, publish_files, save
 from .revisions import FeatureID, Sha
 from .study import digest
@@ -55,6 +55,11 @@ class GeometryQuery(Strict):
         if self.at_mm is not None and self.kind not in {"face", "edge", "vertex"}:
             raise ValueError("A pick point requires a face, edge or vertex query")
         return self
+
+
+class ViewerEdges(Strict):
+    source: NativeCADSource
+    occurrence: Instance
 
 
 class PointValue(Strict):
@@ -154,6 +159,16 @@ def geometry_query(request: GeometryQuery):
         return _run(root, "query", request)
 
 
+def viewer_edges(request: ViewerEdges):
+    pinned = pin_cad(request.source)
+    if request.occurrence not in pinned.occurrences:
+        raise ValueError("Unknown occurrence on pinned CAD")
+    with TemporaryDirectory(dir=_directory()) as stage:
+        root = Path(stage)
+        _capture(root, pinned, False)
+        return _run(root, "viewer_edges", request)
+
+
 def stage_measurements(root, pinned, request):
     for check in request.checks:
         for reference in (check.first, check.second):
@@ -196,3 +211,14 @@ def reference_resolve(request: ReferenceResolve):
         _capture(root / "before", origin, False)
         _capture(root / "after", target, False)
         return _run(root, "resolve", request)
+
+
+if __name__ == "__main__":
+    import sys
+
+    try:
+        request = ViewerEdges.model_validate_json(sys.stdin.buffer.readline(8192))
+        print(json.dumps(viewer_edges(request), allow_nan=False))
+    except (ValueError, OSError, RuntimeError) as error:
+        print(str(error)[:500], file=sys.stderr)
+        raise SystemExit(1)

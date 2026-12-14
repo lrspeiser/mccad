@@ -6,7 +6,7 @@ from typing import Annotated
 from uuid import uuid4
 
 from mcp.server.fastmcp import FastMCP
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .api import outputs
 from .bom import BOM
@@ -29,7 +29,7 @@ from .joint_check import joint_check as run_joint_check
 from .materials import AssignMaterial, LookupMaterial, MassProperties, material_request
 from .materials import lookup as lookup_material
 from .materials import mass_properties as measure_mass
-from .metrology import GeometryMeasure, GeometryQuery
+from .metrology import GeometryMeasure, GeometryQuery, GeometryRef
 from .metrology import geometry_measure as measure_geometry
 from .metrology import geometry_query as query_geometry
 from .model_tree import ModelTree, page_tree
@@ -67,6 +67,27 @@ class Context(Strict):
     branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
     base: Sha | None = None
     selection: str | None = Field(default=None, max_length=200)
+    topology: GeometryRef | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def topology_scope(self):
+        if self.topology and (self.base is None or self.topology.occurrence != self.selection):
+            raise ValueError("Attach the edge and its accepted occurrence on the same revision")
+        return self
+
+
+QuestionText = Annotated[str, Field(min_length=1, max_length=280)]
+
+
+class OptionTradeoffs(Strict):
+    pros: list[QuestionText] = Field(default_factory=list, max_length=3)
+    cons: list[QuestionText] = Field(default_factory=list, max_length=3)
+
+
+class DesignQuestion(Strict):
+    prompt: QuestionText
+    suggestion: QuestionText
+    alternatives: list[QuestionText] = Field(default_factory=list, max_length=3)
 
 
 Millimetres = Annotated[float, Field(ge=1, le=1000)]
@@ -449,7 +470,29 @@ def profile(path: Path):
         check_thermal_context(request.handle)
         return read_thermal(request)
 
-    def stage(request, label):
+    @server.tool()
+    def update_design_brief(
+        markdown: Annotated[str, Field(min_length=1, max_length=3000)],
+    ) -> dict[str, object]:
+        """Replace the design brief with a concise Markdown specification preserving confirmed requirements and open decisions."""
+        result = {"brief": markdown}
+        save(path, "brief.json", result)
+        return result
+
+    @server.tool()
+    def clarify_design(
+        questions: Annotated[list[DesignQuestion], Field(min_length=1, max_length=4)],
+    ) -> dict[str, object]:
+        """Ask unresolved design questions, with a recommended answer for each, before staging geometry."""
+        if any(path.glob("option-*.json")):
+            raise ValueError("A design option has already been staged for this turn")
+        result = {"questions": [question.model_dump() for question in questions]}
+        save(path, "questions.json", result)
+        return result
+
+    def stage(request, label, tradeoffs=None):
+        if (path / "questions.json").exists():
+            raise ValueError("Wait for the user's answers before staging design options")
         if (request.project, request.branch, request.base) != (
             context.project,
             context.branch,
@@ -478,6 +521,7 @@ def profile(path: Path):
             "id": result["run"],
             "label": label,
             **({"design_title": title} if title else {}),
+            **({"tradeoffs": tradeoffs.model_dump()} if tradeoffs else {}),
             "revision": result["revision"],
             "mass_g": result["mass_g"],
             "issues": result["issues"],
@@ -491,9 +535,11 @@ def profile(path: Path):
         return option
 
     @server.tool()
-    def change_preview(request: Write, label: str) -> dict[str, object]:
+    def change_preview(
+        request: Write, label: str, tradeoffs: OptionTradeoffs | None = None
+    ) -> dict[str, object]:
         """Stage a named exact CAD option in the attached project and base for user review."""
-        return stage(request, label)
+        return stage(request, label, tradeoffs)
 
     @server.tool()
     def project_configure(request: ProjectConfigure, label: str) -> dict[str, object]:
@@ -512,6 +558,7 @@ def profile(path: Path):
         thickness_mm: Millimetres,
         hole_mm: Millimetres,
         label: str,
+        tradeoffs: OptionTradeoffs | None = None,
     ) -> dict[str, object]:
         """Preview a dimensioned aluminum plate with one centered through hole, in millimetres."""
         if context.base:
@@ -535,6 +582,7 @@ def profile(path: Path):
                 ),
             ),
             label,
+            tradeoffs,
         )
 
     return server

@@ -35,6 +35,8 @@ struct ReviewWindow: View {
                 Divider()
                 if showChat {
                     CADChatPane(chat: chat, active: state.active, part: state.part,
+                                edge: state.topology, edgeTitle: state.pickedEdge?.title,
+                                items: state.options, visibleRun: state.active?.id,
                                 select: { state.openRun($0) }, canStartDesign: state.operation == nil)
                         .frame(width: 365)
                 } else if let comparison = state.comparison {
@@ -265,7 +267,8 @@ struct ReviewWindow: View {
             Color(red: 0.092, green: 0.136, blue: 0.17)
             if let model = state.model {
                 CanvasView(model: model, reset: state.cameraReset, select: state.pick,
-                           cameraChanged: state.synchronizeCamera)
+                           cameraChanged: state.synchronizeCamera,
+                           edges: state.visibleCADEdges, edgeSelected: state.pickEdge)
                     .accessibilityLabel("3D CAD viewport")
                 VStack {
                     HStack {
@@ -280,8 +283,15 @@ struct ReviewWindow: View {
                     }.padding(12)
                     Spacer()
                     HStack {
-                        Label("Drag to orbit · Scroll to zoom", systemImage: "rotate.3d")
-                            .font(.caption)
+                        if let edge = state.pickedEdge, state.topology != nil {
+                            Label(edge.title, systemImage: "scope").font(.caption)
+                        } else if let mate = state.mateLabel {
+                            Label(mate, systemImage: "link").font(.caption)
+                        } else if state.scaleReference != .hidden {
+                            Text(state.scaleReference.rawValue).font(.caption)
+                        } else {
+                            Label("Drag to orbit · Scroll to zoom", systemImage: "rotate.3d").font(.caption)
+                        }
                         Spacer()
                         Text("X / Y / Z in mm").font(.system(size: 11, design: .monospaced))
                     }.padding(12)
@@ -310,6 +320,25 @@ struct ReviewWindow: View {
             Button(state.display == .solid ? "Show wireframe" : "Show solid") {
                 state.setDisplay(state.display == .solid ? .wireframe : .solid)
             }
+            Button(state.cadEdges.isEmpty && !state.edgeLoading ? "Select CAD edges" : "Hide CAD edges") {
+                state.toggleCADEdges()
+            }.disabled(!state.canShowCADEdges)
+            Menu("Part colors") {
+                ForEach(AssemblyColors.allCases, id: \.self) { mode in
+                    Button { state.setAssemblyColors(mode) } label: {
+                        if state.assemblyColors == mode { Label(mode.rawValue, systemImage: "checkmark") }
+                        else { Text(mode.rawValue) }
+                    }
+                }
+            }.disabled(state.comparison != nil)
+            Menu("Scale reference") {
+                ForEach(ScaleReference.allCases, id: \.self) { reference in
+                    Button { state.setScaleReference(reference) } label: {
+                        if state.scaleReference == reference { Label(reference.rawValue, systemImage: "checkmark") }
+                        else { Text(reference.rawValue) }
+                    }
+                }
+            }.disabled(state.comparison != nil)
             Button("Fit models") { state.resetCamera() }
         } label: {
             Label("View", systemImage: "viewfinder")

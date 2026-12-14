@@ -24,6 +24,7 @@ CHAT_TOOL_NAMES = frozenset(
         "catalog_lock",
         "catalog_part_get",
         "catalog_search",
+        "clarify_design",
         "change_preview",
         "design_schema",
         "drawing_generate",
@@ -52,6 +53,7 @@ CHAT_TOOL_NAMES = frozenset(
         "thermal_result",
         "thermal_run",
         "tolerance_evaluate",
+        "update_design_brief",
     }
 )
 
