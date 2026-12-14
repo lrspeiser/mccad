@@ -21,10 +21,12 @@ from .packages import publish_files, save, verified_manifest
 from .requirements import Candidate, Check
 from .revisions import Branch, Project, Sha, Source, Write, ledger, require_head, sign
 from .study import digest
+from .study_pareto import cpu_frontier, metal_frontier, metal_runtime
 from .synthesis import RequirementInput, verify_trial
 from .validation import Strict
 
 CandidateID = Annotated[str, Field(pattern=r"^[a-f0-9]{24}$")]
+MAX_CANDIDATES = 16_384
 
 
 class StudyDefinition(Strict):
@@ -32,12 +34,13 @@ class StudyDefinition(Strict):
     branch: Branch = "main"
     base: Sha | None = None
     requirement: RequirementInput
-    screen_budget: int = Field(default=4096, ge=1, le=8192)
+    screen_budget: int = Field(default=4096, ge=1, le=MAX_CANDIDATES)
     trial_budget: int = Field(default=3, ge=1, le=12)
     parallel_trials: int = Field(default=2, ge=1, le=3)
     time_budget_s: int = Field(default=300, ge=1, le=1800)
     seed: int = Field(default=13, ge=0, le=2**32 - 1)
-    strategy: Literal["ranked", "uniform"] = "ranked"
+    strategy: Literal["ranked", "diverse", "uniform"] = "ranked"
+    pareto_backend: Literal["cpu", "metal"] = "cpu"
     objectives: list[str] | None = Field(default=None, min_length=1, max_length=8)
 
     @model_validator(mode="after")
@@ -52,7 +55,7 @@ class StudyDefinition(Strict):
 
 class StudyPage(Strict):
     handle: Handle
-    offset: int = Field(default=0, ge=0, le=8192)
+    offset: int = Field(default=0, ge=0, le=MAX_CANDIDATES)
     limit: int = Field(default=25, ge=1, le=100)
     view: Literal["all", "pareto", "verified", "rejected"] = "all"
 
@@ -79,8 +82,21 @@ def require_base(definition):
         require_head(db, definition.project, definition.branch, definition.base)
 
 
+def study_capabilities():
+    backends = ["cpu"]
+    try:
+        metal_runtime()
+    except ValueError:
+        pass
+    else:
+        backends.append("metal")
+    return {"pareto_backends": backends, "max_screen_candidates": MAX_CANDIDATES}
+
+
 def study_define(definition: StudyDefinition):
     require_base(definition)
+    if definition.pareto_backend == "metal":
+        metal_runtime()
     data = definition.model_dump(mode="json")
     scope = {
         key: data[key]
@@ -89,6 +105,7 @@ def study_define(definition: StudyDefinition):
             "branch",
             "base",
             "strategy",
+            "pareto_backend",
             "seed",
             "trial_budget",
             "screen_budget",
@@ -115,16 +132,12 @@ def read_definition(handle):
     return StudyDefinition.model_validate(data), link
 
 
-def pareto(candidates, columns):
+def pareto(candidates, columns, backend="cpu"):
     if not candidates:
         return set()
     scores = np.asarray([[row["objectives"][key] for key in columns] for row in candidates])
-    # Strict improvement in at least one dimension preserves equivalent alternatives.
-    return {
-        row["id"]
-        for i, row in enumerate(candidates)
-        if not (np.all(scores <= scores[i], axis=1) & np.any(scores < scores[i], axis=1)).any()
-    }
+    mask = metal_frontier(scores) if backend == "metal" else cpu_frontier(scores)
+    return {row["id"] for row, on_frontier in zip(candidates, mask, strict=True) if on_frontier}
 
 
 def screen(definition):
@@ -148,6 +161,7 @@ def screen(definition):
             candidates.append(
                 {
                     "id": trial.id,
+                    "architecture": str(trial.parameters.get(task.architecture_key, task.kind)),
                     "parameters": trial.parameters,
                     "objectives": dict(zip(task.objectives, trial.score, strict=True)),
                     "checks": evidence,
@@ -157,13 +171,22 @@ def screen(definition):
         if examined >= definition.screen_budget:
             break
     eligible = [row for row in candidates if not row["failed"]]
-    frontier = pareto(eligible, objectives)
+    pareto_started = monotonic()
+    frontier = pareto(eligible, objectives, definition.pareto_backend)
+    pareto_s = monotonic() - pareto_started
     ranked = sorted(
         eligible, key=lambda row: (tuple(row["objectives"][key] for key in objectives), row["id"])
     )
     if definition.strategy == "uniform":
         selected = ranked.copy()
         random.Random(definition.seed).shuffle(selected)
+    elif definition.strategy == "diverse":
+        representatives = {}
+        for row in ranked:
+            representatives.setdefault(row["architecture"], row)
+        selected = list(representatives.values())
+        represented = {row["id"] for row in selected}
+        selected.extend(row for row in ranked if row["id"] not in represented)
     else:
         selected = ranked
     trials = [row["id"] for row in selected[: definition.trial_budget]]
@@ -175,12 +198,13 @@ def screen(definition):
         "budget_reached": examined == definition.screen_budget,
         "objectives": objectives,
         "failed_by": dict(sorted(failures.items())),
-        "architectures": dict(
-            sorted(
-                Counter(row["parameters"].get("family", task.kind) for row in candidates).items()
-            )
+        "architectures": dict(sorted(Counter(row["architecture"] for row in candidates).items())),
+        "eligible_by_architecture": dict(
+            sorted(Counter(row["architecture"] for row in eligible).items())
         ),
         "pareto_count": len(frontier),
+        "pareto_backend": definition.pareto_backend if eligible else None,
+        "pareto_s": pareto_s,
         "screen_backend": getattr(task, "backend", "cpu"),
         "planned_trials": trials,
     }
@@ -228,7 +252,7 @@ def verify_candidate(definition, study_link, row):
                     "definition": study_link,
                     "candidate": row["id"],
                     "state": state,
-                    "architecture": row["parameters"].get("family", definition.requirement.kind),
+                    "architecture": row["architecture"],
                     "checks": attempt["verification"],
                     "objectives": row["objectives"],
                 },

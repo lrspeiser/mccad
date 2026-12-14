@@ -49,6 +49,7 @@ class Riser(Requirement):
     style: Literal["any", "panel", "round", "bridge"] = "any"
     wood: Literal["any", "walnut", "ash", "maple"] = "any"
     compare_by = ("style", "wood")
+    architecture_key = "style"
     objectives = ("lift_mm", "mass_g", "predicted_sag_mm")
     limitations = (
         "For an upright centered display on a level surface with the laptop in front. Input dimensions and reserve require measurement.",

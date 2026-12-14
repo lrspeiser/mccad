@@ -27,6 +27,7 @@ class Support(Requirement):
     max_depth_mm: float = Field(default=12, gt=0, le=500)
 
     objectives = ("mass_g", "predicted_tip_mm")
+    architecture_key = "family"
     limitations = (
         "Ideal full-face clamp and traction. Payload, clamp and fasteners are external.",
         "Synthetic material properties. Yield check covers nominal bending stress only.",

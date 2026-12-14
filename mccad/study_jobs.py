@@ -145,6 +145,7 @@ def queue(handle, retry=None):
                     time_budget_s=definition.time_budget_s,
                     trial_budget=retry["trial_budget"] if retry else definition.trial_budget,
                     backend="local",
+                    pareto_backend=definition.pareto_backend,
                     parent=retry["job"] if retry else None,
                 )
                 try:

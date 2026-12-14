@@ -51,7 +51,7 @@ def capabilities(_request: WorkspaceCapabilities):
         compiler_present = True
     except RuntimeError:
         compiler_present = False
-    return {
+    result = {
         "mode": mode,
         **({"project": actor.project, "role": actor.role} if actor else {}),
         "tools": tools,
@@ -64,6 +64,11 @@ def capabilities(_request: WorkspaceCapabilities):
         "native_archive": "mccad",
         "exchange_imports": ["step", "iges", "brep"],
     }
+    if "study_define" in tools:
+        from .design_search import study_capabilities
+
+        result["design_study"] = study_capabilities()
+    return result
 
 
 class ProjectCreate(Strict):

@@ -334,3 +334,9 @@ Moving J1 by 10 mm introduces a wall collision. The linked opening and bracket s
 [Watch the 31-second replay](../examples/milestones/49-thermal.mp4) · [Download the CAD and solver fields](../examples/heat-spreader-analysis.zip) · [Verification cases and replay](thermal-analysis.md)
 
 McCAD draws and extrudes an 8 mm heat spreader. At 1 W it reaches 47.08 °C, exceeding the 40 °C limit. The model is edited to 16 mm and solves at 33.54 °C under the same conditions. The colors come from the computed temperature fields. A second case verifies internal heat generation against the analytical profile.
+
+## 50 · Metal comparison and three exact display stands
+
+[Watch the 32-second replay](../examples/milestones/50-design-search-metal.mp4) · [Download editable projects, STEP and evidence](../examples/display-pareto-study.zip) · [Design search and benchmark](design-search.md#cpu-and-metal-comparison)
+
+CPU and Metal produce the same frontier and shortlist from 10,944 designs. McCAD builds bridge, round and panel stands, then finds a taller support after the laptop height increases by 20 mm. The accepted 190 mm stand keeps 15.64 mm of modeled clearance.

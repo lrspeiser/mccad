@@ -107,7 +107,7 @@ eda_validate,available,Current,Electronics,artifact,EDA-01 EDA-02,"Check ERC, DR
 harness_plan,available,Current,Electronics,artifact,EDA-02,"Compare signed swept cable routes with pinout, termination, gauge, bend and connector service checks."
 mcad_ecad_check,available,Current,Electronics,artifact,EDA-01 EDA-02,"Correlate connectors, mounting holes, keep-out volumes and datum frames across mechanical and electrical revisions."
 eda_export,available,Current,Electronics,artifact,EDA-02,"Export KiCad, PCB STEP, net and placement tables and optional two-layer Gerber/drill review files."
-study_define,available,M4,Design studies,preview,OPT-01,"Set parameter domains, architecture families, objectives, hard constraints and budget."
+study_define,available,M4,Design studies,preview,OPT-01 OPT-02,"Set objectives, hard constraints, strategy, compute backend and bounded screening and trial budgets."
 study_submit,available,M4,Design studies,job,OPT-01 OPT-02,"Queue a seeded search on pinned inputs with local concurrency, wall time and exact trial limits."
 study_results,available,M4,Design studies,read,OPT-01,"Page objectives, unique candidates, feasibility, failure reasons, provenance and the Pareto frontier."
 study_materialize,available,M4,Design studies,preview,OPT-01 REL-02,Stage a candidate that passed exact geometry checks for explicit revision approval.

@@ -21,7 +21,7 @@ The [first M1 pass](first-part.md) solves anchored rectangle and circle dimensio
 
 All unchecked work below has gaps. The first mechanical release targets Apple silicon Mac, the headless service and mechanical parts and assemblies that fit the published release profiles. Publish the ECAD and team profiles when they clear their own gates.
 
-The local [design study pilot](design-search.md) covers the first OPT-01 and OPT-02 workflows, with 416 candidates per support brief, exact finalists, fixed-budget baseline comparison, local cancellation and explicit revision approval. GPU and remote benchmark parity and hardware qualification are still open.
+The local [design study pilot](design-search.md) covers the first OPT-01 and OPT-02 workflows, with 416 candidates per support brief, exact finalists, fixed-budget baseline comparison, local cancellation and explicit revision approval. The same pilot now verifies strict Pareto parity on Metal for 10,944 display-stand options and builds one passing example of each of three architectures. Remote worker parity, GPU meshing and hardware qualification remain open.
 
 The [private team pilot](team-review.md) covers the first TEAM-01 and TEAM-02 workflows. Scoped member roles, revocation, revision review and identical offline checkouts work over HTTPS through the MCP connector. In-app comment controls, managed hosting, service-state backup and restore, and the two-Mac release gate remain open.
 

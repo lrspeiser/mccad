@@ -254,6 +254,7 @@ def replay(inputs, graph, candidate=None):
 class Swerve(SwerveInputs, Requirement):
     objectives = ("frame_mass_g", "tube_purchase_usd")
     compare_by = ("tube",)
+    architecture_key = "tube"
     limitations = (
         "Standard bottom-mounted WCP X2 only. Frame STEP and mass include four drilled tubes, four gussets and forty cylindrical screw envelopes. Purchased module mass is excluded.",
         "Independent illustrative static loads. Simply supported rail with reduced section throughout and elastic equal-stiffness bolt group with one screw removed in turn. No load path between these cases.",
