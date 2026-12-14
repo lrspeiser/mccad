@@ -98,6 +98,8 @@ cam_post,available,M4,Fabrication,release,REL-03 REL-04,"Produce a matching Linu
 eda_import,available,Current,Electronics,artifact,EDA-01,"Preserve PCB and companion schematic bytes and build checked board STEP from the outline and drills."
 eda_design_read,available,Current,Electronics,read,EDA-01 EDA-02,"Query components, pins, nets, board geometry and linked mechanical IDs."
 eda_plan,available,Current,Electronics,preview,EDA-01 EDA-02,"Translate a front-side footprint on a supported board and reanchor its trace ends while preserving pin nets."
+electromechanical_plan,available,M3,Electronics,preview,EDA-01 EDA-02 ENG-04,"Stage one connector move with synchronized board, opening, bracket, routed harness and DC artifacts."
+electromechanical_commit,available,M3,Electronics,commit,EDA-01 EDA-02,"Accept the exact passing electromechanical package against the pinned project head."
 eda_validate,available,Current,Electronics,artifact,EDA-01 EDA-02,"Check ERC, DRC, netlist equality, 3D keep-outs and board/enclosure references."
 harness_plan,available,Current,Electronics,artifact,EDA-02,"Compare signed swept cable routes with pinout, termination, gauge, bend and connector service checks."
 mcad_ecad_check,available,Current,Electronics,artifact,EDA-01 EDA-02,"Correlate connectors, mounting holes, keep-out volumes and datum frames across mechanical and electrical revisions."

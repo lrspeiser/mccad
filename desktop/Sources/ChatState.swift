@@ -18,6 +18,7 @@ struct CADChatOption: Codable, Identifiable {
     let mass_g: Double
     let issues: [Issue]
     let ready: Bool
+    let kind: String?
 }
 
 struct CADChatHistory: Codable {

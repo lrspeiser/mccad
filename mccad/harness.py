@@ -73,7 +73,7 @@ class Route(Strict):
     bend_radius_mm: Span
 
 
-class HarnessPlan(BundleRef):
+class HarnessDesign(Strict):
     footprint: Ref
     plug: Plug
     remote: Remote
@@ -109,12 +109,20 @@ class HarnessPlan(BundleRef):
         return self
 
 
-class HarnessSimulation(BundleRef):
+class HarnessPlan(HarnessDesign, BundleRef):
+    pass
+
+
+class DCModel(Strict):
     supply_wire: FeatureID
     return_wire: FeatureID
     source_voltage_v: float = Field(gt=0, le=60)
     load_ohm: float = Field(gt=0, le=1e7)
     verify_ngspice: bool = False
+
+
+class HarnessSimulation(DCModel, BundleRef):
+    pass
 
 
 def gauge_diameter(awg):
@@ -280,6 +288,16 @@ def verify_deck(root, voltage, current):
     return {"load_voltage_v": actual_v, "current_a": actual_i}
 
 
+def dc_deck(source_voltage_v, drive, returning, load_ohm):
+    return (
+        f"McCAD routed harness passive DC at 20 C\nVsrc input 0 {source_voltage_v:.14g}\n"
+        f"Rdrive input remote_pos {drive:.14g}\nRreturn remote_return 0 {returning:.14g}\n"
+        f"Rload remote_pos remote_return {load_ohm:.14g}\n.temp 20\n"
+        f".dc Vsrc 0 {source_voltage_v:.14g} {source_voltage_v:.14g}\n"
+        ".print dc v(remote_pos) v(remote_return) i(vsrc)\n.end\n"
+    )
+
+
 def simulation_export(request: HarnessSimulation):
     source, manifest, _, digest = verified_manifest(request.handle)
     if manifest.get("status") != "harness_review":
@@ -307,14 +325,9 @@ def simulation_export(request: HarnessSimulation):
             "harness-review.json",
         ):
             copy_checked(source, manifest, name, root / name)
-        text = (
-            f"McCAD routed harness passive DC at 20 C\nVsrc input 0 {request.source_voltage_v:.14g}\n"
-            f"Rdrive input remote_pos {drive:.14g}\nRreturn remote_return 0 {ret:.14g}\n"
-            f"Rload remote_pos remote_return {request.load_ohm:.14g}\n.temp 20\n"
-            f".dc Vsrc 0 {request.source_voltage_v:.14g} {request.source_voltage_v:.14g}\n"
-            ".print dc v(remote_pos) v(remote_return) i(vsrc)\n.end\n"
+        (root / "harness.cir").write_text(
+            dc_deck(request.source_voltage_v, drive, ret, request.load_ohm)
         )
-        (root / "harness.cir").write_text(text)
         verified = verify_deck(root, voltage, current) if request.verify_ngspice else None
         result = {
             "source": review["source"],

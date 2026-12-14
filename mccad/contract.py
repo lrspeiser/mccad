@@ -325,6 +325,8 @@ def definition():
         ("/v2/artifacts/register", "artifactRegister", "OperationResult"),
         ("/v2/eda/harness", "harnessPlan", "OperationResult"),
         ("/v2/analysis/simulation-export", "simulationExport", "OperationResult"),
+        ("/v2/eda/change/plan", "electromechanicalPlan", "OperationResult"),
+        ("/v2/eda/change/commit", "electromechanicalCommit", "OperationResult"),
         ("/v2/eda/import", "edaImport", "OperationResult"),
         ("/v2/eda/read", "edaDesignRead", "OperationResult"),
         ("/v2/eda/plan", "edaPlan", "OperationResult"),

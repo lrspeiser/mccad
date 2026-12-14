@@ -45,6 +45,8 @@ The [Mac release pilot](mac-qualification.md) extends APP-05 with an Apple-notar
 
 The [mechanical qualification suite](mechanical-gate.md) exercises the M2 corpus across five assemblies, 57 part-definition STEP exports and a 291-operation atomic FRC edit. It restores all five accepted projects and records fit, stock, tolerance, stale-revision, unsupported-dimension and ambiguous-reference results. Full native inspection interaction, separate-tool DXF readback and independent shop handoff remain open.
 
+The [electromechanical qualification suite](electromechanical.md) advances M3 with one signed connector, enclosure, bracket, harness and passive simulation change. It rejects a mirrored footprint, swapped pins and a trapped cable, checks the final board in KiCad and uses ngspice on the generated harness deck and a published reference circuit. General schematic editing, full thermal benchmark coverage and hardware checks remain open.
+
 ## Product backlog
 
 ### Project model, interoperability and editing

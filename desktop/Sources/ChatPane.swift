@@ -133,7 +133,7 @@ struct CADChatPane: View {
             HStack {
                 Text(option.label).font(.callout.weight(.semibold))
                 Spacer()
-                Text(option.mass_g.formatted(.number.precision(.fractionLength(1))) + " g")
+                Text((option.kind == "electromechanical" ? "CAD mass " : "") + option.mass_g.formatted(.number.precision(.fractionLength(1))) + " g")
                     .font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
             HStack {

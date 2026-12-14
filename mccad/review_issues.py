@@ -99,6 +99,55 @@ def collect_issues(root, manifest):
             detail={"reason": blocker},
         )
 
+    electronics = report_file(root, manifest, "ecad-fit.json", {})
+    for row in electronics.get("issues", ()):
+        code = row["code"]
+        add(
+            code,
+            "electronics_fit",
+            code.replace("_", " ").capitalize(),
+            "ecad-fit.json",
+            "Check the linked PCB and mechanical interface.",
+            row.get("occurrences", ()),
+            row,
+        )
+    validation = report_file(root, manifest, "eda-validation.json", {})
+    for row in validation.get("issues", ()):
+        code = row["code"]
+        add(
+            code,
+            "electrical",
+            code.replace("_", " ").capitalize(),
+            "eda-validation.json",
+            "Check the expected footprint face and pin nets.",
+            ("pcb_" + row["ref"],),
+            row,
+        )
+    for kind, check in validation.get("kicad", {}).get("checks", {}).items():
+        if check["status"] == "issues":
+            add(
+                f"kicad_{kind}_violations",
+                "electrical",
+                f"KiCad {kind} rule violations",
+                check["report"],
+                "Review the signed KiCad report and correct the board or schematic.",
+            )
+    harness = report_file(root, manifest, "harness-fit.json", {})
+    for candidate in harness.get("candidates", ()):
+        if harness.get("selected") and candidate["id"] != harness["selected"]:
+            continue
+        for row in candidate["issues"]:
+            code = row["code"]
+            add(
+                code,
+                "harness",
+                code.replace("_", " ").capitalize(),
+                "harness-fit.json",
+                "Check the pin mapping, service clearance and cable route.",
+                row.get("occurrences", ()),
+                {"route": candidate["id"], **row},
+            )
+
     machining = report_file(root, manifest, "cam-simulation.json", {})
     for row in machining.get("issues", ()):
         fixture = row.get("fixture")

@@ -49,6 +49,9 @@ from .eda import eda_import as import_board
 from .eda import eda_plan as plan_board
 from .eda import eda_validate as validate_board
 from .eda import mcad_ecad_check as check_ecad
+from .electromechanical import ElectromechanicalPlan
+from .electromechanical import electromechanical_commit as accept_electromechanical
+from .electromechanical import electromechanical_plan as plan_electromechanical
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
@@ -387,6 +390,18 @@ def harness_plan(request: HarnessPlan) -> dict[str, object]:
 def simulation_export(request: HarnessSimulation) -> dict[str, object]:
     """Export the checked harness geometry inputs and an optional ngspice-verified DC loop."""
     return export_simulation(request)
+
+
+@server.tool()
+def electromechanical_plan(request: ElectromechanicalPlan) -> dict[str, object]:
+    """Preview one connector move with linked enclosure, bracket, harness and DC outputs."""
+    return plan_electromechanical(request)
+
+
+@server.tool()
+def electromechanical_commit(request: BundleRef) -> dict[str, object]:
+    """Accept one synchronized preview against its pinned project head."""
+    return accept_electromechanical(request)
 
 
 @server.tool()

@@ -1162,6 +1162,102 @@
         }
       }
     },
+    "/v2/eda/change/plan": {
+      "post": {
+        "operationId": "electromechanicalPlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ElectromechanicalPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/eda/change/commit": {
+      "post": {
+        "operationId": "electromechanicalCommit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BundleRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/eda/import": {
       "post": {
         "operationId": "edaImport",
@@ -6906,6 +7002,244 @@
         "title": "HarnessSimulation",
         "type": "object"
       },
+      "DCModel": {
+        "additionalProperties": false,
+        "properties": {
+          "supply_wire": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Supply Wire",
+            "type": "string"
+          },
+          "return_wire": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Return Wire",
+            "type": "string"
+          },
+          "source_voltage_v": {
+            "exclusiveMinimum": 0,
+            "maximum": 60,
+            "title": "Source Voltage V",
+            "type": "number"
+          },
+          "load_ohm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Load Ohm",
+            "type": "number"
+          },
+          "verify_ngspice": {
+            "default": false,
+            "title": "Verify Ngspice",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supply_wire",
+          "return_wire",
+          "source_voltage_v",
+          "load_ohm"
+        ],
+        "title": "DCModel",
+        "type": "object"
+      },
+      "HarnessDesign": {
+        "additionalProperties": false,
+        "properties": {
+          "footprint": {
+            "pattern": "^[a-zA-Z0-9_.+-]{1,48}$",
+            "title": "Footprint",
+            "type": "string"
+          },
+          "plug": {
+            "$ref": "#/components/schemas/Plug"
+          },
+          "remote": {
+            "$ref": "#/components/schemas/Remote"
+          },
+          "wires": {
+            "items": {
+              "$ref": "#/components/schemas/Wire"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Wires",
+            "type": "array"
+          },
+          "bundle_od_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Bundle Od Mm",
+            "type": "number"
+          },
+          "minimum_bend_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2500,
+            "title": "Minimum Bend Radius Mm",
+            "type": "number"
+          },
+          "clearance_mm": {
+            "default": 0.5,
+            "maximum": 30,
+            "minimum": 0,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "footprint",
+          "plug",
+          "remote",
+          "wires",
+          "bundle_od_mm",
+          "minimum_bend_radius_mm",
+          "routes"
+        ],
+        "title": "HarnessDesign",
+        "type": "object"
+      },
+      "Pinout": {
+        "additionalProperties": false,
+        "properties": {
+          "ref": {
+            "pattern": "^[a-zA-Z0-9_.+-]{1,48}$",
+            "title": "Ref",
+            "type": "string"
+          },
+          "pins": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "maxProperties": 128,
+            "minProperties": 1,
+            "title": "Pins",
+            "type": "object"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "front",
+                  "back"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Side"
+          }
+        },
+        "required": [
+          "ref",
+          "pins"
+        ],
+        "title": "Pinout",
+        "type": "object"
+      },
+      "ElectromechanicalPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "fit": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Fit",
+            "type": "string"
+          },
+          "connector": {
+            "$ref": "#/components/schemas/Pinout"
+          },
+          "at_mm": {
+            "items": {
+              "maximum": 10000,
+              "minimum": -10000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "At Mm",
+            "type": "array"
+          },
+          "wall": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Wall",
+            "type": "string"
+          },
+          "opening": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Opening",
+            "type": "string"
+          },
+          "bracket": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Bracket",
+            "type": "string"
+          },
+          "harness": {
+            "$ref": "#/components/schemas/HarnessDesign"
+          },
+          "dc": {
+            "$ref": "#/components/schemas/DCModel"
+          },
+          "manufacturing": {
+            "default": false,
+            "title": "Manufacturing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "base",
+          "key",
+          "fit",
+          "connector",
+          "at_mm",
+          "wall",
+          "opening",
+          "bracket",
+          "harness",
+          "dc"
+        ],
+        "title": "ElectromechanicalPlan",
+        "type": "object"
+      },
       "BoardFile": {
         "additionalProperties": false,
         "properties": {
@@ -7015,54 +7349,6 @@
           "at_mm"
         ],
         "title": "BoardMove",
-        "type": "object"
-      },
-      "Pinout": {
-        "additionalProperties": false,
-        "properties": {
-          "ref": {
-            "pattern": "^[a-zA-Z0-9_.+-]{1,48}$",
-            "title": "Ref",
-            "type": "string"
-          },
-          "pins": {
-            "additionalProperties": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "maxProperties": 128,
-            "minProperties": 1,
-            "title": "Pins",
-            "type": "object"
-          },
-          "side": {
-            "anyOf": [
-              {
-                "enum": [
-                  "front",
-                  "back"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Side"
-          }
-        },
-        "required": [
-          "ref",
-          "pins"
-        ],
-        "title": "Pinout",
         "type": "object"
       },
       "ValidateBoard": {
@@ -7317,24 +7603,6 @@
             "title": "Handle",
             "type": "string"
           },
-          "mechanical": {
-            "discriminator": {
-              "mapping": {
-                "exchange": "#/components/schemas/CheckedSTEPSource",
-                "native": "#/components/schemas/NativeCADSource"
-              },
-              "propertyName": "kind"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/NativeCADSource"
-              },
-              {
-                "$ref": "#/components/schemas/CheckedSTEPSource"
-              }
-            ],
-            "title": "Mechanical"
-          },
           "board_pose": {
             "$ref": "#/components/schemas/Pose"
           },
@@ -7364,6 +7632,24 @@
             "maxItems": 32,
             "title": "Mounts",
             "type": "array"
+          },
+          "mechanical": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Mechanical"
           }
         },
         "required": [
@@ -9423,6 +9709,47 @@
         "title": "DriveMate",
         "type": "object"
       },
+      "ElectronicsRevision": {
+        "additionalProperties": false,
+        "properties": {
+          "board_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Board Sha256",
+            "type": "string"
+          },
+          "schematic_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schematic Sha256"
+          },
+          "connector": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Connector",
+            "type": "string"
+          },
+          "inputs_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Inputs Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board_sha256",
+          "schematic_sha256",
+          "connector",
+          "inputs_sha256"
+        ],
+        "title": "ElectronicsRevision",
+        "type": "object"
+      },
       "Enclosure": {
         "additionalProperties": false,
         "properties": {
@@ -10454,6 +10781,17 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/MaterialPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "electronics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ElectronicsRevision"
               },
               {
                 "type": "null"

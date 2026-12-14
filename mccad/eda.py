@@ -80,8 +80,7 @@ class Mount(Strict):
     min_radial_gap_mm: float = Field(default=0, ge=0, le=5)
 
 
-class CheckFit(BundleRef):
-    mechanical: CADSource
+class FitPlacement(Strict):
     board_pose: Pose = Field(default_factory=Pose)
     board_datum_mm: XY = Field(default_factory=lambda: [0, 0])
     envelopes: list[Envelope] = Field(default_factory=list, max_length=64)
@@ -94,6 +93,10 @@ class CheckFit(BundleRef):
         if len({row.hole for row in self.mounts}) != len(self.mounts):
             raise ValueError("Bind each selected drill to one mechanical pin")
         return self
+
+
+class CheckFit(FitPlacement, BundleRef):
+    mechanical: CADSource
 
 
 class ExportBoard(BundleRef):
@@ -397,8 +400,11 @@ def eda_validate(request: ValidateBoard):
 
 
 def mcad_ecad_check(request: CheckFit):
-    source, manifest, _ = signed_board(request.handle)
-    cad = pin_cad(request.mechanical)
+    return check_placed_board(request.handle, request, pin_cad(request.mechanical))
+
+
+def check_placed_board(handle, options, cad):
+    source, manifest, _ = signed_board(handle)
     if len(cad.occurrences) > 256:
         raise ValueError("Choose a checked mechanical subassembly with at most 256 occurrences")
     with workdir() as temp:
@@ -407,8 +413,8 @@ def mcad_ecad_check(request: CheckFit):
         stage_board(root, source, manifest)
         board = board_model(root)
         design = write_model(root, board)
-        options = request.model_dump(exclude={"handle", "mechanical"})
-        fit = fit_build(root, board, options, cad.pin)
+        placement = options.model_dump(exclude={"handle", "mechanical"})
+        fit = fit_build(root, board, placement, cad.pin)
         result = {
             "status": fit["status"],
             "issue_count": len(fit["issues"]),
@@ -445,6 +451,20 @@ def write_tables(root, board):
                 if re.match(r"^\s*[=+\-@]", net):
                     net = "'" + net
                 out.writerow([ref, pin, net])
+    with (root / "pcb-bom.csv").open("w", newline="") as stream:
+        from .bom import spreadsheet_text
+
+        out = csv.writer(stream)
+        out.writerow(["reference", "value", "footprint", "layer"])
+        for ref, row in sorted(board["components"].items()):
+            if row.get("exclude_from_bom"):
+                continue
+            out.writerow(
+                [
+                    spreadsheet_text(item)
+                    for item in (ref, row["value"], row["library"], row["layer"])
+                ]
+            )
 
 
 def emit_manufacturing(root, options):

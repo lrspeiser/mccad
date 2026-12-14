@@ -62,20 +62,23 @@ class CADPin:
         return {"source": self.pin["source_sha256"], "warnings": []}
 
 
+def native_pin(source: Read, record):
+    model = record["plan"]["model"]
+    if not model["occurrences"]:
+        raise ValueError("EMPTY_PROJECT: add CAD geometry before starting an engineering check")
+    pin = {
+        "kind": "native",
+        "project": source.project,
+        "branch": source.branch,
+        "revision": record["revision"],
+        "model_sha256": record["model_sha256"],
+    }
+    return CADPin(pin, set(model["parts"]), set(model["occurrences"]), record=record)
+
+
 def pin_cad(source: CADSource):
     if isinstance(source, NativeCADSource):
-        record = verified_record(source)
-        model = record["plan"]["model"]
-        if not model["occurrences"]:
-            raise ValueError("EMPTY_PROJECT: add CAD geometry before starting an engineering check")
-        pin = {
-            "kind": source.kind,
-            "project": source.project,
-            "branch": source.branch,
-            "revision": record["revision"],
-            "model_sha256": record["model_sha256"],
-        }
-        return CADPin(pin, set(model["parts"]), set(model["occurrences"]), record=record)
+        return native_pin(source, verified_record(source))
     _, tree = revision(source.handle)
     directory, manifest, _, _ = verified_manifest(source.handle)
     occurrences = {row["id"] for row in tree["instances"]}

@@ -4,6 +4,8 @@ McCAD uses a signed board-fit review to locate the actual PCB connector and its 
 
 [Watch the 28-second replay](../examples/milestones/34-harness.mp4) · [Download STEP, cut list, SPICE and check results](../examples/sensor-harness.zip)
 
+The [synchronized connector workflow](electromechanical.md) runs these same cable checks against the proposed panel opening and bracket before accepting the native revision.
+
 ## Plan and compare cable routes
 
 | Operation | MCP | HTTP |

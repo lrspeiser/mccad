@@ -28,6 +28,7 @@ CHAT_TOOL_NAMES = frozenset(
         "design_schema",
         "drawing_generate",
         "drawing_plan",
+        "electromechanical_plan",
         "fabrication_packet",
         "feature_plan",
         "geometry_measure",

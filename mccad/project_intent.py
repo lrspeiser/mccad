@@ -11,6 +11,7 @@ from .validation import Strict
 Name = Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")]
 Label = Annotated[str, Field(min_length=1, max_length=120)]
 Text = Annotated[str, Field(min_length=1, max_length=2000)]
+ContentDigest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
 class Quantity(Strict):
@@ -69,6 +70,13 @@ class Configuration(Strict):
     overrides: dict[Name, Quantity] = Field(default_factory=dict, max_length=64)
 
 
+class ElectronicsRevision(Strict):
+    board_sha256: ContentDigest
+    schematic_sha256: ContentDigest | None
+    connector: Label
+    inputs_sha256: ContentDigest
+
+
 class ProjectIntent(Strict):
     title: Label | None = None
     intent: Text | None = None
@@ -88,6 +96,9 @@ class ProjectIntent(Strict):
     active_configuration: Name | None = Field(default=None, exclude_if=lambda value: value is None)
     procurement: Procurement | None = Field(default=None, exclude_if=lambda value: value is None)
     materials: MaterialPlan | None = Field(default=None, exclude_if=lambda value: value is None)
+    electronics: ElectronicsRevision | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
     @model_validator(mode="after")
     def parameter_references(self):

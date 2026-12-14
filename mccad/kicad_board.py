@@ -166,6 +166,8 @@ def model(root):
             "pads": pads,
             "has_model_reference": bool(part.one("model")),
         }
+        if (attributes := part.one("attr")) and "exclude_from_bom" in attributes.args:
+            components[ref]["exclude_from_bom"] = True
     for hole in root.all("via"):
         layers = hole.one("layers")
         # Blind and buried vias are copper structures and do not drill through the whole board.

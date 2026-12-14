@@ -18,10 +18,12 @@ from .change import Accept, accept
 from .chat_tools import Context, is_plate, turn_path
 from .chatgpt_account import AccountStore, manage_account, require_pilot
 from .chatgpt_chat import chatgpt_turn
+from .delivery import BundleRef
 from .desktop_bridge import Present, desktop_present
+from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
 from .ollama_chat import ollama_turn
-from .packages import materialize, save
+from .packages import materialize, save, verified_manifest
 from .revisions import (
     Dimension,
     FeatureDimension,
@@ -213,6 +215,22 @@ def apply(request: Apply):
     context = Context.model_validate_json((folder / "context.json").read_bytes())
     option = json.loads((folder / f"option-{request.option}.json").read_text())
     emit("status", text="Applying the selected preview")
+    if option.get("kind") == "electromechanical":
+        _, manifest, _, _ = verified_manifest(option["handle"])
+        if tuple(manifest.get(key) for key in ("project", "branch", "base", "revision")) != (
+            context.project,
+            context.branch,
+            context.base,
+            option["revision"],
+        ):
+            raise ValueError("The electromechanical option does not belong to this turn")
+        chosen = electromechanical_commit(BundleRef(handle=option["handle"]))
+        emit(
+            "accepted", project=context.project, revision=chosen["revision"], option=request.option
+        )
+        desktop_present(Present(handle=option["handle"]))
+        emit("published", run=manifest["run"])
+        return
     chosen = accept(
         Accept(preview=option["handle"], project=context.project, revision=option["revision"])
     )

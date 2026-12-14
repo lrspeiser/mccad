@@ -322,3 +322,9 @@ One dimension drives both plate outlines. A 2-inch stock option leaves 24.2 mm c
 [Watch the 31-second replay](../examples/milestones/47-mechanical-gate.mp4) · [Download the checked CAD suite](../examples/mechanical-cad-suite.zip) · [Qualification and replay commands](mechanical-gate.md)
 
 The replay follows an enclosure, two display mounts, a precision fixture and a cargo robot. The probe guide clashes with its seat and is repaired. The FRC edit applies 291 coordinated changes in one preview. The five final assemblies reopen with 237 placed solids.
+
+## 48 · Synchronized sensor board, enclosure and cable
+
+[Watch the 31-second replay](../examples/milestones/48-electromechanical.mp4) · [Download the checked sensor module](../examples/electromechanical-fixture.zip) · [Qualification and replay commands](electromechanical.md)
+
+Moving J1 by 10 mm introduces a wall collision. The linked opening and bracket shift with the connector. A cable detour clears the bracket, and the approved package carries the revised board, STEP, cut data, KiCad fabrication files and a checked harness circuit.

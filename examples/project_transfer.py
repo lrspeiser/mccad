@@ -65,12 +65,12 @@ def intent():
 
 
 @asynccontextmanager
-async def workspace(path, executable):
+async def workspace(path, executable, *, env=None):
     path.mkdir(mode=0o700, parents=True, exist_ok=True)
     params = StdioServerParameters(
         command=executable or sys.executable,
         args=["--mcp"] if executable else ["-m", "mccad.mcp"],
-        env={"MCCAD_OUT": str(path)},
+        env=(env or {}) | {"MCCAD_OUT": str(path)},
     )
     async with stdio_client(params) as streams, ClientSession(*streams) as session:
         await session.initialize()

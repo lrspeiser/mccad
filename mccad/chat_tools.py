@@ -19,6 +19,8 @@ from .desktop_bridge import Present, desktop_present
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import CheckFit
 from .eda import mcad_ecad_check as check_ecad
+from .electromechanical import ElectromechanicalPlan
+from .electromechanical import electromechanical_plan as plan_electromechanical
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
 from .harness import simulation_export as export_simulation
@@ -420,9 +422,12 @@ def profile(path: Path):
             raise ValueError("Give the option a short label")
         if len(list(path.glob("option-*.json"))) >= 8:
             raise ValueError("Review the existing options before generating more")
-        result = preview(
-            configure_command(request) if isinstance(request, ProjectConfigure) else request
-        )
+        if isinstance(request, ElectromechanicalPlan):
+            result = plan_electromechanical(request)
+        else:
+            result = preview(
+                configure_command(request) if isinstance(request, ProjectConfigure) else request
+            )
         option = {
             "id": result["run"],
             "label": label,
@@ -431,6 +436,7 @@ def profile(path: Path):
             "issues": result["issues"],
             "ready": result["can_commit"],
             **({"mass_review": result["mass_review"]} if "mass_review" in result else {}),
+            **({"kind": "electromechanical"} if isinstance(request, ElectromechanicalPlan) else {}),
         }
         name = f"option-{result['run']}"
         save(path, name + ".tmp", option | {"handle": result["handle"]})
@@ -445,6 +451,11 @@ def profile(path: Path):
     @server.tool()
     def project_configure(request: ProjectConfigure, label: str) -> dict[str, object]:
         """Preview parameter and configuration changes for review in the attached project."""
+        return stage(request, label)
+
+    @server.tool()
+    def electromechanical_plan(request: ElectromechanicalPlan, label: str) -> dict[str, object]:
+        """Stage a synchronized connector, enclosure and harness option for user approval."""
         return stage(request, label)
 
     @server.tool()

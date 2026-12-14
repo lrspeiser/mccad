@@ -68,6 +68,11 @@ from .eda import (
     eda_validate,
     mcad_ecad_check,
 )
+from .electromechanical import (
+    ElectromechanicalPlan,
+    electromechanical_commit,
+    electromechanical_plan,
+)
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
 from .harness import HarnessPlan, HarnessSimulation, harness_plan, simulation_export
 from .imports import AssemblyReview, review
@@ -209,6 +214,8 @@ COMMANDS = {
     "/v2/artifacts/register": (RegisterCAD, register),
     "/v2/eda/harness": (HarnessPlan, harness_plan),
     "/v2/analysis/simulation-export": (HarnessSimulation, simulation_export),
+    "/v2/eda/change/plan": (ElectromechanicalPlan, electromechanical_plan),
+    "/v2/eda/change/commit": (BundleRef, electromechanical_commit),
     "/v2/eda/import": (ImportBoard, eda_import),
     "/v2/eda/read": (BundleRef, eda_design_read),
     "/v2/eda/plan": (BoardMove, eda_plan),

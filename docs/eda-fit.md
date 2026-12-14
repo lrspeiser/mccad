@@ -4,6 +4,8 @@ McCAD imports KiCad board bytes and an optional companion schematic, records the
 
 [Watch the connector move and enclosure repair](../examples/milestones/33-eda-fit.mp4) · [Download KiCad, STEP, Gerber, drill and fit evidence](../examples/sensor-interface-eda.zip)
 
+Use the [synchronized electromechanical workflow](electromechanical.md) when a connector move should also update a linked native opening, bracket and harness before the project revision is accepted.
+
 ## MCP and HTTP workflow
 
 | Operation | MCP | HTTP |
