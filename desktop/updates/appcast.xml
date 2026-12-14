@@ -6,16 +6,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://github.com/lrspeiser/mccad/releases</link>
     <sparkle:bundleIdentifier>com.mccad.desktop</sparkle:bundleIdentifier>
     <item>
-      <title>McCAD 0.19.2</title>
-      <link>https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.2</link>
-      <pubDate>Mon, 14 Dec 2026 04:17:20 GMT</pubDate>
-      <sparkle:version>21</sparkle:version>
-      <sparkle:shortVersionString>0.19.2</sparkle:shortVersionString>
+      <title>McCAD 0.19.3</title>
+      <link>https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.3</link>
+      <pubDate>Mon, 14 Dec 2026 04:58:35 GMT</pubDate>
+      <sparkle:version>22</sparkle:version>
+      <sparkle:shortVersionString>0.19.3</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.2/McCAD.zip" length="477979210" type="application/octet-stream" sparkle:edSignature="86HoO/7xod67aW3Aa+QgNsjAMPIsGAGZvEjFkAI85sYBL2rlM/dCGe6Iipy917dd+nwPX3r/xix1pmUCoA8xBA=="></enclosure>
+      <enclosure url="https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.3/McCAD.zip" length="478089329" type="application/octet-stream" sparkle:edSignature="3mSOJse8yI50Mqeyxg8j3N6kTqkhBpTxPRPjYKBwmV4wbjFV7AROvbJ8M+WE9XIdMfZhOMGwtSvVFJas5uuNBw=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: NXdhKprcMwHIyLY1dWyPQmjRA3H0v5KNXGWzH8zASk6kaq7PYiUmiKKLuw5fxnhb6tHJyQGPamSxZn2+4xWCBA==
+edSignature: C1LtortXjPwzLp66Cy8jE164r2NpTylc9UXCAuWstJ6Yh50M/1RfRvP+0dW5tV67L/nTlvzsE2EPeroVD8cqAw==
 length: 1229
 -->
