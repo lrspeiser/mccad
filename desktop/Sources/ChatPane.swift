@@ -5,17 +5,16 @@ struct CADChatPane: View {
     let active: ReviewItem?
     let part: String?
     let select: (String) -> Void
-    @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .demo
+    let canStartDesign: Bool
+    @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
-        CADChatProvider.available.contains(storedProvider) ? storedProvider : .demo
+        CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
     }
 
     private var providerSelection: Binding<CADChatProvider> {
         Binding(get: { provider }, set: { storedProvider = $0 })
     }
     @AppStorage("cadChatOllamaModel") private var model = "qwen3:8b"
-    @FocusState private var drafting: Bool
-    private let example = "Design an 80 x 45 x 8 mm aluminum plate with a 6 mm through hole"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -26,15 +25,8 @@ struct CADChatPane: View {
                     VStack(alignment: .leading, spacing: 11) {
                         if chat.history.messages.isEmpty && chat.history.options.isEmpty &&
                            !chat.running && chat.error == nil {
-                            Text(provider == .demo
-                                 ? "Design a rectangular plate with a centered hole. Compare two thicknesses in the viewer."
-                                 : "Describe a part or an edit. Review the model’s CAD options in the viewer.")
+                            Text("Describe a part or a change and review the model’s CAD options here.")
                                 .font(.callout).foregroundStyle(.secondary)
-                            Button("Use a sample brief") {
-                                chat.draft = provider == .demo ? example :
-                                    "Compare 8 mm and 10 mm aluminum plates with an 80 mm × 45 mm outline and a centered 6 mm through hole."
-                                drafting = true
-                            }.buttonStyle(.link)
                         }
                         ForEach(chat.history.messages) { message in
                             VStack(alignment: .leading, spacing: 4) {
@@ -45,14 +37,22 @@ struct CADChatPane: View {
                         }
                         ForEach(chat.history.options) { option($0) }
                         if let error = chat.error {
-                            Label(error, systemImage: "exclamationmark.circle")
-                                .font(.callout).foregroundStyle(.red)
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(alignment: .top) {
+                                    Image(systemName: "exclamationmark.circle")
+                                    Text(error).textSelection(.enabled)
+                                }.font(.callout).foregroundStyle(.red)
+                                Button("Copy error", systemImage: "document.on.document") {
+                                    putOnClipboard(error)
+                                }.controlSize(.small)
+                            }
                         }
                         Color.clear.frame(height: 1).id("chat-end")
                     }.padding(14)
                 }
                 .onChange(of: chat.history.messages.last?.text) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.options.count) { _, _ in reader.scrollTo("chat-end") }
+                .onChange(of: chat.error) { _, _ in reader.scrollTo("chat-end") }
             }
             Divider()
             composer
@@ -67,28 +67,35 @@ struct CADChatPane: View {
                 Text("CAD Chat").font(.headline)
                 Spacer()
                 Button("New", systemImage: "plus") { chat.newChat() }
-                    .controlSize(.small).disabled(chat.running)
+                    .controlSize(.small).disabled(chat.running || !canStartDesign)
             }
-            Picker("Engine", selection: providerSelection) {
-                ForEach(CADChatProvider.available) { option in
-                    Text(option.title).tag(option)
+            HStack {
+                Picker("Engine", selection: providerSelection) {
+                    ForEach(CADChatProvider.available) { option in
+                        Text(option.title).tag(option)
+                    }
+                }.controlSize(.small).disabled(chat.running)
+                if chat.history.traceID != nil {
+                    Button("Show trace") { chat.showTrace() }.controlSize(.small)
                 }
-            }.controlSize(.small).disabled(chat.running)
+            }
             if provider == .ollama {
-                TextField("Installed Ollama model", text: $model)
-                    .textFieldStyle(.roundedBorder).font(.caption).disabled(chat.running)
+                LabeledContent("Model") {
+                    TextField("Installed Ollama model", text: $model)
+                        .textFieldStyle(.roundedBorder).disabled(chat.running)
+                }.font(.caption)
             }
             if provider == .chatgpt { planSettings }
             HStack(spacing: 7) {
-                Text(chat.history.branch.map { $0 == "main" ? chat.history.project : chat.history.project + "/" + $0 }
-                     ?? chat.history.project).lineLimit(1)
+                Text(chat.history.displayName).lineLimit(1)
+                if let branch = chat.history.branch, branch != "main" { Text(branch).lineLimit(1) }
                 if let revision = chat.history.revision { Text("· " + revision.prefix(8)) }
                 Spacer()
                 if let active, let project = active.editableProject, let revision = active.revision,
                    chat.history.project != project || chat.history.revision != revision ||
                    (chat.history.branch ?? "main") != active.branch || chat.history.selection != part {
                     Button("Attach opened design") {
-                        chat.attach(project: project, revision: revision, branch: active.branch, selected: part)
+                        chat.attach(project: project, revision: revision, branch: active.branch, selected: part, title: active.title)
                     }
                         .buttonStyle(.link).disabled(chat.running)
                 }
@@ -166,12 +173,12 @@ struct CADChatPane: View {
                     Text(status).font(.caption)
                 }
             }
-            if provider == .chatgpt {
-                Text("Send shares recent chat and CAD tool results from the attached project with OpenAI.")
+            if provider != .ollama {
+                Text("Send uses your ChatGPT plan and shares recent chat and scoped CAD tool results with OpenAI.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             TextField("Describe a part or a change", text: $chat.draft, axis: .vertical)
-                .textFieldStyle(.roundedBorder).lineLimit(2...5).focused($drafting)
+                .textFieldStyle(.roundedBorder).lineLimit(2...5)
                 .accessibilityIdentifier("cad-chat-input")
             HStack {
                 Spacer()

@@ -34,7 +34,8 @@ struct ReviewWindow: View {
                 viewport.frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
                 if showChat {
-                    CADChatPane(chat: chat, active: state.active, part: state.part, select: { state.openRun($0) })
+                    CADChatPane(chat: chat, active: state.active, part: state.part,
+                                select: { state.openRun($0) }, canStartDesign: state.operation == nil)
                         .frame(width: 365)
                 } else if let comparison = state.comparison {
                     compareInspector(comparison.report).frame(width: 320)
@@ -45,10 +46,17 @@ struct ReviewWindow: View {
             Divider()
             footer
         }
+        .textSelection(.enabled)
         .background(Color(nsColor: .windowBackgroundColor))
         .frame(minWidth: 1040, minHeight: 650)
         .onReceive(tick) { _ in state.refresh() }
-        .onAppear(perform: state.refresh)
+        .onAppear {
+            if let project = chat.history.draftProject { showDraft(project) }
+            state.refresh()
+        }
+        .onChange(of: chat.history.draftProject) { _, project in
+            if let project { showDraft(project) }
+        }
         .onOpenURL { url in
             guard url.isFileURL else { return }
             state.openCADFile(url)
@@ -111,10 +119,31 @@ struct ReviewWindow: View {
         .sheet(item: $state.projectNameConflict) { conflict in
             ProjectCopyName(file: conflict.file) { state.openCADFile(conflict.file, copyName: $0) }
         }
-        .alert("McCAD review", isPresented: Binding(
-            get: { state.problem != nil }, set: { if !$0 { state.problem = nil } })) {
-                Button("Dismiss", role: .cancel) { state.problem = nil }
-            } message: { Text(state.problem ?? "") }
+        .sheet(isPresented: Binding(get: { state.problem != nil },
+                                    set: { if !$0 { state.problem = nil } })) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("McCAD review").font(.headline)
+                ScrollView {
+                    Text(state.problem ?? "")
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }.frame(maxHeight: 220)
+                HStack {
+                    Button("Copy error", systemImage: "document.on.document") {
+                        putOnClipboard(state.problem ?? "")
+                    }
+                    Spacer()
+                    Button("Dismiss") { state.problem = nil }
+                        .keyboardShortcut(.defaultAction)
+                }
+            }.padding(20).frame(width: 460)
+        }
+    }
+
+    private func showDraft(_ project: String) {
+        state.beginDesign(project: project)
+        filter = ""
+        showChat = true
     }
 
     private var header: some View {
@@ -148,6 +177,22 @@ struct ReviewWindow: View {
             Text("Designs").font(.headline).padding(.horizontal, 14)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
+                    if let project = chat.history.draftProject, state.active?.projectID != project {
+                        Button { showDraft(project) } label: {
+                            HStack(spacing: 9) {
+                                Image(systemName: "plus.square").foregroundStyle(accent)
+                                Text(chat.history.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Spacer(minLength: 2)
+                            }
+                            .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(state.draftProject == project ? accent.opacity(0.13) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 7))
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                            .contextMenu {
+                                Button("Copy design name") { putOnClipboard(chat.history.displayName) }
+                            }
+                    }
                     ForEach(state.options) { option in
                         Button { state.choose(option) } label: {
                             HStack(spacing: 9) {
@@ -164,6 +209,10 @@ struct ReviewWindow: View {
                                         in: RoundedRectangle(cornerRadius: 7))
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain)
+                            .contextMenu {
+                                Button("Copy design name") { putOnClipboard(option.title) }
+                                Button("Copy revision details") { putOnClipboard(option.subtitle) }
+                            }
                     }
                 }.padding(.horizontal, 10)
             }.frame(maxHeight: 172)
@@ -246,7 +295,7 @@ struct ReviewWindow: View {
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "cube.transparent").font(.largeTitle)
-                    Text("Open CAD or choose a design")
+                    Text(state.draftProject == nil ? "Open CAD or choose a design" : "Describe your design in CAD Chat")
                 }.foregroundStyle(.white.opacity(0.8)).frame(maxHeight: .infinity)
             }
         }

@@ -30,6 +30,20 @@ LABELS = {
     "revision_read": "Reading the attached revision",
     "plate_preview": "Building and checking a plate option",
     "change_preview": "Building and checking a design option",
+    "project_configure": "Checking the proposed configuration",
+    "tolerance_evaluate": "Checking tolerance and fit",
+    "electromechanical_plan": "Checking mechanical and electrical interfaces",
+    "thermal_case_plan": "Planning the thermal boundary conditions",
+    "thermal_run": "Solving the thermal case",
+    "thermal_result": "Reading the thermal results",
+}
+PREVIEW_TOOLS = {
+    "catalog_lock",
+    "change_preview",
+    "electromechanical_plan",
+    "material_assign",
+    "plate_preview",
+    "project_configure",
 }
 MAX_ROUNDS = 8
 MAX_CALLS_PER_ROUND = 8
@@ -40,6 +54,9 @@ def instructions(request):
         "You are McCAD's CAD agent. Use millimetres. Only tool results establish geometry "
         "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
         "use plate_preview. Use design_schema, sketch_solve and change_preview for other parts. "
+        "For a new design, set request.metadata.title to a short project name shared by its options. "
+        "Use the option label to describe that variant. When asked to design with sufficient "
+        "dimensions, stage a CAD option with tools so the user can inspect and apply it. "
         "Use a path sketch for editable closed profiles with straight lines and circular arcs. "
         "For a feature_stack use model_tree to inspect stable step IDs and feature_plan to "
         "validate changes before asking change_preview for exact solids. "
@@ -72,6 +89,6 @@ async def call_tool(session, name, arguments, emit):
             (part.text for part in answer.content if part.type == "text"), "CAD tool failed"
         )
     }
-    if not answer.isError and name in {"catalog_lock", "change_preview", "plate_preview"}:
+    if not answer.isError and name in PREVIEW_TOOLS:
         emit("option", option=result)
     return result

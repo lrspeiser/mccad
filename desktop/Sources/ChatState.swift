@@ -19,10 +19,14 @@ struct CADChatOption: Codable, Identifiable {
     let issues: [Issue]
     let ready: Bool
     let kind: String?
+    let design_title: String?
 }
 
 struct CADChatHistory: Codable {
-    var project = "plate-" + UUID().uuidString.prefix(8).lowercased()
+    var project = "design-" + UUID().uuidString.prefix(12).lowercased()
+    var title: String?
+    var isDraft: Bool?
+    var traceID: String?
     var revision: String?
     var branch: String?
     var selection: String?
@@ -31,14 +35,17 @@ struct CADChatHistory: Codable {
     var options: [CADChatOption] = []
     var applied: String?
     var needsExport: Bool?
+
+    var draftProject: String? { isDraft == true && revision == nil ? project : nil }
+    var displayName: String { title ?? (draftProject != nil ? "New Design" : project) }
 }
 
 enum CADChatProvider: String, CaseIterable, Identifiable {
-    case demo, ollama, chatgpt
+    case codex, ollama, chatgpt
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .demo: return "Local plate demo"
+        case .codex: return "ChatGPT via Codex"
         case .ollama: return "Ollama"
         case .chatgpt: return "ChatGPT plan"
         }
@@ -46,7 +53,7 @@ enum CADChatProvider: String, CaseIterable, Identifiable {
 
     static var available: [CADChatProvider] {
         ProcessInfo.processInfo.environment["MCCAD_CHATGPT_LOCAL_PILOT"] == "1"
-            ? allCases : [.demo, .ollama]
+            ? allCases : [.codex, .ollama]
     }
 }
 
@@ -82,22 +89,22 @@ final class CADChatState: ObservableObject {
            let saved = try? JSONDecoder().decode(CADChatHistory.self, from: bytes) {
             history = saved
         } else {
-            history = CADChatHistory()
+            history = CADChatHistory(isDraft: true)
         }
     }
 
     func newChat() {
         guard !running else { return }
-        history = CADChatHistory()
+        history = CADChatHistory(isDraft: true)
         draft = ""
         error = nil
         persist()
     }
 
-    func attach(project: String, revision: String, branch: String = "main", selected: String?) {
+    func attach(project: String, revision: String, branch: String = "main", selected: String?, title: String? = nil) {
         guard !running else { return }
         if history.project != project || (history.branch ?? "main") != branch {
-            history = CADChatHistory(project: project, revision: revision, branch: branch)
+            history = CADChatHistory(project: project, title: title, revision: revision, branch: branch)
         } else if history.revision != revision {
             history.revision = revision
             history.options = []
@@ -130,8 +137,9 @@ final class CADChatState: ObservableObject {
         persist()
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
-        if provider != .demo { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
-        launch(packet, stoppable: true)
+        if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
+        let engine = provider == .ollama ? model : provider.title
+        launch(packet, stoppable: true, initialStatus: "Starting " + engine)
     }
 
     func previewDimension(project: String, revision: String, branch: String, feature: String,
@@ -186,6 +194,13 @@ final class CADChatState: ObservableObject {
               history.options.contains(where: { $0.id == option.id }),
               let turn = history.turn else { return }
         launch(["action": "apply", "turn": turn, "option": option.id], stoppable: false)
+    }
+
+    func showTrace() {
+        guard let id = history.traceID,
+              id.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else { return }
+        let file = historyFile.deletingLastPathComponent().appendingPathComponent("traces/" + id + ".jsonl")
+        NSWorkspace.shared.activateFileViewerSelecting([file])
     }
 
     func stop() {
@@ -263,6 +278,9 @@ final class CADChatState: ObservableObject {
 
     private func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "trace":
+            history.traceID = message["id"] as? String
+            persist()
         case "status":
             status = message["text"] as? String
         case "delta":
@@ -297,6 +315,9 @@ final class CADChatState: ObservableObject {
                   !history.options.contains(where: { $0.id == option.id })
             else { return }
             history.options.append(option)
+            if history.revision == nil && history.title == nil {
+                history.title = option.design_title ?? option.label
+            }
             persist()
         case "accepted":
             history.revision = message["revision"] as? String

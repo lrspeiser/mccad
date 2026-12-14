@@ -6,6 +6,7 @@ import os
 import re
 import signal
 import sys
+import time
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -16,8 +17,10 @@ from pydantic import Field, TypeAdapter, ValidationError
 
 from .change import Accept, accept
 from .chat_tools import Context, is_plate, turn_path
+from .chat_trace import ChatTrace
 from .chatgpt_account import AccountStore, manage_account, require_pilot
 from .chatgpt_chat import chatgpt_turn
+from .codex_chat import codex_turn
 from .delivery import BundleRef
 from .desktop_bridge import Present, desktop_present
 from .electromechanical import electromechanical_commit
@@ -51,7 +54,7 @@ class Prompt(Strict):
     turn: Token
     text: str = Field(min_length=1, max_length=4000)
     context: Context
-    provider: Literal["demo", "ollama", "chatgpt"] = "demo"
+    provider: Literal["demo", "ollama", "chatgpt", "codex"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
     history: list[Message] = Field(default_factory=list, max_length=8)
 
@@ -91,7 +94,32 @@ Request = TypeAdapter(
 )
 
 
+trace = None
+
+
 def emit(event, **payload):
+    if trace:
+        if event in {
+            "status",
+            "tool_start",
+            "tool_finish",
+            "error",
+            "provider_error",
+            "cancelled",
+            "accepted",
+            "published",
+            "done",
+        }:
+            trace.write(event, **payload)
+        elif event == "option":
+            option = payload["option"]
+            trace.write(
+                "option",
+                run=option.get("id"),
+                revision=option.get("revision"),
+                ready=option.get("ready"),
+                issues=option.get("issues"),
+            )
     print(json.dumps({"event": event, **payload}, allow_nan=False), flush=True)
 
 
@@ -129,11 +157,31 @@ def parameters(text, design):
     return width, depth, height, diameter
 
 
+class TracedSession(ClientSession):
+    async def call_tool(self, name, *args, **kwargs):
+        started = time.monotonic()
+        if trace:
+            trace.write("tool_start", tool=name)
+        outcome = "failed"
+        try:
+            answer = await super().call_tool(name, *args, **kwargs)
+            outcome = "failed" if answer.isError else "completed"
+            return answer
+        finally:
+            if trace:
+                trace.write(
+                    "tool_finish",
+                    tool=name,
+                    outcome=outcome,
+                    elapsed_ms=round((time.monotonic() - started) * 1000),
+                )
+
+
 async def chat_turn(request: Prompt | EditPreview, command, args):
     params = StdioServerParameters(
         command=command, args=args, env={"MCCAD_OUT": os.getenv("MCCAD_OUT", "out")}
     )
-    async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
+    async with stdio_client(params) as (reader, writer), TracedSession(reader, writer) as session:
         await session.initialize()
         if isinstance(request, DimensionPreview):
             await dimension_turn(request, session)
@@ -244,11 +292,12 @@ def apply(request: Apply):
 
 
 async def run(request: Prompt | EditPreview, executable: str | None):
-    if isinstance(request, Prompt) and request.provider == "chatgpt":
-        require_pilot()
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
     save(path, "context.json", request.context.model_dump())
+    if isinstance(request, Prompt) and request.provider == "codex":
+        await codex_turn(request, path.resolve(), executable, emit)
+        return
     args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
     await chat_turn(request, executable or sys.executable, [*args, request.turn])
 
@@ -284,6 +333,21 @@ if __name__ == "__main__":
         if len(line) > 32768:
             raise ValueError("CAD chat request is too large")
         request = Request.validate_json(line)
+        if isinstance(request, Prompt) and request.provider == "chatgpt":
+            require_pilot()
+        if not isinstance(request, AccountAction):
+            trace = ChatTrace(os.getenv("MCCAD_OUT", "out"), request.turn)
+            context = getattr(request, "context", None)
+            if trace.write(
+                "request",
+                action=request.action,
+                provider=getattr(request, "provider", None),
+                model=getattr(request, "model", None),
+                project=context.project if context else None,
+                branch=context.branch if context else None,
+                base=context.base if context else None,
+            ):
+                emit("trace", id=trace.id)
         if isinstance(request, Apply):
             apply(request)
         elif isinstance(request, AccountAction):

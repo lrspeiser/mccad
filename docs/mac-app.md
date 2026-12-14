@@ -8,17 +8,17 @@ Choose **Save project…** while viewing an accepted native revision. The .mccad
 
 ## Work in CAD Chat
 
-Open **CAD Chat** at the top of the window. Choose **Local plate demo** to create an exact solid without signing in, then use the sample brief or enter the dimensions yourself.
+Open **CAD Chat** and click **New**. The viewport clears and **New Design** appears in the Designs list. The first checked CAD preview supplies the design name. Existing designs stay in the list.
 
-> Design an 80 x 45 x 8 mm aluminum plate with a 6 mm through hole.
+**ChatGPT via Codex** uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex or ChatGPT for Mac and sign into Codex first. Sends use the account's plan and share your brief, recent conversation and scoped CAD tool results with OpenAI. The app checks for ChatGPT sign-in before using this engine. Choose **Ollama** to use an installed local model instead. [Codex installation](https://developers.openai.com/codex/quickstart) · [Chat provider status](chat-providers.md)
 
-The demo stages two real options, shows the modeled masses, and displays tool progress. **View** opens an option beside the conversation. **Apply** accepts the selected signed preview, saves an editable revision and opens the checked STEP and GLB result. **Show STEP** verifies the file and selects it in Finder.
+Try a brief such as:
 
-You can follow up with “Change the thickness to 10 mm” on the accepted plate. **Attach opened design** sets the current native revision and any selected occurrence as the context for a turn. The local demo handles rectangular plates with a centered bore. It keeps the most recent conversation, options and accepted revision in the local workspace across app launches.
+> Design an 80 × 45 × 8 mm aluminum plate with a centered 6 mm through-hole.
 
-Choose **Ollama** to use an installed local model with tool calling. The app connects to Ollama on this Mac and the model uses a scoped set of McCAD tools to read the attached revision and propose new CAD. The pilot used `qwen3:8b`. Install and start Ollama separately to use this engine. [Ollama tool calling](https://docs.ollama.com/capabilities/tool-calling)
+**View** opens a checked preview. **Apply** accepts the signed preview, saves an editable revision and opens the checked STEP and GLB result. **Show STEP** verifies the file and selects it in Finder. **Attach opened design** sets the current native revision and selected occurrence as the context for a follow-up.
 
-[Watch the recorded CAD replay](../examples/milestones/20-desktop-chat.mp4) · [Download the generated plate and evidence](../examples/chat-plate.zip) · [Subscription provider plan](chat-providers.md)
+Select text in the chat and inspector to copy it. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
 
 ## Connect your chat
 
@@ -56,7 +56,7 @@ codesign --verify --deep --strict /absolute/path/McCAD.app
 uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/smoke-workspace
 ```
 
-[Download the signed and notarized 0.19.0 Apple silicon pilot](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
+[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.1) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion

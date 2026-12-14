@@ -80,9 +80,16 @@ def test_chat_options_apply_and_reopen(tmp_path, monkeypatch):
         }
     )
     assert events[-1] == {"event": "done"}
+    trace = tmp_path / "desktop" / "traces" / (events[0]["id"] + ".jsonl")
+    assert trace.stat().st_mode & 0o777 == 0o600
+    rows = [json.loads(line) for line in trace.read_text().splitlines()]
+    assert all(row["turn"] == turn for row in rows)
+    assert any(row["event"] == "tool_finish" and row["tool"] == "plate_preview" for row in rows)
+    assert "Design an" not in trace.read_text()
     options = [event["option"] for event in events if event["event"] == "option"]
     assert [option["label"] for option in options] == ["8 mm plate", "10 mm plate"]
     assert all(option["ready"] for option in options)
+    assert {option["design_title"] for option in options} == {"Aluminum plate · 80 × 45 mm"}
     assert all("handle" not in option for option in options)
     with pytest.raises(Missing):
         read(Read(project="chat-locator"))
@@ -97,7 +104,9 @@ def test_chat_options_apply_and_reopen(tmp_path, monkeypatch):
     part = cq.importers.importStep(str(bundle / "assembly.step")).solids().val()
     assert part.BoundingBox().zlen == pytest.approx(10)
     assert json.loads((tmp_path / "desktop" / "present.json").read_text())["run"] == run
-    assert read(Read(project="chat-locator"))["revision"] == accepted["revision"]
+    saved = read(Read(project="chat-locator"))
+    assert saved["revision"] == accepted["revision"]
+    assert saved["metadata"]["title"] == "Aluminum plate · 80 × 45 mm"
     retry = run_chat(request)
     assert next(event for event in retry if event["event"] == "accepted") == accepted
     stale = run_chat(request | {"option": options[0]["id"]})

@@ -40,6 +40,7 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import save, verified_manifest
+from .project_intent import ProjectIntent
 from .project_setup import ProjectConfigure, configure_command
 from .release import preflight as review_release
 from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
@@ -460,6 +461,13 @@ def profile(path: Path):
             raise ValueError("Give the option a short label")
         if len(list(path.glob("option-*.json"))) >= 8:
             raise ValueError("Review the existing options before generating more")
+        title = None
+        if isinstance(request, Write) and request.base is None:
+            metadata = request.metadata or ProjectIntent()
+            title = metadata.title or label
+            request = request.model_copy(
+                update={"metadata": metadata.model_copy(update={"title": title})}
+            )
         if isinstance(request, ElectromechanicalPlan):
             result = plan_electromechanical(request)
         else:
@@ -469,6 +477,7 @@ def profile(path: Path):
         option = {
             "id": result["run"],
             "label": label,
+            **({"design_title": title} if title else {}),
             "revision": result["revision"],
             "mass_g": result["mass_g"],
             "issues": result["issues"],
@@ -519,6 +528,11 @@ def profile(path: Path):
                 base=context.base,
                 key=uuid4().hex,
                 source=plate_source(plate),
+                metadata=(
+                    None
+                    if context.base
+                    else ProjectIntent(title=f"Aluminum plate · {width_mm:g} × {depth_mm:g} mm")
+                ),
             ),
             label,
         )

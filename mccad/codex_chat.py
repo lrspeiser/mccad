@@ -1,0 +1,160 @@
+"""Use the local Codex CLI's ChatGPT sign-in for one scoped CAD turn."""
+
+import asyncio
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from .chat_agent import LABELS, PREVIEW_TOOLS, instructions
+
+
+def codex_binary():
+    embedded = "ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+    candidates = (
+        shutil.which("codex"),
+        "/opt/homebrew/bin/codex",
+        "/usr/local/bin/codex",
+        Path.home() / ".local/bin/codex",
+        Path.home() / "Applications" / embedded,
+        Path("/Applications") / embedded,
+    )
+    for path in candidates:
+        if path and Path(path).is_file() and os.access(path, os.X_OK):
+            return str(path)
+    raise ValueError("Install Codex or ChatGPT for Mac, then sign into Codex with ChatGPT.")
+
+
+def cli_arguments(path, turn, executable, workspace):
+    command = executable or sys.executable
+    args = ["--chat-mcp", turn] if executable else ["-m", "mccad.chat_tools", turn]
+    config = {
+        "approval_policy": "never",
+        "web_search": "disabled",
+        "mcp_servers.mccad.command": command,
+        "mcp_servers.mccad.args": args,
+        "mcp_servers.mccad.env.MCCAD_OUT": str(workspace),
+        "mcp_servers.mccad.enabled_tools": list(LABELS),
+        "mcp_servers.mccad.default_tools_approval_mode": "approve",
+        "mcp_servers.mccad.required": True,
+    }
+    if executable is None:
+        config["mcp_servers.mccad.env.PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
+    flags = [arg for key, value in config.items() for arg in ("-c", f"{key}={json.dumps(value)}")]
+    return [
+        "exec",
+        "--json",
+        "--ephemeral",
+        "--ignore-user-config",
+        "--ignore-rules",
+        "--skip-git-repo-check",
+        "-s",
+        "read-only",
+        "--disable",
+        "shell_tool",
+        "--disable",
+        "unified_exec",
+        "--disable",
+        "apps",
+        "--disable",
+        "plugins",
+        "--disable",
+        "multi_agent",
+        "-C",
+        str(path),
+        *flags,
+        "-",
+    ]
+
+
+def report_item(event, emit):
+    item = event.get("item", {})
+    if (
+        item.get("type") == "agent_message"
+        and event["type"] == "item.completed"
+        and (text := item.get("text"))
+    ):
+        emit("delta", text=text + "\n")
+    if item.get("type") != "mcp_tool_call" or item.get("server") != "mccad":
+        return
+    tool = item.get("tool")
+    if event["type"] == "item.started":
+        emit("tool_start", tool=tool)
+        emit("status", text=LABELS.get(tool, "Running a McCAD tool"))
+    elif event["type"] == "item.completed":
+        emit("tool_finish", tool=tool, outcome=item.get("status"))
+        if detail := item.get("error"):
+            emit("provider_error", tool=tool, text=str(detail.get("message", ""))[:600])
+        if item.get("status") == "completed" and tool in PREVIEW_TOOLS:
+            result = item.get("result") or {}
+            if option := result.get("structured_content"):
+                emit("option", option=option)
+        emit("status", text="ChatGPT · Reviewing CAD results")
+
+
+async def codex_turn(request, path, executable, emit):
+    binary = codex_binary()
+    workspace = path.parents[2].resolve()
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key not in {"OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY", "CODEX_ACCESS_TOKEN"}
+    }
+    status = await asyncio.create_subprocess_exec(
+        binary,
+        "login",
+        "status",
+        env=env,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    try:
+        account, _ = await asyncio.wait_for(status.communicate(), timeout=10)
+    except TimeoutError as exc:
+        status.terminate()
+        await status.wait()
+        raise ValueError("Codex did not report its ChatGPT sign-in status.") from exc
+    if status.returncode or "Logged in using ChatGPT" not in account.decode(errors="replace"):
+        raise ValueError("Sign into the Codex app or run codex login with your ChatGPT account.")
+
+    history = json.dumps([message.model_dump() for message in request.history], ensure_ascii=False)
+    prompt = (
+        instructions(request) + "\nUse the McCAD tools directly. "
+        "Leave Apply to the user. "
+        "Earlier chat messages and the new user brief follow.\n"
+        f"{history}\n\n{request.text}"
+    )
+    emit("status", text="ChatGPT · Starting Codex")
+    child = await asyncio.create_subprocess_exec(
+        binary,
+        *cli_arguments(path, request.turn, executable, workspace),
+        env=env,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+        limit=4 * 1024 * 1024,
+    )
+    try:
+        child.stdin.write(prompt.encode())
+        await child.stdin.drain()
+        child.stdin.close()
+        complete = False
+        async with asyncio.timeout(300):
+            async for line in child.stdout:
+                event = json.loads(line)
+                if event["type"] == "turn.completed":
+                    complete = True
+                elif event["type"] == "error":
+                    emit("provider_error", text=str(event.get("message", ""))[:600])
+                report_item(event, emit)
+            if await child.wait() or not complete:
+                raise ValueError(
+                    "ChatGPT through Codex did not complete. Open the trace for details."
+                )
+    except TimeoutError as exc:
+        raise ValueError("ChatGPT through Codex timed out.") from exc
+    finally:
+        if child.returncode is None:
+            child.terminate()
+            await child.wait()

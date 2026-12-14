@@ -70,9 +70,11 @@ async def ollama_turn(request, session, emit):
                 and not item.get("remote_model")
             ]
             if model not in local:
-                raise ValueError("The selected model is not installed locally in Ollama.")
+                raise ValueError(
+                    f"Ollama cannot find {model}. Install it with: ollama pull {model}"
+                )
             for _ in range(MAX_ROUNDS):
-                emit("status", text=f"Waiting for {model}")
+                emit("status", text=f"Ollama · Waiting for {model}")
                 reply = await response(
                     client,
                     {
@@ -99,7 +101,9 @@ async def ollama_turn(request, session, emit):
                         {"role": "tool", "tool_name": name, "content": json.dumps(result)}
                     )
         except httpx.RequestError as exc:
-            raise ValueError("Could not reach Ollama on this Mac.") from exc
+            raise ValueError(
+                "Could not reach Ollama on this Mac. Open Ollama and send again."
+            ) from exc
         except httpx.HTTPStatusError as exc:
             raise ValueError(f"Ollama returned HTTP {exc.response.status_code}.") from exc
     raise ValueError("The local model reached the CAD tool limit for this turn.")

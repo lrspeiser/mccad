@@ -24,6 +24,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var options: [ReviewItem] = []
     @Published private(set) var active: ReviewItem?
     @Published private(set) var model: ReviewScene?
+    @Published private(set) var draftProject: String?
     @Published private(set) var comparison: ViewerComparison?
     @Published private(set) var display: ModelDisplay = .solid
     private var preset: CameraPreset = .isometric
@@ -64,6 +65,38 @@ final class ReviewState: ObservableObject {
     private var requested: Set<String> = []
     private var lastFocus: Double = 0
 
+    func beginDesign(project: String) {
+        draftProject = project
+        active = nil
+        model = nil
+        comparison = nil
+        evidence = ReviewEvidence()
+        searchTrial = nil
+        geometry = nil
+        tolerances = nil
+        geometryMeasurement = nil
+        hitPoint = nil
+        structural = nil
+        thermal = nil
+        thermalDisplayed = false
+        mass = nil
+        shop = nil
+        pcb = nil
+        harness = nil
+        structuralField = nil
+        bom = nil
+        motion = nil
+        joint = nil
+        motionIndex = 0
+        part = nil
+        hidden = []
+        delta = [0, 0, 0]
+        requested = []
+        candidates = []
+        problem = nil
+        try? FileManager.default.removeItem(at: AppPaths.workspace.appendingPathComponent("desktop/selection.json"))
+    }
+
     func refresh() {
         do { try AppPaths.ensureWorkspace() }
         catch { problem = error.localizedDescription; return }
@@ -85,10 +118,13 @@ final class ReviewState: ObservableObject {
         if requestedAt > lastFocus, let id = call["run"] as? String,
            let option = live.first(where: { $0.id == id }) {
             lastFocus = requestedAt
-            choose(option, accents: Set(call["highlights"] as? [String] ?? []))
-        } else if followAgent, comparison == nil, let newest = live.first(where: { newIDs.contains($0.id) }) {
+            if draftProject == nil || draftProject == option.projectID {
+                choose(option, accents: Set(call["highlights"] as? [String] ?? []))
+            }
+        } else if draftProject == nil, followAgent, comparison == nil,
+                  let newest = live.first(where: { newIDs.contains($0.id) }) {
             choose(newest)
-        } else if active == nil, let first = current.first {
+        } else if draftProject == nil, active == nil, let first = current.first {
             choose(first)
         }
         receiveViewerCommands(live)
@@ -146,6 +182,7 @@ final class ReviewState: ObservableObject {
                 scene.applyMotion(first)
                 scene.resetCamera()
             }
+            draftProject = nil
             active = item
             var report = ReviewEvidence(item)
             if let summary = thermalReview?.summary {
@@ -518,19 +555,24 @@ final class ReviewState: ObservableObject {
         process.executableURL = Bundle.main.executableURL
         process.arguments = arguments
         let pipe = Pipe()
-        process.standardOutput = FileHandle.nullDevice
+        process.standardOutput = pipe
         process.standardError = pipe
         DispatchQueue.global(qos: .userInitiated).async {
             var trouble: String?
+            var lastLine: String?
             do {
                 try process.run()
                 let diagnostic = pipe.fileHandleForReading.readDataToEndOfFile()
                 process.waitUntilExit()
                 if process.terminationStatus != 0 {
                     trouble = String(decoding: diagnostic.suffix(2400), as: UTF8.self)
+                } else {
+                    lastLine = String(decoding: diagnostic, as: UTF8.self)
+                        .split(whereSeparator: \.isNewline).last.map(String.init)
                 }
             } catch { trouble = error.localizedDescription }
             let outcome = trouble
+            let output = lastLine
             DispatchQueue.main.async {
                 self.operation = nil
                 if let projectFile, outcome?.contains("PROJECT_EXISTS:") == true {
@@ -539,6 +581,16 @@ final class ReviewState: ObservableObject {
                     self.problem = outcome
                 }
                 self.refresh()
+                if let output, arguments.first == "--install",
+                   let item = self.options.first(where: { $0.revision == output && $0.step?.lastPathComponent == "original.step" }) {
+                    self.choose(item)
+                } else if let output, arguments.first == "--project",
+                          let data = output.data(using: .utf8),
+                          let result = try? JSONSerialization.jsonObject(with: data) as? JSONObject,
+                          let run = result["run"] as? String,
+                          let item = self.options.first(where: { $0.id == run }) {
+                    self.choose(item)
+                }
             }
         }
     }

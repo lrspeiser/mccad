@@ -56,6 +56,7 @@ struct ReviewItem: Identifiable, Equatable {
     let drawing: URL?
     let revision: String?
     let editableProject: String?
+    let projectID: String?
     let branch: String
     let sample: Bool
     let date: Date
@@ -152,7 +153,8 @@ struct ReviewItem: Identifiable, Equatable {
             .resourceValues(forKeys: [.contentModificationDateKey])
         return .init(id: sample ? "sample-" + run : run, title: title, subtitle: subtitle,
              folder: folder, viewer: folder.appendingPathComponent(name), step: step, drawing: drawing,
-             revision: rev, editableProject: project, branch: branch,
+             revision: rev, editableProject: project,
+             projectID: (provenance["project"] ?? manifest["project"]) as? String, branch: branch,
              sample: sample, date: values?.contentModificationDate ?? .distantPast)
     }
 
