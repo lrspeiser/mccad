@@ -75,6 +75,16 @@ struct WorkflowCAD: Decodable {
     let review_version: Int?
 }
 
+struct WorkflowActivityRow: Decodable, Identifiable {
+    let id: String
+    let text: String
+    let kind: String
+    let section: String?
+    let run: String?
+
+    var destination: WorkflowTab? { section.flatMap(WorkflowTab.init(panel:)) }
+}
+
 struct WorkflowDocument: Decodable {
     var version = 0
     var brief_version = 0
@@ -84,6 +94,8 @@ struct WorkflowDocument: Decodable {
     var review_brief_version: Int?
     var review_version: Int?
     var evidence: [String: WorkflowCAD] = [:]
+    var decision: CADDesignQuestion?
+    var activity: [WorkflowActivityRow]?
 
     var reviewNeedsUpdate: Bool { review != nil && review_brief_version != brief_version }
 }

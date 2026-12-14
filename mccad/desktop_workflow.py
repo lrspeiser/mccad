@@ -16,7 +16,11 @@ from .design_workflow import (
 def main():
     request = json.load(sys.stdin)
     action = request.pop("action")
-    if action == "notes":
+    if action == "parts":
+        from .project_parts import LocalPartsRequest, desktop_parts
+
+        result = desktop_parts(LocalPartsRequest.model_validate(request))
+    elif action == "notes":
         result = workflow_save_notes(WorkflowNotes.model_validate(request))
     elif action == "remove":
         result = workflow_attachment_remove(AttachmentRemove.model_validate(request))

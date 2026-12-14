@@ -87,7 +87,7 @@ struct CADChatOption: Codable, Identifiable {
     }
 }
 
-struct CADDesignQuestion: Codable {
+struct CADDesignQuestion: Codable, Equatable {
     let prompt: String
     let suggestion: String
     let alternatives: [String]
@@ -149,13 +149,9 @@ struct CADChatHistory: Codable {
     }
 
     var designAnswers: String? {
-        guard let questions, !questions.isEmpty else { return nil }
-        let replies = questions.enumerated().compactMap { index, question -> String? in
-            guard let answer = questionAnswers?[index]?.value(for: question) else { return nil }
-            return "\(index + 1). \(question.prompt)\nAnswer: \(answer)"
-        }
-        guard replies.count == questions.count else { return nil }
-        return "My answers to the design questions\n\n" + replies.joined(separator: "\n\n")
+        guard let question = questions?.first,
+              let answer = questionAnswers?[0]?.value(for: question) else { return nil }
+        return answer
     }
 
     var transcript: String {
@@ -271,6 +267,13 @@ final class CADChatState: ObservableObject {
         error = nil
     }
 
+    func syncDecision(_ question: CADDesignQuestion?) {
+        guard history.questions?.first != question else { return }
+        history.questions = question.map { [$0] }
+        history.questionAnswers = nil
+        persist()
+    }
+
     func setQuestionAnswer(_ answer: CADQuestionAnswer, at index: Int) {
         guard !running, history.questions?.indices.contains(index) == true else { return }
         var answers = history.questionAnswers ?? [:]
@@ -282,7 +285,7 @@ final class CADChatState: ObservableObject {
 
     func submitDesignAnswers(provider: CADChatProvider, model: String) {
         guard let answers = history.designAnswers else { return }
-        send(answers, provider: provider, model: model, clearDraft: false)
+        send(answers, provider: provider, model: model, clearDraft: false, answering: true)
     }
 
     func analyzeBrief() {
@@ -298,11 +301,15 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
-    func send(provider: CADChatProvider, model: String, viewing: String?) {
-        send(draft, provider: provider, model: model, clearDraft: true, viewing: viewing)
+    func send(provider: CADChatProvider, model: String, viewing: String?,
+              selected: String? = nil, edge: CADTopologyReference? = nil) {
+        send(draft, provider: provider, model: model, clearDraft: true, viewing: viewing,
+             selected: selected, edge: edge)
     }
 
-    private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool, viewing: String? = nil) {
+    private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
+                      viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
+                      answering: Bool = false) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
@@ -314,10 +321,12 @@ final class CADChatState: ObservableObject {
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         if let base = history.revision { context["base"] = base }
-        if let part = history.selection { context["selection"] = part }
-        if let topology = history.topology { context["topology"] = topology.context }
+        if let part = selected ?? history.selection { context["selection"] = part }
+        if let topology = edge ?? (selected == nil ? history.topology : nil) {
+            context["topology"] = topology.context
+        }
         var messages = history.messages
-        if let questionText = history.questionText {
+        if answering, let questionText = history.questionText {
             messages.append(CADChatMessage(role: "assistant", text: questionText))
         }
         let recent = messages.filter { $0.iteration == nil }.suffix(6).map {
@@ -326,6 +335,7 @@ final class CADChatState: ObservableObject {
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
         if let brief = history.brief { packet["brief"] = brief }
+        if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
         if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         if history.applied == nil, let previous = history.turn {
             let choice = history.options.first { $0.id == viewing }
@@ -339,8 +349,6 @@ final class CADChatState: ObservableObject {
         history.turn = turn
         history.options = []
         history.applied = nil
-        history.questions = nil
-        history.questionAnswers = nil
         messages.append(CADChatMessage(role: "user", text: text))
         history.messages = messages
         if clearDraft { draft = "" }
@@ -559,9 +567,11 @@ final class CADChatState: ObservableObject {
                   let encoded = try? JSONSerialization.data(withJSONObject: data),
                   let questions = try? JSONDecoder().decode([CADDesignQuestion].self, from: encoded)
             else { return }
-            history.questions = questions
-            history.questionAnswers = nil
-            persist()
+            syncDecision(questions.first)
+        case "question_resolved":
+            if history.questions?.first?.prompt == message["prompt"] as? String {
+                syncDecision(nil)
+            }
         case "iteration":
             guard let row = message["checkpoint"],
                   let data = try? JSONSerialization.data(withJSONObject: row),

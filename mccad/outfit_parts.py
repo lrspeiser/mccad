@@ -255,7 +255,7 @@ def connections(root, p):
 
 def purchasing(root, p, buy):
     motor, can, sensor = connections(root, p)
-    cat = catalog()
+    cat = catalog(p.get("module", "x2"))
     rows = [r for r in cat["core"] if r["sku"] != "WCP-1315"] + [
         next(t for t in tubes() if t["sku"] == p["tube"])
     ]

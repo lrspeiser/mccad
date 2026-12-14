@@ -92,7 +92,8 @@ struct ReviewItem: Identifiable, Equatable {
         let study = (manifest["native_motion"] as? JSONObject)?["status"] as? String
         let revisionLabel = rev.map { state + " " + String($0.prefix(8)) }
         let runLabel = study.map { "Motion " + $0 + " · " + String((rev ?? "").prefix(8)) }
-        let drawing = files["drawing.pdf"].map { _ in folder.appendingPathComponent("drawing.pdf") }
+        let drawing = ["drawing.pdf", "shop.pdf"].first { files[$0] != nil }
+            .map { folder.appendingPathComponent($0) }
         let drawingLabel = drawing.map { _ in "Drawing review · " + String((rev ?? "").prefix(8)) }
         let jointLabel = (manifest["joint_check"] as? JSONObject).map { _ in
             "Fastener review · " + String((rev ?? "").prefix(8))
@@ -159,6 +160,14 @@ struct ReviewItem: Identifiable, Equatable {
              projectID: (provenance["project"] ?? manifest["project"]) as? String, branch: branch,
              sample: sample, iterationPhase: manifest["iteration_phase"] as? String,
              date: values?.contentModificationDate ?? .distantPast)
+    }
+
+    var fabricationFiles: [String] {
+        let files = json(folder.appendingPathComponent("manifest.json"))["sha256"] as? [String: String] ?? [:]
+        return files.keys.filter { name in
+            name.hasPrefix("part-") && name.hasSuffix(".step") || name.hasSuffix(".dxf")
+                || ["make.csv", "buy.csv", "family-buy.csv", "drill.csv", "shop-release.zip"].contains(name)
+        }.sorted()
     }
 
     func checkedViewer() throws -> Data {

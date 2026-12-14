@@ -17,6 +17,7 @@ from pydantic import Field, model_validator
 
 from .api import outputs
 from .assembly_edit import Handle
+from .delivery import signed_bytes
 from .packages import verified_manifest
 from .project_intent import Name
 from .revisions import Branch, Conflict, Missing, Project
@@ -124,6 +125,93 @@ class WorkflowEvidence(WorkflowProject):
     handle: Handle
 
 
+class DesignDecision(Strict):
+    prompt: Annotated[str, Field(min_length=1, max_length=280)]
+    suggestion: Annotated[str, Field(min_length=1, max_length=280)]
+    alternatives: list[Annotated[str, Field(min_length=1, max_length=280)]] = Field(
+        default_factory=list, max_length=1
+    )
+
+
+class WorkflowDecision(WorkflowProject):
+    question: DesignDecision | None = None
+    draft: Handle | None = None
+    expected_prompt: str | None = Field(default=None, max_length=280)
+    answer: str | None = Field(default=None, min_length=1, max_length=2800)
+
+
+def workflow_decision(request):
+    if request.question is not None:
+        if request.draft is None or request.answer is not None:
+            raise ValueError("Provide a CAD draft and one question")
+        _, manifest, _, _ = verified_manifest(request.draft)
+        if (manifest.get("project"), manifest.get("branch", "main")) != (
+            request.project,
+            request.branch,
+        ) or not manifest.get("solids"):
+            raise ValueError("Use a CAD draft from the same project and branch")
+    elif not request.expected_prompt or not request.answer:
+        raise ValueError("Supply the current question and the user's answer")
+    with store(request, write=True) as state:
+        current = state.get("decision")
+        prompt = current["prompt"] if current else None
+        if prompt != request.expected_prompt:
+            raise ValueError("The current design question changed")
+        if request.question is None:
+            answers = state.get("decision_answers", [])
+            state["decision_answers"] = (answers + [{"prompt": prompt, "answer": request.answer}])[
+                -24:
+            ]
+        state["decision"] = request.question.model_dump() if request.question else None
+        state["version"] += 1
+        return state
+
+
+class WorkflowFocus(WorkflowProject):
+    panel: Literal["brief", "options", "checks", "parts", "files"]
+
+
+def workflow_focus(request):
+    from .viewer import enqueue
+
+    return enqueue("workflow", **request.model_dump())
+
+
+class WorkflowActivity(WorkflowProject):
+    id: Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
+    text: str = Field(min_length=1, max_length=2000)
+    kind: Literal["request", "agent"] = "agent"
+    section: Literal["brief", "options", "checks", "parts", "files"] | None = None
+    handle: Handle | None = None
+
+
+def workflow_activity(request):
+    run = None
+    if request.handle:
+        root, manifest, _, _ = verified_manifest(request.handle)
+        provenance = (
+            json.loads(signed_bytes(root, manifest, "provenance.json"))
+            if "provenance.json" in manifest["sha256"]
+            else {}
+        )
+        if (
+            manifest.get("project") or provenance.get("project"),
+            manifest.get("branch", "main"),
+        ) != (request.project, request.branch):
+            raise ValueError("Activity evidence belongs to a different project or branch")
+        run = manifest["run"]
+    line = request.model_dump(exclude={"project", "branch", "handle"}) | {"run": run}
+    with store(request, write=True) as state:
+        activity = state.get("activity", [])
+        current = next((event for event in activity if event["id"] == request.id), None)
+        if current is not None and current != line:
+            raise ValueError("That activity ID already describes a different event")
+        if current is None:
+            state["activity"] = (activity + [line])[-100:]
+            state["version"] += 1
+        return state
+
+
 def empty(request):
     return {
         "project": request.project,
@@ -136,6 +224,9 @@ def empty(request):
         "review_brief_version": None,
         "review_version": None,
         "evidence": {},
+        "decision": None,
+        "decision_answers": [],
+        "activity": [],
     }
 
 

@@ -26,6 +26,8 @@ final class ReviewState: ObservableObject {
     @Published private(set) var model: ReviewScene?
     @Published private(set) var draftProject: String?
     @Published private(set) var comparison: ViewerComparison?
+    @Published private(set) var workflowFocus: WorkflowTab?
+    @Published private(set) var workflowFocusID: String?
     @Published private(set) var display: ModelDisplay = .solid
     @Published private(set) var assemblyColors: AssemblyColors = .materials
     @Published private(set) var scaleReference: ScaleReference = .hidden
@@ -317,6 +319,12 @@ final class ReviewState: ObservableObject {
               let file = name.map({ active.folder.appendingPathComponent($0) }) ?? active.step
         else { return }
         openVerified(file, in: active, label: "Checking STEP", reveal: true)
+    }
+
+    func showFabricationFile(_ name: String) {
+        guard let active, operation == nil, active.fabricationFiles.contains(name) else { return }
+        openVerified(active.folder.appendingPathComponent(name), in: active,
+                     label: "Checking fabrication file", reveal: true)
     }
 
     func openDrawing() {
@@ -825,6 +833,13 @@ extension ReviewState {
             return item
         }
         switch command.action {
+        case .workflow:
+            guard let project = command.project, let panel = command.panel.flatMap(WorkflowTab.init(panel:)),
+                  focusedProject == CADProjectKey(project: project, branch: command.branch ?? "main") else {
+                throw ReviewError.invalid("Open the specified project and branch before focusing its workflow.")
+            }
+            workflowFocus = panel
+            workflowFocusID = command.id
         case .open:
             guard let target = command.target, choose(try resolved(target)) else {
                 throw ReviewError.invalid("Could not open the signed model.")

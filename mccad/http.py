@@ -67,15 +67,21 @@ from .design_workflow import (
     AttachmentRead,
     AttachmentRemove,
     AttachmentUpload,
+    WorkflowActivity,
+    WorkflowDecision,
     WorkflowEvidence,
+    WorkflowFocus,
     WorkflowNotes,
     WorkflowProject,
     WorkflowReviewWrite,
     upload_attachment,
+    workflow_activity,
     workflow_analyze,
     workflow_attach,
     workflow_attachment_read,
     workflow_attachment_remove,
+    workflow_decision,
+    workflow_focus,
     workflow_link_evidence,
     workflow_read,
     workflow_save_notes,
@@ -144,6 +150,7 @@ from .project_history import (
     project_open,
     projects,
 )
+from .project_parts import ProjectPartsRequest, project_parts
 from .project_setup import (
     ProjectConfigure,
     ProjectCreate,
@@ -240,6 +247,9 @@ from .viewer import (
 )
 
 COMMANDS = {
+    "/v2/workflow/activity": (WorkflowActivity, workflow_activity),
+    "/v2/workflow/focus": (WorkflowFocus, workflow_focus),
+    "/v2/workflow/decision": (WorkflowDecision, workflow_decision),
     "/v2/workflow/evidence": (WorkflowEvidence, workflow_link_evidence),
     "/v2/workflow/review": (WorkflowReviewWrite, workflow_save_review),
     "/v2/workflow/analyze": (WorkflowProject, workflow_analyze),
@@ -252,6 +262,7 @@ COMMANDS = {
     "/v2/catalog/part": (ProductKey, catalog_part_get),
     "/v2/catalog/lock": (CatalogLock, catalog_lock),
     "/v2/catalog/offer": (CatalogOffer, catalog_offer),
+    "/v2/parts/estimate": (ProjectPartsRequest, project_parts),
     "/v2/bom/generate": (BOM, bom_generate),
     "/v2/bom/compare": (CompareBOM, bom_compare),
     "/v2/bom/order-list": (OrderWorksheet, order_list_export),

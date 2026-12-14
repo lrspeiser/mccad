@@ -53,14 +53,20 @@ from .design_workflow import (
     AttachmentRead,
     AttachmentRemove,
     AttachmentUpload,
+    WorkflowActivity,
+    WorkflowDecision,
     WorkflowEvidence,
+    WorkflowFocus,
     WorkflowNotes,
     WorkflowProject,
     WorkflowReviewWrite,
+    workflow_activity,
     workflow_analyze,
     workflow_attach,
     workflow_attachment_read,
     workflow_attachment_remove,
+    workflow_decision,
+    workflow_focus,
     workflow_link_evidence,
     workflow_read,
     workflow_save_notes,
@@ -120,6 +126,7 @@ from .project_history import (
     projects,
 )
 from .project_history import project_open as open_native_project
+from .project_parts import ProjectPartsRequest, project_parts
 from .project_setup import (
     ProjectConfigure,
     ProjectCreate,
@@ -210,6 +217,12 @@ def catalog_offer(request: CatalogOffer) -> dict[str, object]:
 def catalog_lock(request: CatalogLock) -> dict[str, object]:
     """Preview revision-specific make, buy and stockroom assignments for accepted native parts."""
     return lock_catalog(request)
+
+
+@server.tool(name="project_parts")
+async def estimate_project_parts(request: ProjectPartsRequest) -> dict[str, object]:
+    """Read the parts and pack-price estimate for a specific CAD result. Refresh exact public vendor prices."""
+    return await asyncio.to_thread(project_parts, request)
 
 
 @server.tool()
@@ -662,6 +675,24 @@ def design_motion(request: Travel) -> dict[str, object]:
     occurrence IDs and a world-space axis. Returns signed STEP poses, clearance
     evidence and a MuJoCo model. Inspect motion.status before using the design."""
     return analyze(request)
+
+
+@server.tool(name="workflow_activity_append")
+def append_workflow_activity(request: WorkflowActivity) -> dict[str, object]:
+    """Show an external agent's project update beside the in-app conversation with optional linked CAD."""
+    return workflow_activity(request)
+
+
+@server.tool(name="workflow_focus")
+def focus_workflow_panel(request: WorkflowFocus) -> dict[str, object]:
+    """Open a project drawer panel on the connected Mac for the active project and branch."""
+    return workflow_focus(request)
+
+
+@server.tool(name="workflow_decision")
+def update_workflow_decision(request: WorkflowDecision) -> dict[str, object]:
+    """Ask one decision after publishing a signed draft, or record the user's answer."""
+    return workflow_decision(request)
 
 
 @server.tool(name="workflow_read")

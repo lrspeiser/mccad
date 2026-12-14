@@ -6,7 +6,7 @@ from .swerve import BORE, ROTATIONS, H, W, Z, blanks
 from .swerve import PLATE as T
 
 LIMITS = [
-    "Practice base. WCP X2 standard only. Systemcore fit is based on the public simplified CAD. Confirm production device, ports and season rules before drilling or wiring.",
+    "Practice base. WCP X2/X2i tube mount. Systemcore fit is based on the public simplified CAD. Confirm production device, ports and season rules before drilling or wiring.",
     "Purchased devices, straps and hardware use nominal clearance envelopes. No routed wire solids, compressed fabric, strap buckles, terminals or insulation in the mass model.",
     "Model mass excludes the four vendor modules. Separate static beam and fastener screens do not qualify impacts, load sharing, tube crush, battery retention, fatigue or pullout.",
     "Confirm tool access, tolerance and actual bolt grip. Trial assemble, inspect the harness and test steering and retention without power before commissioning.",
@@ -186,6 +186,19 @@ def integrated(graph, p, *, measure=False):
                     cut(k, box(x, y, -1, u, u, h + 2))
                     cut(k, cyl(x or u, y or u, -1, 2 * A, h + 2))
                     v -= h * (u * u + 0.75 * pi * A * A)
+            if p.get("module") == "x2i" and not p.get("unrelieved_pan"):
+                # X2i's fixed X60 bodies descend into the pan plane. Keep the
+                # existing rail holes and add two local motor pockets per corner.
+                near = 44 - A
+                span = 120 - 44
+                extension = 215 - NOTCH
+                for long, cross, turned in [(l, b, False), (b, l, True)]:
+                    for along in (u, long - u - extension):
+                        for across in (near, cross - near - span):
+                            x, y = (across, along) if turned else (along, across)
+                            dx, dy = (span, extension) if turned else (extension, span)
+                            cut(k, box(x, y, -1, dx, dy, h + 2))
+                            v -= h * dx * dy
         for x, y, diam, role, face in j["holes"]:
             if role == "X2":
                 continue

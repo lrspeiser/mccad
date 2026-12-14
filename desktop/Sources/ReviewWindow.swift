@@ -30,8 +30,10 @@ struct ReviewWindow: View {
     @State private var connection = false
     @StateObject private var workflow = WorkflowState()
     @State private var workflowTab = WorkflowTab.brief
+    @State private var showProjectDrawer = false
+    @StateObject private var parts = ProjectPartsState()
+    @State private var vendorFit: VendorFitSummary?
     @State private var showInspector = false
-    @State private var showResults = false
     @State private var dimensionEdit: SketchDimensionEdit?
     @State private var mateEdit: MatePositionEdit?
     @State private var pathEdit: CADPathAction?
@@ -42,45 +44,52 @@ struct ReviewWindow: View {
             header
             Divider()
             HStack(spacing: 0) {
-                sidebar.frame(width: 250)
-                Divider()
-                VStack(spacing: 0) {
-                    workflowNavigation
+                if showProjectDrawer {
+                    projectDrawer.frame(width: 288)
                     Divider()
+                }
+                VStack(spacing: 0) {
                     VSplitView {
-                        viewport.frame(minHeight: 225, idealHeight: 420, maxHeight: .infinity)
-                        if workflowTab == .cad && showInspector {
+                        viewport.frame(minHeight: 280, idealHeight: 540, maxHeight: .infinity)
+                        if showInspector {
                             Group {
                                 if let comparison = state.comparison {
                                     compareInspector(comparison.report)
                                 } else { details }
-                            }.frame(minHeight: 168, idealHeight: 295)
-                        } else {
-                            WorkflowPane(tab: workflowTab, workflow: workflow, chatBusy: chat.running,
-                                         analyze: { chat.analyzeBrief() }, view: { state.openRun($0) })
-                                .frame(minHeight: 168, idealHeight: 290)
+                            }.frame(minHeight: 168, idealHeight: 240)
                         }
                     }
-                }.frame(minWidth: 464, maxWidth: .infinity, maxHeight: .infinity)
+                    Divider()
+                    selectionStrip
+                }.frame(minWidth: 345, maxWidth: .infinity, maxHeight: .infinity)
                 Divider()
                 CADChatPane(chat: chat, active: state.active, part: state.part,
                             edge: state.topology, edgeTitle: state.pickedEdge?.title,
                             items: state.options, visibleRun: state.active?.id,
-                            select: { state.openRun($0, iteration: $1) })
-                    .frame(width: 347)
+                            select: { state.openRun($0, iteration: $1) },
+                            openProjectSection: openProjectSection,
+                            activity: workflow.document.activity ?? [])
+                    .frame(width: 340)
             }
             Divider()
             footer
         }
         .textSelection(.enabled)
         .background(Color(nsColor: .windowBackgroundColor))
-        .frame(minWidth: 1040, minHeight: 650)
+        .frame(minWidth: 1020, minHeight: 650)
+        .task(id: pricingRun) { await parts.open(pricingRun) }
         .onReceive(tick) { _ in state.refresh(); workflow.refresh() }
         .onAppear {
             state.refresh()
             showChatProject()
         }
+        .onChange(of: state.workflowFocusID) { _, _ in
+            if let section = state.workflowFocus { openProjectSection(section) }
+        }
         .onChange(of: chat.history.key) { _, _ in showChatProject() }
+        .onChange(of: workflow.document.decision) { _, decision in
+            chat.syncDecision(decision)
+        }
         .onChange(of: chat.presentation?.id) { _, _ in
             if let view = chat.presentation, state.followAgent {
                 state.openRun(view.id, iteration: view.iteration)
@@ -91,6 +100,11 @@ struct ReviewWindow: View {
             state.openCADFile(url)
         }
         .onChange(of: state.active?.id) { _, _ in
+            vendorFit = state.active.flatMap { item in
+                let file = item.folder.appendingPathComponent("vendor-fit.json")
+                guard let bytes = try? item.checkedFile(file) else { return nil }
+                return try? JSONDecoder().decode(VendorFitSummary.self, from: bytes)
+            }
             jointIndex = 0
             structuralIndex = 0
             if let analysis = state.structural {
@@ -122,7 +136,6 @@ struct ReviewWindow: View {
                            current: edit.dimension.value, unit: edit.dimension.unit) { value in
                 chat.previewDimension(project: edit.project, revision: edit.revision, branch: edit.branch,
                                       feature: edit.feature, dimension: edit.dimension, value: value)
-                workflowTab = .cad
             }
         }
         .sheet(item: $mateEdit) { edit in
@@ -133,7 +146,6 @@ struct ReviewWindow: View {
                                             "values": [edit.coordinate.id: value]]
                 chat.previewFeature(project: edit.project, revision: edit.revision, branch: edit.branch,
                                     feature: "mate." + edit.mate.id, edit: operation, label: edit.mate.title)
-                workflowTab = .cad
             }
         }
         .sheet(item: $pathEdit) { action in
@@ -204,145 +216,140 @@ struct ReviewWindow: View {
         if chat.history.key == project.id { showChatProject() }
     }
 
-    private var workflowNavigation: some View {
-        HStack(spacing: 4) {
-            ForEach(WorkflowTab.allCases) { section in
-                Button {
-                    workflowTab = section
-                    showInspector = false
-                } label: {
-                    Text(section.rawValue)
-                        .font(.caption.weight(.semibold))
-                        .multilineTextAlignment(.center)
-                        .padding(.vertical, 7)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(workflowTab == section ? accent.opacity(0.17) : .clear,
-                                    in: RoundedRectangle(cornerRadius: 6))
+    private var pricingRun: String? {
+        guard let item = state.active, !item.sample, !item.iteration else { return nil }
+        return item.id
+    }
+
+    private func openProjectSection(_ section: WorkflowTab) {
+        workflowTab = section
+        showProjectDrawer = true
+    }
+
+    private var projectDrawer: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("Project contents").font(.headline)
+                Spacer()
+                Button("Close project drawer", systemImage: "xmark") {
+                    showProjectDrawer = false
+                }.labelStyle(.iconOnly).buttonStyle(.borderless)
+            }.padding(12)
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(WorkflowTab.allCases) { section in
+                    Button {
+                        workflowTab = section
+                    } label: {
+                        Label(section.rawValue, systemImage: section.icon)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8).padding(.vertical, 6)
+                            .background(workflowTab == section ? accent.opacity(0.14) : .clear,
+                                        in: RoundedRectangle(cornerRadius: 6))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(workflowTab == section ? .isSelected : [])
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(workflowTab == section ? .isSelected : [])
-            }
-        }.padding(.horizontal, 8).padding(.vertical, 4).frame(height: 42)
+            }.padding(.horizontal, 8).padding(.bottom, 8)
+            Divider()
+            WorkflowPane(tab: workflowTab, workflow: workflow, chatBusy: chat.running,
+                         analyze: { chat.analyzeBrief() }, view: { state.openRun($0) },
+                         chatBrief: chat.history.brief,
+                         parts: ProjectPartsPane(parts: parts, run: pricingRun, selected: state.part,
+                                                highlight: state.highlight),
+                         files: AnyView(projectFiles), vendorFit: vendorFit,
+                         highlight: state.highlight)
+        }
+        .background(.quaternary.opacity(0.10))
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "cube.transparent")
-                .font(.system(size: 25, weight: .medium)).foregroundStyle(accent)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("McCAD").font(.system(size: 19, weight: .semibold))
-                Text("Design review").foregroundStyle(.secondary).font(.caption)
-            }
-            Spacer()
-            Toggle("Follow agent", isOn: $state.followAgent).toggleStyle(.switch)
-                .controlSize(.small).padding(.trailing, 8)
+        HStack(spacing: 10) {
             Menu {
-                Button("Open from path…") { pathEdit = .open }
-            } label: {
-                Label("Open CAD", systemImage: "folder")
-            } primaryAction: { state.openCAD() }
-                .disabled(state.operation != nil)
-            Button("Inspector", systemImage: "sidebar.right") {
-                showInspector = workflowTab != .cad || !showInspector
-                workflowTab = .cad
-            }
-            Button("Connect agent", systemImage: "link") { connection = true }
-                .buttonStyle(.borderedProminent).tint(accent)
-        }
-        .padding(.horizontal, 18).padding(.vertical, 11)
-    }
-
-    private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Projects").font(.headline)
-                Spacer()
-                Button("New", systemImage: "plus") { chat.newChat() }
-                    .controlSize(.small)
+                Button("New Design", systemImage: "plus") { chat.newChat() }
                     .disabled(chat.running || state.operation != nil)
                     .accessibilityIdentifier("new-design")
-                    .help("Create a new project")
-            }.padding(.horizontal, 14)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    ForEach(projects) { project in
-                        sidebarRow(project.title, subtitle: project.subtitle,
-                                   icon: project.item == nil ? "doc" : "cube",
-                                   selected: chat.history.key == project.id) {
-                            select(project)
+                Button("Open CAD…", systemImage: "folder") { state.openCAD() }
+                    .disabled(state.operation != nil)
+                Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
+                if !projects.isEmpty { Divider() }
+                ForEach(projects) { project in
+                    Button(project.title) { select(project) }.disabled(chat.running)
+                }
+                if !state.options.isEmpty {
+                    Menu("CAD results") {
+                        ForEach(state.options.prefix(40)) { item in
+                            Button(item.title + " · " + item.subtitle) { state.showResult(item) }
                         }
-                        .disabled(chat.running)
-                        .accessibilityIdentifier("project-\(project.id.project)-\(project.id.branch)")
-                    }
-                    DisclosureGroup("CAD results", isExpanded: $showResults) {
-                        ForEach(state.options) { option in
-                            sidebarRow(option.title, subtitle: option.subtitle,
-                                       icon: option.sample ? "cube" : "clock.arrow.circlepath",
-                                       selected: state.active?.id == option.id) {
-                                state.showResult(option)
-                            }
-                        }
-                    }
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 5)
-                }.padding(.horizontal, 10)
-            }.frame(maxHeight: 214)
-            Divider()
-            VStack(alignment: .leading, spacing: 7) {
-                HStack {
-                    Text("Occurrences").font(.headline)
-                    Spacer()
-                    if let count = state.model?.names.count {
-                        Text(count.formatted()).monospacedDigit().foregroundStyle(.secondary).font(.caption)
                     }
                 }
-                TextField("Filter parts", text: $filter)
-                    .textFieldStyle(.roundedBorder).accessibilityLabel("Filter occurrences")
-            }.padding(.horizontal, 14)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 1) {
-                    ForEach((state.model?.names ?? []).filter {
-                        filter.isEmpty || $0.localizedStandardContains(filter)
-                    }, id: \.self) { name in
-                        Button { state.select(name) } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: state.hidden.contains(name) ? "eye.slash" : "cube")
-                                    .font(.caption).foregroundStyle(.secondary)
-                                Text(name).lineLimit(1)
-                                Spacer(minLength: 3)
-                            }
-                            .font(.system(size: 11, design: .monospaced))
-                            .padding(.vertical, 5).padding(.horizontal, 8)
-                            .background(state.part == name ? accent.opacity(0.15) : .clear,
-                                        in: RoundedRectangle(cornerRadius: 5))
-                            .contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                    }
-                }.padding(.horizontal, 8)
+            } label: {
+                Label("Projects", systemImage: "folder")
+            }.fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                Text("McCAD").font(.caption).foregroundStyle(.secondary)
+                Text(chat.history.displayName).font(.headline).lineLimit(1)
             }
-        }.padding(.top, 13)
+            Spacer()
+            Button("Project", systemImage: "sidebar.left") { showProjectDrawer.toggle() }
+                .accessibilityIdentifier("project-drawer")
+            Menu {
+                Toggle("Follow agent", isOn: $state.followAgent)
+                Button(showInspector ? "Hide Inspector" : "Show Inspector") { showInspector.toggle() }
+                Button("Connect agent…", systemImage: "link") { connection = true }
+            } label: {
+                Label("More workspace actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+            }.fixedSize()
+        }.padding(.horizontal, 14).padding(.vertical, 10)
     }
 
-    private func sidebarRow(_ title: String, subtitle: String, icon: String, selected: Bool,
-                            action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 9) {
-                Image(systemName: icon).foregroundStyle(selected ? accent : .secondary)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+    private var selectionStrip: some View {
+        HStack(spacing: 10) {
+            Menu {
+                TextField("Filter parts", text: $filter)
+                ForEach((state.model?.names ?? []).filter {
+                    filter.isEmpty || $0.localizedStandardContains(filter)
+                }, id: \.self) { name in
+                    Button(name) { state.select(name) }
                 }
-                Spacer(minLength: 2)
+            } label: { Label("Model parts", systemImage: "cube") }
+            .fixedSize().disabled(state.model == nil)
+            if let selection = state.pickedEdge?.title ?? state.part {
+                Text(selection).font(.caption.monospaced()).lineLimit(1)
+                    .accessibilityIdentifier("selected-occurrence")
+                Spacer()
+                Button("Inspect", systemImage: "sidebar.right") { showInspector = true }
+                Button(state.part.map(state.hidden.contains) == true ? "Show" : "Hide") { state.toggleHide() }
+            } else {
+                Text(state.model == nil ? "Start in CAD Chat" : "Click a part to select it")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
             }
-            .padding(9).frame(maxWidth: .infinity, alignment: .leading)
-            .background(selected ? accent.opacity(0.13) : .clear, in: RoundedRectangle(cornerRadius: 7))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .contextMenu {
-            Button("Copy design name") { putOnClipboard(title) }
-            Button("Copy revision details") { putOnClipboard(subtitle) }
+        }.padding(.horizontal, 12).padding(.vertical, 8)
+    }
+
+    private var projectFiles: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let project = state.active?.editableProject, let revision = state.active?.revision {
+                Button("Save editable project…") { state.saveProject() }.disabled(state.operation != nil)
+                Button("Save to path…") { pathEdit = .save(project: project, revision: revision) }
+            }
+            if state.active?.drawing != nil {
+                Button("Open drawing") { state.openDrawing() }.disabled(state.operation != nil)
+            }
+            if state.active?.step != nil {
+                Button("Show STEP in Finder") { state.showSTEP() }.disabled(state.operation != nil)
+            }
+            if let files = state.active?.fabricationFiles, !files.isEmpty {
+                DisclosureGroup("Part files and shop exports") {
+                    ForEach(files, id: \.self) { name in
+                        Button(name) { state.showFabricationFile(name) }.buttonStyle(.link)
+                    }
+                }
+            }
+            if state.bom != nil {
+                Button("BOM CSV") { state.showBOMFile("bom.csv") }
+                Button("Order CSV") { state.showBOMFile("order-list.csv") }
+            }
         }
     }
 
@@ -434,7 +441,7 @@ struct ReviewWindow: View {
             Button("Fit models") { state.resetCamera() }
         } label: {
             Label("View", systemImage: "viewfinder")
-        }.controlSize(.small)
+        }.controlSize(.small).fixedSize()
     }
 
     private func comparisonViewport(_ comparison: ViewerComparison, model: ReviewScene) -> some View {
@@ -1384,22 +1391,8 @@ struct ReviewWindow: View {
                 Text("Local workspace")
             }
             Spacer()
-            if let project = state.active?.editableProject, let revision = state.active?.revision {
-                Menu {
-                    Button("Save to path…") { pathEdit = .save(project: project, revision: revision) }
-                } label: {
-                    Text("Save project…")
-                } primaryAction: { state.saveProject() }
-                    .disabled(state.operation != nil)
-            }
-            if state.active?.drawing != nil {
-                Button("Open drawing") { state.openDrawing() }.disabled(state.operation != nil)
-            }
-            if state.active?.step != nil {
-                Button("Show STEP") { state.showSTEP() }.disabled(state.operation != nil)
-            }
-            if let solids = state.evidence.solids { Text("\(solids) STEP solids") }
-            if state.pcb == nil, let mass = state.evidence.mass { Text(String(format: "%.2f kg modeled", mass / 1000)) }
+            if let solids = vendorFit?.step_verified_solids ?? state.evidence.solids { Text("\(solids) STEP solids") }
+            if state.pcb == nil, let mass = state.evidence.mass { Text(String(format: vendorFit == nil ? "%.2f kg modeled" : "%.2f kg modeled · modules excluded", mass / 1000)) }
             if let sag = state.evidence.sag { Text(String(format: "%.3f mm predicted sag", sag)) }
             if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() }.buttonStyle(.link) }
         }.font(.caption).foregroundStyle(.secondary)

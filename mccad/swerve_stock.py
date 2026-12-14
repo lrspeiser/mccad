@@ -11,6 +11,19 @@ DRAWING = (
     "https://wcproducts.info/files/frc/drawings/Web-WCP-1701%20-%20Swerve%20X2%20(Tube%20Mount).pdf"
 )
 SHA = "8ba97ebf6fbd1c8c76e9d9747f14f22851a34db2f51d12c09e54633648ff579e"
+INVERTED_STEP = (
+    "https://wcproducts.info/files/frc/cad/WCP-1702%20-%20Swerve%20X2i%20(Tube%20Mount).STEP"
+)
+INVERTED_DRAWING = "https://wcproducts.info/files/frc/drawings/Web-WCP-1702%20-%20Swerve%20X2i%20(Tube%20Mount).pdf"
+INVERTED_SHA = "bcd90e402a8d1ab7f46ee30ea4a8358c481dee97a85ab90091ab623c4a130dc3"
+INVERTED_CORE = (
+    "KIT-0094",
+    "Inverted X2i tube mount kit",
+    "swerve-x2i",
+    4,
+    22499,
+    "One per corner. Select tube mount and the 8 mm SplineXS gear kit.",
+)
 TUBES = {"WCP-0921": (1.575, 1599), "WCP-1426": (2.362, 2199), "WCP-0922": (3.175, 2699)}
 CORE = [
     (
@@ -128,22 +141,25 @@ def tubes():
     ]
 
 
-def catalog():
+def catalog(module="x2"):
+    inverted = module == "x2i"
+    core = [INVERTED_CORE, *CORE[1:]] if inverted else CORE
     return {
         "observed": "2026-12-12",
         "vendor": "WestCoast Products",
         "currency": "USD",
         "scope": "Reference prices per sales unit. Recheck SKU, pack, price and availability. No tax, freight, labor or bring-up hardware.",
-        "core": [row(*entry) for entry in CORE],
+        "core": [row(*entry) for entry in core],
         "tube_options": tubes(),
-        "cad": STEP,
-        "sha256": SHA,
-        "drawing": DRAWING,
+        "cad": INVERTED_STEP if inverted else STEP,
+        "sha256": INVERTED_SHA if inverted else SHA,
+        "drawing": INVERTED_DRAWING if inverted else DRAWING,
         "kit": DOCS + "general-info/kit-contents/complete-kits",
         "hardware": DOCS + "general-info/kit-contents/individual-components",
         "ratio": DOCS + "general-info/kit-contents/ratio-kits",
         "mounting": DOCS + "applications/tube-mounting",
-        "included": "KIT-0093 includes WCP-1700 with ten WCP-0261 #10-32 x 2.5 in button screws per module. Confirm kit revision before use.",
+        "included": core[0][0]
+        + " includes WCP-1700 with ten WCP-0261 #10-32 x 2.5 in button screws per module. Confirm kit revision before use.",
     }
 
 
@@ -155,7 +171,7 @@ def write_csv(root, name, rows):
 
 
 def order(root, p):
-    cat = catalog()
+    cat = catalog(p.get("module", "x2"))
     buy = cat["core"] + [next(item for item in cat["tube_options"] if item["sku"] == p["tube"])]
     total = round(sum(item["extended_usd"] for item in buy), 2)
     write_csv(root, "buy.csv", buy)

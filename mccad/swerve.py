@@ -256,7 +256,7 @@ class Swerve(SwerveInputs, Requirement):
     compare_by = ("tube",)
     architecture_key = "tube"
     limitations = (
-        "Standard bottom-mounted WCP X2 only. Frame STEP and mass include four drilled tubes, four gussets and forty cylindrical screw envelopes. Purchased module mass is excluded.",
+        "Bottom-mounted WCP X2 or X2i tube pattern. Frame STEP and mass include four drilled tubes, four gussets and forty cylindrical screw envelopes. Purchased module mass is excluded.",
         "Independent illustrative static loads. Simply supported rail with reduced section throughout and elastic equal-stiffness bolt group with one screw removed in turn. No load path between these cases.",
         "No thread root, pullout, preload, crush, joint slip, overturning, impact, fatigue or whole chassis qualification. Inspect real hardware, tolerances and steering before use.",
         "No wiring, battery, deck, controller, bumpers or game compliance review. The vendor model shows one wheel pose. Drive constants need calibration.",
@@ -300,6 +300,8 @@ class Swerve(SwerveInputs, Requirement):
                 "wall_mm": wall,
                 "tube": sku,
             }
+            if self.module != "x2":
+                p["module"] = self.module
             if self.outfit:
                 p["outfit"] = True
             load = stress(self, p)

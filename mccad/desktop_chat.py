@@ -24,7 +24,13 @@ from .chatgpt_account import AccountStore, manage_account, require_pilot
 from .chatgpt_chat import chatgpt_turn
 from .codex_chat import codex_turn
 from .delivery import BundleRef
-from .design_workflow import WorkflowProject, review_inputs, workflow_read
+from .design_workflow import (
+    WorkflowDecision,
+    WorkflowProject,
+    review_inputs,
+    workflow_decision,
+    workflow_read,
+)
 from .desktop_bridge import Present, desktop_present
 from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
@@ -65,6 +71,7 @@ class Prompt(Strict):
     brief: str = Field(default="", max_length=3000)
     candidate: Candidate | None = None
     workflow_review: bool = False
+    answer_question: str | None = Field(default=None, max_length=280)
 
 
 class DimensionPreview(Strict):
@@ -281,6 +288,10 @@ async def local_turn(request, session):
 def apply(request: Apply):
     folder = turn_path(request.turn)
     context = Context.model_validate_json((folder / "context.json").read_bytes())
+    if workflow_read(WorkflowProject(project=context.project, branch=context.branch)).get(
+        "decision"
+    ):
+        raise ValueError("Answer the pending design decision before applying this draft")
     option = json.loads((folder / f"option-{request.option}.json").read_text())
     _, manifest, _, _ = verified_manifest(option["handle"])
     if (folder / "brief-scope.json").is_file():
@@ -341,6 +352,26 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                 read_candidate(request.context, turn_path, request.candidate),
             )
 
+    project = WorkflowProject(project=request.context.project, branch=request.context.branch)
+    pending = workflow_read(project).get("decision")
+    if pending and request.answer_question:
+        updated = workflow_decision(
+            WorkflowDecision(
+                project=project.project,
+                branch=project.branch,
+                expected_prompt=request.answer_question,
+                answer=request.text,
+            )
+        )
+        emit("question_resolved", prompt=pending["prompt"])
+        pending = updated.get("decision")
+    elif request.answer_question:
+        # Local histories from before shared questions remain answerable.
+        emit("question_resolved", prompt=request.answer_question)
+    if pending:
+        save(path, "pending-question.json", pending)
+        dialogue = "Pending design decision: " + pending["prompt"]
+        request = request.model_copy(update={"brief": (dialogue + "\n" + request.brief)[:3000]})
     workflow = None
     if agent:
         identity = WorkflowProject(project=request.context.project, branch=request.context.branch)

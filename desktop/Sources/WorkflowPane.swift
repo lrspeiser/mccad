@@ -4,13 +4,32 @@ import UniformTypeIdentifiers
 
 enum WorkflowTab: String, CaseIterable, Identifiable {
     case brief = "Brief"
-    case concepts = "Concepts"
-    case cad = "CAD & Fit"
-    case manufacturing = "Manufacturing"
-    case failure = "Failure & Validation"
-    case release = "Release"
+    case concepts = "Options"
+    case cad = "Checks"
+    case parts = "Parts & cost"
+    case release = "Files"
 
     var id: Self { self }
+    init?(panel: String) {
+        switch panel {
+        case "brief": self = .brief
+        case "options": self = .concepts
+        case "checks": self = .cad
+        case "parts": self = .parts
+        case "files": self = .release
+        default: return nil
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .brief: "doc.text"
+        case .concepts: "square.on.square"
+        case .cad: "checkmark.shield"
+        case .parts: "shippingbox"
+        case .release: "folder"
+        }
+    }
 }
 
 struct WorkflowPane: View {
@@ -19,6 +38,11 @@ struct WorkflowPane: View {
     let chatBusy: Bool
     let analyze: () -> Void
     let view: (String) -> Void
+    let chatBrief: String?
+    let parts: ProjectPartsPane
+    let files: AnyView
+    let vendorFit: VendorFitSummary?
+    let highlight: ([String]) -> Void
     @State private var pickingFile = false
 
     private var concepts: [WorkflowConcept] { workflow.document.review?.concepts ?? [] }
@@ -38,10 +62,19 @@ struct WorkflowPane: View {
                 switch tab {
                 case .brief: brief
                 case .concepts: conceptList
-                case .cad: cadList
-                case .manufacturing: manufacturing
-                case .failure: failures
-                case .release: release
+                case .cad:
+                    if let vendorFit { VendorFitPane(fit: vendorFit, highlight: highlight) }
+                    if !concepts.isEmpty {
+                        cadList
+                        DisclosureGroup("Manufacturing plans") { manufacturing }
+                        DisclosureGroup("Failure & validation") { failures }
+                    } else if vendorFit == nil {
+                        Text("Open a result to inspect fit, geometry, or analysis.").foregroundStyle(.secondary)
+                    }
+                case .parts: parts
+                case .release:
+                    files
+                    if !concepts.isEmpty { release }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,6 +105,8 @@ struct WorkflowPane: View {
                 if workflow.error != nil && workflow.unsaved { Button("Reload notes") { workflow.reloadNotes() } }
                 Button("Add file", systemImage: "paperclip") { pickingFile = true }.disabled(workflow.busy)
                 Button("Paste picture", systemImage: "photo") { workflow.pastePicture() }.disabled(workflow.busy)
+            }.controlSize(.small)
+            HStack {
                 Spacer()
                 Button("Structure brief") { analyze() }
                     .buttonStyle(.borderedProminent)
@@ -93,6 +128,11 @@ struct WorkflowPane: View {
                     Button("Open") { NSWorkspace.shared.open(file.localFile) }
                     Button("Detach") { workflow.detach(file) }.disabled(workflow.busy)
                 }.controlSize(.small)
+            }
+            if let chatBrief, workflow.document.review == nil, !chatBrief.isEmpty {
+                DisclosureGroup("Working requirements from chat") {
+                    Text(chatBrief).font(.callout)
+                }
             }
             if let review = workflow.document.review {
                 Divider()

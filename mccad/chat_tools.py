@@ -3,7 +3,7 @@
 import json
 import re
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from mcp.server.fastmcp import FastMCP
@@ -19,10 +19,13 @@ from .chat_iterations import Phase, describe_step
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
 from .design_workflow import (
+    DesignDecision,
+    WorkflowDecision,
     WorkflowEvidence,
     WorkflowProject,
     WorkflowReview,
     WorkflowReviewWrite,
+    workflow_decision,
     workflow_link_evidence,
     workflow_read,
     workflow_save_review,
@@ -65,6 +68,7 @@ from .structural import case_plan as plan_analysis
 from .supplier_catalog import CatalogLock, CatalogSearch, catalog_lock_request
 from .supplier_catalog import catalog_part_get as get_catalog_part
 from .supplier_catalog import catalog_search as search_catalog
+from .swerve_brief import SwerveInputs
 from .thermal import RunThermal, ThermalPlan
 from .thermal import thermal_case_plan as plan_thermal
 from .thermal import thermal_result as read_thermal
@@ -94,12 +98,6 @@ QuestionText = Annotated[str, Field(min_length=1, max_length=280)]
 class OptionTradeoffs(Strict):
     pros: list[QuestionText] = Field(default_factory=list, max_length=3)
     cons: list[QuestionText] = Field(default_factory=list, max_length=3)
-
-
-class DesignQuestion(Strict):
-    prompt: QuestionText
-    suggestion: QuestionText
-    alternatives: list[QuestionText] = Field(default_factory=list, max_length=3)
 
 
 Millimetres = Annotated[float, Field(ge=1, le=1000)]
@@ -542,14 +540,44 @@ def profile(path: Path):
 
     @server.tool()
     def clarify_design(
-        questions: Annotated[list[DesignQuestion], Field(min_length=1, max_length=4)],
+        questions: Annotated[list[DesignDecision], Field(min_length=1, max_length=1)],
     ) -> dict[str, object]:
-        """Ask unresolved design questions, with a recommended answer for each, before staging geometry."""
-        if any(path.glob("option-*.json")):
-            raise ValueError("A design option has already been staged for this turn")
-        result = {"questions": [question.model_dump() for question in questions]}
+        """Ask the most important question after publishing inspectable draft geometry."""
+        receipts = [*path.glob("iteration-*.json"), *path.glob("option-*.json")]
+        if not receipts:
+            raise ValueError("Publish a CAD draft checkpoint before asking a question")
+        receipt = json.loads(max(receipts, key=lambda file: file.stat().st_mtime_ns).read_text())
+        workflow_decision(
+            WorkflowDecision(
+                project=context.project,
+                branch=context.branch,
+                question=questions[0],
+                draft=receipt["handle"],
+            )
+        )
+        result = {"questions": [questions[0].model_dump()]}
         save(path, "questions.json", result)
         return result
+
+    @server.tool()
+    def resolve_design_question(
+        answer: Annotated[str, Field(min_length=1, max_length=2800)],
+    ) -> dict[str, object]:
+        """Resolve the pending decision using an answer the user gave in this turn."""
+        pending = path / "pending-question.json"
+        if not pending.is_file():
+            raise ValueError("No earlier question is pending for this turn")
+        prompt = json.loads(pending.read_text())["prompt"]
+        workflow_decision(
+            WorkflowDecision(
+                project=context.project,
+                branch=context.branch,
+                expected_prompt=prompt,
+                answer=answer,
+            )
+        )
+        save(path, "resolved-question.json", {"prompt": prompt})
+        return {"resolved": prompt}
 
     @server.tool()
     def set_brief_checks(contract: Contract) -> dict[str, object]:
@@ -572,8 +600,6 @@ def profile(path: Path):
         return {"checks": len(contract.checks), "status": "recorded"}
 
     def stage(request, label, tradeoffs=None, *, phase=None):
-        if (path / "questions.json").exists():
-            raise ValueError("Wait for the user's answers before staging design options")
         if (request.project, request.branch, request.base) != (
             context.project,
             context.branch,
@@ -641,6 +667,58 @@ def profile(path: Path):
         if sum(1 for _ in path.glob("iteration-*.json")) >= 8:
             raise ValueError("Review the existing CAD checkpoints before continuing")
         return stage(request, label, phase=phase)
+
+    @server.tool()
+    def swerve_draft(
+        requirement: SwerveInputs,
+        label: Annotated[str, Field(min_length=1, max_length=80)],
+        phase: Literal["wireframe", "fit", "option"],
+    ) -> dict[str, object]:
+        """Build a bare rail draft first, then check a configured WCP X2/X2i base with its real module STEP."""
+        from .revisions import Custom
+        from .swerve import Swerve, bare
+        from .synthesis import rank
+
+        task = Swerve.model_validate(requirement.model_dump())
+        choices, _ = rank(task)
+        if not choices:
+            raise ValueError("No swerve candidate satisfies the requested frame limits")
+        selected = choices[0]
+        source = (
+            Custom(kind="custom.v1", graph=bare(selected.parameters))
+            if phase == "wireframe"
+            else task.source(selected)
+        )
+        request = Write(
+            project=context.project,
+            branch=context.branch,
+            base=context.base,
+            key="swerve-" + uuid4().hex,
+            source=source,
+            metadata=ProjectIntent(
+                title="WCP X2i Swerve Base" if task.module == "x2i" else "WCP X2 Swerve Base"
+            )
+            if context.base is None
+            else None,
+        )
+        if phase != "option":
+            return iteration_preview(request, label, phase)
+        return stage(request, label)
+
+    @server.tool()
+    def estimate_viewed_parts(
+        run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")],
+    ) -> dict[str, object]:
+        """Read the part list and live-backed pricing for a result staged in this turn."""
+        from .project_parts import LocalPartsRequest, desktop_parts
+
+        receipts = list(path.glob(f"*-{run}.json"))
+        if not receipts:
+            raise ValueError("Stage the CAD in this turn before estimating its parts")
+        result = desktop_parts(LocalPartsRequest(run=run))
+        if result["project"] != context.project:
+            raise ValueError("Choose an estimate from the current project")
+        return result
 
     @server.tool()
     def change_preview(

@@ -169,7 +169,7 @@ struct ViewerComparison {
 }
 
 struct ViewerCommand: Decodable {
-    enum Action: String, Decodable { case open, compare, highlight, style }
+    enum Action: String, Decodable { case open, compare, highlight, style, workflow }
     enum HighlightMode: String, Decodable { case highlight, isolate, clear }
     let id: String
     let created: Double
@@ -180,6 +180,9 @@ struct ViewerCommand: Decodable {
     let mode: HighlightMode?
     let occurrences: [String]?
     let style: ViewerStyleCommand?
+    let project: String?
+    let branch: String?
+    let panel: String?
 }
 
 struct ReviewCameraPose {

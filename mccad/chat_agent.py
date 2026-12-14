@@ -1,6 +1,7 @@
 """The CAD capabilities and review rules shared by desktop chat adapters."""
 
 LABELS = {
+    "swerve_draft": "Building the swerve frame",
     "clarify_design": "Preparing design questions",
     "update_design_brief": "Updating the design requirements",
     "read_project_workflow": "Reading the project workflow",
@@ -64,14 +65,12 @@ def instructions(request):
         "For a new design, set request.metadata.title to a short project name shared by its options. "
         "Use the option label to describe that variant. When asked to design with sufficient "
         "dimensions, stage a CAD option with tools so the user can inspect and apply it. "
-        "Before building, use clarify_design when a reasonable choice would materially change "
-        "the construction, interfaces, function, or manufacturability. Ask only the unresolved "
-        "questions, at most four per turn. Give each a concise recommended answer and one distinct, workable alternative "
-        "whenever available. Use self-contained choices suitable for buttons. If only one answer "
-        "is sensible, leave the alternative empty. For example, when adding hollow legs to a plate, ask how they attach and "
-        "whether the tube openings pass through the plate if those choices are unspecified. "
-        "After asking, wait for the user's answers. Build directly when the requirements resolve "
-        "these decisions or the user explicitly asks you to choose. "
+        "Start with reversible CAD under stated assumptions. Publish a coarse wireframe or "
+        "placement checkpoint before asking a question. Use clarify_design for only the highest "
+        "impact unresolved choice. Give one recommended answer and one distinct alternative. "
+        "Keep working on independent changes while a decision stays open. Use resolve_design_question "
+        "only when the latest user message explicitly answers that question. Preserve the user's "
+        "exact requirements and do not describe drafts with pending decisions as ready. "
         "Use update_design_brief after substantive user requirements or answered questions. Preserve "
         "still-relevant requirements in the existing brief. Record goal, dimensions and constraints, "
         "confirmed decisions, and open questions. Do not turn unconfirmed suggestions into requirements. "
@@ -92,6 +91,10 @@ def instructions(request):
         "Update the model and use phase placement when part poses change. Use phase fit to show "
         "measured clearance, interference, or a corrected conflict. Continue from failed checks with a "
         "new work checkpoint before offering the final option. Use short labels describing what changed. "
+        "For a WCP swerve base call swerve_draft with phase wireframe before asking. "
+        "For WCP reverse/inverted with X60 choose module x2i, state that interpretation, "
+        "and use include_vendor_step for the detailed checks. Use estimate_viewed_parts "
+        "after opening a fitted CAD option when cost is requested. "
         "In change_preview and iteration_preview, write the attached project, branch and base; use a "
         "unique request.key and native request.source {kind: custom.v1, graph: ...}. "
         "For follow-up work use revision_read. Its draft, when available, is the exact earlier reviewed "
@@ -143,11 +146,13 @@ async def call_tool(session, name, arguments, emit):
 def report_tool(name, result, emit):
     if name == "set_workflow_review":
         emit("workflow_review", version=result["version"])
-    elif name == "iteration_preview":
+    elif name == "iteration_preview" or (name == "swerve_draft" and "phase" in result):
         emit("iteration", checkpoint=result)
-    elif name in PREVIEW_TOOLS:
+    elif name in PREVIEW_TOOLS or name == "swerve_draft":
         emit("option", option=result)
     elif name == "clarify_design":
         emit("questions", questions=result["questions"])
+    elif name == "resolve_design_question":
+        emit("question_resolved", prompt=result["resolved"])
     elif name == "update_design_brief":
         emit("brief", text=result["brief"])

@@ -3754,6 +3754,198 @@
         }
       }
     },
+    "/v2/workflow/activity": {
+      "post": {
+        "operationId": "workflowActivityAppend",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowActivity"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/focus": {
+      "post": {
+        "operationId": "workflowFocus",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowFocus"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/workflow/decision": {
+      "post": {
+        "operationId": "workflowDecision",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/parts/estimate": {
+      "post": {
+        "operationId": "projectPartsEstimate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectPartsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/workflow/evidence": {
       "post": {
         "operationId": "workflowLinkEvidence",
@@ -6501,6 +6693,219 @@
       }
     },
     "schemas": {
+      "WorkflowActivity": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "kind": {
+            "default": "agent",
+            "enum": [
+              "request",
+              "agent"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "enum": [
+                  "brief",
+                  "options",
+                  "checks",
+                  "parts",
+                  "files"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          },
+          "handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Handle"
+          }
+        },
+        "required": [
+          "project",
+          "id",
+          "text"
+        ],
+        "title": "WorkflowActivity",
+        "type": "object"
+      },
+      "WorkflowFocus": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "panel": {
+            "enum": [
+              "brief",
+              "options",
+              "checks",
+              "parts",
+              "files"
+            ],
+            "title": "Panel",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "panel"
+        ],
+        "title": "WorkflowFocus",
+        "type": "object"
+      },
+      "DesignDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "prompt": {
+            "maxLength": 280,
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          },
+          "suggestion": {
+            "maxLength": 280,
+            "minLength": 1,
+            "title": "Suggestion",
+            "type": "string"
+          },
+          "alternatives": {
+            "items": {
+              "maxLength": 280,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 1,
+            "title": "Alternatives",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prompt",
+          "suggestion"
+        ],
+        "title": "DesignDecision",
+        "type": "object"
+      },
+      "WorkflowDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesignDecision"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Draft"
+          },
+          "expected_prompt": {
+            "anyOf": [
+              {
+                "maxLength": 280,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Prompt"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "maxLength": 2800,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Answer"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "WorkflowDecision",
+        "type": "object"
+      },
       "WorkflowEvidence": {
         "additionalProperties": false,
         "properties": {
@@ -7527,6 +7932,26 @@
           "sku"
         ],
         "title": "CatalogOffer",
+        "type": "object"
+      },
+      "ProjectPartsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "refresh": {
+            "default": true,
+            "title": "Refresh",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ProjectPartsRequest",
         "type": "object"
       },
       "CheckedSTEPSource": {
@@ -12842,9 +13267,19 @@
             "title": "Outfit",
             "type": "boolean"
           },
+          "module": {
+            "default": "x2",
+            "description": "WCP X2 standard or X2i inverted with Kraken X60, tube mount.",
+            "enum": [
+              "x2",
+              "x2i"
+            ],
+            "title": "Module",
+            "type": "string"
+          },
           "include_vendor_step": {
             "default": false,
-            "description": "Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
+            "description": "Use the server's pinned WCP module STEP for detailed drivetrain and fit artifacts.",
             "title": "Include Vendor Step",
             "type": "boolean"
           },
@@ -17094,9 +17529,19 @@
             "title": "Outfit",
             "type": "boolean"
           },
+          "module": {
+            "default": "x2",
+            "description": "WCP X2 standard or X2i inverted with Kraken X60, tube mount.",
+            "enum": [
+              "x2",
+              "x2i"
+            ],
+            "title": "Module",
+            "type": "string"
+          },
           "include_vendor_step": {
             "default": false,
-            "description": "Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
+            "description": "Use the server's pinned WCP module STEP for detailed drivetrain and fit artifacts.",
             "title": "Include Vendor Step",
             "type": "boolean"
           },

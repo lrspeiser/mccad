@@ -49,9 +49,14 @@ class SwerveInputs(Strict):
         exclude_if=lambda x: not x,
         description="Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
     )
+    module: Literal["x2", "x2i"] = Field(
+        default="x2",
+        exclude_if=lambda value: value == "x2",
+        description="WCP X2 standard or X2i inverted with Kraken X60, tube mount.",
+    )
     include_vendor_step: bool = Field(
         default=False,
-        description="Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
+        description="Use the server's pinned WCP module STEP for detailed drivetrain and fit artifacts.",
     )
     payload: Payload | None = Field(default=None, exclude_if=lambda value: value is None)
     min_width_in: float | None = Field(
