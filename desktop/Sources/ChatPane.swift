@@ -32,14 +32,21 @@ struct CADChatPane: View {
         return text + (text.isEmpty ? "" : "\n\n") + "Error\n" + error
     }
 
+    private var selectedModel: String { provider == .chatgpt ? chat.planModel : model }
+
+    private var canStartTurn: Bool {
+        !chat.running && (provider != .chatgpt ||
+            (chat.planAccount?.connected == true &&
+             chat.planAccount?.models.contains(where: { $0.id == selectedModel }) == true))
+    }
+
     private var canSend: Bool {
-        !chat.running && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-            (provider != .chatgpt || chat.planAccount?.models.isEmpty == false)
+        canStartTurn && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func send() {
         guard canSend else { return }
-        chat.send(provider: provider, model: provider == .chatgpt ? chat.planModel : model)
+        chat.send(provider: provider, model: selectedModel)
     }
 
     var body: some View {
@@ -213,21 +220,20 @@ struct CADChatPane: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Design questions").font(.headline)
             ForEach(questions.indices, id: \.self) { index in
-                let item = questions[index]
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.prompt).font(.callout.weight(.semibold))
-                    Text("Suggested answer — " + item.suggestion).font(.callout)
-                    if !item.alternatives.isEmpty {
-                        Text("Other options — " + item.alternatives.joined(separator: " · "))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+                DesignQuestionCard(question: questions[index], answer: Binding(
+                    get: { chat.history.questionAnswers?[index] ?? CADQuestionAnswer() },
+                    set: { chat.setQuestionAnswer($0, at: index) }
+                ))
+                if index < questions.count - 1 { Divider() }
             }
-            Button("Use suggested answers") {
-                chat.draft = questions.map { $0.prompt + "\nUse " + $0.suggestion }.joined(separator: "\n\n")
-                send()
-            }.controlSize(.small).disabled(chat.running || !chat.draft.isEmpty)
+            Button("Send answers", systemImage: "arrow.up") {
+                chat.submitDesignAnswers(provider: provider, model: selectedModel)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!canStartTurn || chat.history.designAnswers == nil)
         }
+        .controlSize(.small)
+        .disabled(chat.running)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
@@ -319,6 +325,71 @@ struct CADChatPane: View {
 }
 
 
+private struct DesignQuestionCard: View {
+    let question: CADDesignQuestion
+    @Binding var answer: CADQuestionAnswer
+    @FocusState private var customFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(question.prompt)
+                .font(.callout.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            choice(.suggested, question.suggestion, recommended: true)
+            if let alternative = question.alternative { choice(.alternative, alternative) }
+            HStack(alignment: .top, spacing: 7) {
+                selectionIcon(answer.choice == .custom).padding(.top, 3)
+                TextField("Type your own answer", text: Binding(
+                    get: { answer.custom },
+                    set: { answer = CADQuestionAnswer(choice: .custom, custom: $0) }
+                ), axis: .vertical)
+                .lineLimit(1...4)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("Your answer for " + question.prompt)
+                .focused($customFocused)
+            }
+            .padding(7)
+            .background(answer.choice == .custom ? Color.accentColor.opacity(0.15) : .clear,
+                        in: RoundedRectangle(cornerRadius: 5))
+        }
+        .onChange(of: customFocused) { _, focused in
+            if focused { answer.choice = .custom }
+        }
+    }
+
+    private func selectionIcon(_ selected: Bool) -> some View {
+        Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+            .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+            .accessibilityHidden(true)
+    }
+
+    private func choice(_ value: CADQuestionAnswer.Choice, _ text: String, recommended: Bool = false) -> some View {
+        let selected = answer.choice == value
+        return Button {
+            customFocused = false
+            answer.choice = value
+        } label: {
+            HStack(alignment: .top, spacing: 7) {
+                selectionIcon(selected)
+                VStack(alignment: .leading, spacing: 2) {
+                    if recommended {
+                        Text("Recommended").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                    Text(text).font(.callout).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? Color.accentColor.opacity(0.15) : .clear,
+                        in: RoundedRectangle(cornerRadius: 5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 private struct SelectableTranscript: NSViewRepresentable {
     let text: String
 
@@ -372,6 +443,16 @@ private struct OptionThumbnail: View {
 private final class CADPromptTextView: NSTextView {
     var submit: (() -> Void)?
 
+    override func didChangeText() {
+        super.didChangeText()
+        revealCaret()
+    }
+
+    func revealCaret() {
+        if let textContainer { layoutManager?.ensureLayout(for: textContainer) }
+        scrollRangeToVisible(selectedRange())
+    }
+
     override func keyDown(with event: NSEvent) {
         guard (event.keyCode == 36 || event.keyCode == 76), !hasMarkedText() else {
             super.keyDown(with: event)
@@ -402,20 +483,25 @@ private struct CADPromptInput: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let container = NSTextContainer()
+        let unbounded = CGFloat.greatestFiniteMagnitude
+        let container = NSTextContainer(size: NSSize(width: 1, height: unbounded))
         container.widthTracksTextView = true
+        container.heightTracksTextView = false
         let layout = NSLayoutManager()
         layout.addTextContainer(container)
         let store = NSTextStorage()
         store.addLayoutManager(layout)
-        let field = CADPromptTextView(frame: .zero, textContainer: container)
+        let field = CADPromptTextView(frame: NSRect(x: 0, y: 0, width: 1, height: 60), textContainer: container)
         field.delegate = context.coordinator
         field.isRichText = false
         field.allowsUndo = true
         field.drawsBackground = false
         field.font = .systemFont(ofSize: NSFont.systemFontSize)
         field.textContainerInset = NSSize(width: 2, height: 5)
+        field.minSize = .zero
+        field.maxSize = NSSize(width: unbounded, height: unbounded)
         field.isVerticallyResizable = true
+        field.isHorizontallyResizable = false
         field.autoresizingMask = [.width]
         field.setAccessibilityLabel("Describe a part or a change")
         field.setAccessibilityIdentifier("cad-chat-input")
@@ -431,6 +517,10 @@ private struct CADPromptInput: NSViewRepresentable {
         context.coordinator.text = $text
         guard let field = scroll.documentView as? CADPromptTextView else { return }
         field.submit = submit
-        if field.string != text { field.string = text }
+        if field.string != text {
+            field.string = text
+            field.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+            field.revealCaret()
+        }
     }
 }

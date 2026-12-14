@@ -18,9 +18,9 @@ Try a brief such as:
 
 **View** opens a checked preview. **Apply** accepts the signed preview, saves an editable revision and opens the checked STEP and GLB result. **Show STEP** verifies the file and selects it in Finder. **Attach opened design** sets the current native revision and selected occurrence as the context for a follow-up.
 
-Press Return to send and Shift-Return to add a line. Use **Transcript → Copy chat** for the whole conversation or **Select chat text…** to copy across several messages. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
+Press Return to send and Shift-Return to add a line. The composer scrolls to follow the cursor in long drafts. Use **Transcript → Copy chat** for the whole conversation or **Select chat text…** to copy across several messages. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
 
-For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat can ask focused questions with suggested answers. Open **Requirements** to review, edit or copy the Markdown brief. McCAD keeps the brief for each local project and branch and supplies it to subsequent chat turns.
+For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat gives each question its own answer area. Click a recommended or alternative answer, or type directly into **Type your own answer**. Choose **Send answers** to reply to the set. Open **Requirements** to review, edit or copy the Markdown brief. McCAD keeps the brief for each local project and branch and supplies it to subsequent chat turns.
 
 Ask for up to six variants to compare. Scroll the **Design options** cards to see signed CAD previews, mass differences and the agent's tradeoffs. Use **View** to open a variant in the viewport, then **Apply** once you have chosen it.
 
@@ -74,7 +74,7 @@ codesign --verify --deep --strict /absolute/path/McCAD.app
 uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/smoke-workspace
 ```
 
-[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.3) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
+[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.4) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion

@@ -32,10 +32,36 @@ struct CADDesignQuestion: Codable {
     let suggestion: String
     let alternatives: [String]
 
+    var alternative: String? {
+        alternatives.first {
+            let option = $0.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !option.isEmpty && option.caseInsensitiveCompare(
+                suggestion.trimmingCharacters(in: .whitespacesAndNewlines)) != .orderedSame
+        }
+    }
+
     var text: String {
         var lines = [prompt, "Suggested answer — " + suggestion]
         if !alternatives.isEmpty { lines.append("Other options — " + alternatives.joined(separator: " · ")) }
         return lines.joined(separator: "\n")
+    }
+}
+
+struct CADQuestionAnswer: Codable, Equatable {
+    enum Choice: String, Codable { case suggested, alternative, custom }
+    var choice: Choice?
+    var custom = ""
+
+    func value(for question: CADDesignQuestion) -> String? {
+        let text: String?
+        switch choice {
+        case .suggested: text = question.suggestion
+        case .alternative: text = question.alternative
+        case .custom: text = custom
+        case nil: return nil
+        }
+        guard let answer = text?.trimmingCharacters(in: .whitespacesAndNewlines), !answer.isEmpty else { return nil }
+        return answer
     }
 }
 
@@ -54,10 +80,21 @@ struct CADChatHistory: Codable {
     var applied: String?
     var needsExport: Bool?
     var questions: [CADDesignQuestion]?
+    var questionAnswers: [Int: CADQuestionAnswer]?
     var brief: String?
 
     var questionText: String? {
         questions.map { $0.map(\.text).joined(separator: "\n\n") }
+    }
+
+    var designAnswers: String? {
+        guard let questions, !questions.isEmpty else { return nil }
+        let replies = questions.enumerated().compactMap { index, question -> String? in
+            guard let answer = questionAnswers?[index]?.value(for: question) else { return nil }
+            return "\(index + 1). \(question.prompt)\nAnswer: \(answer)"
+        }
+        guard replies.count == questions.count else { return nil }
+        return "My answers to the design questions\n\n" + replies.joined(separator: "\n\n")
     }
 
     var transcript: String {
@@ -140,44 +177,69 @@ final class CADChatState: ObservableObject {
             history.revision = revision
             history.options = []
             history.applied = nil
+            history.questions = nil
+            history.questionAnswers = nil
         }
         history.selection = selected
         history.topology = topology
         persist()
     }
 
+    func setQuestionAnswer(_ answer: CADQuestionAnswer, at index: Int) {
+        guard !running, history.questions?.indices.contains(index) == true else { return }
+        var answers = history.questionAnswers ?? [:]
+        guard answers[index] != answer else { return }
+        answers[index] = answer
+        history.questionAnswers = answers
+        persist()
+    }
+
+    func submitDesignAnswers(provider: CADChatProvider, model: String) {
+        guard let answers = history.designAnswers else { return }
+        send(answers, provider: provider, model: model, clearDraft: false)
+    }
+
     func send(provider: CADChatProvider, model: String) {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        send(draft, provider: provider, model: model, clearDraft: true)
+    }
+
+    private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool) {
+        let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
             guard planAccount?.connected == true,
                   planAccount?.models.contains(where: { $0.id == model }) == true else { return }
         }
         guard text.utf8.count <= 4_000 else { error = "Use a shorter design request."; return }
+
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         if let base = history.revision { context["base"] = base }
         if let part = history.selection { context["selection"] = part }
         if let topology = history.topology { context["topology"] = topology.context }
-        history.turn = turn
-        history.options = []
-        history.applied = nil
+        var messages = history.messages
         if let questionText = history.questionText {
-            history.messages.append(CADChatMessage(role: "assistant", text: questionText))
+            messages.append(CADChatMessage(role: "assistant", text: questionText))
         }
-        history.questions = nil
-        let recent = history.messages.suffix(6).map {
+        let recent = messages.suffix(6).map {
             ["role": $0.role, "content": String($0.text.prefix(800))]
         }
-        history.messages.append(CADChatMessage(role: "user", text: text))
-        draft = ""
-        persist()
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
         if let brief = history.brief { packet["brief"] = brief }
         if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         let engine = provider == .ollama ? model : provider.title
-        launch(packet, stoppable: true, initialStatus: "Starting " + engine)
+        guard launch(packet, stoppable: true, initialStatus: "Starting " + engine) else { return }
+
+        history.turn = turn
+        history.options = []
+        history.applied = nil
+        history.questions = nil
+        history.questionAnswers = nil
+        messages.append(CADChatMessage(role: "user", text: text))
+        history.messages = messages
+        if clearDraft { draft = "" }
+        persist()
     }
 
     func previewDimension(project: String, revision: String, branch: String, feature: String,
@@ -286,8 +348,9 @@ final class CADChatState: ObservableObject {
         }
     }
 
-    private func launch(_ request: JSONObject, stoppable: Bool, initialStatus: String? = nil) {
-        guard let executable = Bundle.main.executableURL else { return }
+    @discardableResult
+    private func launch(_ request: JSONObject, stoppable: Bool, initialStatus: String? = nil) -> Bool {
+        guard let executable = Bundle.main.executableURL else { return false }
         let child = Process()
         child.executableURL = executable
         child.arguments = ["--chat"]
@@ -304,7 +367,7 @@ final class CADChatState: ObservableObject {
         } catch {
             if child.isRunning { child.terminate() }
             self.error = error.localizedDescription
-            return
+            return false
         }
         process = child
         running = true
@@ -339,6 +402,7 @@ final class CADChatState: ObservableObject {
                 }
             }
         }
+        return true
     }
 
     private func receive(_ message: JSONObject) {
@@ -381,6 +445,7 @@ final class CADChatState: ObservableObject {
                   let questions = try? JSONDecoder().decode([CADDesignQuestion].self, from: encoded)
             else { return }
             history.questions = questions
+            history.questionAnswers = nil
             persist()
         case "option":
             guard let data = message["option"],
