@@ -540,6 +540,10 @@ def profile(path: Path):
                 update={"metadata": metadata.model_copy(update={"title": title})}
             )
         brief = read_turn(path)
+        last_checkpoint = max(
+            path.glob("iteration-*.json"), key=lambda file: file.stat().st_mtime_ns, default=None
+        )
+        previous = json.loads(last_checkpoint.read_text())["handle"] if last_checkpoint else None
         if isinstance(request, ElectromechanicalPlan):
             result = plan_electromechanical(request, brief=brief, chat_review=True)
         else:
@@ -548,10 +552,12 @@ def profile(path: Path):
                 brief=brief,
                 chat_review=True,
                 phase=phase,
+                previous=previous,
+                label=label,
             )
         if phase:
-            checkpoint = describe_step(path, result, phase, label)
-            save(path, f"iteration-{result['run']}.json", checkpoint)
+            checkpoint = describe_step(result, phase, label)
+            save(path, f"iteration-{result['run']}.json", checkpoint | {"handle": result["handle"]})
             return checkpoint
         option = {
             "id": result["run"],

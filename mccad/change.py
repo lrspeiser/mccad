@@ -11,6 +11,7 @@ from pydantic import TypeAdapter
 from .api import outputs
 from .assembly_edit import Handle
 from .brief_checks import review
+from .delivery import signed_bytes
 from .packages import build_record, publish, save, verified_manifest
 from .revision_merge import MergeConflict
 from .revisions import Command, Conflict, Merge, Project, Sha, commit, trial_record
@@ -24,8 +25,36 @@ class Accept(Strict):
     revision: Sha
 
 
-def preview(request: Command, *, brief=None, chat_review=False, phase=None):
+def previous_preview(request, handle):
+    root, manifest, _, _ = verified_manifest(handle)
+    if manifest.get("status") != "preview" or (
+        manifest.get("project"),
+        manifest.get("branch", "main"),
+        manifest.get("base"),
+    ) != (request.project, request.branch, request.base):
+        raise ValueError(
+            "The preceding checkpoint must share the project, branch and base revision"
+        )
+    return manifest["run"], json.loads(signed_bytes(root, manifest, "plan.json"))["placements"]
+
+
+def placement_changes(before, after):
+    result = []
+    for name in sorted(before.keys() & after.keys()):
+        old, new = before[name], after[name]
+        moved = [round(b - a, 6) for a, b in zip(old["origin"], new["origin"], strict=True)]
+        rotated = old["rotation"] != new["rotation"]
+        if any(moved) or rotated:
+            result.append({"occurrence": name, "translation_mm": moved, "rotated": rotated})
+    return result[:60]
+
+
+def preview(
+    request: Command, *, brief=None, chat_review=False, phase=None, previous=None, label=None
+):
     record = trial_record(request)
+    prior_run, prior_placements = previous_preview(request, previous) if previous else (None, {})
+    changes = placement_changes(prior_placements, record["plan"]["placements"])
     revision = digest(record)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
@@ -57,6 +86,12 @@ def preview(request: Command, *, brief=None, chat_review=False, phase=None):
                 "changed": record["changed"],
                 "issues": issues,
                 **({"iteration_phase": phase} if phase else {}),
+                **({"label": label} if label else {}),
+                **(
+                    {"previous_checkpoint": prior_run, "placement_changes": changes}
+                    if prior_run
+                    else {}
+                ),
                 "can_commit": phase is None
                 and not result["interference_count"]
                 and (verification is None or verification["status"] == "passed"),

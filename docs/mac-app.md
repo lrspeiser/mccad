@@ -38,6 +38,23 @@ Try this prompt once the client is connected.
 
 The agent can publish alternatives as revisions or as separate projects. Use **Projects** to switch between native models or open **CAD results** to review the two embedded robot examples and earlier results.
 
+## Use the same workflow from MCP or HTTP
+
+An agent can run the design loop without opening the Mac window. Use the app executable with `--mcp` for stdio MCP. For local HTTP, set `MCCAD_TOKEN` and launch it with `--api`. Send the token as a bearer credential to `http://127.0.0.1:8765`. The same HTTP routes work with the source service. [OpenAPI schema](openapi.json)
+
+| Action | MCP tool | HTTP POST route |
+| --- | --- | --- |
+| Create and reopen a project | `project_create`, `project_open` | `/v2/projects/create`, `/v2/projects/open` |
+| Read saved project chats and drafts | `project_chat_list`, `project_chat_read` | `/v2/projects/chat/list`, `/v2/projects/chat/read` |
+| Build a wireframe, placement or fit checkpoint | `design_iteration_preview` | `/v2/design/checkpoints/preview` |
+| Read exact source, fit evidence and placements | `design_preview_read` | `/v2/design/preview/read` |
+| Check a proposed final design | `design_review_preview` | `/v2/design/review/preview` |
+| Apply a passing final design | `change_commit` | `/v2/changes/commit` |
+| List or fetch native source, STEP, GLB and wireframe artifacts | `artifact_manifest`, `artifact_read` | `/v2/artifacts/manifest`, `/v2/artifact` |
+| Drive an open Mac viewer | `viewer_open`, `viewer_set_view`, `viewer_context` | `/v2/viewer/open`, `/v2/viewer/style`, `/v2/viewer/context` |
+
+Pass the previous checkpoint’s signed handle to capture the change in each occurrence’s placement. Checkpoints leave the project head untouched. Only a passing final preview can be applied. Viewer commands are optional and acknowledge asynchronously when a Mac viewer is open.
+
 ## Automatic updates
 
 Install McCAD 0.19.2 or later once to enable updates. McCAD checks the signed release feed at launch and hourly while its window is open. It downloads updates in the background and installs them when you quit. Use **McCAD → Check for Updates…** for an immediate check, or **McCAD → Settings** to change automatic checks and installs. Projects and chat history live in the separate workspace under Application Support.

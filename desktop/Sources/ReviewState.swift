@@ -187,7 +187,15 @@ final class ReviewState: ObservableObject {
             comparison = nil
             baselineHidden = []
             baselineHighlights = []
-            display = .solid
+            display = item.iterationPhase == "wireframe" ? .wireframe : .solid
+            if display == .wireframe {
+                let file = item.folder.appendingPathComponent("wireframe.json")
+                if let data = try? item.checkedFile(file),
+                   let wireframe = try? JSONDecoder().decode(CADWireframe.self, from: data) {
+                    scene.loadWireframe(wireframe.polylines_mm)
+                }
+                scene.setDisplay(display, section: nil)
+            }
             preset = .isometric
             projection = .perspective
             section = nil
@@ -255,14 +263,7 @@ final class ReviewState: ObservableObject {
         guard choose(item, accents: Set(iteration?.highlights ?? [])) else { return }
         reviewingChatOption = item.editableProject == nil
         if let pose { synchronizeCamera(pose) }
-        if iteration?.phase == "wireframe" {
-            let file = item.folder.appendingPathComponent("wireframe.json")
-            if let data = try? item.checkedFile(file),
-               let wireframe = try? JSONDecoder().decode(CADWireframe.self, from: data) {
-                model?.loadWireframe(wireframe.polylines_mm)
-            }
-            setDisplay(.wireframe)
-        }
+        if iteration?.phase == "wireframe" && display != .wireframe { setDisplay(.wireframe) }
         if let changes = iteration?.changes, !changes.isEmpty {
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.active?.id == run else { return }

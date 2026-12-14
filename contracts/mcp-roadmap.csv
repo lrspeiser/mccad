@@ -41,6 +41,11 @@ artifact_read,available,Current,Delivery,read,REL-02,Read a bounded chunk of a s
 sketch_solve,available,Current,Modeling,preview,CAD-03,Solve XY rectangle and circle dimensions or a line-and-arc path with named constraints and conflict witnesses.
 model_tree,available,Current,Modeling,read,CAD-03 CAD-04 APP-04,Page native feature dependencies and editable dimensions with parts and occurrences.
 feature_plan,available,Current,Modeling,preview,CAD-03 CAD-04 CAD-05,Compile native typed edits and return affected IDs or dependency diagnostics before exact preview.
+design_iteration_preview,available,Current,Revisions,preview,CAD-04 APP-03,Publish a signed wireframe placement or fit checkpoint without advancing the head.
+design_review_preview,available,Current,Revisions,preview,CAD-04 APP-03,Verify a final CAD option against a typed brief before it can be applied.
+design_preview_read,available,Current,Revisions,read,CAD-04 APP-03,Read native preview source and signed checkpoint evidence.
+project_chat_list,available,Current,Project,read,APP-03,List local workspace conversations including Mac drafts.
+project_chat_read,available,Current,Project,read,APP-03,Read a local project transcript and its saved CAD checkpoints.
 change_preview,available,Current,Revisions,preview,CAD-04 CAD-07 CAD-09 APP-03,"Build exact STEP and GLB for a proposed feature, frame or assembly edit batch, returning issues and a signed preview."
 change_commit,available,Current,Revisions,write,CAD-04 CAD-09 APP-03,Apply a signed clash-free preview to its expected base with retry safety.
 artifact_register,available,Current,Exchange,artifact,CAD-02,"Stage STEP, IGES, BREP or .mccad in resumable workspace-scoped chunks with size and digest checks."

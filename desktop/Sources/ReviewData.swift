@@ -59,7 +59,8 @@ struct ReviewItem: Identifiable, Equatable {
     let projectID: String?
     let branch: String
     let sample: Bool
-    let iteration: Bool
+    let iterationPhase: String?
+    var iteration: Bool { iterationPhase != nil }
     let date: Date
 
     static func load(folder: URL, sample: Bool) -> ReviewItem? {
@@ -156,7 +157,7 @@ struct ReviewItem: Identifiable, Equatable {
              folder: folder, viewer: folder.appendingPathComponent(name), step: step, drawing: drawing,
              revision: rev, editableProject: project,
              projectID: (provenance["project"] ?? manifest["project"]) as? String, branch: branch,
-             sample: sample, iteration: manifest["iteration_phase"] != nil,
+             sample: sample, iterationPhase: manifest["iteration_phase"] as? String,
              date: values?.contentModificationDate ?? .distantPast)
     }
 

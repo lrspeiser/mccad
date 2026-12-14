@@ -45,6 +45,13 @@ from .cam import cam_post, simulate_cam
 from .cam import setup_plan as cam_setup
 from .cam_inputs import CamSetup, PostCAM, SimulateCAM
 from .change import Accept, accept, preview, preview_merge
+from .chat_iterations import (
+    DesignCheckpoint,
+    DesignReview,
+    checkpoint,
+    read_design_preview,
+    review_design,
+)
 from .delivery import BundleRef, FabricationPacket, artifact_manifest, fabrication_packet
 from .design_search import (
     MaterializeCandidate,
@@ -107,6 +114,7 @@ from .project_archive import (
     project_bundle,
     project_clone,
 )
+from .project_chat import ProjectChatList, ProjectChatRead, list_project_chats, read_project_chat
 from .project_history import (
     ProjectList,
     RevisionDiff,
@@ -198,6 +206,18 @@ from .team_transport import REDEEM, SESSION, can_call, session
 from .thermal import RunThermal, ThermalPlan, thermal_case_plan, thermal_result, thermal_run
 from .tolerance import ToleranceEvaluate, tolerance_evaluate
 from .travel import Travel, analyze
+from .viewer import (
+    ViewerCompare,
+    ViewerContext,
+    ViewerHighlight,
+    ViewerOpen,
+    ViewStyle,
+    viewer_compare,
+    viewer_context,
+    viewer_highlight,
+    viewer_open,
+    viewer_set_view,
+)
 
 COMMANDS = {
     "/v2/catalog/search": (CatalogSearch, catalog_search),
@@ -267,6 +287,16 @@ COMMANDS = {
     "/v1/screen": (Request, explore),
     "/v1/build": (Build, build),
     "/v2/revisions": (Write, commit),
+    "/v2/design/checkpoints/preview": (DesignCheckpoint, checkpoint),
+    "/v2/design/review/preview": (DesignReview, review_design),
+    "/v2/design/preview/read": (BundleRef, read_design_preview),
+    "/v2/projects/chat/list": (ProjectChatList, list_project_chats),
+    "/v2/projects/chat/read": (ProjectChatRead, read_project_chat),
+    "/v2/viewer/open": (ViewerOpen, viewer_open),
+    "/v2/viewer/context": (ViewerContext, viewer_context),
+    "/v2/viewer/highlight": (ViewerHighlight, viewer_highlight),
+    "/v2/viewer/compare": (ViewerCompare, viewer_compare),
+    "/v2/viewer/style": (ViewStyle, viewer_set_view),
     "/v2/changes/preview": (Write, preview),
     "/v2/changes/commit": (Accept, accept),
     "/v2/sketch/solve": (SketchSolve, solve),

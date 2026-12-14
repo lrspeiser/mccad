@@ -1,0 +1,94 @@
+"""Read local Mac project conversations without driving the window."""
+
+import json
+
+from pydantic import Field
+
+from .api import outputs
+from .revisions import Branch, Project
+from .validation import Strict
+
+
+class ProjectChatList(Strict):
+    offset: int = Field(default=0, ge=0)
+    limit: int = Field(default=25, ge=1, le=100)
+
+
+class ProjectChatRead(ProjectChatList):
+    project: Project
+    branch: Branch = "main"
+
+
+def read_saved(path):
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def conversation_folder():
+    return outputs() / "desktop" / "conversations"
+
+
+def paged(rows, request):
+    items = rows[request.offset : request.offset + request.limit]
+    end = request.offset + len(items)
+    return items, end if end < len(rows) else None
+
+
+def list_project_chats(request: ProjectChatList):
+    files = sorted(conversation_folder().glob("*/*.json"))
+    summaries = {
+        (row["project"], row.get("branch") or "main"): row
+        for path in files
+        if (row := read_saved(path)) and "project" in row
+    }
+    older = read_saved(outputs() / "desktop" / "chat-history.json")
+    if older and "project" in older:
+        summaries.setdefault((older["project"], older.get("branch") or "main"), older)
+    items, next_offset = paged(sorted(summaries), request)
+    return {
+        "projects": [
+            {
+                "project": key[0],
+                "branch": key[1],
+                "title": summaries[key].get("title"),
+                "revision": summaries[key].get("revision"),
+            }
+            for key in items
+        ],
+        "next_offset": next_offset,
+    }
+
+
+def read_project_chat(request: ProjectChatRead):
+    path = conversation_folder() / request.project / f"{request.branch}.json"
+    chat = read_saved(path)
+    if chat is None:
+        older = read_saved(outputs() / "desktop" / "chat-history.json")
+        if older and (older["project"], older.get("branch") or "main") == (
+            request.project,
+            request.branch,
+        ):
+            chat = older
+    if not chat:
+        return {
+            "found": False,
+            "project": request.project,
+            "branch": request.branch,
+            "messages": [],
+        }
+    messages, next_offset = paged(chat.get("messages", []), request)
+    return {
+        "found": True,
+        "project": request.project,
+        "branch": request.branch,
+        "messages": messages,
+        "next_offset": next_offset,
+        **{
+            key: chat[key]
+            for key in ("title", "revision", "brief", "options", "questions")
+            if key in chat
+        },
+    }

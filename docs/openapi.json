@@ -9195,37 +9195,12 @@
         "additionalProperties": false,
         "properties": {
           "op": {
-            "const": "replace",
+            "const": "feature.replace",
             "title": "Op",
             "type": "string"
           },
-          "target": {
-            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-            "title": "Target",
-            "type": "string"
-          },
-          "donor": {
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Donor",
-            "type": "string"
-          },
-          "select": {
-            "anyOf": [
-              {
-                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Select"
-          },
-          "name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name",
+          "id": {
+            "title": "Id",
             "type": "string"
           },
           "value": {
@@ -9234,9 +9209,8 @@
         },
         "required": [
           "op",
-          "target",
-          "donor",
-          "name"
+          "id",
+          "value"
         ],
         "title": "Replace",
         "type": "object"
@@ -10092,46 +10066,18 @@
       "Hinge": {
         "additionalProperties": false,
         "properties": {
-          "axis": {
-            "description": "Unit vector in the assembly coordinate system",
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Axis",
-            "type": "array"
-          },
           "kind": {
             "const": "hinge",
             "title": "Kind",
             "type": "string"
           },
-          "pivot_mm": {
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Pivot Mm",
-            "type": "array"
-          },
-          "travel_deg": {
-            "maximum": 360,
-            "minimum": -360,
-            "title": "Travel Deg",
-            "type": "number"
+          "angle": {
+            "$ref": "#/components/schemas/Coordinate"
           }
         },
         "required": [
-          "axis",
           "kind",
-          "pivot_mm",
-          "travel_deg"
+          "angle"
         ],
         "title": "Hinge",
         "type": "object"
@@ -16378,6 +16324,756 @@
           "study"
         ],
         "title": "Build",
+        "type": "object"
+      },
+      "Contract": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "external": "#/components/schemas/ExternalEvidence",
+                  "mass": "#/components/schemas/Mass",
+                  "material": "#/components/schemas/MaterialAssignment",
+                  "region": "#/components/schemas/Region",
+                  "span": "#/components/schemas/Span",
+                  "through_bore": "#/components/schemas/ThroughBore"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Span"
+                },
+                {
+                  "$ref": "#/components/schemas/Mass"
+                },
+                {
+                  "$ref": "#/components/schemas/Region"
+                },
+                {
+                  "$ref": "#/components/schemas/ThroughBore"
+                },
+                {
+                  "$ref": "#/components/schemas/MaterialAssignment"
+                },
+                {
+                  "$ref": "#/components/schemas/ExternalEvidence"
+                }
+              ]
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Checks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "checks"
+        ],
+        "title": "Contract",
+        "type": "object"
+      },
+      "ExternalEvidence": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "external",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "needed": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Needed",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "needed"
+        ],
+        "title": "ExternalEvidence",
+        "type": "object"
+      },
+      "Mass": {
+        "additionalProperties": false,
+        "properties": {
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "kind": {
+            "const": "mass",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minimum",
+          "maximum",
+          "kind",
+          "label"
+        ],
+        "title": "Mass",
+        "type": "object"
+      },
+      "MaterialAssignment": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "material",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "part": {
+            "pattern": "^[a-z0-9][a-z0-9_]{0,47}$",
+            "title": "Part",
+            "type": "string"
+          },
+          "material": {
+            "pattern": "^[a-z0-9][a-z0-9_]{0,47}$",
+            "title": "Material",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "part",
+          "material"
+        ],
+        "title": "MaterialAssignment",
+        "type": "object"
+      },
+      "Region": {
+        "additionalProperties": false,
+        "properties": {
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "kind": {
+            "const": "region",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "origin_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "size_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Size Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "minimum",
+          "maximum",
+          "kind",
+          "label",
+          "origin_mm",
+          "size_mm"
+        ],
+        "title": "Region",
+        "type": "object"
+      },
+      "Span": {
+        "additionalProperties": false,
+        "properties": {
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "kind": {
+            "const": "span",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minimum",
+          "maximum",
+          "kind",
+          "label",
+          "axis"
+        ],
+        "title": "Span",
+        "type": "object"
+      },
+      "ThroughBore": {
+        "additionalProperties": false,
+        "properties": {
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "kind": {
+            "const": "through_bore",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "axis": {
+            "default": "z",
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "center_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Center Mm",
+            "type": "array"
+          },
+          "position_tolerance_mm": {
+            "default": 0.1,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Position Tolerance Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "minimum",
+          "maximum",
+          "kind",
+          "label",
+          "center_mm"
+        ],
+        "title": "ThroughBore",
+        "type": "object"
+      },
+      "DesignCheckpoint": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/Write"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "wireframe",
+              "placement",
+              "fit"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "brief": {
+            "default": "",
+            "maxLength": 6000,
+            "title": "Brief",
+            "type": "string"
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Contract"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Previous"
+          }
+        },
+        "required": [
+          "request",
+          "label",
+          "phase"
+        ],
+        "title": "DesignCheckpoint",
+        "type": "object"
+      },
+      "DesignReview": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/Write"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "brief": {
+            "default": "",
+            "maxLength": 6000,
+            "title": "Brief",
+            "type": "string"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/Contract"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Previous"
+          }
+        },
+        "required": [
+          "request",
+          "label",
+          "checks"
+        ],
+        "title": "DesignReview",
+        "type": "object"
+      },
+      "ProjectChatList": {
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "ProjectChatList",
+        "type": "object"
+      },
+      "ProjectChatRead": {
+        "additionalProperties": false,
+        "properties": {
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "ProjectChatRead",
+        "type": "object"
+      },
+      "ViewerBundle": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "bundle",
+            "title": "Kind",
+            "type": "string"
+          },
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "handle"
+        ],
+        "title": "ViewerBundle",
+        "type": "object"
+      },
+      "ViewerOpen": {
+        "additionalProperties": false,
+        "properties": {
+          "target": {
+            "discriminator": {
+              "mapping": {
+                "bundle": "#/components/schemas/ViewerBundle",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ViewerBundle"
+              },
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "ViewerOpen",
+        "type": "object"
+      },
+      "ViewerContext": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Command"
+          }
+        },
+        "title": "ViewerContext",
+        "type": "object"
+      },
+      "ViewerHighlight": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "occurrences": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "title": "Occurrences",
+            "type": "array"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Issue"
+          },
+          "mode": {
+            "default": "highlight",
+            "enum": [
+              "highlight",
+              "isolate",
+              "clear"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ViewerHighlight",
+        "type": "object"
+      },
+      "ViewerCompare": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "discriminator": {
+              "mapping": {
+                "bundle": "#/components/schemas/ViewerBundle",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ViewerBundle"
+              },
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "candidate": {
+            "discriminator": {
+              "mapping": {
+                "bundle": "#/components/schemas/ViewerBundle",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ViewerBundle"
+              },
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              }
+            ],
+            "title": "Candidate"
+          }
+        },
+        "required": [
+          "baseline",
+          "candidate"
+        ],
+        "title": "ViewerCompare",
+        "type": "object"
+      },
+      "ViewSection": {
+        "additionalProperties": false,
+        "properties": {
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "at_mm": {
+            "maximum": 10000,
+            "minimum": -10000,
+            "title": "At Mm",
+            "type": "number"
+          },
+          "keep": {
+            "default": "lower",
+            "enum": [
+              "lower",
+              "upper"
+            ],
+            "title": "Keep",
+            "type": "string"
+          }
+        },
+        "required": [
+          "axis",
+          "at_mm"
+        ],
+        "title": "ViewSection",
+        "type": "object"
+      },
+      "ViewStyle": {
+        "additionalProperties": false,
+        "properties": {
+          "run": {
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Run",
+            "type": "string"
+          },
+          "preset": {
+            "anyOf": [
+              {
+                "enum": [
+                  "isometric",
+                  "top",
+                  "front",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Preset"
+          },
+          "projection": {
+            "anyOf": [
+              {
+                "enum": [
+                  "parallel",
+                  "perspective"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Projection"
+          },
+          "display": {
+            "anyOf": [
+              {
+                "enum": [
+                  "solid",
+                  "wireframe"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Display"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ViewSection"
+              },
+              {
+                "const": "off",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                  "type": "string"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hidden"
+          }
+        },
+        "required": [
+          "run"
+        ],
+        "title": "ViewStyle",
         "type": "object"
       },
       "Accept": {

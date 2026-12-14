@@ -35,6 +35,8 @@ struct DesktopApp: App {
         switch command.first {
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
+        case "--api":
+            runPython(["-m", "mccad.http"], allowLocalToken: true)
         case "--team-mcp":
             runPython(["-m", "mccad.team_client"] + command.dropFirst())
         case "--chat":
@@ -60,11 +62,11 @@ struct DesktopApp: App {
         case nil:
             DesktopApp.main()
         default:
-            fail("Use --mcp, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check or --viewer-check.")
+            fail("Use --mcp, --api, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check or --viewer-check.")
         }
     }
 
-    private static func runPython(_ args: [String]) -> Never {
+    private static func runPython(_ args: [String], allowLocalToken: Bool = false) -> Never {
         let engine = AppPaths.engine
         let runtime = engine.appendingPathComponent("Python")
         let python = runtime.appendingPathComponent("bin/python3.12")
@@ -81,7 +83,8 @@ struct DesktopApp: App {
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
         unsetenv("VIRTUAL_ENV")
         unsetenv("MCCAD_PROJECTS")
-        unsetenv("MCCAD_TOKEN")
+        if allowLocalToken { unsetenv("MCCAD_TEAM") }
+        else { unsetenv("MCCAD_TOKEN") }
         var argv = ([python.path, "-P"] + args).map { strdup($0) }
         argv.append(nil)
         argv.withUnsafeMutableBufferPointer { bytes in

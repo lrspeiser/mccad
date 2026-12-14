@@ -5,44 +5,26 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from .api import outputs
-from .delivery import signed_bytes
+from .assembly_edit import Handle
+from .brief_checks import Contract, scope_for
+from .change import preview
+from .delivery import BundleRef, signed_bytes
 from .packages import verified_manifest
-from .revisions import Sha
+from .revisions import Sha, Write
 from .validation import Strict
 
 Phase = Literal["wireframe", "placement", "fit"]
 Token = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
 
 
-def placements(run):
-    plan = outputs() / "v2" / run / "plan.json"
-    return json.loads(plan.read_text())["placements"]
-
-
-def describe_step(path, result, phase, label):
-    checkpoint = max(
-        path.glob("iteration-*.json"),
-        key=lambda file: file.stat().st_mtime_ns,
-        default=None,
-    )
-    changes = []
-    if checkpoint is not None:
-        before = placements(json.loads(checkpoint.read_text())["id"])
-        after = placements(result["run"])
-        for name in sorted(before.keys() & after.keys()):
-            old, new = before[name], after[name]
-            moved = [round(b - a, 6) for a, b in zip(old["origin"], new["origin"], strict=True)]
-            rotated = old["rotation"] != new["rotation"]
-            if any(moved) or rotated:
-                changes.append({"occurrence": name, "translation_mm": moved, "rotated": rotated})
+def describe_step(result, phase, label):
     return {
         "id": result["run"],
         "label": label,
         "phase": phase,
         "solids": result["solids"],
         "interference_count": result["interference_count"],
-        "changes": changes[:60],
+        "changes": result.get("placement_changes", []),
         "highlights": sorted({key for clash in result["issues"] for key in clash["occurrences"]}),
         "brief_checks": result.get("brief_checks"),
         "exact_wireframe": "wireframe.json" in result["sha256"],
@@ -75,4 +57,53 @@ def read_candidate(context, turn_path, candidate):
         "metadata": command.get("metadata"),
         "preview_revision": manifest["revision"],
         "brief_checks": manifest.get("brief_checks"),
+    }
+
+
+class DesignCheckpoint(Strict):
+    request: Write
+    label: str = Field(min_length=1, max_length=80)
+    phase: Phase
+    brief: str = Field(default="", max_length=6000)
+    checks: Contract | None = None
+    previous: Handle | None = None
+
+
+class DesignReview(Strict):
+    request: Write
+    label: str = Field(min_length=1, max_length=80)
+    brief: str = Field(default="", max_length=6000)
+    checks: Contract
+    previous: Handle | None = None
+
+
+def checkpoint(request: DesignCheckpoint):
+    result = preview(
+        request.request,
+        brief=(scope_for([request.brief]), request.checks),
+        phase=request.phase,
+        previous=request.previous,
+        label=request.label,
+    )
+    return result | {"checkpoint": describe_step(result, request.phase, request.label)}
+
+
+def review_design(request: DesignReview):
+    return preview(
+        request.request,
+        brief=(scope_for([request.brief]), request.checks),
+        previous=request.previous,
+        label=request.label,
+    )
+
+
+def read_design_preview(request: BundleRef):
+    root, manifest, _, _ = verified_manifest(request.handle)
+    if manifest.get("status") != "preview":
+        raise ValueError("Open a signed native preview to inspect the proposed design")
+    command = json.loads(signed_bytes(root, manifest, "command.json"))
+    return {
+        "preview": manifest,
+        "source": json.loads(signed_bytes(root, manifest, "source.json")),
+        "metadata": command.get("metadata"),
     }

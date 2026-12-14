@@ -30,6 +30,13 @@ from .cam import setup_plan as plan_cam
 from .cam import simulate_cam
 from .cam_inputs import CamSetup, PostCAM, SimulateCAM
 from .change import Accept, accept, preview, preview_merge
+from .chat_iterations import (
+    DesignCheckpoint,
+    DesignReview,
+    checkpoint,
+    read_design_preview,
+    review_design,
+)
 from .delivery import BundleRef, FabricationPacket
 from .delivery import artifact_manifest as list_artifacts
 from .delivery import fabrication_packet as build_packet
@@ -85,6 +92,7 @@ from .project_archive import (
 )
 from .project_archive import project_bundle as export_native_project
 from .project_archive import project_clone as clone_native_project
+from .project_chat import ProjectChatList, ProjectChatRead, list_project_chats, read_project_chat
 from .project_history import (
     ProjectList,
     RevisionDiff,
@@ -786,6 +794,36 @@ def model_tree(request: ModelTree) -> dict[str, object]:
 def feature_plan(request: Write) -> dict[str, object]:
     """Compile a proposed edit and report dependency errors or the affected IDs before exact preview."""
     return compile_feature_plan(request)
+
+
+@server.tool()
+def design_iteration_preview(request: DesignCheckpoint) -> dict[str, object]:
+    """Publish a wireframe, placement or fit checkpoint with measured evidence. A checkpoint cannot advance the project."""
+    return checkpoint(request)
+
+
+@server.tool()
+def design_review_preview(request: DesignReview) -> dict[str, object]:
+    """Check a final proposal against the supplied brief and criteria. Return readiness and an exact signed STEP preview."""
+    return review_design(request)
+
+
+@server.tool()
+def design_preview_read(request: BundleRef) -> dict[str, object]:
+    """Read signed checkpoint or final-preview source, evidence, placement changes and file hashes."""
+    return read_design_preview(request)
+
+
+@server.tool()
+def project_chat_list(request: ProjectChatList) -> dict[str, object]:
+    """List local project conversations, including empty Mac drafts, in this workspace."""
+    return list_project_chats(request)
+
+
+@server.tool()
+def project_chat_read(request: ProjectChatRead) -> dict[str, object]:
+    """Read the local project's saved chat, brief, questions and CAD checkpoints."""
+    return read_project_chat(request)
 
 
 @server.tool()
