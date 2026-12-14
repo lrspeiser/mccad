@@ -10,7 +10,7 @@ mod mates;
 pub use mates::motion_poses;
 pub mod sketch;
 mod stack;
-use formed::{CircularSweep, DraftedExtrusion, Loft, Revolution, SheetBend};
+use formed::{CircularSweep, DraftedExtrusion, Loft, Revolution, SheetBend, SheetFold};
 use mates::{Connector, Kinematics, Mate};
 use sketch::SketchExtrusion;
 use stack::Stack;
@@ -139,6 +139,7 @@ pub enum Feature {
     Loft(Loft),
     DraftExtrude(DraftedExtrusion),
     SheetBend(SheetBend),
+    SheetFold(SheetFold),
     /// Regular polygon centred on the bottom face. Flat normal along +X.
     RegularPrism {
         origin: Point,
@@ -370,6 +371,7 @@ impl Feature {
             Self::Loft(feature) => feature.normalize(factor)?,
             Self::DraftExtrude(feature) => feature.normalize(factor)?,
             Self::SheetBend(feature) => feature.normalize(factor)?,
+            Self::SheetFold(feature) => feature.normalize(factor)?,
             Self::FeatureStack(stack) => stack.normalize(factor)?,
             Self::Mirror { offset, .. } => length(offset, factor, false)?,
             Self::RegularPrism {

@@ -39,7 +39,7 @@ The [engineering evidence pilot](engineering-evidence.md) extends REL-04 and ENG
 
 The [CAM pilot](cam.md) covers the first REL-03 setup, stock and collision simulation, and signature-bound LinuxCNC post for a metric three-axis mill. It exercises an injected cutter collision, a repaired setup, and STEP readback of the remaining stock. Additional operations, lathe and router profiles, and hardware validation remain open.
 
-The [formed features pilot](formed-features.md) extends CAD-05 with revolved, swept, lofted and drafted solids, a solid intersection, and a checked single-bend flat pattern. It extends APP-04 with typed feature dimensions in the Mac inspector, including loft sections and bend geometry. Multi-bend sheet metal, tap callouts, surface editing, and broader direct manipulation remain open.
+The [formed features pilot](formed-features.md) extends CAD-05 with revolved, swept, lofted and drafted solids, a solid intersection, and a checked single-bend flat pattern. It extends APP-04 with typed feature dimensions in the Mac inspector, including loft sections and bend geometry. The [parallel-axis sheet fold pass](sheet-fold.md) adds editable multi-bend strips and flange holes, signed flat STEP and DXF, and a bend table. Cross-axis folds, relief geometry, tap callouts, surface editing and broader direct manipulation remain open.
 
 The [Mac release pilot](mac-qualification.md) extends APP-05 with an Apple-notarized and Gatekeeper-verified distribution ZIP. Packaged tests cover prior-version workspace compatibility, offline archive restore, interrupted preview recovery, SceneKit readback and both MCP transports on one Apple silicon Mac. Cross-Mac, oldest-OS and accessibility acceptance remain open.
 

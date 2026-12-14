@@ -10,8 +10,11 @@ from OCP.Standard import Standard_Failure
 from OCP.StdFail import StdFail_NotDone
 
 from .packages import sha
+from .sheet_fold import flat_pattern as folded_flat
+from .sheet_fold import folded
 
-FORMED = {"revolve", "sweep", "loft", "draft_extrude", "sheet_bend"}
+FORMED = {"revolve", "sweep", "loft", "draft_extrude", "sheet_bend", "sheet_fold"}
+SHEET = {"sheet_bend", "sheet_fold"}
 
 
 def revolve(spec):
@@ -114,6 +117,7 @@ def build(spec, name):
         "loft": loft,
         "draft_extrude": draft_extrude,
         "sheet_bend": sheet_bend,
+        "sheet_fold": folded,
     }
     try:
         result = methods[operation](spec)
@@ -128,6 +132,8 @@ def build(spec, name):
 
 
 def flat_pattern(path, name, spec):
+    if spec["op"] == "sheet_fold":
+        return folded_flat(path, name, spec)
     first, second, width = (spec[key] for key in ("first_flange", "second_flange", "width"))
     allowance = math.radians(spec["angle_deg"]) * (
         spec["inside_radius"] + spec["k_factor"] * spec["thickness"]

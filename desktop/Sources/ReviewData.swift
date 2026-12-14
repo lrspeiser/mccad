@@ -927,11 +927,26 @@ struct FeatureStepRow: Identifiable {
 }
 
 struct FlatPatternRow: Decodable, Identifiable {
+    struct Bend: Decodable, Identifiable {
+        let bend: Int
+        let angle_deg: Double
+        let line_x_mm: Double
+
+        var id: Int { bend }
+    }
+
+    struct Hole: Decodable {
+        let flange: Int
+    }
+
     let part: String
     let flat_file: String
+    let flat_step: String?
     let flat_length_mm: Double
     let width_mm: Double
-    let bend_angle_deg: Double
+    let bend_angle_deg: Double?
+    let bends: [Bend]?
+    let holes: [Hole]?
 
     var id: String { part }
 }

@@ -340,3 +340,9 @@ McCAD draws and extrudes an 8 mm heat spreader. At 1 W it reaches 47.08 °C, exc
 [Watch the 32-second replay](../examples/milestones/50-design-search-metal.mp4) · [Download editable projects, STEP and evidence](../examples/display-pareto-study.zip) · [Design search and benchmark](design-search.md#cpu-and-metal-comparison)
 
 CPU and Metal produce the same frontier and shortlist from 10,944 designs. McCAD builds bridge, round and panel stands, then finds a taller support after the laptop height increases by 20 mm. The accepted 190 mm stand keeps 15.64 mm of modeled clearance.
+
+## 51 · Four bends and a checked flat blank
+
+[Watch the 32-second replay](../examples/milestones/51-sheet-fold.mp4) · [Download the editable project, STEP, DXF, bend table and drawing](../examples/sheet-fold-guard.zip) · [Modeling and verification](sheet-fold.md)
+
+The guard clashes with the component envelope. Increasing both side flanges by 5 mm restores 3.00 mm of clearance. The accepted blank has a 146.808 mm flat length, four signed bend lines and six cut holes.

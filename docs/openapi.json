@@ -19703,6 +19703,54 @@
             ]
           },
           {
+            "type": "object",
+            "properties": {
+              "bends": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FoldBend"
+                },
+                "maxItems": 8,
+                "minItems": 1
+              },
+              "flanges": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FoldFlange"
+                },
+                "maxItems": 9,
+                "minItems": 2
+              },
+              "holes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FlangeHole"
+                },
+                "maxItems": 12
+              },
+              "op": {
+                "type": "string",
+                "const": "sheet_fold"
+              },
+              "thickness": {
+                "type": "number",
+                "format": "double"
+              },
+              "width": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "width",
+              "thickness",
+              "flanges",
+              "bends"
+            ]
+          },
+          {
             "description": "Regular polygon centred on the bottom face. Flat normal along +X.",
             "type": "object",
             "properties": {
@@ -19862,6 +19910,75 @@
               "right"
             ]
           }
+        ]
+      },
+      "FlangeHole": {
+        "type": "object",
+        "properties": {
+          "across": {
+            "type": "number",
+            "format": "double"
+          },
+          "flange": {
+            "description": "One-based straight flange number from the first end.",
+            "type": "integer",
+            "format": "uint",
+            "maximum": 9,
+            "minimum": 1
+          },
+          "offset": {
+            "type": "number",
+            "format": "double"
+          },
+          "radius": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "flange",
+          "offset",
+          "across",
+          "radius"
+        ]
+      },
+      "FoldBend": {
+        "type": "object",
+        "properties": {
+          "angle_deg": {
+            "description": "Signed turn about the parallel bend axes. A positive first turn goes from +X toward +Z.",
+            "type": "number",
+            "format": "double"
+          },
+          "inside_radius": {
+            "type": "number",
+            "format": "double"
+          },
+          "k_factor": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "inside_radius",
+          "angle_deg",
+          "k_factor"
+        ]
+      },
+      "FoldFlange": {
+        "type": "object",
+        "properties": {
+          "length": {
+            "description": "Straight length from one tangent or end edge to the next.",
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "length"
         ]
       },
       "Frame": {

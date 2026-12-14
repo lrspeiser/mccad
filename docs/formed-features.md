@@ -13,6 +13,7 @@ McCAD builds these features as native solids. An agent can edit selected dimensi
 | `loft` | Two to twelve parallel sections at increasing heights. All sections are circles, or all are simple polygons with matching vertex count and winding. Polygon vertices correspond by index. Choose ruled or smooth transitions. |
 | `draft_extrude` | An XY polygon, starting height, extrusion length and signed draft angle. Positive draft narrows the top cap. |
 | `sheet_bend` | Two straight flanges joined by one straight bend. Specify width, thickness, inside radius, flange lengths from tangent points, bend angle and K-factor. A terminal bend feature generates a folded STEP and a flat DXF. |
+| `sheet_fold` | A strip with parallel signed bends, straight flanges and round holes. Terminal parts export folded and flat STEP, a layered DXF and a bend table. [Sheet fold workflow](sheet-fold.md) |
 | `intersect` | Two native solid feature IDs. The common region must be one valid solid. Subsequent features can use it as a new body. |
 
 The [typed model schema](../contracts/model.json) includes the complete fields. The engine uses OCCT through CadQuery for exact solid construction and STEP export. [CadQuery modeling operations](https://cadquery.readthedocs.io/en/stable/free-func.html) · [OCCT loft sections and wire correspondence](https://occt3d.com/dev/doc/refman/html/class_b_rep_offset_a_p_i___thru_sections.html)
@@ -23,7 +24,7 @@ The [typed model schema](../contracts/model.json) includes the complete fields. 
 2. Use `change_commit` to approve a checked preview. Compare alternatives with `viewer_compare`. Use `assembly_check_fit` at the accepted revision to measure support or clearance independently of the preview's interference check.
 3. Build or retrieve the signed revision. The package carries native source, assembly and per-part STEP, and for terminal sheet bends, `flat-<part>.dxf` and `flat-patterns.json`. The DXF has a closed `CUT` outline and a separate `BEND_UP` centerline. The builder reopens the DXF to check units, outline and line placement.
 
-For a single bend, the flat length is the two tangent flange lengths plus the bend angle in radians multiplied by the inside radius plus K-factor times sheet thickness. The K-factor is a declared process assumption. Multi-bend reliefs, holes in an unfolded flange, process-specific bend tables, and press-brake qualification remain open. [Sheet-metal bend allowance formula](https://help.solidworks.com/2026/english/SolidWorks/sldworks/c_K_Factor.htm)
+For a single bend, the flat length is the two tangent flange lengths plus the bend angle in radians multiplied by the inside radius plus K-factor times sheet thickness. The K-factor is a declared process assumption. The sheet-fold layout handles holes in straight flanges. Cross-axis bend reliefs, process-specific bend tables and press-brake qualification remain open. [Sheet-metal bend allowance formula](https://help.solidworks.com/2026/english/SolidWorks/sldworks/c_K_Factor.htm)
 
 ## Replay the fixture
 

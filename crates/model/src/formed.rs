@@ -219,9 +219,117 @@ impl SheetBend {
         ] {
             length(value, factor, true)?;
         }
-        if !(0. ..=0.5).contains(&self.k_factor) {
-            return Err("SHEET_K_FACTOR: require a neutral-axis fraction from 0 to 0.5".into());
-        }
+        k_factor(self.k_factor)?;
         degrees(&mut self.angle_deg, 0.1, 180.)
+    }
+}
+
+fn k_factor(value: f64) -> Result<(), String> {
+    if !(0. ..=0.5).contains(&value) {
+        return Err("SHEET_K_FACTOR: require a neutral-axis fraction from 0 to 0.5".into());
+    }
+    Ok(())
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FoldFlange {
+    /// Straight length from one tangent or end edge to the next.
+    length: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FoldBend {
+    inside_radius: f64,
+    /// Signed turn about the parallel bend axes. A positive first turn goes from +X toward +Z.
+    angle_deg: f64,
+    k_factor: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FlangeHole {
+    /// One-based straight flange number from the first end.
+    #[schemars(range(min = 1, max = 9))]
+    flange: usize,
+    offset: f64,
+    across: f64,
+    radius: f64,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SheetFold {
+    width: f64,
+    thickness: f64,
+    #[schemars(length(min = 2, max = 9))]
+    flanges: Vec<FoldFlange>,
+    #[schemars(length(min = 1, max = 8))]
+    bends: Vec<FoldBend>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[schemars(length(max = 12))]
+    holes: Vec<FlangeHole>,
+}
+
+impl SheetFold {
+    pub(crate) fn normalize(&mut self, factor: f64) -> Result<(), String> {
+        length(&mut self.width, factor, true)?;
+        length(&mut self.thickness, factor, true)?;
+        if !(1..=8).contains(&self.bends.len()) || self.flanges.len() != self.bends.len() + 1 {
+            return Err("SHEET_SEQUENCE: provide one to eight bends and one more flange".into());
+        }
+        if self.holes.len() > 12 {
+            return Err("SHEET_HOLE_COUNT: at most twelve flange holes are supported".into());
+        }
+        for flange in &mut self.flanges {
+            length(&mut flange.length, factor, true)?;
+        }
+        for bend in &mut self.bends {
+            length(&mut bend.inside_radius, factor, true)?;
+            k_factor(bend.k_factor)?;
+            degrees(&mut bend.angle_deg, -180., 180.)?;
+            if bend.angle_deg.abs() < 0.1 {
+                return Err(
+                    "SHEET_BEND_ANGLE: require an absolute turn of at least 0.1 degrees".into(),
+                );
+            }
+        }
+        for (index, hole) in self.holes.iter_mut().enumerate() {
+            let Some(flange) = hole.flange.checked_sub(1).and_then(|i| self.flanges.get(i)) else {
+                return Err(format!(
+                    "SHEET_HOLE_FLANGE: hole {} references an unknown flange",
+                    index + 1
+                ));
+            };
+            length(&mut hole.offset, factor, true)?;
+            length(&mut hole.across, factor, true)?;
+            length(&mut hole.radius, factor, true)?;
+            let clear = hole
+                .offset
+                .min(flange.length - hole.offset)
+                .min(hole.across)
+                .min(self.width - hole.across);
+            if clear <= hole.radius + 1e-9 {
+                return Err(format!(
+                    "SHEET_HOLE_EDGE: hole {} touches or crosses a straight flange boundary",
+                    index + 1
+                ));
+            }
+        }
+        for (i, hole) in self.holes.iter().enumerate() {
+            for other in &self.holes[..i] {
+                if hole.flange == other.flange
+                    && (hole.offset - other.offset).hypot(hole.across - other.across)
+                        <= hole.radius + other.radius + 1e-9
+                {
+                    return Err(format!(
+                        "SHEET_HOLE_OVERLAP: hole {} touches or overlaps an earlier hole",
+                        i + 1
+                    ));
+                }
+            }
+        }
+        Ok(())
     }
 }

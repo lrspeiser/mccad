@@ -16,7 +16,7 @@ from OCP.gp import gp_Trsf
 
 from .enclosure import Enclosure, estimates
 from .feature_stack import cut, evaluate_stack, solid
-from .formed_solid import FORMED, flat_pattern
+from .formed_solid import FORMED, SHEET, flat_pattern
 from .formed_solid import build as build_formed
 from .mass_math import assembly_moments, solid_moments
 
@@ -256,7 +256,7 @@ def produce(root: Path):
         parts[name] = shape
         cq.exporters.export(shape, str(root / f"part-{name}.step"))
         feature = graph["features"][part["body"]]
-        if feature["op"] == "sheet_bend":
+        if feature["op"] in SHEET:
             flats.append(flat_pattern(root / f"flat-{name}.dxf", name, feature))
     if flats:
         (root / "flat-patterns.json").write_text(json.dumps({"parts": flats}, indent=2) + "\n")

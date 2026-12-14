@@ -991,10 +991,24 @@ struct ReviewWindow: View {
         ForEach(state.evidence.flatPatterns) { pattern in
             let size = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
             VStack(alignment: .leading, spacing: 3) {
-                Button(pattern.part + " flat DXF") { state.showFlatPattern(pattern) }.buttonStyle(.link)
-                Text(pattern.flat_length_mm.formatted(size) + " × " + pattern.width_mm.formatted(size)
-                     + " mm · " + pattern.bend_angle_deg.formatted(size) + "° bend")
+                HStack {
+                    Button(pattern.part + " flat DXF") { state.showFlatPattern(pattern) }
+                    if let file = pattern.flat_step {
+                        Button("Flat STEP") { state.showSTEP(file) }
+                    }
+                }.buttonStyle(.link)
+                Text("\(pattern.flat_length_mm, format: size) × \(pattern.width_mm, format: size) mm")
                     .foregroundStyle(.secondary)
+                if let bends = pattern.bends {
+                    DisclosureGroup("\(bends.count) bends · \(pattern.holes?.count ?? 0) holes") {
+                        ForEach(bends) { bend in
+                            let direction = bend.angle_deg > 0 ? "up" : "down"
+                            Text("Bend \(bend.bend) \(abs(bend.angle_deg), format: size)° \(direction) at \(bend.line_x_mm, format: size) mm")
+                        }
+                    }
+                } else if let angle = pattern.bend_angle_deg {
+                    Text("\(angle, format: size)° bend").foregroundStyle(.secondary)
+                }
             }.font(.caption)
         }
         if state.evidence.features.isEmpty {
