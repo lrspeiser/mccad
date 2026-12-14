@@ -9,6 +9,16 @@ enum Inspector: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+private struct SidebarProject: Identifiable {
+    let id: CADProjectKey
+    let title: String
+    let item: ReviewItem?
+
+    var subtitle: String {
+        item?.subtitle ?? (id.branch == "main" ? "Draft" : id.branch + " · Draft")
+    }
+}
+
 struct ReviewWindow: View {
     @StateObject private var state = ReviewState()
     @ObservedObject var chat: CADChatState
@@ -19,6 +29,7 @@ struct ReviewWindow: View {
     @State private var structuralIndex = 0
     @State private var connection = false
     @State private var showChat = false
+    @State private var showResults = false
     @State private var dimensionEdit: SketchDimensionEdit?
     @State private var mateEdit: MatePositionEdit?
     @State private var pathEdit: CADPathAction?
@@ -37,7 +48,7 @@ struct ReviewWindow: View {
                     CADChatPane(chat: chat, active: state.active, part: state.part,
                                 edge: state.topology, edgeTitle: state.pickedEdge?.title,
                                 items: state.options, visibleRun: state.active?.id,
-                                select: { state.openRun($0) }, canStartDesign: state.operation == nil)
+                                select: { state.openRun($0) })
                         .frame(width: 365)
                 } else if let comparison = state.comparison {
                     compareInspector(comparison.report).frame(width: 320)
@@ -53,12 +64,10 @@ struct ReviewWindow: View {
         .frame(minWidth: 1040, minHeight: 650)
         .onReceive(tick) { _ in state.refresh() }
         .onAppear {
-            if let project = chat.history.draftProject { showDraft(project) }
             state.refresh()
+            showChatProject()
         }
-        .onChange(of: chat.history.draftProject) { _, project in
-            if let project { showDraft(project) }
-        }
+        .onChange(of: chat.history.key) { _, _ in showChatProject() }
         .onOpenURL { url in
             guard url.isFileURL else { return }
             state.openCADFile(url)
@@ -142,10 +151,39 @@ struct ReviewWindow: View {
         }
     }
 
-    private func showDraft(_ project: String) {
-        state.beginDesign(project: project)
+    private var projects: [SidebarProject] {
+        let available = state.options.compactMap { item -> (CADProjectKey, ReviewItem)? in
+            guard let project = item.editableProject else { return nil }
+            return (CADProjectKey(project: project, branch: item.branch), item)
+        }
+        let byProject = Dictionary(grouping: available, by: { $0.0 })
+        let saved = chat.projects.map { project in
+            let items = byProject[project.id]?.map(\.1) ?? []
+            let item = items.first(where: { $0.revision == project.revision }) ?? items.first
+            return SidebarProject(id: project.id, title: project.title, item: item)
+        }
+        var seen = Set(saved.map(\.id))
+        let other = available.compactMap { key, item -> SidebarProject? in
+            guard seen.insert(key).inserted else { return nil }
+            return SidebarProject(id: key, title: item.title, item: item)
+        }
+        return saved + other
+    }
+
+    private func showChatProject() {
+        let key = chat.history.key
+        let project = projects.first { $0.id == key }
+        let current = state.active
+        let item = current?.editableProject == key.project && current?.branch == key.branch
+            && current?.revision == chat.history.revision ? current : project?.item
+        state.showProject(key, item: item)
         filter = ""
         showChat = true
+    }
+
+    private func select(_ project: SidebarProject) {
+        chat.openProject(project.id, revision: project.item?.revision, title: project.item?.title)
+        if chat.history.key == project.id { showChatProject() }
     }
 
     private var header: some View {
@@ -176,48 +214,39 @@ struct ReviewWindow: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Designs").font(.headline).padding(.horizontal, 14)
+            HStack {
+                Text("Projects").font(.headline)
+                Spacer()
+                Button("New", systemImage: "plus") { chat.newChat() }
+                    .controlSize(.small)
+                    .disabled(chat.running || state.operation != nil)
+                    .accessibilityIdentifier("new-design")
+                    .help("Create a new project")
+            }.padding(.horizontal, 14)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 6) {
-                    if let project = chat.history.draftProject, state.active?.projectID != project {
-                        Button { showDraft(project) } label: {
-                            HStack(spacing: 9) {
-                                Image(systemName: "plus.square").foregroundStyle(accent)
-                                Text(chat.history.displayName).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                Spacer(minLength: 2)
-                            }
-                            .padding(9).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(state.draftProject == project ? accent.opacity(0.13) : .clear,
-                                        in: RoundedRectangle(cornerRadius: 7))
-                            .contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                            .contextMenu {
-                                Button("Copy design name") { putOnClipboard(chat.history.displayName) }
-                            }
+                    ForEach(projects) { project in
+                        sidebarRow(project.title, subtitle: project.subtitle,
+                                   icon: project.item == nil ? "doc" : "cube",
+                                   selected: chat.history.key == project.id) {
+                            select(project)
+                        }
+                        .disabled(chat.running)
+                        .accessibilityIdentifier("project-\(project.id.project)-\(project.id.branch)")
                     }
-                    ForEach(state.options) { option in
-                        Button { state.choose(option) } label: {
-                            HStack(spacing: 9) {
-                                Image(systemName: option.sample ? "cube" : "clock.arrow.circlepath")
-                                    .foregroundStyle(state.active?.id == option.id ? accent : .secondary)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(option.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                    Text(option.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                }
-                                Spacer(minLength: 2)
+                    DisclosureGroup("CAD results", isExpanded: $showResults) {
+                        ForEach(state.options) { option in
+                            sidebarRow(option.title, subtitle: option.subtitle,
+                                       icon: option.sample ? "cube" : "clock.arrow.circlepath",
+                                       selected: state.active?.id == option.id) {
+                                state.showResult(option)
                             }
-                            .padding(9).frame(maxWidth: .infinity, alignment: .leading)
-                            .background(state.active?.id == option.id ? accent.opacity(0.13) : .clear,
-                                        in: RoundedRectangle(cornerRadius: 7))
-                            .contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                            .contextMenu {
-                                Button("Copy design name") { putOnClipboard(option.title) }
-                                Button("Copy revision details") { putOnClipboard(option.subtitle) }
-                            }
+                        }
                     }
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 5)
                 }.padding(.horizontal, 10)
-            }.frame(maxHeight: 172)
+            }.frame(maxHeight: 214)
             Divider()
             VStack(alignment: .leading, spacing: 7) {
                 HStack {
@@ -252,6 +281,29 @@ struct ReviewWindow: View {
                 }.padding(.horizontal, 8)
             }
         }.padding(.top, 13)
+    }
+
+    private func sidebarRow(_ title: String, subtitle: String, icon: String, selected: Bool,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 9) {
+                Image(systemName: icon).foregroundStyle(selected ? accent : .secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 2)
+            }
+            .padding(9).frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? accent.opacity(0.13) : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .contextMenu {
+            Button("Copy design name") { putOnClipboard(title) }
+            Button("Copy revision details") { putOnClipboard(subtitle) }
+        }
     }
 
     @ViewBuilder private var viewport: some View {

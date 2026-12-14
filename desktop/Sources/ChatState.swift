@@ -97,6 +97,7 @@ struct CADChatHistory: Codable {
     var questions: [CADDesignQuestion]?
     var questionAnswers: [Int: CADQuestionAnswer]?
     var brief: String?
+    var composerText: String?
 
     var questionText: String? {
         questions.map { $0.map(\.text).joined(separator: "\n\n") }
@@ -118,6 +119,7 @@ struct CADChatHistory: Codable {
         return entries.joined(separator: "\n\n")
     }
 
+    var key: CADProjectKey { .init(project: project, branch: branch ?? "main") }
     var draftProject: String? { isDraft == true && revision == nil ? project : nil }
     var displayName: String { title ?? (draftProject != nil ? "New Design" : project) }
 }
@@ -153,6 +155,7 @@ struct CADChatPlanAccount: Decodable {
 
 final class CADChatState: ObservableObject {
     @Published private(set) var history: CADChatHistory
+    @Published private(set) var projects: [CADChatProject]
     @Published private(set) var status: String?
     @Published private(set) var error: String?
     @Published private(set) var running = false
@@ -162,42 +165,64 @@ final class CADChatState: ObservableObject {
     @Published var draft = ""
 
     private var process: Process?
-    private let historyFile: URL
+    private let desktopDirectory: URL
+    private let library: CADChatLibrary
     private var lastSaved: TimeInterval = 0
 
     init(workspace: URL = AppPaths.workspace) {
-        historyFile = workspace.appendingPathComponent("desktop/chat-history.json")
-        if let bytes = try? Data(contentsOf: historyFile),
-           let saved = try? JSONDecoder().decode(CADChatHistory.self, from: bytes) {
-            history = saved
-        } else {
-            history = CADChatHistory(isDraft: true)
-        }
+        desktopDirectory = workspace.appendingPathComponent("desktop", isDirectory: true)
+        let library = CADChatLibrary(workspace: workspace)
+        self.library = library
+        let active = library.active
+        history = active ?? CADChatHistory(isDraft: true)
+        projects = library.projects
+        draft = history.composerText ?? ""
+        // Migrate the last conversation from older versions and register an empty new workspace.
+        persist()
     }
 
     func newChat() {
-        guard !running else { return }
-        history = CADChatHistory(isDraft: true)
-        draft = ""
-        error = nil
+        guard !running, persist() else { return }
+        switchHistory(to: CADChatHistory(isDraft: true))
         persist()
     }
 
-    func attach(project: String, revision: String, branch: String = "main", selected: String?, title: String? = nil, topology: CADTopologyReference? = nil) {
+    func openProject(_ key: CADProjectKey, revision: String? = nil, title: String? = nil,
+                     selected: String? = nil, topology: CADTopologyReference? = nil) {
         guard !running else { return }
-        if history.project != project || (history.branch ?? "main") != branch {
-            history = CADChatHistory(project: project, title: title, revision: revision, branch: branch,
-                                     brief: readBrief(project: project, branch: branch))
-        } else if history.revision != revision {
+        if history.key != key {
+            guard persist() else { return }
+            let saved = library.history(key) ?? CADChatHistory(
+                project: key.project, title: title, isDraft: revision == nil, revision: revision,
+                branch: key.branch, brief: readBrief(project: key.project, branch: key.branch))
+            switchHistory(to: saved)
+        }
+        if let revision, history.revision != revision {
             history.revision = revision
             history.options = []
             history.applied = nil
+            history.needsExport = nil
             history.questions = nil
             history.questionAnswers = nil
+            history.selection = nil
+            history.topology = nil
         }
+        if let title, history.title == nil { history.title = title }
         history.selection = selected
         history.topology = topology
         persist()
+    }
+
+    func attach(project: String, revision: String, branch: String = "main", selected: String?,
+                title: String? = nil, topology: CADTopologyReference? = nil) {
+        openProject(.init(project: project, branch: branch), revision: revision,
+                    title: title, selected: selected, topology: topology)
+    }
+
+    private func switchHistory(to saved: CADChatHistory) {
+        history = saved
+        draft = saved.composerText ?? ""
+        error = nil
     }
 
     func setQuestionAnswer(_ answer: CADQuestionAnswer, at index: Int) {
@@ -315,7 +340,7 @@ final class CADChatState: ObservableObject {
     func showTrace() {
         guard let id = history.traceID,
               id.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else { return }
-        let file = historyFile.deletingLastPathComponent().appendingPathComponent("traces/" + id + ".jsonl")
+        let file = desktopDirectory.appendingPathComponent("traces/" + id + ".jsonl")
         NSWorkspace.shared.activateFileViewerSelecting([file])
     }
 
@@ -336,7 +361,7 @@ final class CADChatState: ObservableObject {
         guard [project, branch].allSatisfy({
             $0.range(of: "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,95}$", options: .regularExpression) != nil
         }) else { return nil }
-        return historyFile.deletingLastPathComponent()
+        return desktopDirectory
             .appendingPathComponent("briefs", isDirectory: true)
             .appendingPathComponent(project, isDirectory: true)
             .appendingPathComponent(branch + ".md")
@@ -348,19 +373,28 @@ final class CADChatState: ObservableObject {
         return value
     }
 
-    private func persist() {
+    @discardableResult
+    private func persist() -> Bool {
         do {
-            try FileManager.default.createDirectory(at: historyFile.deletingLastPathComponent(),
-               withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-            try JSONEncoder().encode(history).write(to: historyFile, options: .atomic)
-            if let brief = history.brief, let file = briefFile(project: history.project, branch: history.branch ?? "main") {
+            var snapshot = history
+            snapshot.composerText = draft.isEmpty ? nil : draft
+            try library.save(snapshot)
+            let project = CADChatProject(snapshot)
+            if let index = projects.firstIndex(where: { $0.id == project.id }) {
+                if projects[index] != project { projects[index] = project }
+            } else {
+                projects.insert(project, at: 0)
+            }
+            if let brief = history.brief, let file = briefFile(project: history.project, branch: history.key.branch) {
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
                     withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
                 try Data(brief.utf8).write(to: file, options: .atomic)
             }
             lastSaved = Date.timeIntervalSinceReferenceDate
+            return true
         } catch {
             self.error = "Could not save the local conversation."
+            return false
         }
     }
 

@@ -12,7 +12,6 @@ struct CADChatPane: View {
     let items: [ReviewItem]
     let visibleRun: String?
     let select: (String) -> Void
-    let canStartDesign: Bool
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
         CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
@@ -91,6 +90,7 @@ struct CADChatPane: View {
                         Color.clear.frame(height: 1).id("chat-end")
                     }.padding(14)
                 }
+                .onChange(of: chat.history.key) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.messages.last?.text) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.options.count) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.error) { _, _ in reader.scrollTo("chat-end") }
@@ -146,8 +146,6 @@ struct CADChatPane: View {
                     Button("Copy chat") { putOnClipboard(transcript) }
                     Button("Select chat text…") { showTranscript = true }
                 }.controlSize(.small).disabled(transcript.isEmpty)
-                Button("New", systemImage: "plus") { chat.newChat() }
-                    .controlSize(.small).disabled(chat.running || !canStartDesign)
             }
             HStack {
                 Picker("Engine", selection: providerSelection) {

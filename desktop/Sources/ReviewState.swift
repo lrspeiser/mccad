@@ -71,8 +71,25 @@ final class ReviewState: ObservableObject {
     private var requested: Set<String> = []
     private var lastFocus: Double = 0
     private var reviewingChatOption = false
+    private var focusedProject: CADProjectKey?
 
-    func beginDesign(project: String) {
+    func showProject(_ key: CADProjectKey, item: ReviewItem?) {
+        focusedProject = key
+        if let item {
+            if choose(item) { return }
+            let diagnostic = problem
+            beginDesign(project: key.project)
+            problem = diagnostic
+        } else {
+            beginDesign(project: key.project)
+        }
+    }
+
+    func showResult(_ item: ReviewItem) {
+        if choose(item) { focusedProject = nil }
+    }
+
+    private func beginDesign(project: String) {
         clearCADEdges()
         reviewingChatOption = false
         draftProject = project
@@ -122,18 +139,22 @@ final class ReviewState: ObservableObject {
         if current != options { options = current }
         let newIDs = Set(live.map { $0.id }).subtracting(liveIDs)
         liveIDs = Set(live.map { $0.id })
+        func isFocused(_ item: ReviewItem) -> Bool {
+            guard let focusedProject else { return true }
+            return item.projectID == focusedProject.project && item.branch == focusedProject.branch
+        }
         let call = json(AppPaths.workspace.appendingPathComponent("desktop/present.json"))
         let requestedAt = call["updated"] as? Double ?? 0
         if requestedAt > lastFocus, let id = call["run"] as? String,
            let option = live.first(where: { $0.id == id }) {
             lastFocus = requestedAt
-            if draftProject == nil || draftProject == option.projectID {
+            if isFocused(option) && (draftProject == nil || draftProject == option.projectID) {
                 choose(option, accents: Set(call["highlights"] as? [String] ?? []))
             }
         } else if draftProject == nil, followAgent, comparison == nil, !reviewingChatOption,
-                  let newest = live.first(where: { newIDs.contains($0.id) }) {
+                  let newest = live.first(where: { newIDs.contains($0.id) && isFocused($0) }) {
             choose(newest)
-        } else if draftProject == nil, active == nil, let first = current.first {
+        } else if draftProject == nil, active == nil, let first = current.first(where: isFocused) {
             choose(first)
         }
         receiveViewerCommands(live)
