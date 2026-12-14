@@ -1,0 +1,142 @@
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+from mccad.change import Accept, accept
+from mccad.chat_iterations import Candidate, read_candidate
+from mccad.chat_tools import Context, turn_path
+from mccad.packages import save
+from mccad.revisions import Conflict
+
+
+def source(x):
+    return {
+        "kind": "custom.v1",
+        "graph": {
+            "version": "model.v1",
+            "unit": "mm",
+            "features": {
+                "rail": {"op": "box", "origin": [0, 0, 0], "size": [10, 10, 10]},
+                "stock": {"op": "box", "origin": [0, 0, 0], "size": [4, 4, 4]},
+            },
+            "parts": {
+                "rail": {"body": "rail", "density_kg_m3": 2700},
+                "carriage": {"body": "stock", "density_kg_m3": 2700},
+            },
+            "occurrences": {
+                "rail": {"part": "rail", "origin": [0, 0, 0]},
+                "carriage": {"part": "carriage", "origin": [x, 2, 2]},
+            },
+        },
+    }
+
+
+def test_visible_iteration_preserves_signed_checks_and_editable_candidate(monkeypatch, tmp_path):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    turn = uuid4().hex
+    folder = turn_path(turn)
+    folder.mkdir(parents=True)
+    context = Context(project="iteration-fixture")
+    save(folder, "context.json", context.model_dump())
+    save(folder, "brief-scope.json", {})
+
+    async def exercise():
+        args = StdioServerParameters(
+            command=sys.executable, args=["-m", "mccad.chat_tools", turn], env=dict(os.environ)
+        )
+        async with stdio_client(args) as channels, ClientSession(*channels) as session:
+            await session.initialize()
+            metadata = {
+                "project": "iteration-fixture",
+                "metadata": {"title": "Iteration fixture"},
+            }
+
+            async def call(tool, inputs):
+                response = await session.call_tool(tool, inputs)
+                assert not response.isError, response.content
+                return response.structuredContent
+
+            await call(
+                "set_brief_checks",
+                {
+                    "contract": {
+                        "checks": [
+                            {
+                                "kind": "region",
+                                "label": "2 mm clearance corridor",
+                                "origin_mm": [10, 2, 2],
+                                "size_mm": [2, 4, 4],
+                                "minimum": 0,
+                                "maximum": 0,
+                            }
+                        ]
+                    }
+                },
+            )
+            first = await call(
+                "iteration_preview",
+                {
+                    "label": "Wireframe with interference",
+                    "phase": "wireframe",
+                    "request": metadata | {"key": "first", "source": source(9)},
+                },
+            )
+            second = await call(
+                "iteration_preview",
+                {
+                    "label": "Move the carriage",
+                    "phase": "placement",
+                    "request": metadata | {"key": "second", "source": source(12)},
+                },
+            )
+            final = await call(
+                "change_preview",
+                {
+                    "label": "Staged final",
+                    "request": metadata | {"key": "final", "source": source(12)},
+                },
+            )
+            return first, second, final
+
+    first, second, final = asyncio.run(exercise())
+    assert first["interference_count"] == 1
+    assert first["highlights"] == ["carriage", "rail"]
+    assert first["exact_wireframe"]
+    assert second["changes"] == [
+        {"occurrence": "carriage", "translation_mm": [3, 0, 0], "rotated": False},
+    ]
+    assert second["interference_count"] == 0
+    assert final["ready"]
+    for checkpoint in (first, second):
+        manifest = json.loads(
+            (Path(tmp_path) / "v2" / checkpoint["id"] / "manifest.json").read_text()
+        )
+        assert not manifest["can_commit"] and manifest["iteration_phase"] == checkpoint["phase"]
+        from mccad.packages import sha
+        from mccad.revisions import sign
+
+        handle = (
+            checkpoint["id"]
+            + "."
+            + sign(
+                checkpoint["id"]
+                + ":"
+                + sha(Path(tmp_path) / "v2" / checkpoint["id"] / "manifest.json")
+            )
+        )
+        with pytest.raises(Conflict, match="ITERATION_PREVIEW"):
+            accept(Accept(preview=handle, project=context.project, revision=manifest["revision"]))
+
+    candidate = Candidate(turn=turn, option=final["id"], revision=final["revision"])
+    restored = read_candidate(context, turn_path, candidate)
+    assert restored["source"]["graph"]["occurrences"]["carriage"]["origin"][0] == 12
+    assert restored["metadata"]["title"] == "Iteration fixture"
+    with pytest.raises(ValueError, match="no longer attached"):
+        read_candidate(Context(project="different-project"), turn_path, candidate)

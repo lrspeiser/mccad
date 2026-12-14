@@ -48,7 +48,7 @@ struct ReviewWindow: View {
                     CADChatPane(chat: chat, active: state.active, part: state.part,
                                 edge: state.topology, edgeTitle: state.pickedEdge?.title,
                                 items: state.options, visibleRun: state.active?.id,
-                                select: { state.openRun($0) })
+                                select: { state.openRun($0, iteration: $1) })
                         .frame(width: 365)
                 } else if let comparison = state.comparison {
                     compareInspector(comparison.report).frame(width: 320)
@@ -68,6 +68,11 @@ struct ReviewWindow: View {
             showChatProject()
         }
         .onChange(of: chat.history.key) { _, _ in showChatProject() }
+        .onChange(of: chat.presentation?.id) { _, _ in
+            if let view = chat.presentation, state.followAgent {
+                state.openRun(view.id, iteration: view.iteration)
+            }
+        }
         .onOpenURL { url in
             guard url.isFileURL else { return }
             state.openCADFile(url)

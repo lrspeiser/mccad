@@ -8,15 +8,15 @@ Choose **Save project…** while viewing an accepted native revision. The .mccad
 
 ## Work in CAD Chat
 
-Open **CAD Chat** and click **New**. The viewport clears and **New Design** appears in the Designs list. The first checked CAD preview supplies the design name. Existing designs stay in the list.
+Click **New** in the left **Projects** sidebar. McCAD adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation.
 
-**ChatGPT via Codex** uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex or ChatGPT for Mac and sign into Codex first. Sends use the account's plan and share your brief, recent conversation and scoped CAD tool results with OpenAI. The app checks for ChatGPT sign-in before using this engine. Choose **Ollama** to use an installed local model instead. [Codex installation](https://developers.openai.com/codex/quickstart) · [Chat provider status](chat-providers.md)
+**ChatGPT via Codex** uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex or ChatGPT for Mac and sign into Codex first. Sends use the account's plan and share your brief, recent conversation and scoped CAD tool results with OpenAI. The app checks for ChatGPT sign-in before using this engine. [Codex installation](https://developers.openai.com/codex/quickstart) · [Chat provider status](chat-providers.md)
 
 Try a brief such as:
 
 > Design an 80 × 45 × 8 mm aluminum plate with a centered 6 mm through-hole.
 
-**View** opens a checked preview. **Apply** accepts the signed preview, saves an editable revision and opens the checked STEP and GLB result. **Show STEP** verifies the file and selects it in Finder. **Attach opened design** sets the current native revision and selected occurrence as the context for a follow-up.
+With **Follow agent** on, the viewer shows the agent’s working CAD as it is generated. Chat records wireframes, placement changes, measured overlaps and fit checks. Use **View** to revisit a checkpoint. When an option is ready, **View** opens its checked preview. **Apply** accepts the signed preview, saves an editable revision and opens the checked STEP and GLB result. **Show STEP** verifies the file and selects it in Finder. **Attach opened design** sets the current native revision and selected occurrence as the context for a follow-up.
 
 Press Return to send and Shift-Return to add a line. The composer scrolls to follow the cursor in long drafts. Use **Transcript → Copy chat** for the whole conversation or **Select chat text…** to copy across several messages. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
 
@@ -36,7 +36,7 @@ Try this prompt once the client is connected.
 
 > Build a WCP X2 cargo robot for a 240 × 160 × 110 mm case weighing 4 kg. Compare a light platform with one limited to 0.35 mm sag. Present both versions in McCAD and highlight the payload platform.
 
-The agent can publish alternatives as revisions or as separate projects. Click a published design in **Designs** to switch between actual models. The two embedded robot revisions let you try the interaction immediately.
+The agent can publish alternatives as revisions or as separate projects. Use **Projects** to switch between native models or open **CAD results** to review the two embedded robot examples and earlier results.
 
 ## Automatic updates
 

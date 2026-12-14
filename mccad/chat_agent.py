@@ -33,6 +33,7 @@ LABELS = {
     "revision_read": "Reading the attached revision",
     "plate_preview": "Building and checking a plate option",
     "change_preview": "Building and checking a design option",
+    "iteration_preview": "Building and measuring a CAD checkpoint",
     "project_configure": "Checking the proposed configuration",
     "tolerance_evaluate": "Checking tolerance and fit",
     "electromechanical_plan": "Checking mechanical and electrical interfaces",
@@ -81,6 +82,15 @@ def instructions(request):
         "type or reference, mounting and load, and distinguish a bench concept from an electrical "
         "installation. If the user requests a bench concept, record the unresolved checks and stage "
         "it for viewing. The signed brief_checks and ready fields determine readiness. "
+        "For a new design with features or interacting parts, use iteration_preview in sequence before "
+        "staging the final change_preview. First show the actual coarse geometry with phase wireframe. "
+        "Update the model and use phase placement when part poses change. Use phase fit to show "
+        "measured clearance, interference, or a corrected conflict. Continue from failed checks with a "
+        "new work checkpoint before offering the final option. Use short labels describing what changed. "
+        "In change_preview and iteration_preview, write the attached project, branch and base; use a "
+        "unique request.key and native request.source {kind: custom.v1, graph: ...}. "
+        "For follow-up work use revision_read. Its draft, when available, is the exact earlier reviewed "
+        "candidate. Continue from its geometry while keeping the same accepted base. "
         "For a specific change, preview that change directly. When the user asks to explore choices, "
         "stage distinct options, up to six as requested, for a side-by-side review. Include short pros "
         "and cons for each when change_preview or plate_preview supports tradeoffs. Check claims with "
@@ -126,7 +136,9 @@ async def call_tool(session, name, arguments, emit):
 
 
 def report_tool(name, result, emit):
-    if name in PREVIEW_TOOLS:
+    if name == "iteration_preview":
+        emit("iteration", checkpoint=result)
+    elif name in PREVIEW_TOOLS:
         emit("option", option=result)
     elif name == "clarify_design":
         emit("questions", questions=result["questions"])

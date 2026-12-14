@@ -192,6 +192,20 @@ def measure(shape, check, props, locks, bores):
     )
 
 
+def write_wireframe(root, shape):
+    polylines = []
+    for edge in shape.Edges():
+        points, _ = edge.sample(2 if edge.geomType() == "LINE" else 25)
+        row = [list(point.toTuple()) for point in points]
+        if edge.IsClosed() and row and row[0] != row[-1]:
+            row.append(row[0])
+        if len(row) > 1:
+            polylines.append(row)
+        if len(polylines) >= 4000:
+            break
+    save(root, "wireframe.json", {"polylines_mm": polylines})
+
+
 def run(root):
     plan = json.loads((root / "brief-check-plan.json").read_text())
     step = root / plan["step_name"]
@@ -225,6 +239,11 @@ def run(root):
         )
     if valid:
         shape = cq.Compound.makeCompound(solids)
+        if plan.get("wireframe"):
+            try:
+                write_wireframe(root, shape)
+            except (ValueError, RuntimeError):
+                pass
         bores = {}
         for check in contract.checks if contract else ():
             try:

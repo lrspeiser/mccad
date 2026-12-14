@@ -29,6 +29,10 @@ struct Bounds {
     }
 }
 
+struct CADWireframe: Decodable {
+    let polylines_mm: [[[Float]]]
+}
+
 final class ReviewScene {
     let scene = SCNScene()
     let camera = SCNNode()
@@ -39,6 +43,8 @@ final class ReviewScene {
     private var annotations: [SCNNode] = []
     private var originalColors: [String: [Any?]] = [:]
     private var scaleNode: SCNNode?
+    private var edgeWireframe: SCNNode?
+    private var showingWireframe = false
     private var scaleBounds: Bounds?
     private var previous: String?
     private var total = Bounds()
@@ -278,8 +284,54 @@ final class ReviewScene {
         aim.simdPosition = pose.target
     }
 
+    func loadWireframe(_ polylines: [[[Float]]]) {
+        var points: [SCNVector3] = []
+        var segments: [Int32] = []
+        for line in polylines where line.count > 1 && line.allSatisfy({ $0.count == 3 }) {
+            let base = Int32(points.count)
+            points += line.map { SCNVector3($0[0] / 1_000, $0[2] / 1_000, -$0[1] / 1_000) }
+            for index in 1..<line.count {
+                segments += [base + Int32(index - 1), base + Int32(index)]
+            }
+        }
+        guard !segments.isEmpty else { return }
+        let material = SCNMaterial()
+        material.diffuse.contents = NSColor(red: 0.46, green: 0.86, blue: 0.98, alpha: 1)
+        material.lightingModel = .constant
+        let lines = SCNGeometryElement(indices: segments, primitiveType: .line)
+        let geometry = SCNGeometry(sources: [SCNGeometrySource(vertices: points)], elements: [lines])
+        geometry.materials = [material]
+        edgeWireframe?.removeFromParentNode()
+        let node = SCNNode(geometry: geometry)
+        node.isHidden = true
+        scene.rootNode.addChildNode(node)
+        edgeWireframe = node
+    }
+
+    func animatePlacements(_ changes: [CADIteration.Change]) {
+        let moving: [(SCNNode, SIMD3<Float>, SIMD3<Float>)] = changes.compactMap { change in
+            guard change.translation_mm.count == 3,
+                  let node = indexed[change.occurrence], let home = homes[change.occurrence] else {
+                return nil
+            }
+            let d = change.translation_mm.map(Float.init)
+            let offset = SIMD3(d[0], d[2], -d[1]) / 1_000
+            return (node, home - offset, home)
+        }
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0
+        for (node, before, _) in moving { node.simdWorldPosition = before }
+        SCNTransaction.commit()
+        SCNTransaction.begin()
+        SCNTransaction.animationDuration = 0.65
+        for (node, _, after) in moving { node.simdWorldPosition = after }
+        SCNTransaction.commit()
+    }
+
     func setDisplay(_ display: ModelDisplay, section plane: SectionPlane?) {
         section = plane
+        showingWireframe = display == .wireframe && edgeWireframe != nil && section == nil
+        edgeWireframe?.isHidden = !showingWireframe
         for node in indexed.values {
             guard let geometry = node.geometry else { continue }
             for finish in geometry.materials {
@@ -311,7 +363,7 @@ final class ReviewScene {
         previous = active
         let world = SIMD3(cadOffset.x, cadOffset.z, -cadOffset.y) / 1000
         if let active, let home = homes[active] { indexed[active]?.simdWorldPosition = home + world }
-        for (key, node) in indexed { node.isHidden = hidden.contains(key) }
+        for (key, node) in indexed { node.isHidden = showingWireframe || hidden.contains(key) }
         var hits: [String] = []
         if let active, let original = bounds[active], simd_length_squared(world) > 0 {
             let shifted = original.translated(world)

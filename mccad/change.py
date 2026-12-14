@@ -24,7 +24,7 @@ class Accept(Strict):
     revision: Sha
 
 
-def preview(request: Command, *, brief=None, chat_review=False):
+def preview(request: Command, *, brief=None, chat_review=False, phase=None):
     record = trial_record(request)
     revision = digest(record)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
@@ -39,7 +39,9 @@ def preview(request: Command, *, brief=None, chat_review=False):
             }
             for clash in props["interferences"][:40]
         ]
-        verification = review(root, *brief) if brief is not None else None
+        verification = (
+            review(root, *brief, wireframe=phase == "wireframe") if brief is not None else None
+        )
         save(root, "command.json", request.model_dump())
         lineage = {key: record[key] for key in ("merge_parent", "restored_from") if key in record}
         return publish(
@@ -54,7 +56,9 @@ def preview(request: Command, *, brief=None, chat_review=False):
                 **lineage,
                 "changed": record["changed"],
                 "issues": issues,
-                "can_commit": not result["interference_count"]
+                **({"iteration_phase": phase} if phase else {}),
+                "can_commit": phase is None
+                and not result["interference_count"]
                 and (verification is None or verification["status"] == "passed"),
                 **({"brief_checks": verification} if verification is not None else {}),
                 **(
@@ -72,6 +76,8 @@ def accept(request: Accept):
         raise Conflict("PREVIEW_REQUIRED: supply the handle of a checked change preview")
     if manifest["project"] != request.project or manifest["revision"] != request.revision:
         raise Conflict("PREVIEW_MISMATCH: project or revision differs from the selected preview")
+    if manifest.get("iteration_phase"):
+        raise Conflict("ITERATION_PREVIEW: choose a final option to apply")
     if manifest.get("brief_checks", {}).get("status", "passed") != "passed":
         raise Conflict(
             "BRIEF_CHECKS: resolve the failed or unverified requirements before applying"

@@ -6,8 +6,53 @@ struct CADChatMessage: Codable, Identifiable {
     let id = UUID().uuidString
     let role: String
     var text: String
+    var iteration: CADIteration? = nil
 
-    enum CodingKeys: String, CodingKey { case role, text }
+    enum CodingKeys: String, CodingKey { case role, text, iteration }
+}
+
+struct CADIteration: Codable, Identifiable {
+    struct Change: Codable {
+        let occurrence: String
+        let translation_mm: [Double]
+        let rotated: Bool
+    }
+
+    let id: String
+    let label: String
+    let phase: String
+    let solids: Int
+    let interference_count: Int
+    let changes: [Change]
+    let highlights: [String]
+    let brief_checks: CADChatOption.BriefReview?
+    let exact_wireframe: Bool
+
+    var text: String {
+        let solidLabel = solids == 1 ? "solid" : "solids"
+        var result = ["\(solids) STEP \(solidLabel)"]
+        if phase == "wireframe" {
+            result.append(exact_wireframe ? "STEP-edge wireframe" : "Mesh wireframe")
+        }
+        if phase == "fit" || interference_count > 0 {
+            result.append(interference_count == 0 ? "No solid overlaps measured"
+                          : "\(interference_count) solid overlap(s)")
+        }
+        if let check = brief_checks?.checks.first(where: { $0.status == "failed" }) {
+            result.append(check.label + " · " + check.detail)
+        }
+        result += changes.prefix(4).map { move in
+            let vector = move.translation_mm.map { $0.formatted(.number.precision(.fractionLength(0...3))) }
+            return move.occurrence + " Δ (" + vector.joined(separator: ", ") + ") mm"
+                + (move.rotated ? " · rotated" : "")
+        }
+        return result.joined(separator: "\n")
+    }
+}
+
+struct CADChatPresentation: Identifiable {
+    let id: String
+    let iteration: CADIteration?
 }
 
 struct CADChatOption: Codable, Identifiable {
@@ -125,19 +170,18 @@ struct CADChatHistory: Codable {
 }
 
 enum CADChatProvider: String, CaseIterable, Identifiable {
-    case codex, ollama, chatgpt
+    case codex, chatgpt
     var id: String { rawValue }
     var title: String {
         switch self {
         case .codex: return "ChatGPT via Codex"
-        case .ollama: return "Ollama"
         case .chatgpt: return "ChatGPT plan"
         }
     }
 
     static var available: [CADChatProvider] {
         ProcessInfo.processInfo.environment["MCCAD_CHATGPT_LOCAL_PILOT"] == "1"
-            ? allCases : [.codex, .ollama]
+            ? allCases : [.codex]
     }
 }
 
@@ -156,6 +200,7 @@ struct CADChatPlanAccount: Decodable {
 final class CADChatState: ObservableObject {
     @Published private(set) var history: CADChatHistory
     @Published private(set) var projects: [CADChatProject]
+    @Published private(set) var presentation: CADChatPresentation?
     @Published private(set) var status: String?
     @Published private(set) var error: String?
     @Published private(set) var running = false
@@ -222,6 +267,7 @@ final class CADChatState: ObservableObject {
     private func switchHistory(to saved: CADChatHistory) {
         history = saved
         draft = saved.composerText ?? ""
+        presentation = nil
         error = nil
     }
 
@@ -239,11 +285,11 @@ final class CADChatState: ObservableObject {
         send(answers, provider: provider, model: model, clearDraft: false)
     }
 
-    func send(provider: CADChatProvider, model: String) {
-        send(draft, provider: provider, model: model, clearDraft: true)
+    func send(provider: CADChatProvider, model: String, viewing: String?) {
+        send(draft, provider: provider, model: model, clearDraft: true, viewing: viewing)
     }
 
-    private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool) {
+    private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool, viewing: String? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
@@ -261,15 +307,21 @@ final class CADChatState: ObservableObject {
         if let questionText = history.questionText {
             messages.append(CADChatMessage(role: "assistant", text: questionText))
         }
-        let recent = messages.suffix(6).map {
+        let recent = messages.filter { $0.iteration == nil }.suffix(6).map {
             ["role": $0.role, "content": String($0.text.prefix(800))]
         }
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
         if let brief = history.brief { packet["brief"] = brief }
         if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
-        let engine = provider == .ollama ? model : provider.title
-        guard launch(packet, stoppable: true, initialStatus: "Starting " + engine) else { return }
+        if history.applied == nil, let previous = history.turn {
+            let choice = history.options.first { $0.id == viewing }
+                ?? (history.options.count == 1 ? history.options.first : nil)
+            if let choice, choice.kind != "electromechanical" {
+                packet["candidate"] = ["turn": previous, "option": choice.id, "revision": choice.revision]
+            }
+        }
+        guard launch(packet, stoppable: true, initialStatus: "Starting " + provider.title) else { return }
 
         history.turn = turn
         history.options = []
@@ -497,6 +549,16 @@ final class CADChatState: ObservableObject {
             history.questions = questions
             history.questionAnswers = nil
             persist()
+        case "iteration":
+            guard let row = message["checkpoint"],
+                  let data = try? JSONSerialization.data(withJSONObject: row),
+                  let step = try? JSONDecoder().decode(CADIteration.self, from: data),
+                  !history.messages.contains(where: { $0.iteration?.id == step.id })
+            else { return }
+            history.messages.append(CADChatMessage(role: "assistant", text: step.label + "\n" + step.text,
+                                                  iteration: step))
+            presentation = CADChatPresentation(id: step.id, iteration: step)
+            persist()
         case "option":
             guard let data = message["option"],
                   let encoded = try? JSONSerialization.data(withJSONObject: data),
@@ -504,6 +566,7 @@ final class CADChatState: ObservableObject {
                   !history.options.contains(where: { $0.id == option.id })
             else { return }
             history.options.append(option)
+            presentation = CADChatPresentation(id: option.id, iteration: nil)
             if history.revision == nil && history.title == nil {
                 history.title = option.design_title ?? option.label
             }

@@ -11,7 +11,7 @@ struct CADChatPane: View {
     let edgeTitle: String?
     let items: [ReviewItem]
     let visibleRun: String?
-    let select: (String) -> Void
+    let select: (String, CADIteration?) -> Void
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
         CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
@@ -20,7 +20,6 @@ struct CADChatPane: View {
     private var providerSelection: Binding<CADChatProvider> {
         Binding(get: { provider }, set: { storedProvider = $0 })
     }
-    @AppStorage("cadChatOllamaModel") private var model = "qwen3:8b"
     @State private var showTranscript = false
     @State private var showBrief = false
     @State private var briefDraft = ""
@@ -31,7 +30,7 @@ struct CADChatPane: View {
         return text + (text.isEmpty ? "" : "\n\n") + "Error\n" + error
     }
 
-    private var selectedModel: String { provider == .chatgpt ? chat.planModel : model }
+    private var selectedModel: String { chat.planModel }
 
     private var canStartTurn: Bool {
         !chat.running && (provider != .chatgpt ||
@@ -45,7 +44,7 @@ struct CADChatPane: View {
 
     private func send() {
         guard canSend else { return }
-        chat.send(provider: provider, model: selectedModel)
+        chat.send(provider: provider, model: selectedModel, viewing: visibleRun)
     }
 
     var body: some View {
@@ -62,9 +61,20 @@ struct CADChatPane: View {
                         }
                         ForEach(chat.history.messages) { message in
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(message.role == "user" ? "You" : "McCAD")
-                                    .font(.caption.bold()).foregroundStyle(.secondary)
-                                Text(message.text).font(.callout).textSelection(.enabled)
+                                if let step = message.iteration {
+                                    HStack {
+                                        Text(step.label).font(.callout.weight(.semibold))
+                                        Spacer()
+                                        Button("View") { select(step.id, step) }.controlSize(.small)
+                                            .disabled(visibleRun == step.id)
+                                    }
+                                    Text(step.text).font(.caption).foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                } else {
+                                    Text(message.role == "user" ? "You" : "McCAD")
+                                        .font(.caption.bold()).foregroundStyle(.secondary)
+                                    Text(message.text).font(.callout).textSelection(.enabled)
+                                }
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }
                         if let questions = chat.history.questions { questionList(questions) }
@@ -157,12 +167,6 @@ struct CADChatPane: View {
                     Button("Show trace") { chat.showTrace() }.controlSize(.small)
                 }
             }
-            if provider == .ollama {
-                LabeledContent("Model") {
-                    TextField("Installed Ollama model", text: $model)
-                        .textFieldStyle(.roundedBorder).disabled(chat.running)
-                }.font(.caption)
-            }
             if provider == .chatgpt { planSettings }
             HStack(spacing: 7) {
                 Text(chat.history.displayName).lineLimit(1)
@@ -240,7 +244,7 @@ struct CADChatPane: View {
     private func option(_ option: CADChatOption) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             if let item = items.first(where: { $0.id == option.id }) {
-                Button { select(option.id) } label: { OptionThumbnail(item: item) }
+                Button { select(option.id, nil) } label: { OptionThumbnail(item: item) }
                     .buttonStyle(.plain).accessibilityLabel("View " + option.label)
             }
             Text(option.label).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
@@ -269,7 +273,7 @@ struct CADChatPane: View {
                 }
             }
             HStack {
-                Button(visibleRun == option.id ? "Viewing" : "View") { select(option.id) }
+                Button(visibleRun == option.id ? "Viewing" : "View") { select(option.id, nil) }
                     .disabled(visibleRun == option.id)
                 Spacer()
                 if chat.history.applied == option.id {
@@ -322,10 +326,8 @@ struct CADChatPane: View {
                     Text(status).font(.caption)
                 }
             }
-            if provider != .ollama {
-                Text("Send uses your ChatGPT plan and shares recent chat and scoped CAD tool results with OpenAI.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            Text("Send uses your ChatGPT plan and shares recent chat and scoped CAD tool results with OpenAI.")
+                .font(.caption).foregroundStyle(.secondary)
             CADPromptInput(text: $chat.draft, submit: send)
                 .frame(height: 60)
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))

@@ -129,7 +129,9 @@ def report(checks, step_sha256=None):
     }
 
 
-def review(root, scope: Scope, contract: Contract | None, step_name="assembly.step"):
+def review(
+    root, scope: Scope, contract: Contract | None, step_name="assembly.step", *, wireframe=False
+):
     if not (root / step_name).is_file():
         return report([evidence("Solid geometry", "failed", "No STEP solid was produced.")])
     save(
@@ -139,6 +141,7 @@ def review(root, scope: Scope, contract: Contract | None, step_name="assembly.st
             "scope": scope.model_dump(),
             "contract": contract.model_dump() if contract else None,
             "step_name": step_name,
+            "wireframe": wireframe,
         },
     )
     try:

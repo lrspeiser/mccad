@@ -36,6 +36,7 @@ CHAT_TOOL_NAMES = frozenset(
         "geometry_query",
         "harness_plan",
         "joint_check",
+        "iteration_preview",
         "mass_properties",
         "material_assign",
         "material_lookup",

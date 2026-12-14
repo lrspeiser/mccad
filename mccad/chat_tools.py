@@ -1,5 +1,6 @@
 """A project-pinned MCP profile for agent turns in the native chat pane."""
 
+import json
 import re
 from pathlib import Path
 from typing import Annotated
@@ -14,6 +15,7 @@ from .bom import bom_generate as generate_bom
 from .brief_checks import Contract, read_turn
 from .cad_evidence import NativeCADSource
 from .change import preview
+from .chat_iterations import Phase, describe_step
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
 from .desktop_bridge import Present, desktop_present
@@ -171,7 +173,12 @@ def profile(path: Path):
         design = None
         if context.base:
             design = read(Read(project=context.project, revision=context.base))
-        return {"context": context.model_dump(), "design": design}
+        draft = path / "candidate.json"
+        return {
+            "context": context.model_dump(),
+            "design": design,
+            **({"draft": json.loads(draft.read_text())} if draft.is_file() else {}),
+        }
 
     @server.tool()
     def model_tree(cursor: int = 0, limit: int = 32) -> dict[str, object]:
@@ -511,7 +518,7 @@ def profile(path: Path):
             temporary.unlink(missing_ok=True)
         return {"checks": len(contract.checks), "status": "recorded"}
 
-    def stage(request, label, tradeoffs=None):
+    def stage(request, label, tradeoffs=None, *, phase=None):
         if (path / "questions.json").exists():
             raise ValueError("Wait for the user's answers before staging design options")
         if (request.project, request.branch, request.base) != (
@@ -540,7 +547,12 @@ def profile(path: Path):
                 configure_command(request) if isinstance(request, ProjectConfigure) else request,
                 brief=brief,
                 chat_review=True,
+                phase=phase,
             )
+        if phase:
+            checkpoint = describe_step(path, result, phase, label)
+            save(path, f"iteration-{result['run']}.json", checkpoint)
+            return checkpoint
         option = {
             "id": result["run"],
             "label": label,
@@ -559,6 +571,17 @@ def profile(path: Path):
         save(path, name + ".tmp", option | {"handle": result["handle"]})
         (path / (name + ".tmp")).replace(path / (name + ".json"))
         return option
+
+    @server.tool()
+    def iteration_preview(request: Write, label: str, phase: Phase) -> dict[str, object]:
+        """Display actual working CAD. Use wireframe for initial geometry, placement after moving parts, or fit for measured checks. Checkpoints cannot be applied."""
+        if not (path / "brief-scope.json").is_file():
+            raise ValueError("CAD checkpoints require a user chat turn")
+        if any(path.glob("option-*.json")):
+            raise ValueError("Finish design checkpoints before offering final options")
+        if sum(1 for _ in path.glob("iteration-*.json")) >= 8:
+            raise ValueError("Review the existing CAD checkpoints before continuing")
+        return stage(request, label, phase=phase)
 
     @server.tool()
     def change_preview(

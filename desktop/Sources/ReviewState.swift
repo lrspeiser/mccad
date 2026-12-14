@@ -123,7 +123,7 @@ final class ReviewState: ObservableObject {
         try? FileManager.default.removeItem(at: AppPaths.workspace.appendingPathComponent("desktop/selection.json"))
     }
 
-    func refresh() {
+    func refresh(followResults: Bool = true) {
         do { try AppPaths.ensureWorkspace() }
         catch { problem = error.localizedDescription; return }
         func scan(_ location: URL, sample: Bool) -> [ReviewItem] {
@@ -145,16 +145,17 @@ final class ReviewState: ObservableObject {
         }
         let call = json(AppPaths.workspace.appendingPathComponent("desktop/present.json"))
         let requestedAt = call["updated"] as? Double ?? 0
-        if requestedAt > lastFocus, let id = call["run"] as? String,
+        if followResults, requestedAt > lastFocus, let id = call["run"] as? String,
            let option = live.first(where: { $0.id == id }) {
             lastFocus = requestedAt
             if isFocused(option) && (draftProject == nil || draftProject == option.projectID) {
                 choose(option, accents: Set(call["highlights"] as? [String] ?? []))
             }
-        } else if draftProject == nil, followAgent, comparison == nil, !reviewingChatOption,
-                  let newest = live.first(where: { newIDs.contains($0.id) && isFocused($0) }) {
+        } else if followResults, draftProject == nil, followAgent, comparison == nil, !reviewingChatOption,
+                  let newest = live.first(where: { !$0.iteration && newIDs.contains($0.id) && isFocused($0) }) {
             choose(newest)
-        } else if draftProject == nil, active == nil, let first = current.first(where: isFocused) {
+        } else if followResults, draftProject == nil, active == nil,
+                  let first = current.first(where: { !$0.iteration && isFocused($0) }) {
             choose(first)
         }
         receiveViewerCommands(live)
@@ -247,10 +248,26 @@ final class ReviewState: ObservableObject {
         }
     }
 
-    func openRun(_ run: String) {
-        refresh()
-        if let item = options.first(where: { $0.id == run }) {
-            reviewingChatOption = choose(item) && item.editableProject == nil
+    func openRun(_ run: String, iteration: CADIteration? = nil) {
+        refresh(followResults: false)
+        guard let item = options.first(where: { $0.id == run }) else { return }
+        let pose = active?.projectID == item.projectID && reviewingChatOption ? model?.pose : nil
+        guard choose(item, accents: Set(iteration?.highlights ?? [])) else { return }
+        reviewingChatOption = item.editableProject == nil
+        if let pose { synchronizeCamera(pose) }
+        if iteration?.phase == "wireframe" {
+            let file = item.folder.appendingPathComponent("wireframe.json")
+            if let data = try? item.checkedFile(file),
+               let wireframe = try? JSONDecoder().decode(CADWireframe.self, from: data) {
+                model?.loadWireframe(wireframe.polylines_mm)
+            }
+            setDisplay(.wireframe)
+        }
+        if let changes = iteration?.changes, !changes.isEmpty {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.active?.id == run else { return }
+                self.model?.animatePlacements(changes)
+            }
         }
     }
 

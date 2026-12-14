@@ -1,6 +1,6 @@
 # In-app chat using a subscription
 
-The [Mac app pilot](mac-app.md#work-in-cad-chat) now has an in-app pane with a ChatGPT-backed Codex adapter and an adapter for an installed Ollama model. A turn streams replies and stages signed CAD options through a project-pinned MCP profile. The user applies a selected option in the viewer. The external MCP connection is also available.
+The [Mac app pilot](mac-app.md#work-in-cad-chat) has an in-app pane with a ChatGPT-backed Codex adapter. A turn streams CAD checkpoints and stages signed options through a project-pinned MCP profile. The user applies a selected option in the viewer. The external MCP connection is also available.
 
 The desktop **ChatGPT via Codex** engine uses the official local CLI and its existing subscription sign-in. The CAD tools are scoped to the turn's project, branch and base revision. The user approves a preview in McCAD before applying it. The separate **ChatGPT plan** adapter is for an eligible private local pilot. The registration, streamed tool calls, renewal and sign-out paths have controlled integration tests. Live entitlement, inference, renewal and distribution checks are open work. Google and Claude plan routes remain planned. Provider documentation checked December 13, 2026.
 

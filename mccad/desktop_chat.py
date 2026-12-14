@@ -17,6 +17,7 @@ from pydantic import Field, TypeAdapter, ValidationError
 
 from .brief_checks import scope_for
 from .change import Accept, accept
+from .chat_iterations import Candidate, read_candidate
 from .chat_tools import Context, is_plate, turn_path
 from .chat_trace import ChatTrace
 from .chatgpt_account import AccountStore, manage_account, require_pilot
@@ -26,7 +27,6 @@ from .delivery import BundleRef
 from .desktop_bridge import Present, desktop_present
 from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
-from .ollama_chat import ollama_turn
 from .packages import materialize, save, verified_manifest
 from .revisions import (
     Dimension,
@@ -58,10 +58,11 @@ class Prompt(Strict):
     turn: Token
     text: str = Field(min_length=1, max_length=4000)
     context: Context
-    provider: Literal["demo", "ollama", "chatgpt", "codex"] = "demo"
+    provider: Literal["demo", "chatgpt", "codex"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
     history: list[Message] = Field(default_factory=list, max_length=8)
     brief: str = Field(default="", max_length=3000)
+    candidate: Candidate | None = None
 
 
 class DimensionPreview(Strict):
@@ -121,6 +122,14 @@ def emit(event, **payload):
             trace.write("brief_updated")
         elif event == "questions":
             trace.write("questions", count=len(payload["questions"]))
+        elif event == "iteration":
+            step = payload["checkpoint"]
+            trace.write(
+                "iteration",
+                run=step["id"],
+                phase=step["phase"],
+                interference_count=step["interference_count"],
+            )
         elif event == "option":
             option = payload["option"]
             trace.write(
@@ -198,8 +207,6 @@ async def chat_turn(request: Prompt | EditPreview, command, args, respond=emit):
             await dimension_turn(request, session)
         elif isinstance(request, FeaturePreview):
             await preview_edit(request, session, request.label)
-        elif request.provider == "ollama":
-            await ollama_turn(request, session, respond)
         elif request.provider == "chatgpt":
             await chatgpt_turn(request, session, respond)
         else:
@@ -325,6 +332,12 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         user_messages = [message.content for message in request.history if message.role == "user"]
         scope = scope_for([*user_messages, request.text])
         save(path, "brief-scope.json", scope.model_dump())
+        if request.candidate:
+            save(
+                path,
+                "candidate.json",
+                read_candidate(request.context, turn_path, request.candidate),
+            )
 
     commentary = []
 
@@ -355,6 +368,11 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             for option in options
         ]
         emit("delta", text="\n".join(status))
+    elif any(path.glob("iteration-*.json")):
+        emit(
+            "delta",
+            text="The CAD checkpoints are available to review. This turn produced no final option.",
+        )
     elif commentary:
         emit("delta", text="".join(commentary))
 
