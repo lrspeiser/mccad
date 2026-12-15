@@ -22,7 +22,7 @@ python_binary=$(uv python find --managed-python "$portable_version")
 python_root=$(cd "$(dirname "$python_binary")/.." && pwd)
 requirements="$work/runtime-requirements.txt"
 mac_target=$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$repo/desktop/Info.plist")
-uv export --locked --no-dev --extra motion --extra fea --extra metal --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
+uv export --locked --no-dev --extra motion --extra fea --extra vision --extra arena --extra metal --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
 packages="${MCCAD_MAC_SITE_PACKAGES:-}"
 if [[ -z "$packages" ]]; then
     lock=$({ printf '%s\n' "$mac_target"; cat "$requirements"; } | shasum -a 256 | cut -c1-64)
@@ -62,6 +62,15 @@ cp -cR "$repo/contracts" "$engine/"
 cp -cR "$repo/crates/model/src" "$engine/crates/model/"
 cp "$repo/uv.lock" "$repo/Cargo.lock" "$engine/"
 cp "$repo/target/release/mccad-model" "$engine/target/release/"
+# Optional self-contained simulator. Sign it with the other native engine binaries below.
+if [[ -n "${MCCAD_MAC_NGSPICE:-}" ]]; then
+    test -f "$MCCAD_MAC_NGSPICE" && test -x "$MCCAD_MAC_NGSPICE" || {
+        printf 'Set MCCAD_MAC_NGSPICE to a standalone ngspice executable.\n' >&2
+        exit 2
+    }
+    mkdir -p "$engine/bin"
+    cp "$MCCAD_MAC_NGSPICE" "$engine/bin/ngspice"
+fi
 "$python_binary" "$repo/desktop/install_samples.py" "$repo" "$resources/Samples"
 
 export MCCAD_OUT="$stage/probe"

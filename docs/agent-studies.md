@@ -1,6 +1,6 @@
 # Compare designs with McCAD
 
-This guide covers development build 0.19.14. Run it from this branch or the separate Mac preview. The public 0.19.7 download predates these tools.
+This guide covers development build 0.19.15. Run it from this branch or the separate Mac preview. The public 0.19.7 download predates these tools.
 
 ## Recorded studies
 
@@ -37,12 +37,12 @@ Pass the Mac executable path as a second argument to `examples.native_grid` to r
 
 ## Agent workflow
 
-1. Call `workspace_capabilities` and inspect the actual tools and budgets. A headless workspace has 142 direct tools. The Mac server adds eight viewer tools. Team connections use a role-specific tool list. A count records discoverability, not successful use of every tool on every model.
+1. Call `workspace_capabilities` and inspect the actual tools and budgets. A headless workspace has 147 direct tools. The Mac server adds eight viewer tools. Team connections use a role-specific tool list. A count records discoverability, not successful use of every tool on every model.
 2. Call `study_define` with `{"request": <contents of fixture-study.json>}`. This signs the input. `study_submit` takes `{"request":{"definition":"<signed definition handle>"}}`. Keep the returned job ID.
 3. Poll `job_status` with `{"request":{"job":"<job ID>"}}`. Read progress with `job_events`. Use `job_cancel` to stop the job explicitly. Disconnecting or stopping the chat turn can leave a study running. `job_retry` reuses saved passing and failing trials and needs a remaining trial budget.
 4. Call `study_results` with `{"request":{"handle":"<result handle>","view":"verified_frontier","limit":6}}`. This view filters passing trials to the tradeoff curve. A candidate is on that curve if no other checked candidate is at least as good on every objective and better on one. Use `verified` to see all passing options, `rejected` to inspect losses and `all` to include unevaluated plans. Follow `next_offset`. The `pareto` view concerns screening estimates.
 5. Open a completed candidate with `desktop_present` using `row.exact.handle`. Download files via `artifact_manifest` and `artifact_read`. Use `study_materialize` with the **study result handle** and `candidate` ID to rebuild a passing design as an editable preview. Review it before using `change_commit`. Preserve the same base revision.
-6. Use `agent_session_start` for the same scoped actions as CAD Chat. Supply a project, branch, brief and the accepted base if any. Pass an optional signed `viewed` preview to carry forward its source. The response includes a signed session and the 84 scoped action names. Many overlap direct workspace tools. This local session does not call a language model. It checks the project head on each call.
+6. Use `agent_session_start` for the same scoped actions as CAD Chat. Supply a project, branch, brief and the accepted base if any. Pass an optional signed `viewed` preview to carry forward its source. The response includes a signed session and the 89 scoped action names. Many overlap direct workspace tools. This local session does not call a language model. It checks the project head on each call.
 7. Use `agent_session_tool` with `{"request":{"session":"<session>","tool":"set_brief_checks"}}` to inspect the input schema. Add `arguments` to execute the action. The example below freezes independent mass and gap criteria. Use the session's `study_materialize` with `arguments.request` and `arguments.label` to stage a checked option. Inspect `ready`, `brief_checks` and `handle`. A session cannot approve the option. The API takes the same inner request bodies at `POST /v2/agent/start` and `POST /v2/agent/tool`.
 
 ```json

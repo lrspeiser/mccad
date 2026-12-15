@@ -41,7 +41,7 @@ final class ReviewState: ObservableObject {
     private var baselineHidden = Set<String>()
     private var baselineHighlights = Set<String>()
     private var manualCamera = false
-    private var alternateScene: String?
+    @Published private(set) var alternateScene: String?
 
     @Published private(set) var evidence = ReviewEvidence()
     @Published private(set) var motion: MotionReview?
@@ -333,8 +333,13 @@ final class ReviewState: ObservableObject {
     }
 
     func showSTEP(_ name: String? = nil) {
+        var selected = name
+        if selected == nil, validation?.robots != nil, let scene = alternateScene,
+           scene.hasPrefix("candidate-"), validation?.scenes.contains(scene) == true {
+            selected = String(scene.dropLast(4)) + ".step"
+        }
         guard let active, operation == nil,
-              let file = name.map({ active.folder.appendingPathComponent($0) }) ?? active.step
+              let file = selected.map({ active.folder.appendingPathComponent($0) }) ?? active.step
         else { return }
         openVerified(file, in: active, label: "Checking STEP", reveal: true)
     }

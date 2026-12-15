@@ -18,6 +18,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+vision = ["scipy>=1.15,<2","shapely==2.1.2","pillow>=11"]
+arena = ["scipy>=1.15,<2","mujoco==4.1.0"]
 motion = ["mujoco==4.1.0"]
 metal = ["mlx>=0.30,<0.33; platform_system == 'Darwin' and platform_machine == 'arm64'"]
 fea = ["gmsh==4.15.2", "scikit-fem==12.0.2", "scipy>=1.15,<2", "shapely==2.1.2"]

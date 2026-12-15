@@ -121,6 +121,7 @@ from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
 from .pcb_route import eda_route
+from .picture import image_to_cad, image_trace
 from .profiles import profile_compose
 from .project_archive import (
     CloneProject,
@@ -175,6 +176,9 @@ from .revisions import (
     model_schema,
     read,
 )
+from .robot_compare import robot_compare
+from .robot_hybrid import robot_hybrid_preview
+from .robot_inputs import robot_inputs
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -210,6 +214,11 @@ from .travel import Travel, analyze
 from .wiring import harness_assembly
 
 server = FastMCP("mccad")
+server.tool()(image_trace)
+server.tool()(image_to_cad)
+server.tool()(robot_compare)
+server.tool()(robot_inputs)
+server.tool()(robot_hybrid_preview)
 server.tool()(joint_compare)
 server.tool()(eda_route)
 server.tool()(revision_recheck)

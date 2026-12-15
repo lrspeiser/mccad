@@ -115,6 +115,7 @@ struct ReviewWindow: View {
             state.openCADFile(url)
         }
         .onChange(of: state.active?.id) { _, _ in
+            if state.validation?.robots != nil || state.validation?.picture != nil { openProjectSection(.cad) }
             chat.rememberView(state.active)
             vendorFit = state.active.flatMap { item in
                 let file = item.folder.appendingPathComponent("vendor-fit.json")
@@ -221,7 +222,7 @@ struct ReviewWindow: View {
         let project = projects.first { $0.id == key }
         let current = state.active
         let item = (current?.editableProject == key.project || (current?.validationTab != nil && current?.projectID == key.project)) && current?.branch == key.branch
-            && current?.revision == chat.history.revision ? current : project?.item
+            && (current?.revision == chat.history.revision || state.validation?.robots != nil) ? current : project?.item
         let preview = chat.history.restoredPreview(in: state.options)
         state.showProject(key, item: preview ?? item)
         filter = ""
@@ -271,13 +272,21 @@ struct ReviewWindow: View {
                 }
             }.padding(.horizontal, 8).padding(.bottom, 8)
             Divider()
-            WorkflowPane(tab: workflowTab, workflow: workflow, review: state, ask: prepareChat,
+            WorkflowPane(tab: workflowTab, workflow: workflow, review: state, chat: chat,
+                         adopted: { rev, label, detail in
+                             chat.adoptedPicture(revision: rev, label: label, detail: detail)
+                             displayRevision(rev, historical: false)
+                         }, ask: prepareChat,
                          options: chat.history.options,
                          project: CADProjectKey(project: state.active?.projectID ?? chat.history.key.project,
                                                 branch: state.active?.branch ?? chat.history.key.branch),
                          items: state.options, visibleRun: state.active?.id,
                          applied: chat.history.applied,
-                         view: { reviewingHistory = false; state.openRun($0) },
+                         view: { run in
+                            reviewingHistory = false
+                            state.openRun(run)
+                            if let tab = state.active?.validationTab { openProjectSection(tab) }
+                         },
                          chatBrief: chat.history.brief,
                          parts: ProjectPartsPane(parts: parts, run: pricingRun, selected: state.part,
                                                 highlight: state.highlight, askRefresh: {
@@ -367,7 +376,7 @@ struct ReviewWindow: View {
     private var header: some View {
         HStack(spacing: 10) {
             Menu {
-                Button("New Design", systemImage: "plus") { chat.newChat() }
+                Button("New Design", systemImage: "plus") { chat.newChat(); openProjectSection(.brief) }
                     .disabled(chat.running || state.operation != nil)
                     .accessibilityIdentifier("new-design")
                 Button("Open CAD…", systemImage: "folder") { state.openCAD() }

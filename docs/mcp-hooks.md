@@ -2,11 +2,13 @@
 
 [Check a revised design](validation-cycle.md) covers saved specifications, review history, swept electrical branches, machining replay and desktop scene selection.
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 142 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 147 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
-| Local agent sessions | `agent_session_start`, `agent_session_tool`, `agent_session_handoff` | [Discover the same 84 actions as native chat](agent-studies.md). Test every action under each permitted role. |
+| Picture reconstruction | [`image_trace`, `image_to_cad`](vision-and-robots.md) | Register oblique product photos and expose per-feature uncertainty. |
+| Robot comparison | [`robot_inputs`, `robot_compare`, `robot_hybrid_preview`](vision-and-robots.md) | Support multi-interface adapters, steering dynamics and game-specific trials. |
+| Local agent sessions | `agent_session_start`, `agent_session_tool`, `agent_session_handoff` | [Discover the same 89 actions as native chat](agent-studies.md). Test every action under each permitted role. |
 | Workspace, model and revisions | `review_history`, `workspace_capabilities`, `project_create`, `project_configure`, `requirements_read`, `requirements_update`, `project_list`, `project_open`, `project_bundle`, `project_import`, `project_clone`, `revision_list`, `revision_diff`, `revision_branch_list`, `revision_branch`, `revision_merge_preview`, `revision_restore`, `design_schema`, `sketch_solve`, `model_tree`, `feature_plan`, `geometry_query`, `geometry_measure`, `reference_resolve`, `change_preview`, `change_commit`, `revision_read`, `revision_write`, `revision_build`, `profile_compose`, `revision_recheck` | Project templates, geometry-bound parameters, general sketch constraints, arbitrary geometry references and live synchronization. |
 | Exchange and delivery | `artifact_register`, `cad_import`, `cad_export`, `cad_heal`, `cad_validate_exchange`, `assembly_review`, `assembly_match`, `artifact_read`, `artifact_manifest`, `drawing_plan`, `drawing_generate`, `fabrication_packet` | Broader surface and solid repair, artifact manifest discovery, more CAD formats, GD&T and process-specific shop packets. |
 | Assembly and motion | `four_bar_solve`, `four_bar_travel`, `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_tree`, `assembly_solve`, `assembly_mate_plan`, `assembly_check_fit`, `assembly_sweep`, `design_motion`, `motion_case_plan`, `motion_run` | Closed-loop mates, tolerance analysis and service access. |

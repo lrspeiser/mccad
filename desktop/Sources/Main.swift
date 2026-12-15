@@ -64,12 +64,15 @@ struct DesktopApp: App {
             do {
                 guard command.count == 2, let item = ReviewItem.load(folder: URL(fileURLWithPath: command[1]), sample: false),
                       let validation = try ValidationEvidence(item),
-                      validation.wiring != nil || validation.machining != nil || validation.checks != nil
+                      validation.wiring != nil || validation.machining != nil || validation.checks != nil || validation.picture != nil || validation.robots != nil
                 else { throw ReviewError.invalid("Provide a validation run directory.") }
                 _ = try HarnessReview.load(item)
                 let model = try ReviewScene(data: item.checkedViewer())
                 for name in validation.scenes {
                     _ = try ReviewScene(data: item.checkedFile(item.folder.appendingPathComponent(name)))
+                    if name.hasPrefix("candidate-") {
+                        _ = try item.checkedFile(item.folder.appendingPathComponent(name).deletingPathExtension().appendingPathExtension("step"))
+                    }
                 }
                 if let wiring = validation.wiring, item.viewer.lastPathComponent.hasSuffix("wired.glb") {
                     for cable in wiring.routes.keys where !model.names.contains("wire_" + cable) {

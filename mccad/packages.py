@@ -217,6 +217,7 @@ def publish_files(root, metadata, *, run=None):
             raise ValueError("Existing immutable result has changed")
     if manifest.get("status") in (
         "cam_sequence",
+        "robot_comparison",
         "branch_harness_review",
         "revision_review",
         "preview",

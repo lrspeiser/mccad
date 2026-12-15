@@ -89,7 +89,7 @@ def check_rules(graph, rules):
                 raise ValueError("Profile cut sequence changed or missing")
             body = op["stock"]
         if body != rule.outer or any(
-            features[k]["op"] not in {"rectangle_extrude", "cylinder", "sketch_extrude"}
+            features[k]["op"] not in {"rectangle_extrude", "cylinder", "sketch_extrude", "extrude"}
             for k in [body, *rule.cuts]
         ):
             raise ValueError("Profile requires prismatic loops and the original stock")

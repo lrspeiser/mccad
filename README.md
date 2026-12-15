@@ -6,7 +6,13 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 
 [Watch a design go from blank project to STEP](examples/milestones/40-project-setup.mp4) · [Try a sample project](examples/sensor-fixture.mccad) · [Browse all examples](EXAMPLES.md)
 
-**Development preview** · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch McCAD catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the development branch and require a newer build than the public download.
+**Development preview** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch McCAD catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the development branch and require a newer build than the public download.
+
+## New in the development build
+
+**Start with a picture.** In **Brief**, draw a closed outline or attach a photo. Give McCAD a width, then inspect the CAD overlay before saving. A second front view can reveal a sideways hole that is invisible from above. [Watch the two-view bracket test](examples/milestones/69-two-view-bracket.mp4).
+
+**Try a hybrid.** In **Checks**, compare saved swerve designs under the same width, height and sprint goals. McCAD tries compatible module swaps, flags collisions and compares drive predictions. [Watch two robots become four options](examples/milestones/68-robot-hybrids.mp4) or [download the example CAD and simulation data](examples/vision-and-robots.zip). The drive results use illustrative parameters and have no hardware validation.
 
 ## Make your first part
 

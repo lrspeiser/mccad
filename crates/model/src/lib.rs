@@ -126,6 +126,13 @@ pub enum Feature {
         z: f64,
         height: f64,
     },
+    /// Simple XZ loop, implicitly closed, extruded from y toward +Y.
+    ExtrudeXz {
+        #[schemars(length(min = 3, max = 256))]
+        profile: Vec<[f64; 2]>,
+        y: f64,
+        height: f64,
+    },
     /// Rectangle constrained to the XY axes, located by its lower-left corner.
     RectangleExtrude {
         origin: Point,
@@ -347,7 +354,12 @@ impl Feature {
                 length(radius, factor, true)?;
                 length(height, factor, true)?;
             }
-            Self::Extrude { profile, z, height } => {
+            Self::ExtrudeXz {
+                profile,
+                y: z,
+                height,
+            }
+            | Self::Extrude { profile, z, height } => {
                 profile_loop(profile, factor)?;
                 length(z, factor, false)?;
                 length(height, factor, true)?;

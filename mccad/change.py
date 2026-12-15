@@ -89,6 +89,7 @@ def preview(
     previous=None,
     label=None,
     compared_to=None,
+    picture_reference=None,
 ):
     from .recheck import impact
 
@@ -188,6 +189,23 @@ def preview(
                 )
             )
             verification = report(checks, (verification or {}).get("step_sha256"))
+            save(root, "brief-checks.json", verification)
+        if picture_reference:
+            from .brief_checks import evidence, report
+            from .picture import check_picture
+
+            match = check_picture(root, picture_reference)
+            result["image_check"] = match
+            detail = f"Projected overlap {match['iou']:.1%}, {match['seen_openings']} of {match['expected_openings']} visible openings."
+            if front := match.get("front"):
+                detail += f" Front overlap {front['iou']:.1%}, {front['matched_openings']} of {front['expected_openings']} matched openings."
+            if not match["dimensions_supplied"]:
+                detail += " Supply the reference width and any missing extrusion thickness."
+            if match["status"] == "failed":
+                detail += " Check " + ", ".join(k for k, v in match["checks"].items() if not v)
+            checks = (verification or {}).get("checks", [])
+            checks.append(evidence("Picture comparison", match["status"], detail))
+            verification = report(checks, match["step_sha256"])
             save(root, "brief-checks.json", verification)
         save(root, "command.json", request.model_dump())
         lineage = {key: record[key] for key in ("merge_parent", "restored_from") if key in record}

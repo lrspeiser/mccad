@@ -471,6 +471,8 @@ def guard_request(actor, route, request):
         getattr(request, "project", actor.project),
         getattr(source, "project", actor.project),
     )
+    if route == "/v2/robots/compare":
+        projects += tuple(getattr(r.source, "project", actor.project) for r in request.robots)
     if any(project != actor.project for project in projects):
         raise Forbidden("This credential is scoped to a different project")
     if route in {"/v2/release/authorize", "/v2/cam/post"} and request.reviewer != actor.member:

@@ -155,3 +155,8 @@ revision_recheck,available,Current,Design,variant,CAD-01,"Rebuild geometry and r
 eda_route,available,Current,Electronics,variant,EDA-01,"Routing front copper between named KiCad pads."
 joint_compare,available,Current,Analysis,artifact,ENG-02 BUY-01,"Compare substitute hardware on the same CAD and reprice matched quantities."
 review_history,available,Current,Review,read,CAD-09 APP-03,Find signed machining and wiring reviews and rejected checked edits by revision.
+image_trace,available,Current,Modeling,artifact,CAD-01,"Tracing editable features from a project picture or drawing"
+image_to_cad,available,Current,Modeling,artifact,CAD-01,"Building STEP and checking its projection against the reference"
+robot_compare,available,Current,Design studies,artifact,OPT-01,"Comparing robot hardware and hybrid candidates"
+robot_inputs,available,Current,Design studies,artifact,OPT-01,"Reading stored robot designs and identifying swappable groups"
+robot_hybrid_preview,available,Current,Design studies,artifact,OPT-01,"Rebuilding a tested hybrid as an editable design"

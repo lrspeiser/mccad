@@ -41,6 +41,15 @@ struct WorkflowPane: View {
     let tab: WorkflowTab
     @ObservedObject var workflow: WorkflowState
     @ObservedObject var review: ReviewState
+    @ObservedObject var chat: CADChatState
+    let adopted: (String, String, String) -> Void
+    @State private var comparing = false
+    @State private var drawing = [[CGPoint]]()
+    @State private var elevation = [[CGPoint]]()
+    @State private var showingPicture = false
+    @State private var picture: WorkflowFile?
+    @State private var savingPicture = false
+    @State private var saveError: String?
     let ask: (String) -> Void
     let options: [CADChatOption]
     let project: CADProjectKey
@@ -85,7 +94,37 @@ struct WorkflowPane: View {
                     if review.validation?.wiring != nil { ValidationPanel(review: review, electrical: true) }
                     else { engineering }
                 case .cad:
+                    if let draft = workflow.pictureDraft, draft.run == visibleRun, draft.can_commit {
+                        Button(draft.base == nil ? "Save design" : "Replace geometry in new revision") {
+                            savingPicture = true
+                            saveError = nil
+                            Task {
+                                defer { savingPicture = false }
+                                do {
+                                    _ = try await DesktopWorkflowCommand.run(["action": "picture_apply", "project": project.project,
+                                        "preview": draft.handle, "revision": draft.revision])
+                                    guard chat.history.key == project else { return }
+                                    workflow.pictureDraft = nil
+                                    adopted(draft.revision, draft.label, draft.detail)
+                                } catch { saveError = error.localizedDescription }
+                            }
+                        }.buttonStyle(.borderedProminent).disabled(savingPicture || chat.running || project != chat.history.key)
+                        if let saveError { Text(saveError).foregroundStyle(.orange) }
+                    }
+                    if let study = review.validation?.robots, let id = study.recommendation,
+                       let winner = study.cases.first(where: { $0.id == id && $0.source_file != nil }),
+                       let run = visibleRun {
+                        Button("Edit recommended hybrid in Chat", systemImage: "bubble.left") {
+                            ask("Find comparison " + run + " with review_history on the source revisions. Use robot_hybrid_preview for " + winner.id + " and show the checked editable design before applying. Keep the drive assumptions separate from measured properties.")
+                        }.buttonStyle(.link)
+                    }
                     ValidationPanel(review: review, electrical: false)
+                    if chat.history.revision != nil && project == chat.history.key {
+                        Button("Compare fitted robots", systemImage: "square.stack.3d.up") { comparing = true }.disabled(chat.running)
+                    }
+                    Button("Compare robots in Chat", systemImage: "rectangle.split.2x1") {
+                        ask("Compare this robot with an earlier revision using robot_compare. Inspect both designs, identify swappable assemblies and test the hybrids under the same mission. Report assumptions and show the tradeoffs. ")
+                    }.buttonStyle(.link)
                     if review.validation?.machining == nil { engineering }
                     if let vendorFit { VendorFitPane(fit: vendorFit, highlight: highlight) }
                     if !concepts.isEmpty {
@@ -107,11 +146,37 @@ struct WorkflowPane: View {
             .padding(14)
         }
         .textSelection(.enabled)
+        .sheet(isPresented: $comparing) {
+            if let revision = chat.history.revision {
+                RobotStudio(project: project, revision: revision, open: view)
+            }
+        }
+        .onChange(of: project) { _, _ in drawing = []; elevation = []; picture = nil; saveError = nil }
+        .sheet(isPresented: $showingPicture) {
+            PictureStudio(project: project, base: chat.history.revision, file: picture, files: workflow.document.attachments, plan: $drawing, elevation: $elevation) { draft in
+                workflow.pictureDraft = draft
+                saveError = nil
+                view(draft.run)
+            }
+        }
     }
 
     private var brief: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Project brief").font(.headline)
+            HStack {
+                Button("Draw part", systemImage: "pencil.tip") { picture = nil; showingPicture = true }
+                Button("Add picture") {
+                    let panel = NSOpenPanel()
+                    panel.allowedContentTypes = [.png, .jpeg]
+                    if panel.runModal() == .OK, let url = panel.url { workflow.attach(url) }
+                }
+                Button("Paste") { workflow.pastePicture() }
+            }.controlSize(.small).disabled(workflow.busy || chat.running || project != chat.history.key)
+            if let err = workflow.error { Text(err).font(.caption).foregroundStyle(.orange) }
+            if let draft = workflow.pictureDraft, draft.run != visibleRun {
+                Button("Reopen picture preview") { view(draft.run) }.buttonStyle(.link)
+            }
             let notes = workflow.document.notes.isEmpty ? (chatBrief ?? "") : workflow.document.notes
             if notes.isEmpty {
                 Text("Describe the goal and requirements in Chat.").foregroundStyle(.secondary)
@@ -130,6 +195,10 @@ struct WorkflowPane: View {
                         Text(file.description).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
+                    if file.media_type.hasPrefix("image/") {
+                        Button("Build CAD") { picture = file; showingPicture = true }
+                            .disabled(chat.running || project != chat.history.key)
+                    }
                     Button("Open") { NSWorkspace.shared.open(file.localFile) }
                 }.controlSize(.small)
             }

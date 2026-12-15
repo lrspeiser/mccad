@@ -321,6 +321,10 @@ def ledger():
                 seq INTEGER PRIMARY KEY, project TEXT NOT NULL, branch TEXT NOT NULL,
                 revision TEXT NOT NULL, handle TEXT NOT NULL UNIQUE);
             CREATE INDEX IF NOT EXISTS receipt_history ON review_receipts(project,branch,revision,seq);
+            CREATE TABLE IF NOT EXISTS review_sources(
+                project TEXT NOT NULL, branch TEXT NOT NULL, revision TEXT NOT NULL,
+                seq INTEGER NOT NULL REFERENCES review_receipts(seq),
+                PRIMARY KEY(project,branch,revision,seq));
             CREATE TABLE IF NOT EXISTS revision_commands(
                 project TEXT NOT NULL, command_key TEXT NOT NULL, request_sha TEXT NOT NULL,
                 revision TEXT NOT NULL, PRIMARY KEY(project,command_key));

@@ -4,6 +4,16 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Pictures and robot comparisons
+
+[Setup, assumptions and MCP commands](docs/vision-and-robots.md) · [Download CAD, drawings and simulation records](examples/vision-and-robots.zip)
+
+| Milestone | What to look for |
+|---|---|
+| [67 · Photo and drawing to CAD](examples/milestones/67-photo-to-cad.mp4) | A public-domain wrench photo, a misplaced opening, a corrected plate and a revolved handle. |
+| [68 · Compare four robot assemblies](examples/milestones/68-robot-hybrids.mp4) | The compact base gains a raised deck. Inspect the rejected combinations and the sensitivity of the predicted sprint. |
+| [69 · Two views of a bracket](examples/milestones/69-two-view-bracket.mp4) | The top view misses a displaced transverse bore. A second reference blocks the incorrect solid. |
+
 ## Checks that follow a design
 
 [Five videos and MCP replays](docs/validation-cycle.md) · [Download two editable projects, 300 placement trials and machining evidence](examples/validation-review.zip)

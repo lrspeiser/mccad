@@ -38,7 +38,10 @@ VIEW_FILES = (
 
 class Present(Strict):
     handle: Handle
-    scene: str = Field(default="default", pattern=r"^(default|travel_witness|setup_[1-6])$")
+    scene: str = Field(
+        default="default",
+        pattern=r"^(default|travel_witness|setup_[1-6]|candidate_([1-9]|[12][0-9]|3[0-6]))$",
+    )
     highlights: list[Instance] = Field(default_factory=list, max_length=40)
 
 
@@ -141,7 +144,7 @@ def viewer_measure_selection(request: ViewerMeasurement) -> dict[str, object]:
 
 
 def desktop_present(request: Present) -> dict[str, object]:
-    """Open a signed result, optional travel_witness or setup_1 through setup_6 in the Mac app. Highlight occurrences, including wire_<branch>."""
+    """Open a signed result, optional travel_witness or setup_1 through setup_6 or robot candidate_1 through candidate_36 in the Mac app. Highlight occurrences, including wire_<branch>."""
     manifest = artifact(Artifact(handle=request.handle, name="manifest.json", limit=1))
     run = request.handle.split(".", 1)[0]
     path = outputs() / "v2" / run / "manifest.json"
@@ -153,6 +156,8 @@ def desktop_present(request: Present) -> dict[str, object]:
     if request.scene == "travel_witness":
         prefix = "trial-" if "trial-wiring.json" in info["sha256"] else ""
         viewer = prefix + "travel-witness.glb"
+    elif request.scene.startswith("candidate_"):
+        viewer = request.scene.replace("_", "-") + ".glb"
     elif request.scene.startswith("setup_"):
         viewer = f"setup-{request.scene[-1]}-assembly.glb"
     if viewer is None or viewer not in info["sha256"]:

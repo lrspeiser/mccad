@@ -150,6 +150,7 @@ from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
 from .pcb_route import RouteBoard, eda_route
+from .picture import ImageDesign, ImagePreview, image_to_cad, image_trace
 from .profiles import ProfileCompose, profile_compose
 from .project_archive import (
     CloneProject,
@@ -206,6 +207,9 @@ from .revisions import (
     model_schema,
     read,
 )
+from .robot_compare import RobotComparison, robot_compare
+from .robot_hybrid import RobotHybrid, robot_hybrid_preview
+from .robot_inputs import RobotHistory, robot_inputs
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -271,6 +275,11 @@ from .wiring import HarnessAssembly, harness_assembly
 COMMANDS = {
     "/v2/analysis/joint/compare": (CompareFasteners, joint_compare),
     "/v2/eda/route": (RouteBoard, eda_route),
+    "/v2/picture/trace": (ImageDesign, image_trace),
+    "/v2/picture/preview": (ImagePreview, image_to_cad),
+    "/v2/robots/compare": (RobotComparison, robot_compare),
+    "/v2/robots/inputs": (RobotHistory, robot_inputs),
+    "/v2/robots/hybrid": (RobotHybrid, robot_hybrid_preview),
     "/v2/electrical/harness-assembly": (HarnessAssembly, harness_assembly),
     "/v2/revisions/recheck": (Recheck, revision_recheck),
     "/v2/sketch/profile": (ProfileCompose, profile_compose),
@@ -546,8 +555,13 @@ async def project_dispatch(req):
                 return FileResponse(root / name, filename=name)
         return JSONResponse({"error": "unknown artifact"}, 404)
     raw = bytearray()
+    limit = (
+        1048576
+        if req.url.path in ("/v2/picture/trace", "/v2/picture/preview", "/v2/robots/compare")
+        else 65536
+    )
     async for chunk in req.stream():
-        if len(raw) + len(chunk) > 65536:
+        if len(raw) + len(chunk) > limit:
             return JSONResponse({"error": "request too large"}, 413)
         raw.extend(chunk)
     cls, action = COMMANDS[req.url.path]

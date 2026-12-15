@@ -52,6 +52,34 @@ struct ValidationEvidence {
         let stations: [Station]
         let issues: [Failure]
     }
+    struct Comparison: Decodable {
+        struct Trial: Decodable { let scipy_s, min_bus_v: Double? }
+        struct Candidate: Decodable, Identifiable {
+            let id, frame: String
+            let module, viewer_file, source_file: String?
+            let hybrid, passed: Bool
+            let failures: [String]
+            let width_mm, target_top_mm, mass_kg, seat_gap_mm, ideal_stop_m: Double?
+            let sprint, turn: Trial?
+            let drive_passes, drive_trials, collision_count: Int?
+            struct Spice: Decodable { let status: String }
+            let ngspice: Spice?
+            var label: String { hybrid ? frame + " + " + (module ?? "") : frame }
+        }
+        struct Mission: Decodable {
+            let distance_m, turn_deg: Double
+            let max_width_mm, min_target_top_mm, max_sprint_s: Double?
+        }
+        let mission: Mission
+        let cases: [Candidate]
+        let display: String
+        let recommendation: String?
+        let drive_trials: Int
+        let criteria, scope: String
+    }
+    let robots: Comparison?
+    let picture: PictureCheck?
+    let match, frontMatch: NSImage?
     let wiring: Wiring?
     let machining: Machining?
     let checks: CheckList?
@@ -71,8 +99,16 @@ struct ValidationEvidence {
         wiring = try read(p + "wiring.json")
         checks = try read("design-checks.json")
         machining = try read(files["machining-review.json"] != nil ? "machining-review.json" : "cam-sequence.json")
-        guard wiring != nil || machining != nil || checks != nil else { return nil }
-        let names = [p + "wired.glb", p + "travel-witness.glb"] + (machining?.stations.map(\.scene) ?? [])
+        robots = try read("robot-comparison.json")
+        picture = try read("image-check.json")
+        frontMatch = files["front-match.png"] != nil ? NSImage(data: try item.checkedFile(item.folder.appendingPathComponent("front-match.png"))) : nil
+        match = files["image-match.png"] != nil ? NSImage(data: try item.checkedFile(item.folder.appendingPathComponent("image-match.png"))) : nil
+        guard wiring != nil || machining != nil || checks != nil || robots != nil || picture != nil else { return nil }
+        let robotNames = (robots?.cases ?? []).enumerated().compactMap { i, row -> String? in
+            let expected = "candidate-\(i+1).glb"
+            return i < 36 && row.viewer_file == expected ? expected : nil
+        }
+        let names = robotNames + [p + "wired.glb", p + "travel-witness.glb"] + (machining?.stations.map(\.scene) ?? [])
         scenes = Set(names.filter { files[$0] != nil })
     }
 }
@@ -89,6 +125,24 @@ struct ValidationPanel: View {
                 if let plan = evidence.wiring, !evidence.prefix.isEmpty {
                     result(plan.summary.passed ? "Trial wiring passed" : "Trial wiring blocked · See Electrical", plan.summary.passed)
                 }
+                if let picture = evidence.picture {
+                    Text("Picture to STEP").font(.headline)
+                    result(picture.detail, picture.status == "passed")
+                    if picture.status == "unverified" { Text("Supply the missing dimensions in Brief to save.").foregroundStyle(.orange) }
+                    ForEach(picture.checks.keys.sorted(), id: \.self) { key in
+                        result(key.replacingOccurrences(of: "_", with: " ").capitalized, picture.checks[key] == true)
+                    }
+                    if let match = evidence.match {
+                        Image(nsImage: match).resizable().scaledToFit().frame(maxHeight: 180)
+                    }
+                    if let front = picture.front, let overlay = evidence.frontMatch {
+                        Text(front.detail).font(.callout)
+                        Image(nsImage: overlay).resizable().scaledToFit().frame(maxHeight: 150)
+                    }
+                    Text(picture.scope).font(.caption)
+                    Text(picture.assumptions.joined(separator: " · ")).font(.callout).foregroundStyle(.secondary)
+                }
+                if let robots = evidence.robots { RobotResults(review: review, study: robots) }
                 if let list = evidence.checks {
                     Text("Saved design checks").font(.headline)
                     ForEach(list.checks.indices, id: \.self) { i in
@@ -164,5 +218,60 @@ struct ValidationPanel: View {
             result(whereAt + issue.code.lowercased().replacingOccurrences(of: "_", with: " "), false)
         }
         Text(plan.scope).font(.caption).foregroundStyle(.secondary)
+    }
+}
+
+private struct RobotResults: View {
+    @ObservedObject var review: ReviewState
+    let study: ValidationEvidence.Comparison
+    private var showing: String { review.alternateScene ?? (study.display + ".glb") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Robot comparison").font(.headline)
+            let m = study.mission
+            Text(String(format: "%.1f m sprint · %.0f° turn · %d drive scenarios", m.distance_m, m.turn_deg, study.drive_trials))
+            if let w = m.max_width_mm { Text(String(format: "Width ≤ %.1f mm", w)) }
+            if let h = m.min_target_top_mm { Text(String(format: "Load top ≥ %.1f mm", h)) }
+            if let s = m.max_sprint_s { Text(String(format: "Sprint ≤ %.2f s", s)) }
+            if study.recommendation == nil { Text("No candidate passes all gates").foregroundStyle(.orange) }
+            ForEach(study.cases) { row in
+                Divider()
+                Button {
+                    if let file = row.viewer_file { review.showReviewScene(file) }
+                } label: {
+                    HStack {
+                        Image(systemName: row.id == study.recommendation ? "star.fill" : "cube")
+                        Text(row.label.capitalized).font(.headline)
+                        Spacer()
+                        Text(showing == row.viewer_file ? "Viewing" : "View")
+                    }
+                }.buttonStyle(.link).disabled(row.viewer_file == nil)
+                if row.id == study.recommendation { Text("Recommended under these assumptions").foregroundStyle(.teal) }
+                if let kg = row.mass_kg, let w = row.width_mm {
+                    Text(String(format: "%.2f kg · %.1f mm wide", kg, w))
+                }
+                if let h = row.target_top_mm { Text(String(format: "%.1f mm load top", h)) }
+                if let count = row.collision_count { Text("\(count) interferences") }
+                if let gap = row.seat_gap_mm { Text(String(format: "%.3f mm mount gap", gap)) }
+                if let stop = row.ideal_stop_m { Text(String(format: "%.2f m ideal braking distance", stop)) }
+                if showing == row.viewer_file {
+                    Button("Show this STEP in Finder") { review.showSTEP() }.controlSize(.small)
+                }
+                if let s = row.sprint?.scipy_s, let t = row.turn?.scipy_s {
+                    Text(String(format: "%.3f s sprint · %.3f s turn", s, t))
+                }
+                if let v = row.sprint?.min_bus_v {
+                    Text(String(format: "%.2f V minimum", v) + " · ngspice " + (row.ngspice?.status ?? "unknown"))
+                }
+                if let n = row.drive_passes, let total = row.drive_trials {
+                    Text("\(n) of \(total) drive scenarios passed")
+                    ProgressView(value: Double(n), total: Double(total)).tint(n == total ? Color.teal : Color.orange)
+                }
+                if !row.passed { Text("Blocked · " + row.failures.joined(separator: ", ")).foregroundStyle(.orange) }
+            }
+            Text(study.criteria).font(.caption)
+            Text(study.scope).font(.caption).foregroundStyle(.secondary)
+        }.font(.callout).monospacedDigit()
     }
 }

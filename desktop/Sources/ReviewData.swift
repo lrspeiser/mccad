@@ -161,7 +161,7 @@ struct ReviewItem: Identifiable, Equatable {
         }
         let labels: [String?] = [demo["subtitle"] as? String, camLabel, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, thermal, massLabel, revisionLabel]
-        let subtitle = isPreview ? (revisionLabel ?? "Preview") : (labels.compactMap { $0 }.first ?? "Imported model")
+        let subtitle = files["robot-comparison.json"] != nil ? "Robot comparison" : files["image-check.json"] != nil ? "Picture reconstruction" : isPreview ? (revisionLabel ?? "Preview") : (labels.compactMap { $0 }.first ?? "Imported model")
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")
@@ -172,7 +172,7 @@ struct ReviewItem: Identifiable, Equatable {
              projectID: (provenance["project"] ?? manifest["project"]) as? String, branch: branch,
              sample: sample,
              validationTab: (files["trial-wiring.json"] != nil || files["wiring.json"] != nil) ? .electrical :
-                (files["machining-review.json"] != nil || files["cam-sequence.json"] != nil || files["design-checks.json"] != nil ? .cad : nil),
+                (files["machining-review.json"] != nil || files["cam-sequence.json"] != nil || files["design-checks.json"] != nil || files["image-check.json"] != nil || files["robot-comparison.json"] != nil ? .cad : nil),
              studyRow: StudyRow(run: run, manifest: manifest), iterationPhase: manifest["iteration_phase"] as? String,
              date: values?.contentModificationDate ?? .distantPast)
     }
@@ -180,6 +180,9 @@ struct ReviewItem: Identifiable, Equatable {
     var fabricationFiles: [String] {
         let files = json(folder.appendingPathComponent("manifest.json"))["sha256"] as? [String: String] ?? [:]
         return files.keys.filter { name in
+            ((files["robot-comparison.json"] != nil || files["image-check.json"] != nil) &&
+                (["assembly.step", "image-match.png", "front-match.png", "front-mask.png", "image-check.json", "image-mask.png", "source.json", "robot-comparison.json", "inputs.json"].contains(name) ||
+                 (name.hasPrefix("candidate-") && (name.hasSuffix(".step") || name.hasSuffix(".csv") || name.hasSuffix(".cir"))))) ||
             name.hasPrefix("part-") && name.hasSuffix(".step") || name.hasSuffix(".dxf")
                 || ["trial-wire-cut.csv", "wire-cut.csv", "inspection-plan.csv", "design-checks.json",
                     "trial-wiring.json", "wiring.json", "cam-sequence.json", "machining-review.json", "finished.step", "make.csv", "buy.csv", "family-buy.csv", "drill.csv", "shop-release.zip"].contains(name)

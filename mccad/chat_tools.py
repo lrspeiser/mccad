@@ -682,7 +682,7 @@ def profile(path: Path):
         )
         return {"checks": len(contract.checks), "status": "recorded"}
 
-    def stage(request, label, tradeoffs=None, *, phase=None):
+    def stage(request, label, tradeoffs=None, *, phase=None, picture_reference=None):
         if (request.project, request.branch, request.base) != (
             context.project,
             context.branch,
@@ -729,6 +729,7 @@ def profile(path: Path):
                 previous=previous,
                 label=label,
                 compared_to=context.viewed_run,
+                picture_reference=picture_reference,
             )
         if result.get("rejected"):
             phase = "fit"
@@ -761,7 +762,7 @@ def profile(path: Path):
             "mass_g": result["mass_g"],
             "issues": result["issues"],
             "ready": result["can_commit"],
-            **{k: result[k] for k in ("profile_walls", "impact") if k in result},
+            **{k: result[k] for k in ("profile_walls", "impact", "image_check") if k in result},
             "review_mode": result["review_mode"],
             "brief_version": checked_brief_version,
             **({"kind": "restore"} if restoring else {}),

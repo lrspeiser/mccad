@@ -1,16 +1,25 @@
 # What still separates McCAD from primary CAD use
 
-The 0.19.14 development branch covers bounded engineering workflows. The table tracks the broader product goal against repeatable exit tests. The examples use independent, non-robot geometry as well as the X2i benchmark. Everything here is an engineering target for McCAD, with no claim of feature parity or hardware qualification.
+The 0.19.15 development branch covers bounded engineering workflows. The table tracks the broader product goal against repeatable exit tests. The examples use independent, non-robot geometry as well as the X2i benchmark. Everything here is an engineering target for McCAD, with no claim of feature parity or hardware qualification.
 
 ## Start with the evidence
+
+- [Build from drawings and compare robot hybrids](vision-and-robots.md). The Mac app and MCP share reference checks, CAD swaps, drive sensitivity trials and editable promotion for matching swerve generators. A photographed silhouette and a physical design specification are different sources of evidence.
 
 - [Follow five changes across revisions](validation-cycle.md). The engineering build includes persisted design checks, branched wiring, a 300-position clearance study, indexed stock simulation and replay of stale machining coordinates. [Inspect the new files](../examples/validation-review.zip).
 - [Exercise the earlier engineering checks](engineering-cycle.md). Seven videos cover continuous planar travel, reviewed revisions, trace routing, hardware alternatives, mating requirements and three runs of the same 300-design study. [Download the evidence](../examples/engineering-review.zip).
 
 - [Run a study and inspect failures](agent-studies.md). Two supplied fixture graphs yielded 640 STEP builds, including 318 rejections. A display study built 972 combinations of shape and material.
-- [Read the hook registry](mcp-hooks.md) or use [OpenAPI](openapi.json). Local external agents can discover all 84 scoped CAD Chat actions with `agent_session_start` and invoke them via `agent_session_tool`. The headless and desktop inventories are checked against the registry. Access to credentials, reviewer approval, installation, subscription sign-in and team administration remain separate.
+- [Read the hook registry](mcp-hooks.md) or use [OpenAPI](openapi.json). Local external agents can discover all 89 scoped CAD Chat actions with `agent_session_start` and invoke them via `agent_session_tool`. The headless and desktop inventories are checked against the registry. Access to credentials, reviewer approval, installation, subscription sign-in and team administration remain separate.
 - [Inspect the regression tests](../tests/test_agent_design.py). These cover signed previews, changed bases, altered receipts, shared parameters, a driven sketch, rejected layouts, circuit loading, four-bar geometry and live stdio tool discovery. Counting advertised tools does not test every tool combination.
 - The X2i low-profile benchmark used a 27-inch base, detailed module CAD and a battery offset of −20 mm along chassis Y. The first placement conflicted with two bolt heads by 184.29 mm³ apiece. Relocating the brace holes from ±106.7 to ±132.1 mm in X cleared both. The rebuilt assembly read back 584 solids with 40 intentional thread interfaces, zero unexpected overlaps and 11.94 mm nominal steering clearance. The shop check reread 13 DXFs. Vendor geometry stays local. The offset is limited to ±20 mm and uses two brace layouts. Each new placement requires new checks. The higher support reaction estimates eccentric loading on two ideal beams. Battery orientation, impact retention, connectors, real harnesses, fastener qualification and loaded ground clearance remain open.
+
+## Next tests for image and robot workflows
+
+- Reconstruct unfamiliar products from perspective photos with known scale markers. Include reflective hardware, partial occlusion and negative examples. Hold out one independent view and compare exact feature sizes to reference CAD.
+- Map several unrelated imported robots with rotated coordinate systems, alternative attachment pitches and moving mechanisms. Design an adapter only when the geometry, load path and fasteners can be checked. Retain editable source for general swapped assemblies.
+- Separate the current independent-axis drive estimates from coupled steering, battery, contact and driver simulations. Evaluate autonomous paths, intake throughput, jam recovery, tipping and resource limits on common tasks. Publish errors against withheld data before claiming predictive accuracy.
+- Move long comparisons to cancellable, resumable jobs. Retain every seat, issue and run on repeated edits and in portable project transfers.
 
 ## Prioritized engineering backlog
 

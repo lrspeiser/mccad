@@ -48,11 +48,18 @@ from .linkage_travel import four_bar_travel
 from .native_assembly import Fit, check_fit
 from .packages import verified_manifest
 from .pcb_route import eda_route
+from .picture import ImageDesign, ImagePreview, prepare_image
+from .picture import image_trace as trace
 from .profiles import profile_compose
 from .recheck import Recheck
 from .recheck import revision_recheck as recheck
 from .review_history import ReviewHistory
 from .review_history import review_history as list_reviews
+from .robot_compare import RobotComparison
+from .robot_compare import robot_compare as compare_robots
+from .robot_hybrid import RobotHybrid, hybrid_command
+from .robot_inputs import RobotHistory
+from .robot_inputs import robot_inputs as list_robots
 from .study_jobs import JobEvents, RetryStudy, SubmitStudy, cancel, retry, status, submit
 from .study_jobs import job_events as events
 from .wiring import HarnessAssembly
@@ -61,6 +68,11 @@ from .wiring import harness_assembly as route_wires
 EXTRA_LABELS = {
     "joint_compare": "Checking fastener substitutes and supplier terms",
     "eda_route": "Routing front copper between named KiCad pads",
+    "image_trace": "Tracing editable features from a project picture or drawing",
+    "image_to_cad": "Building STEP and checking its projection against the reference",
+    "robot_compare": "Comparing robot hardware and hybrid candidates",
+    "robot_inputs": "Reading stored robot designs and identifying swappable groups",
+    "robot_hybrid_preview": "Rebuilding a tested hybrid as an editable design",
     "harness_assembly": "Checking branch pin maps, swept cables, moving equipment and voltage drop",
     "review_history": "Finding previous checks on this revision",
     "revision_recheck": "Rebuilding revision evidence and identifying stale checks",
@@ -184,6 +196,55 @@ def register(server, context, check_native, stage):
         """Compare fastener grade and thread options on the same accepted joint with explicit supplier offers."""
         check_native(request)
         return compare_fasteners(request)
+
+    def picture_scope(request):
+        if (request.project, request.branch) != (context.project, context.branch):
+            raise ValueError("Use this project's references only")
+
+    @server.tool()
+    def image_trace(request: ImageDesign) -> dict[str, object]:
+        """Trace a PNG, JPEG or closed drawing in this brief to editable CAD. Read attachment IDs with read_project_workflow."""
+        picture_scope(request)
+        return trace(request)
+
+    @server.tool()
+    def image_to_cad(request: ImagePreview) -> dict[str, object]:
+        """Stage an editable option from an attachment or closed drawing. For complex products supply your proposed custom.v1 geometry and select the reference projection."""
+        picture_scope(request)
+        command, reference = prepare_image(request)
+        return stage(command, "Picture reconstruction", picture_reference=reference)
+
+    @server.tool()
+    def robot_hybrid_preview(request: RobotHybrid) -> dict[str, object]:
+        """Stage a passing hybrid carrying a verified source_file as an editable option on this project."""
+        picture_scope(request)
+        return stage(hybrid_command(request), "Tested robot hybrid")
+
+    @server.tool()
+    def robot_inputs(request: RobotHistory) -> dict[str, object]:
+        """Read candidate history and proposed robot_compare inputs for this project. Pin the active revision."""
+        picture_scope(request)
+        if not context.base or request.revision not in (None, context.base):
+            raise ValueError("Use the attached revision")
+        return list_robots(request.model_copy(update={"revision": context.base}))
+
+    @server.tool()
+    def robot_compare(request: RobotComparison) -> dict[str, object]:
+        """Compare accepted native revisions of this project, including the current head. Use explicit assumptions, named occurrences and aligned module interfaces to try hybrids."""
+        picture_scope(request)
+        for robot in request.robots:
+            if robot.source.kind != "native" or (robot.source.project, robot.source.branch) != (
+                context.project,
+                context.branch,
+            ):
+                raise ValueError("Compare native revisions of the attached project and branch")
+        if context.base not in [robot.source.revision for robot in request.robots]:
+            raise ValueError("Include the attached revision")
+        from .desktop_bridge import Present, desktop_present
+
+        result = compare_robots(request)
+        desktop_present(Present(handle=result["handle"]))
+        return result
 
     @server.tool()
     def review_history(request: ReviewHistory) -> dict[str, object]:

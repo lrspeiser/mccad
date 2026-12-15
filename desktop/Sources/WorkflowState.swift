@@ -143,6 +143,7 @@ enum DesktopWorkflowCommand {
 final class WorkflowState: ObservableObject {
     @Published private(set) var document = WorkflowDocument()
     @Published private(set) var busy = false
+    @Published var pictureDraft: PictureDraft?
     @Published var error: String?
 
     private var key: CADProjectKey?
@@ -153,6 +154,7 @@ final class WorkflowState: ObservableObject {
             key = project
             lastData = nil
             document = WorkflowDocument()
+            pictureDraft = nil
             error = nil
         }
         refresh()

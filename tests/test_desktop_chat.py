@@ -16,6 +16,11 @@ from mccad.revisions import Missing, Read, Write, commit, read
 CHAT_TOOL_NAMES = frozenset(
     {
         "harness_tree_solve",
+        "image_trace",
+        "image_to_cad",
+        "robot_compare",
+        "robot_inputs",
+        "robot_hybrid_preview",
         "harness_assembly",
         "four_bar_travel",
         "profile_compose",

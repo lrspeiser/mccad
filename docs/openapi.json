@@ -634,6 +634,246 @@
         }
       }
     },
+    "/v2/picture/trace": {
+      "post": {
+        "operationId": "imageTrace",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageDesign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/picture/preview": {
+      "post": {
+        "operationId": "imageToCad",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagePreview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/compare": {
+      "post": {
+        "operationId": "robotCompare",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RobotComparison"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/inputs": {
+      "post": {
+        "operationId": "robotInputs",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RobotHistory"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/hybrid": {
+      "post": {
+        "operationId": "robotHybridPreview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RobotHybrid"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/revisions/recheck": {
       "post": {
         "operationId": "revisionRecheck",
@@ -10999,6 +11239,52 @@
         "title": "Dimension",
         "type": "object"
       },
+      "Drawing": {
+        "additionalProperties": false,
+        "description": "Pixel coordinates measured from the top left. Closed outer loop followed by cutouts.",
+        "properties": {
+          "width": {
+            "maximum": 4096,
+            "minimum": 16,
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "maximum": 4096,
+            "minimum": 16,
+            "title": "Height",
+            "type": "integer"
+          },
+          "loops": {
+            "items": {
+              "items": {
+                "items": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2048,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 17,
+            "minItems": 1,
+            "title": "Loops",
+            "type": "array"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "loops"
+        ],
+        "title": "Drawing",
+        "type": "object"
+      },
       "DrawingSection": {
         "additionalProperties": false,
         "properties": {
@@ -11241,6 +11527,63 @@
           "values"
         ],
         "title": "DriveMate",
+        "type": "object"
+      },
+      "DriveSpec": {
+        "additionalProperties": false,
+        "description": "Illustrative aggregate DC motor constants at 12 V. Supply robot-specific values.",
+        "properties": {
+          "stall_force_n": {
+            "default": 900,
+            "exclusiveMinimum": 0,
+            "maximum": 20000,
+            "title": "Stall Force N",
+            "type": "number"
+          },
+          "stall_current_a": {
+            "default": 600,
+            "exclusiveMinimum": 0,
+            "maximum": 3000,
+            "title": "Stall Current A",
+            "type": "number"
+          },
+          "free_speed_mps": {
+            "default": 5,
+            "exclusiveMinimum": 0.1,
+            "maximum": 30,
+            "title": "Free Speed Mps",
+            "type": "number"
+          },
+          "current_limit_a": {
+            "default": 200,
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "title": "Current Limit A",
+            "type": "number"
+          },
+          "auxiliary_a": {
+            "default": 10,
+            "maximum": 200,
+            "minimum": 0,
+            "title": "Auxiliary A",
+            "type": "number"
+          },
+          "extra_mass_per_corner_kg": {
+            "default": 0,
+            "maximum": 50,
+            "minimum": 0,
+            "title": "Extra Mass Per Corner Kg",
+            "type": "number"
+          },
+          "extra_mass_height_mm": {
+            "default": 50.8,
+            "maximum": 2000,
+            "minimum": 0,
+            "title": "Extra Mass Height Mm",
+            "type": "number"
+          }
+        },
+        "title": "DriveSpec",
         "type": "object"
       },
       "EdgeLoad": {
@@ -13637,6 +13980,383 @@
           "kind"
         ],
         "title": "Housing",
+        "type": "object"
+      },
+      "ImageDesign": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Attachment"
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Drawing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "foreground": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "ink",
+              "light",
+              "dark",
+              "alpha"
+            ],
+            "title": "Foreground",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 254,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Threshold"
+          },
+          "keep_holes": {
+            "default": true,
+            "title": "Keep Holes",
+            "type": "boolean"
+          },
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "mode": {
+            "default": "flat",
+            "enum": [
+              "flat",
+              "turned",
+              "paired",
+              "proposal"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "front": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PictureInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Front view of the same object as the top reference, sharing the same left edge and overall X span."
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Custom"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A complete agent-built custom.v1 product, checked against the supplied view."
+          },
+          "view": {
+            "default": "top",
+            "enum": [
+              "top",
+              "front",
+              "right"
+            ],
+            "title": "View",
+            "type": "string"
+          },
+          "width_mm": {
+            "anyOf": [
+              {
+                "maximum": 4000,
+                "minimum": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Width of the visible object in the reference plane. Omit for a provisional scale.",
+            "title": "Width Mm"
+          },
+          "thickness_mm": {
+            "anyOf": [
+              {
+                "maximum": 1000,
+                "minimum": 0.05,
+                "multipleOf": 0.001,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Thickness Mm"
+          },
+          "density_kg_m3": {
+            "default": 1200,
+            "exclusiveMinimum": 0,
+            "maximum": 30000,
+            "title": "Density Kg M3",
+            "type": "number"
+          },
+          "simplify_px": {
+            "default": 1.7,
+            "maximum": 12,
+            "minimum": 0.5,
+            "title": "Simplify Px",
+            "type": "number"
+          },
+          "min_iou": {
+            "default": 0.9,
+            "maximum": 1,
+            "minimum": 0.7,
+            "title": "Min Iou",
+            "type": "number"
+          },
+          "min_wall_mm": {
+            "default": 0.3,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Min Wall Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "ImageDesign",
+        "type": "object"
+      },
+      "ImagePreview": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Attachment"
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Drawing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "foreground": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "ink",
+              "light",
+              "dark",
+              "alpha"
+            ],
+            "title": "Foreground",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 254,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Threshold"
+          },
+          "keep_holes": {
+            "default": true,
+            "title": "Keep Holes",
+            "type": "boolean"
+          },
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "mode": {
+            "default": "flat",
+            "enum": [
+              "flat",
+              "turned",
+              "paired",
+              "proposal"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "front": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PictureInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Front view of the same object as the top reference, sharing the same left edge and overall X span."
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Custom"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A complete agent-built custom.v1 product, checked against the supplied view."
+          },
+          "view": {
+            "default": "top",
+            "enum": [
+              "top",
+              "front",
+              "right"
+            ],
+            "title": "View",
+            "type": "string"
+          },
+          "width_mm": {
+            "anyOf": [
+              {
+                "maximum": 4000,
+                "minimum": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Width of the visible object in the reference plane. Omit for a provisional scale.",
+            "title": "Width Mm"
+          },
+          "thickness_mm": {
+            "anyOf": [
+              {
+                "maximum": 1000,
+                "minimum": 0.05,
+                "multipleOf": 0.001,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Thickness Mm"
+          },
+          "density_kg_m3": {
+            "default": 1200,
+            "exclusiveMinimum": 0,
+            "maximum": 30000,
+            "title": "Density Kg M3",
+            "type": "number"
+          },
+          "simplify_px": {
+            "default": 1.7,
+            "maximum": 12,
+            "minimum": 0.5,
+            "title": "Simplify Px",
+            "type": "number"
+          },
+          "min_iou": {
+            "default": 0.9,
+            "maximum": 1,
+            "minimum": 0.7,
+            "title": "Min Iou",
+            "type": "number"
+          },
+          "min_wall_mm": {
+            "default": 0.3,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Min Wall Mm",
+            "type": "number"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          }
+        },
+        "required": [
+          "project",
+          "key"
+        ],
+        "title": "ImagePreview",
         "type": "object"
       },
       "ImportBoard": {
@@ -17422,6 +18142,68 @@
         "title": "PathSketch",
         "type": "object"
       },
+      "PictureInput": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Attachment"
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Drawing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "foreground": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "ink",
+              "light",
+              "dark",
+              "alpha"
+            ],
+            "title": "Foreground",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 254,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Threshold"
+          },
+          "keep_holes": {
+            "default": true,
+            "title": "Keep Holes",
+            "type": "boolean"
+          }
+        },
+        "title": "PictureInput",
+        "type": "object"
+      },
       "Pinout": {
         "additionalProperties": false,
         "properties": {
@@ -20118,6 +20900,465 @@
           "max_depth_mm"
         ],
         "title": "Riser",
+        "type": "object"
+      },
+      "RobotComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "robots": {
+            "items": {
+              "$ref": "#/components/schemas/RobotDesign"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Robots",
+            "type": "array"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/RobotMission"
+          },
+          "hybrids": {
+            "default": true,
+            "title": "Hybrids",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "robots"
+        ],
+        "title": "RobotComparison",
+        "type": "object"
+      },
+      "RobotDesign": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,27}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "center_mm": {
+            "description": "Ground point below center of rectangular wheel footprint. All parts use +Y forward and +Z up.",
+            "items": {
+              "maximum": 50000,
+              "minimum": -50000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Center Mm",
+            "type": "array"
+          },
+          "track_mm": {
+            "exclusiveMinimum": 10,
+            "maximum": 5000,
+            "title": "Track Mm",
+            "type": "number"
+          },
+          "wheelbase_mm": {
+            "exclusiveMinimum": 10,
+            "maximum": 5000,
+            "title": "Wheelbase Mm",
+            "type": "number"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RobotModule"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "density_kg_m3": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 30000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Density Kg M3"
+          },
+          "mass_override_kg": {
+            "additionalProperties": {
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "type": "number"
+            },
+            "maxProperties": 512,
+            "propertyNames": {
+              "maxLength": 128,
+              "minLength": 1
+            },
+            "title": "Mass Override Kg",
+            "type": "object"
+          },
+          "drive": {
+            "$ref": "#/components/schemas/DriveSpec"
+          },
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "id",
+          "center_mm",
+          "track_mm",
+          "wheelbase_mm",
+          "source"
+        ],
+        "title": "RobotDesign",
+        "type": "object"
+      },
+      "RobotHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before"
+          },
+          "limit": {
+            "default": 8,
+            "maximum": 24,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "RobotHistory",
+        "type": "object"
+      },
+      "RobotHybrid": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "comparison": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Comparison",
+            "type": "string"
+          },
+          "candidate": {
+            "pattern": "^candidate-([1-9]|[12][0-9]|3[0-6])$",
+            "title": "Candidate",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "key": {
+            "pattern": "^[A-Za-z0-9._-]{1,80}$",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "comparison",
+          "candidate",
+          "key"
+        ],
+        "title": "RobotHybrid",
+        "type": "object"
+      },
+      "RobotMission": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_m": {
+            "default": 5,
+            "exclusiveMinimum": 0.05,
+            "maximum": 50,
+            "title": "Distance M",
+            "type": "number"
+          },
+          "turn_deg": {
+            "default": 90,
+            "maximum": 360,
+            "minimum": 1,
+            "title": "Turn Deg",
+            "type": "number"
+          },
+          "max_width_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 10000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Width Mm"
+          },
+          "min_target_top_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 10000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min Target Top Mm"
+          },
+          "max_mass_kg": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Mass Kg"
+          },
+          "max_sprint_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 15,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Sprint S"
+          },
+          "max_turn_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 15,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Turn S"
+          },
+          "max_stop_m": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 100,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Stop M"
+          },
+          "min_bus_v": {
+            "default": 7,
+            "maximum": 16,
+            "minimum": 0,
+            "title": "Min Bus V",
+            "type": "number"
+          },
+          "friction": {
+            "default": 1.05,
+            "maximum": 3,
+            "minimum": 0.15,
+            "title": "Friction",
+            "type": "number"
+          },
+          "rolling": {
+            "default": 0.02,
+            "maximum": 0.1,
+            "minimum": 0,
+            "title": "Rolling",
+            "type": "number"
+          },
+          "open_v": {
+            "default": 12.6,
+            "maximum": 16,
+            "minimum": 9,
+            "title": "Open V",
+            "type": "number"
+          },
+          "battery_mohm": {
+            "default": 15,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Battery Mohm",
+            "type": "number"
+          },
+          "require_spice": {
+            "default": false,
+            "title": "Require Spice",
+            "type": "boolean"
+          }
+        },
+        "title": "RobotMission",
+        "type": "object"
+      },
+      "RobotModule": {
+        "additionalProperties": false,
+        "description": "Translate a complete donor group onto an aligned receiver datum (+Y forward, +Z up).",
+        "properties": {
+          "members": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 256,
+            "minItems": 1,
+            "title": "Members",
+            "type": "array"
+          },
+          "mount": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Mount",
+            "type": "string"
+          },
+          "datum_mm": {
+            "items": {
+              "maximum": 50000,
+              "minimum": -50000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Datum Mm",
+            "type": "array"
+          },
+          "interface": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Interface",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          },
+          "seats": {
+            "description": "Each of these members must individually touch the receiver mount.",
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Seats",
+            "type": "array"
+          }
+        },
+        "required": [
+          "members",
+          "mount",
+          "datum_mm",
+          "interface",
+          "target"
+        ],
+        "title": "RobotModule",
         "type": "object"
       },
       "Route": {
@@ -26446,6 +27687,45 @@
               "op",
               "profile",
               "z",
+              "height"
+            ]
+          },
+          {
+            "description": "Simple XZ loop, implicitly closed, extruded from y toward +Y.",
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "extrude_xz"
+              },
+              "profile": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "maxItems": 256,
+                "minItems": 3
+              },
+              "y": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "profile",
+              "y",
               "height"
             ]
           },

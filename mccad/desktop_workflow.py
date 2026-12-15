@@ -23,6 +23,29 @@ def main():
         from .design_review import LocalReview, local_review
 
         result = local_review(LocalReview.model_validate(request))
+    elif action == "robot_inputs":
+        from .robot_inputs import RobotHistory, robot_inputs
+
+        result = robot_inputs(RobotHistory.model_validate(request))
+    elif action == "robot_compare":
+        from .robot_compare import RobotComparison, robot_compare
+
+        result = {"run": robot_compare(RobotComparison.model_validate(request))["run"]}
+    elif action == "picture":
+        from uuid import uuid4
+
+        from .picture import ImagePreview, image_to_cad
+
+        command = ImagePreview.model_validate(request | {"key": "picture-" + uuid4().hex})
+        preview = image_to_cad(command)
+        result = {
+            name: preview[name]
+            for name in ("run", "revision", "handle", "can_commit", "image_check")
+        }
+    elif action == "picture_apply":
+        from .change import Accept, accept
+
+        result = accept(Accept.model_validate(request))
     elif action == "parts":
         from .project_parts import LocalPartsRequest, desktop_parts
 

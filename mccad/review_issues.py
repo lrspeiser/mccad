@@ -52,6 +52,28 @@ def collect_issues(root, manifest):
         row["id"] = digest({"run": manifest["run"], **row})[:24]
         issues.append(row)
 
+    comparison = report_file(root, manifest, "robot-comparison.json", {})
+    for case in comparison.get("cases", []):
+        if case["failures"]:
+            add(
+                "ROBOT_CANDIDATE_REJECTED",
+                "design",
+                case["id"] + " · " + ", ".join(case["failures"]),
+                "robot-comparison.json",
+                "Inspect this candidate's geometry and its mission limits before reuse.",
+                detail=case,
+                severity="warning" if comparison.get("recommendation") else "blocker",
+            )
+    picture = report_file(root, manifest, "image-check.json", {})
+    if picture and picture["status"] != "passed":
+        add(
+            "IMAGE_MISMATCH" if picture["status"] == "failed" else "IMAGE_DIMENSIONS",
+            "design",
+            "Picture projection or dimensions need review",
+            "image-check.json",
+            "Inspect image-match.png and confirm scale, openings and view.",
+            detail=picture,
+        )
     props = report_file(root, manifest, "properties.json", {})
     for filename in ("wiring.json", "trial-wiring.json"):
         wired = report_file(root, manifest, filename, {})

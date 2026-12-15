@@ -60,6 +60,10 @@ Open **Project** to review the brief, compare options, inspect checks, refresh p
 
 [WCP X2i workspace and qualification notes](x2i-workspace-qualification.md)
 
+## Reconstruct and compare in the development preview
+
+In **Brief**, choose **Draw part** or attach a PNG or JPEG and click **Build CAD**. Choose flat, turned or two-view reconstruction. In **Checks**, inspect the original silhouette against the reopened STEP before saving. **Compare fitted robots** uses saved native swerve revisions. **Compare robots in Chat** accepts a custom mission and geometry description. [Follow the illustrated examples](vision-and-robots.md) for assumptions, steps and files.
+
 ## Use the same workflow from MCP or HTTP
 
 An agent can run the design loop without opening the Mac window. Use the app executable with `--mcp` for stdio MCP. For local HTTP, set `MCCAD_TOKEN` and launch it with `--api`. Send the token as a bearer credential to `http://127.0.0.1:8765`. The same HTTP routes work with the source service. [OpenAPI schema](openapi.json)
@@ -67,6 +71,11 @@ An agent can run the design loop without opening the Mac window. Use the app exe
 | Action | MCP tool | HTTP POST route |
 | --- | --- | --- |
 | Create and reopen a project | `project_create`, `project_open` | `/v2/projects/create`, `/v2/projects/open` |
+| Trace an image or closed drawing | `image_trace` | `/v2/picture/trace` |
+| Build and check a picture preview | `image_to_cad` | `/v2/picture/preview` |
+| Discover robot inputs | `robot_inputs` | `/v2/robots/inputs` |
+| Compare parent designs and swaps | `robot_compare` | `/v2/robots/compare` |
+| Stage an editable native hybrid | `robot_hybrid_preview` | `/v2/robots/hybrid` |
 | Set or answer a design decision | `workflow_decision` | `/v2/workflow/decision` |
 | Append an external agent update | `workflow_activity_append` | `/v2/workflow/activity` |
 | Read joined project history | `project_timeline` | `/v2/projects/timeline` |

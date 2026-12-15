@@ -330,6 +330,14 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
+    func adoptedPicture(revision: String, label: String, detail: String) {
+        openProject(history.key, revision: revision)
+        if history.isDraft == true || history.title == nil { history.title = label }
+        history.isDraft = false
+        history.messages.append(CADChatMessage(role: "assistant", text: detail))
+        persist()
+    }
+
     func attach(project: String, revision: String, branch: String = "main", selected: String?,
                 title: String? = nil, topology: CADTopologyReference? = nil) {
         openProject(.init(project: project, branch: branch), revision: revision,
