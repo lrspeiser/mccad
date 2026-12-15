@@ -86,3 +86,72 @@ def test_fitted_design(tmp_path, monkeypatch):
     assert all(x["to"] == y["from"] for x, y in itertools.pairwise(bus))
     assert len({r["suggested_id"] for r in rows("can.csv")}) == 13
     assert (root / "shop.pdf").read_bytes().startswith(b"%PDF")
+
+
+def test_low_profile_preserves_frame_and_moves_restraints():
+    from pydantic import ValidationError
+
+    from mccad.outfit import drill_map
+    from mccad.swerve import model
+
+    with pytest.raises(ValidationError, match="outfit"):
+        Swerve(kind="swerve_base.v1", low_profile=True)
+    base = Swerve(kind="swerve_base.v1", module="x2i", outfit=True, max_mass_g=32000)
+    assert "low_profile" not in base.model_dump()
+    task = Swerve.model_validate(base.model_dump() | {"low_profile": True})
+    layout = rank(task)[0][0].parameters
+    old = rank(base)[0][0].parameters
+    assert old["width_mm"] == layout["width_mm"] == 685.8
+    graph = model(layout)
+    placed = graph["occurrences"]
+    battery = graph["features"][graph["parts"]["battery"]["body"]]
+    assert battery["size"] == [184, 170, 80]
+    for part in ("switchplate", "bridge"):
+        assert placed[part]["origin"][2] - placed["battery"]["origin"][2] == pytest.approx(38.1)
+    jobs = drill_map(layout)
+    assert len(jobs["pan"]["slots"]) == 4
+    assert sorted({slot[1] for slot in jobs["pan"]["slots"]}) == pytest.approx([244.55, 428.55])
+    for name in ("brace_0", "brace_1"):
+        # In the rejected revision the supports at +/-127 reached the X60 housings.
+        y = placed[name]["origin"][1]
+        assert y > 215 and y + 25.4 < layout["depth_mm"] - 215
+
+
+def test_x2i_readback_measures_relative_to_tires_and_guards_body_identity(monkeypatch):
+    from mccad import swerve_vendor
+
+    # Stub only the box measurement. Offset the floor to catch a world-Z shortcut.
+    monkeypatch.setattr(swerve_vendor, "extents", lambda bounds: bounds)
+    positions = {"belly": 108, "battery": 111, "bridge": 149, "switchplate": 149}
+    plan = {
+        "model": {"occurrences": list(positions)},
+        "placements": {key: {"origin": [0, 0, z]} for key, z in positions.items()},
+    }
+    boxes = [
+        [0, 0, z, 20, 20, z + (80 if name == "battery" else 3)] for name, z in positions.items()
+    ]
+    poses = {}
+    for i, corner in enumerate(["rl", "rr", "fr", "fl"]):
+        x = 200 * i
+        poses[corner] = {"origin": [x, 0, 0]}
+        group = [None] * 97
+        group[94] = [x - 20, -20, 10, x + 20, 20, 111.6]
+        for body in (33, 39):
+            z = 62 if corner == "fr" and body == 39 else 63
+            group[body] = [0, 0, z, 60.1184, 60.1184, z + 111.9801]
+        boxes.extend(group)
+    report = {"vendor_solids_per_module": 97, "poses": poses}
+    ground = swerve_vendor.x2i_clearance(boxes, plan, report)
+    assert len(ground["motor_clearances_mm"]) == 8
+    assert ground["motor_clearances_mm"]["fr-x2-39"] == ground["motor_floor_mm"] == 52
+    assert ground["motor_below_pan_mm"] == 46
+    assert ground["battery_height_mm"] == 80
+    assert ground["radio_post_mm"] == ground["breaker_post_mm"] == 38
+    wheel = boxes[len(positions) + 94]
+    wheel[2] += 2
+    wheel[5] += 2
+    with pytest.raises(ValueError, match="tread planes"):
+        swerve_vendor.x2i_clearance(boxes, plan, report)
+    boxes[len(positions) + 33] = wheel
+    with pytest.raises(ValueError, match="X60 housing"):
+        swerve_vendor.x2i_clearance(boxes, plan, report)

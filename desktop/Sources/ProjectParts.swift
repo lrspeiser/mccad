@@ -207,6 +207,17 @@ struct VendorFitSummary: Decodable {
         var id: String { "\(corner)-\(body)-\(frame_index)" }
     }
 
+    struct Ground: Decodable {
+        let motor_floor_mm: Double
+        let motor_below_pan_mm: Double
+        let motor_clearances_mm: [String: Double]
+        let battery_height_mm: Double
+        let radio_post_mm: Double
+        let breaker_post_mm: Double
+        let scope: String
+    }
+
+    let ground: Ground?
     let unexpected: [Conflict]
     let thread_overlaps: Int
     let sweep_clearance_mm: Double
@@ -226,6 +237,18 @@ struct VendorFitPane: View {
             if let solids = fit.step_verified_solids { Text("\(solids) solids verified on STEP reopen") }
             Text("\(fit.thread_overlaps) intended threaded interfaces")
             Text("Nominal sweep clearance \(fit.sweep_clearance_mm, format: .number.precision(.fractionLength(2))) mm")
+            if let ground = fit.ground {
+                Divider()
+                Text("Ground clearance").font(.headline)
+                Text(String(format: "%.2f mm above the modeled floor", ground.motor_floor_mm))
+                Text(String(format: "%.2f mm below the pan", ground.motor_below_pan_mm))
+                Button("Highlight motor housings") { highlight(ground.motor_clearances_mm.keys.sorted()) }
+                    .buttonStyle(.link)
+                Text(String(format: "Battery height %.1f mm", ground.battery_height_mm))
+                Text(String(format: "Radio posts %.1f mm · Breaker posts %.1f mm",
+                            ground.radio_post_mm, ground.breaker_post_mm))
+                Text(ground.scope).font(.caption).foregroundStyle(.secondary)
+            }
             ForEach(fit.unexpected) { conflict in
                 Button {
                     highlight(["\(conflict.corner)-x2-\(conflict.body)"])

@@ -48,7 +48,7 @@ struct CADChatPane: View {
 
     private func send() {
         guard canSend else { return }
-        chat.send(provider: provider, model: selectedModel, viewing: reviewingHistory ? nil : visibleRun,
+        chat.send(provider: provider, model: selectedModel, viewing: sameProjectSelection ? visibleRun : nil,
                   selected: sameProjectSelection ? part : nil,
                   edge: sameProjectSelection ? edge : nil)
     }
@@ -65,36 +65,8 @@ struct CADChatPane: View {
                             Text("Describe a part or a change and review the model’s CAD options here.")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
-                        ForEach(chat.history.messages) { message in
-                            VStack(alignment: .leading, spacing: 4) {
-                                if let step = message.iteration {
-                                    HStack {
-                                        Text(step.label).font(.callout.weight(.semibold))
-                                        Spacer()
-                                        Button("View") { select(step.id, step) }.controlSize(.small)
-                                            .disabled(visibleRun == step.id)
-                                    }
-                                    Text(step.text).font(.caption).foregroundStyle(.secondary)
-                                        .textSelection(.enabled)
-                                } else {
-                                    Text(message.role == "user" ? "You" : "McCAD")
-                                        .font(.caption.bold()).foregroundStyle(.secondary)
-                                    Text(message.text).font(.callout).textSelection(.enabled)
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        ForEach(activity) { event in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(event.kind == "request" ? "External request" : "McCAD agent")
-                                    .font(.caption.bold()).foregroundStyle(.secondary)
-                                Text(event.text).font(.callout)
-                                if event.run != nil || event.destination != nil {
-                                    Button(event.destination?.rawValue ?? "View result") {
-                                        if let run = event.run { select(run, nil) }
-                                        if let destination = event.destination { openProjectSection(destination) }
-                                    }.buttonStyle(.link)
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
+                            threadRow(row)
                         }
                         if let question = chat.history.questions?.first { questionCard(question) }
                         if !chat.history.options.isEmpty {
@@ -120,12 +92,19 @@ struct CADChatPane: View {
                         Color.clear.frame(height: 1).id("chat-end")
                     }.padding(14)
                 }
+                .onAppear { reader.scrollTo("chat-end", anchor: .bottom) }
+                .onChange(of: chat.running) { _, running in
+                    if running { reader.scrollTo("chat-end", anchor: .bottom) }
+                }
                 .onChange(of: chat.history.key) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.messages.last?.text) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: activity.count) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.options.count) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.error) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.questionText) { _, _ in reader.scrollTo("chat-end") }
+            }
+            if chat.running {
+                ChatProgress(status: chat.status ?? "Working", progress: chat.progress)
             }
             Divider()
             composer
@@ -150,6 +129,41 @@ struct CADChatPane: View {
         }
         .onAppear { if provider == .chatgpt { chat.checkChatGPT() } }
         .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
+    }
+
+    @ViewBuilder
+    private func threadRow(_ row: ChatEntry) -> some View {
+        switch row {
+        case .local(let message):
+            if let step = message.iteration {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(step.label).font(.callout.weight(.semibold))
+                        Spacer()
+                        Button("View") { select(step.id, step) }.controlSize(.small)
+                            .disabled(visibleRun == step.id)
+                    }
+                    Text(step.text).font(.caption).foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }.padding(9).background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
+            } else if message.role == "user" {
+                ChatBubble(author: "You", text: message.text, mine: true,
+                           reuse: chat.draft.isEmpty ? { chat.draft = message.text } : nil)
+            } else {
+                ChatBubble(author: "McCAD", text: message.text)
+            }
+        case .activity(let event):
+            VStack(alignment: .leading, spacing: 4) {
+                ChatBubble(author: event.kind == "request" ? "External request" : "McCAD agent",
+                           text: event.text)
+                if event.run != nil || event.destination != nil {
+                    Button(event.destination?.rawValue ?? "View result") {
+                        if let run = event.run { select(run, nil) }
+                        if let destination = event.destination { openProjectSection(destination) }
+                    }.buttonStyle(.link)
+                }
+            }
+        }
     }
 
     private var sameProjectSelection: Bool {
@@ -258,9 +272,16 @@ struct CADChatPane: View {
                     Text("Create a new CAD revision from this earlier design.").font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Button(restoring ? "Apply restore" : "Apply this option") { chat.apply(option) }
-                    .disabled(chat.running || !option.canApply || stale || chat.history.applied != nil
-                              || (!restoring && chat.history.questions?.isEmpty == false))
+                if !option.canApply {
+                    Button("Review open checks", systemImage: "checkmark.shield") {
+                        openProjectSection(.concepts)
+                    }.buttonStyle(.link)
+                } else if !restoring && chat.history.questions?.isEmpty == false {
+                    Text("Answer the open question to apply this option.").font(.caption)
+                } else {
+                    Button(restoring ? "Apply restore" : "Apply this option") { chat.apply(option) }
+                        .disabled(chat.running || stale || chat.history.applied != nil)
+                }
             }
         }.padding(9)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -276,12 +297,6 @@ struct CADChatPane: View {
             if sameProjectSelection, let selected = edgeTitle ?? part {
                 Label("Selected for chat · " + selected, systemImage: "scope")
                     .font(.caption).lineLimit(1).foregroundStyle(Color.accentColor)
-            }
-            if let status = chat.status {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.small)
-                    Text(status).font(.caption)
-                }
             }
             if let error = workflow.error {
                 Text(error).font(.caption).foregroundStyle(.red)

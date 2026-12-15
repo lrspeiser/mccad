@@ -206,15 +206,61 @@ def export(root):
     )
 
 
+def x2i_clearance(solids, plan, report):
+    """Measure the reimported assembly against the pinned X2i tread at all four corners."""
+    names = list(plan["model"]["occurrences"])
+    count = len(names)
+    if report["vendor_solids_per_module"] != 97 or len(solids) != count + 4 * 97:
+        raise ValueError("Unexpected X2i group size")
+    # Verify the identities used below, rather than assuming the STEP importer
+    # preserved assembly order. Body numbers are scoped to the pinned WCP-1702.
+    wheels = []
+    motors = {}
+    for index, (corner, pose) in enumerate(report["poses"].items()):
+        start = count + index * 97
+        wheel = np.array(extents(solids[start + 94]))
+        if (
+            not np.allclose((wheel[:2] + wheel[3:5]) / 2, pose["origin"][:2], atol=0.01)
+            or abs(wheel[5] - wheel[2] - 101.6) > 0.01
+        ):
+            raise ValueError("Could not identify the X2i tread on STEP reopen")
+        wheels.append(float(wheel[2]))
+        for body in (33, 39):
+            bounds = np.array(extents(solids[start + body]))
+            if not np.allclose(bounds[3:] - bounds[:3], [60.1184, 60.1184, 111.9801], atol=0.01):
+                raise ValueError("Could not identify an X60 housing on STEP reopen")
+            motors[f"{corner}-x2-{body}"] = float(bounds[2])
+    if len(wheels) != 4 or max(wheels) - min(wheels) > 0.01:
+        raise ValueError("X2i tread planes disagree")
+    floor = max(wheels)
+    measured = {}
+    for name in ("belly", "battery", "bridge", "switchplate"):
+        bounds = extents(solids[names.index(name)])
+        if not np.allclose(bounds[2], plan["placements"][name]["origin"][2], atol=0.001):
+            raise ValueError("Equipment placement changed on STEP reopen")
+        measured[name] = bounds
+    pan = measured["belly"]
+    return {
+        "wheel_plane_z_mm": round(floor, 4),
+        "motor_floor_mm": round(min(motors.values()) - floor, 4),
+        "motor_below_pan_mm": round(pan[2] - min(motors.values()), 4),
+        "pan_floor_mm": round(pan[2] - floor, 4),
+        "motor_clearances_mm": {name: round(z - floor, 4) for name, z in motors.items()},
+        "battery_height_mm": round(measured["battery"][5] - measured["battery"][2], 4),
+        "radio_post_mm": round(measured["bridge"][2] - pan[5], 4),
+        "breaker_post_mm": round(measured["switchplate"][2] - pan[5], 4),
+        "scope": "Nominal rigid tire plane to motor housings only. Loaded tires, obstacles, wiring, impacts, battery orientation approval and retention remain unverified.",
+    }
+
+
 def readback(root):
     out = root / "drivetrain.step"
     report = json.loads((root / "vendor-fit.json").read_text())
     if report["file_sha256"] != sha(out):
         raise ValueError("changed STEP")
     solids = cq.importers.importStep(str(out)).val().Solids()
-    expected = 4 * report["vendor_solids_per_module"] + len(
-        json.loads((root / "plan.json").read_text())["placements"]
-    )
+    plan = json.loads((root / "plan.json").read_text())
+    expected = 4 * report["vendor_solids_per_module"] + len(plan["placements"])
     if len(solids) != expected or not all(s.isValid() for s in solids):
         raise ValueError(
             f"drivetrain STEP readback: {len(solids)} bodies, invalid {[i for i, s in enumerate(solids) if not s.isValid()]}"
@@ -225,6 +271,8 @@ def readback(root):
             taps.extend(tap_centers(s))
     if sorted(taps) != [tuple(x) for x in report["mount_centers_mm"]]:
         raise ValueError("module positions changed during export")
+    if report["configuration"] == "x2i" and "belly" in plan["placements"]:
+        report["ground"] = x2i_clearance(solids, plan, report)
     report["step_verified_solids"] = len(solids)
     save(root, "vendor-fit.json", report)
 

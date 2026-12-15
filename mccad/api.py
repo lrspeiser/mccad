@@ -45,6 +45,7 @@ def explore(request: Request):
 
 
 PROJECT_ROOT = ContextVar("mccad_project_root", default=None)
+WORKER_PROGRESS = ContextVar("mccad_worker_progress", default=None)
 
 
 def worker_env():
@@ -57,6 +58,8 @@ def worker_env():
 
 
 def worker(name, root, *extra, timeout_s=None):
+    if report := WORKER_PROGRESS.get():
+        report(name, *extra)
     timeout = timeout_s or (420 if name == "swerve_vendor" else 240 if name == "solids" else 120)
     try:
         proc = subprocess.run(

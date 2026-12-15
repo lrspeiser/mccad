@@ -9,7 +9,7 @@ from uuid import uuid4
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field, model_validator
 
-from .api import outputs
+from .api import WORKER_PROGRESS, outputs
 from .bom import BOM
 from .bom import bom_generate as generate_bom
 from .brief_checks import Contract, read_turn
@@ -180,17 +180,22 @@ def profile(path: Path):
         return solve(request)
 
     @server.tool()
-    def revision_read() -> dict[str, object]:
-        """Read the exact accepted native revision and selection attached to this turn."""
+    def revision_read(compact: bool = False) -> dict[str, object]:
+        """Read the accepted revision and draft. Use compact=true for a swerve brief without the large feature graph."""
         design = None
         if context.base:
             design = read(Read(project=context.project, revision=context.base))
         draft = path / "candidate.json"
-        return {
+        result = {
             "context": context.model_dump(),
             "design": design,
             **({"draft": json.loads(draft.read_text())} if draft.is_file() else {}),
         }
+        if compact:
+            for item in (design, result.get("draft")):
+                if item:
+                    item["source"].pop("graph", None)
+        return result
 
     @server.tool()
     def model_tree(cursor: int = 0, limit: int = 32) -> dict[str, object]:
@@ -733,6 +738,11 @@ def profile(path: Path):
             "review_mode": result["review_mode"],
             "brief_version": checked_brief_version,
             **({"kind": "restore"} if restoring else {}),
+            **(
+                {"ground": ground}
+                if (ground := (result.get("swerve", {}).get("vendor") or {}).get("ground"))
+                else {}
+            ),
             **({"brief_checks": result["brief_checks"]} if "brief_checks" in result else {}),
             **({"mass_review": result["mass_review"]} if "mass_review" in result else {}),
             **({"kind": "electromechanical"} if isinstance(request, ElectromechanicalPlan) else {}),
@@ -759,7 +769,7 @@ def profile(path: Path):
         label: Annotated[str, Field(min_length=1, max_length=80)],
         phase: Literal["wireframe", "fit", "option"],
     ) -> dict[str, object]:
-        """Build a bare rail draft first, then check a configured WCP X2/X2i base with its real module STEP."""
+        """Start with rail wireframe. Use option for a full fit + STEP readback. For flat battery and shorter posts set low_profile=true, outfit=true on swerve_base.v1."""
         from .revisions import Custom
         from .swerve import Swerve, bare
         from .synthesis import rank
@@ -878,10 +888,32 @@ def profile(path: Path):
     return server
 
 
+def write_progress(path, worker, *args):
+    """Expose only known phases to the parent chat, never process arguments."""
+    labels = {
+        "solids": "Building solids and checking overlaps",
+        "outfit_shop": "Comparing machining drawings with STEP",
+        "swerve_vendor": "Reopening the full drivetrain STEP"
+        if args and args[0] == "readback"
+        else "Checking vendor fit and exporting STEP",
+        "model_view": "Preparing the 3D view",
+        "robot_assets": "Preparing the assembly view",
+        "brief_worker": "Checking the design against the brief",
+    }
+    if worker in labels:
+        try:
+            temporary = path / ("progress-" + uuid4().hex + ".tmp")
+            temporary.write_text(labels[worker])
+            temporary.replace(path / "progress.txt")
+        except OSError:
+            pass
+
+
 if __name__ == "__main__":
     import sys
 
     turn = turn_path(sys.argv[1])
     if not turn.is_dir():
         raise Missing("Unknown CAD chat turn")
+    WORKER_PROGRESS.set(lambda name, *args: write_progress(turn, name, *args))
     profile(turn).run(transport="stdio")

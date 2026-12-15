@@ -16,6 +16,51 @@ The qualification uses WCP's inverted X2i, tube-mount kit KIT-0094, with two Kra
 
 Physical test, fastening torque and retention, harness routing, tire deformation under load, camera or bumper integration, and current competition compliance remain engineering review items.
 
+## Low-profile follow-up
+
+An existing project opened at its accepted revision, while the local conversation had no base revision. The brief was saved, but the agent repeated the same stale-base error four times. The upright assembly stayed on screen. The revised chat resolves missing context before starting the tools, checks a viewed result against the ledger, and reports the actual CAD outcome.
+
+A replay on a project copy used ChatGPT via Codex to read the revision, update the brief, set checks, make a 48-solid wireframe, build a detailed option and ask one question about the intended surfaces. The accepted revision did not change. The following measurements come from reopening both drivetrain STEP files.
+
+| Dimension | Accepted | Low-profile preview |
+| --- | ---: | ---: |
+| Battery envelope height | 170 mm | 80 mm |
+| Radio deck posts | 152.4 mm | 38.1 mm |
+| Breaker deck posts | 76.2 mm | 38.1 mm |
+| Lowest X60 housing below pan | 46.04 mm | 46.04 mm |
+| Lowest X60 housing above nominal tire plane | 52.38 mm | 52.38 mm |
+
+The wider battery footprint required relocating the stops, straps, supports and pan holes. The first attempt passed the 196-solid generated assembly check. Adding WCP geometry revealed four brace-to-motor collisions, about 2,537 mm³ each. For the video we recovered the rejected fit files manually and replayed them as a separate checkpoint. The corrected design moves the brace centerlines from ±127 to ±44 mm and returns the straps under the braces. The assembly reopened with 584 valid solids, 40 intended threaded interfaces and zero unexpected module intersections. All 13 DXFs reopened. The 11.94 mm steering sweep bound is independent of the floor measurement.
+
+The floor datum uses the four modeled tire bottoms. The report measures the eight pinned X60 exterior solids. In **Checks**, choose **Highlight motor housings** to locate them. Loaded tire compression, ramps, impact, cables and chassis flex can change real clearance. The straps are in contact with the brace undersides. Check abrasion, strap tension, fasteners, terminal access and the actual battery's permitted orientation before fabrication. The modeled equipment envelopes do not establish fit for a particular battery or prove the minimum achievable height. The preview remains open for review.
+
+To request the layout via `design_synthesize` or `POST /v2/synthesize`, use the following requirement inside the request. Supply the current `base` for an existing project. The pinned WCP-1702 file must be available on the server.
+
+```json
+{
+  "project": "x2i-low-preview",
+  "requirement": {
+    "kind": "swerve_base.v1",
+    "module": "x2i",
+    "outfit": true,
+    "low_profile": true,
+    "width_in": 27,
+    "depth_in": 27,
+    "max_mass_g": 32000,
+    "include_vendor_step": true
+  }
+}
+```
+
+The default layout stays upright. The detailed fitted X2i report exposes `ground` in `vendor-fit.json` and in the bundle's `swerve.vendor` data. The frame-only and wireframe paths have no measured X60 floor clearance.
+
+### Improvements identified during the follow-up
+
+1. Keep the most recent failed exact fit beside the corrected option. Let the user jump to the conflict directly from chat without a manual replay.
+2. Show a change summary for each request with the previous value, preview value and unchanged constraints. Include a side view with dimension lines from the wheel plane to the motor and pan.
+3. Connect typed brief checks to the measurements in the signed fit and drawing reports. Separate measured dimensions, simulated limits and unresolved physical approvals. The current free-text checks can still say unverified for dimensions available elsewhere.
+4. During the longer vendor check, show the fitted frame as an intermediate checkpoint so the user can inspect the new equipment before the detailed import completes.
+
 ## What needed a workaround
 
 | Priority | Workaround during this run | Build next |

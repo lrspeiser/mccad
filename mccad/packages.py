@@ -266,7 +266,16 @@ def build_record(root, record, verify_spice=False):
             or built["mass_g"] > task.max_mass_g
             or any(not c.evidence()["passed"] for c in checks)
         ):
-            raise ValueError("Swerve revision failed verification")
+            failed = [c.name for c in checks if not c.evidence()["passed"]]
+            reasons = [*built["warnings"], *failed]
+            if built["mass_g"] > task.max_mass_g:
+                reasons.append("mass exceeds budget")
+            if "module_clashes" in failed:
+                first = built["swerve"]["vendor"]["unexpected"][0]
+                reasons.append(
+                    f"corner {first['corner']} body {first['body']} intersects frame solid {first['frame_index']}"
+                )
+            raise ValueError("Swerve revision failed verification. " + ", ".join(reasons))
     if not (root / "robot.glb").is_file():
         worker("model_view", root)
     return built

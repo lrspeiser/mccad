@@ -8,7 +8,13 @@ Choose **Save project…** while viewing an accepted native revision. The .mccad
 
 ## Work in CAD Chat
 
-Choose **Projects → New Design**. McCAD adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation.
+Choose **Projects → New Design**. McCAD adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation. McCAD remembers the last viewed option and checks its project, branch, base and revision before reopening it with a **Preview** label. Viewing a draft leaves the accepted design in History.
+
+Your messages appear on the right in teal. McCAD replies and agent updates appear on the left. Right-click a message to copy it, or choose **Edit and resend…** on one of yours when the composer is empty. Review the text and press Return to send it. Shift-Return starts a new line. Old agent activity without timestamps appears above the conversation.
+
+While McCAD works, the strip above the composer shows elapsed time, the current operation and completed or failed tool calls. Its dots stay still with Reduce Motion. You can scroll back without losing the strip. A saved brief, a preview and an accepted revision are separate outcomes. **Stop** ends the turn and leaves an entry in the conversation. **Review open checks** opens Options, where **Requirement checks** expands the evidence for each draft. The **Checks** section shows the assembly fit for the model in view.
+
+When an older conversation lacks a revision, Chat checks the project's branch head. If a viewed result is supplied it must belong to that project, branch and accepted revision. Chat preserves an explicitly selected revision or working candidate. If the view is stale, return to the current revision in **History** before editing. [Example of a recovered X2i edit and its measurement limits](x2i-workspace-qualification.md#low-profile-follow-up)
 
 **ChatGPT via Codex** uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex or ChatGPT for Mac and sign into Codex first. Sends use the account's plan and share your brief, recent conversation and scoped CAD tool results with OpenAI. The app checks for ChatGPT sign-in before using this engine. [Codex installation](https://developers.openai.com/codex/quickstart) · [Chat provider status](chat-providers.md)
 

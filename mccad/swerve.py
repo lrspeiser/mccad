@@ -304,6 +304,8 @@ class Swerve(SwerveInputs, Requirement):
                 p["module"] = self.module
             if self.outfit:
                 p["outfit"] = True
+                if self.low_profile:
+                    p["low_profile"] = True
             load = stress(self, p)
             mass = estimate_mass(p)
             checks = [
@@ -408,6 +410,8 @@ class Swerve(SwerveInputs, Requirement):
                     "sweep_clearance_mm",
                 )
             }
+            if "ground" in report:
+                vendor["ground"] = report["ground"]
             checks.extend(
                 [
                     Check("module_clashes", len(vendor["unexpected"]), 0),

@@ -49,6 +49,11 @@ class SwerveInputs(Strict):
         exclude_if=lambda x: not x,
         description="Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
     )
+    low_profile: bool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="For a fitted swerve_base.v1, turn the nominal battery on its side and shorten the radio and breaker posts. Requires battery orientation and access review.",
+    )
     module: Literal["x2", "x2i"] = Field(
         default="x2",
         exclude_if=lambda value: value == "x2",
@@ -75,6 +80,8 @@ class SwerveInputs(Strict):
 
     @model_validator(mode="after")
     def platform_scope(self):
+        if self.low_profile and (not self.outfit or self.kind != "swerve_base.v1"):
+            raise ValueError("low_profile requires swerve_base.v1 with outfit=true")
         if self.kind == "swerve_robot.v1":
             if self.payload is None or not self.outfit:
                 raise ValueError("a swerve robot requires a payload brief and a fitted base")

@@ -149,7 +149,7 @@ struct ReviewItem: Identifiable, Equatable {
         }
         let labels: [String?] = [demo["subtitle"] as? String, camLabel, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, thermal, massLabel, revisionLabel]
-        let subtitle = labels.compactMap { $0 }.first ?? "Imported model"
+        let subtitle = isPreview ? (revisionLabel ?? "Preview") : (labels.compactMap { $0 }.first ?? "Imported model")
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
             ? provenance["project"] as? String : nil
         let values = try? folder.appendingPathComponent("manifest.json")

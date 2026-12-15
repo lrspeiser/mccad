@@ -110,6 +110,7 @@ struct ReviewWindow: View {
             state.openCADFile(url)
         }
         .onChange(of: state.active?.id) { _, _ in
+            chat.rememberView(state.active)
             vendorFit = state.active.flatMap { item in
                 let file = item.folder.appendingPathComponent("vendor-fit.json")
                 guard let bytes = try? item.checkedFile(file) else { return nil }
@@ -216,7 +217,8 @@ struct ReviewWindow: View {
         let current = state.active
         let item = current?.editableProject == key.project && current?.branch == key.branch
             && current?.revision == chat.history.revision ? current : project?.item
-        state.showProject(key, item: item)
+        let preview = chat.history.restoredPreview(in: state.options)
+        state.showProject(key, item: preview ?? item)
         filter = ""
         workflow.open(key)
         reviewingHistory = false

@@ -293,3 +293,79 @@ def test_chat_updates_shared_brief_and_restores_cad_with_history(tmp_path, monke
         row["revision"] for row in timeline["steps"] if row["kind"] == "revision"
     }
     assert workflow_read(WorkflowProject(project=project))["notes"] == "Retain the 6 mm bore."
+
+
+def test_chat_recovers_missing_base_only_for_current_project(tmp_path, monkeypatch):
+    from mccad.desktop_chat import Prompt, attach_current
+    from mccad.packages import materialize
+    from mccad.revisions import Materialize
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    project = "chat-follow"
+    request = Prompt(
+        action="prompt",
+        turn=uuid4().hex,
+        text="Lower the deck",
+        context={"project": project},
+        provider="codex",
+    )
+    assert attach_current(request).context.base is None
+    head = commit(Write(project=project, key="first", source=matching_plates()))
+    assert attach_current(request).context.base == head["revision"]
+    run = materialize(Materialize(project=project, revision=head["revision"]))["run"]
+    viewed = request.model_copy(
+        update={"context": request.context.model_copy(update={"viewed_run": run})}
+    )
+    pinned = attach_current(viewed)
+    assert pinned.context.base == head["revision"]
+
+    commit(Write(project="another", key="foreign", source=matching_plates()))
+    with pytest.raises(ValueError, match="current CAD"):
+        attach_current(
+            viewed.model_copy(
+                update={"context": viewed.context.model_copy(update={"project": "another"})}
+            )
+        )
+    commit(Write(project=project, base=head["revision"], key="later", source=matching_plates()))
+    with pytest.raises(ValueError, match="current CAD"):
+        attach_current(viewed)
+    assert attach_current(pinned) == pinned
+    assert read(Read(project=project))["revision"] != head["revision"]
+
+
+def test_chat_progress_reports_worker_and_failed_preview(tmp_path, monkeypatch):
+    from mccad import desktop_chat
+    from mccad.chat_tools import write_progress
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    events = []
+    monkeypatch.setattr(
+        desktop_chat, "emit", lambda event, **fields: events.append((event, fields))
+    )
+
+    async def rejecting_turn(request, path, executable, respond, **kwargs):
+        respond("tool_start", tool="swerve_draft")
+        write_progress(path, "swerve_vendor", "readback")
+        await asyncio.sleep(0.6)
+        respond("tool_start", tool="clarify_design")
+        respond("status", text="Queued question")
+        respond("tool_finish", tool="swerve_draft", outcome="failed")
+        respond("provider_error", tool="swerve_draft", text="STALE_BASE")
+        respond("tool_finish", tool="clarify_design", outcome="completed")
+        respond("delta", text="CAD ready")
+
+    monkeypatch.setattr(desktop_chat, "codex_turn", rejecting_turn)
+    request = desktop_chat.Prompt(
+        action="prompt",
+        provider="codex",
+        turn=uuid4().hex,
+        text="Lower the deck",
+        context={"project": "chat-progress"},
+    )
+    asyncio.run(desktop_chat.run(request, None))
+    assert [payload["text"] for event, payload in events if event == "status"] == [
+        "Reopening the full drivetrain STEP"
+    ]
+    assert events[-1][0] == "delta"
+    assert "No CAD preview" in events[-1][1]["text"] and "History" in events[-1][1]["text"]
+    assert "CAD ready" not in events[-1][1]["text"]

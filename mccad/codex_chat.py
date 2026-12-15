@@ -40,6 +40,8 @@ def cli_arguments(path, turn, executable, workspace, images=(), workflow_only=Fa
         else list(LABELS),
         "mcp_servers.mccad.default_tools_approval_mode": "approve",
         "mcp_servers.mccad.required": True,
+        # A detailed drivetrain reimport alone can exceed a minute.
+        "mcp_servers.mccad.tool_timeout_sec": 1200,
     }
     if executable is None:
         config["mcp_servers.mccad.env.PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
@@ -84,7 +86,19 @@ def report_item(event, emit):
     tool = item.get("tool")
     if event["type"] == "item.started":
         emit("tool_start", tool=tool)
-        emit("status", text=LABELS.get(tool, "Running a McCAD tool"))
+        label = LABELS.get(tool, "Running a McCAD tool")
+        if tool == "swerve_draft":
+            phase = (
+                (item.get("arguments") or {}).get("phase")
+                if isinstance(item.get("arguments"), dict)
+                else None
+            )
+            label = (
+                "Building the rail wireframe"
+                if phase == "wireframe"
+                else "Building and checking the drivetrain"
+            )
+        emit("status", text=label)
     elif event["type"] == "item.completed":
         emit("tool_finish", tool=tool, outcome=item.get("status"))
         result = item.get("result") or {}
@@ -170,9 +184,18 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
         await child.stdin.drain()
         child.stdin.close()
         complete = False
-        async with asyncio.timeout(300):
-            async for line in child.stdout:
+        async with asyncio.timeout(1500):
+            active_tools = 0
+            while line := await asyncio.wait_for(
+                child.stdout.readline(), 1200 if active_tools else 300
+            ):
                 event = json.loads(line)
+                item = event.get("item", {})
+                if item.get("type") == "mcp_tool_call":
+                    if event["type"] == "item.started":
+                        active_tools += 1
+                    elif event["type"] == "item.completed":
+                        active_tools = max(active_tools - 1, 0)
                 if event["type"] == "turn.completed":
                     complete = True
                 elif event["type"] == "error":

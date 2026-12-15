@@ -81,6 +81,7 @@ struct WorkflowActivityRow: Decodable, Identifiable {
     let kind: String
     let section: String?
     let run: String?
+    var recorded_at: Double? = nil
 
     var destination: WorkflowTab? { section.flatMap(WorkflowTab.init(panel:)) }
 }

@@ -140,6 +140,24 @@ struct CADChatHistory: Codable {
     var messages: [CADChatMessage] = []
     var options: [CADChatOption] = []
     var optionsTurn: String?
+    var viewedRun: String?
+
+    func pendingOption(viewing run: String?) -> CADChatOption? {
+        guard applied == nil else { return nil }
+        if let run { return options.first { $0.id == run } }
+        return options.count == 1 ? options.first : nil
+    }
+
+    func restoredPreview(in items: [ReviewItem]) -> ReviewItem? {
+        guard let option = pendingOption(viewing: viewedRun),
+              let item = items.first(where: { $0.id == option.id }),
+              !item.sample, !item.iteration, item.projectID == project, item.branch == key.branch,
+              item.revision == option.revision else { return nil }
+        let manifest = json(item.folder.appendingPathComponent("manifest.json"))
+        guard manifest["status"] as? String == "preview",
+              manifest["base"] as? String == revision else { return nil }
+        return item
+    }
 
     var proposalTurn: String? { optionsTurn ?? turn }
     var applied: String?
@@ -198,12 +216,31 @@ struct CADChatPlanAccount: Decodable {
     let models: [CADChatPlanModel]
 }
 
+struct ChatTurnProgress {
+    let started = Date()
+    var completed = 0
+    var failed = 0
+    var savedBrief = false
+    var hasPreview = false
+    var detail: String? {
+        var lines: [String] = []
+        if savedBrief { lines.append("Brief saved") }
+        if hasPreview { lines.append("Preview created") }
+        if failed > 0 { lines.append("\(failed) failed") }
+        else if completed > 0 { lines.append("\(completed) step" + (completed == 1 ? "" : "s") + " done") }
+        return lines.isEmpty ? nil : lines.joined(separator: " · ")
+    }
+}
+
 final class CADChatState: ObservableObject {
     @Published private(set) var history: CADChatHistory
     @Published private(set) var projects: [CADChatProject]
     @Published private(set) var presentation: CADChatPresentation?
     @Published private(set) var reviewedEstimate: ProjectEstimate?
     @Published private(set) var status: String?
+    @Published private(set) var progress = ChatTurnProgress()
+    private var stopRequested = false
+    private var receivedDone = false
     @Published private(set) var error: String?
     @Published private(set) var running = false
     @Published private(set) var canStop = false
@@ -258,6 +295,15 @@ final class CADChatState: ObservableObject {
         if let title, history.title == nil { history.title = title }
         history.selection = selected
         history.topology = topology
+        persist()
+    }
+
+    func rememberView(_ item: ReviewItem?) {
+        guard let item, item.projectID == history.project, item.branch == history.key.branch,
+              !history.options.isEmpty, history.applied == nil, history.viewedRun != item.id,
+              history.pendingOption(viewing: item.id) != nil ||
+              (item.editableProject != nil && item.revision == history.revision) else { return }
+        history.viewedRun = item.id
         persist()
     }
 
@@ -333,9 +379,8 @@ final class CADChatState: ObservableObject {
         if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
         if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         if history.applied == nil, let previous = history.proposalTurn {
-            let choice = history.options.first { $0.id == viewing }
-                ?? (history.options.count == 1 ? history.options.first : nil)
-            if let choice, choice.kind != "electromechanical", choice.kind != "restore" {
+            if let choice = history.pendingOption(viewing: viewing ?? history.viewedRun),
+               choice.kind != "electromechanical", choice.kind != "restore" {
                 packet["candidate"] = ["turn": previous, "option": choice.id, "revision": choice.revision]
             }
         }
@@ -414,6 +459,7 @@ final class CADChatState: ObservableObject {
 
     func stop() {
         guard running, canStop, let process, process.isRunning else { return }
+        stopRequested = true
         status = "Stopping"
         canStop = false
         process.terminate()
@@ -488,6 +534,9 @@ final class CADChatState: ObservableObject {
             return false
         }
         process = child
+        progress = ChatTurnProgress()
+        receivedDone = false
+        stopRequested = false
         running = true
         canStop = stoppable
         error = nil
@@ -514,22 +563,38 @@ final class CADChatState: ObservableObject {
                 self.running = false
                 self.canStop = false
                 self.status = nil
-                self.persist()
-                if child.terminationReason == .exit && child.terminationStatus != 0 {
-                    self.error = "The local CAD chat process ended unexpectedly."
+                if self.stopRequested {
+                    let detail = self.progress.savedBrief ? " The brief was saved." : ""
+                    self.history.messages.append(CADChatMessage(role: "assistant", text: "Stopped." + detail))
+                } else if self.error == nil && (!self.receivedDone || child.terminationReason != .exit || child.terminationStatus != 0) {
+                    self.error = "McCAD stopped before finishing. Open Show trace for details."
                 }
+                self.persist()
             }
         }
         return true
     }
 
-    private func receive(_ message: JSONObject) {
+    func receive(_ message: JSONObject) {
         switch message["event"] as? String {
         case "trace":
             history.traceID = message["id"] as? String
             persist()
+        case "attached":
+            guard history.revision == nil, history.options.isEmpty,
+                  message["project"] as? String == history.project,
+                  message["branch"] as? String == history.key.branch,
+                  let revision = message["revision"] as? String else { return }
+            history.revision = revision
+            history.isDraft = false
+            persist()
         case "status":
-            status = message["text"] as? String
+            if !stopRequested { status = message["text"] as? String }
+        case "tool_finish":
+            if message["outcome"] as? String == "failed" { progress.failed += 1 }
+            else if message["outcome"] as? String == "completed" { progress.completed += 1 }
+        case "done":
+            receivedDone = true
         case "delta":
             guard let text = message["text"] as? String else { return }
             if let last = history.messages.indices.last, history.messages[last].role == "assistant",
@@ -561,7 +626,10 @@ final class CADChatState: ObservableObject {
                 reviewedEstimate = try? JSONDecoder().decode(ProjectEstimate.self, from: bytes)
             }
         case "brief":
-            if let markdown = message["text"] as? String { updateBrief(markdown) }
+            if let markdown = message["text"] as? String {
+                progress.savedBrief = true
+                updateBrief(markdown)
+            }
         case "questions":
             guard let data = message["questions"],
                   let encoded = try? JSONSerialization.data(withJSONObject: data),
@@ -591,9 +659,11 @@ final class CADChatState: ObservableObject {
             if history.optionsTurn != history.turn {
                 history.options = []
                 history.optionsTurn = history.turn
+                history.viewedRun = nil
                 history.applied = nil
                 history.needsExport = nil
             }
+            progress.hasPreview = true
             history.options.append(option)
             presentation = CADChatPresentation(id: option.id, iteration: nil)
             if history.revision == nil && history.title == nil {
@@ -614,6 +684,7 @@ final class CADChatState: ObservableObject {
             }
             persist()
         case "cancelled":
+            stopRequested = true
             status = "Stopped"
         case "error":
             error = message["text"] as? String

@@ -1,0 +1,107 @@
+import SwiftUI
+
+/// The previous two streams shared a project but were rendered in two blocks.
+/// Older, undated agent activity belongs above the local conversation.
+enum ChatEntry: Identifiable {
+    case local(CADChatMessage)
+    case activity(WorkflowActivityRow)
+
+    var id: String {
+        switch self {
+        case .local(let message): "chat-" + message.id
+        case .activity(let row): "activity-" + row.id
+        }
+    }
+
+    private var date: TimeInterval {
+        switch self {
+        case .local(let message): message.recorded_at ?? 0
+        case .activity(let row): row.recorded_at ?? 0
+        }
+    }
+
+    static func thread(_ messages: [CADChatMessage], _ events: [WorkflowActivityRow]) -> [Self] {
+        (events.map(Self.activity) + messages.map(Self.local)).sorted { $0.date < $1.date }
+    }
+}
+
+struct ChatBubble: View {
+    let author: String
+    let text: String
+    var mine = false
+    var reuse: (() -> Void)?
+
+    private var bodyText: Text {
+        if !mine, text.contains("**"),
+           let formatted = try? AttributedString(markdown: text,
+                options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+            return Text(formatted)
+        }
+        return Text(verbatim: text)
+    }
+
+    var body: some View {
+        VStack(alignment: mine ? .trailing : .leading, spacing: 5) {
+            Text(author).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            bodyText.font(.body)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .foregroundStyle(mine ? Color.white : Color.primary)
+                .padding(.horizontal, mine ? 12 : 0)
+                .padding(.vertical, mine ? 9 : 0)
+                .background {
+                    if mine {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(Color(red: 0.025, green: 0.37, blue: 0.40))
+                    }
+                }
+        }
+        .contextMenu {
+            Button("Copy message") { putOnClipboard(text) }
+            if let reuse { Button("Edit and resend…", action: reuse) }
+        }
+        .padding(mine ? .leading : .trailing, mine ? 32 : 12)
+        .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(mine ? "chat-outgoing" : "chat-incoming")
+    }
+}
+
+/// Pinned above the composer, independent of scroll position and text streaming.
+struct ChatProgress: View {
+    let status: String
+    let progress: ChatTurnProgress
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 9) {
+            TimelineView(.periodic(from: progress.started, by: 0.28)) { tick in
+                let index = Int(max(0, tick.date.timeIntervalSince(progress.started)) / 0.28) % 3
+                HStack(spacing: 3) {
+                    ForEach(0..<3) { dot in
+                        Circle().fill(Color.accentColor)
+                            .frame(width: 6, height: 6)
+                            .opacity(reduceMotion || index == dot ? 1 : 0.3)
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                if let detail = progress.detail {
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 2)
+            Text(progress.started, style: .timer)
+                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing).frame(width: 47)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("McCAD working. " + status + ". " + (progress.detail ?? ""))
+        .accessibilityIdentifier("cad-chat-progress")
+        .padding(.horizontal, 13).padding(.vertical, 9)
+        .background(Color.accentColor.opacity(0.08))
+    }
+}

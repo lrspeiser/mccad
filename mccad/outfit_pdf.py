@@ -1,15 +1,23 @@
 """Fitted drive base shop drawings in local part coordinates."""
 
+from itertools import pairwise
+
 from reportlab.lib.colors import HexColor
 
-from .outfit import BACK, BH, BRACE, BZ, FOAM, NOTCH, PDH, RADIO, SC, SWITCH, A
+from .outfit import BACK, BH, BZ, FOAM, NOTCH, PDH, RADIO, SC, SWITCH, A, equipment
 from .swerve import BORE, W, axes
 from .swerve_pdf import AMBER, INK, PALE, STEEL, TEAL, WHITE, drawing, fmt
 
 
 def plot(root, p, buy, load, check, jobs, mass_budget):
+    layout = equipment(p)
+    module = p.get("module", "x2").upper()
     c, text, line, rect, dot, dim, section, note, start, end = drawing(
-        root, "McCAD / X2 fitted chassis", "FITTED DRIVE BASE", "B", 6
+        root,
+        f"McCAD / {module} fitted chassis",
+        "LOW PROFILE / REVIEW ONLY" if p.get("low_profile") else "FITTED DRIVE BASE",
+        "B",
+        6,
     )
     w, d = p["width_mm"], p["depth_mm"]
 
@@ -36,6 +44,17 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
                     line(X, y + v, X, Y, INK)
                     line(x + a, Y, X, Y, INK)
                     dot(X, Y, A * s, WHITE, INK)
+                    if module == "X2I":
+                        for horizontal in [True, False]:
+                            near, far = (44 - A) * s, (120 - A) * s
+                            end_cut = (215 - A) * s
+                            points = [(u, near), (end_cut, near), (end_cut, far), (u, far)]
+                            if not horizontal:
+                                points = [(y0, x0) for x0, y0 in points]
+                            path = [(x + a + dx * x0, y + v + dy * y0) for x0, y0 in points]
+                            line(*path[0], *path[-1], WHITE, 2)
+                            for start_pt, end_pt in pairwise(path):
+                                line(*start_pt, *end_pt, INK)
         for a, v, diam, role, f in job["holes"]:
             if f != face:
                 continue
@@ -79,7 +98,7 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
     for (x, y), u, v, txt, col in [
         (PDH, 111.2, 227.2, "PDH", INK),
         (SC, 71.5, 135.5, "SC", TEAL),
-        ((0, 0), 184, 80, "12 V", INK),
+        ((0, 0), 184, layout.battery_depth, "12 V", INK),
         (SWITCH, 134, 91, "120 A", AMBER),
         (RADIO, 240, 98, "RADIO   /   RSL", TEAL),
     ]:
@@ -94,7 +113,7 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
         [
             "Cross rails run full width. Fit sides between them. Datum RL is",
             "the rear-left frame corner. +X right, +Y forward, Z=0 at the floor.",
-            "Mount X2 below, gusset above. Use ten kit screws per corner.",
+            f"Mount {module} below, gusset above. Use ten kit screws per corner.",
             "Check diagonals within 0.5, projection 2.5-4 below module flange,",
             "all 40 threads and full steering travel. Verify clamp without crush.",
         ],
@@ -199,7 +218,9 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
             "Cut along X. Round over and guard all webbing contact edges.",
             "All four corners have equal square removals. Add a circular R6.35",
             "relief centered at each inside corner. Finish bores before contour.",
-            "Test controller and hub patterns on a scrap coupon first.",
+            "X2i motor pockets per pan.dxf, two per corner."
+            if module == "X2I"
+            else "Test controller and hub patterns on a scrap coupon first.",
         ],
     )
     end("42 bores and 4 slots. Nominal tool geometry in pan.dxf. Apply cutter compensation in CAM.")
@@ -286,8 +307,12 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
             "Drill both walls. Use 12 x 1.5 in #10-32 + locknuts",
             "for stops and inboard brace points. At the rails use",
             "4 x 3.5 in through braces, 10 x 2.5 in elsewhere.",
-            "Shim battery to stops and loop two 1 in straps.",
-            f"Brace rows at +/-{fmt(BRACE)} Y from center. Strap gap {min(c['final_distance_mm'] for c in check['strap_checks']):.1f}.",
+            "Side position provisional. Verify retention and terminals."
+            if p.get("low_profile")
+            else "Shim battery to stops and loop two 1 in straps.",
+            "Brace rows at +/-44 Y. Strap returns under both braces."
+            if p.get("low_profile")
+            else f"Brace rows at +/-{fmt(layout.brace)} Y from center. Strap gap {min(c['final_distance_mm'] for c in check['strap_checks']):.1f}.",
             f"Battery-only 3g screen per brace at {check['brace_load_n']:.1f} N",
             f"{check['brace_mpa']:.2f} MPa bending   /   {check['brace_sag_mm']:.3f} mm sag",
         ],
@@ -303,14 +328,14 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
         [
             "4 x D5.30 at (10, 10) and symmetric. D22.5 signal stem at (197, 49).",
             "4 slots along X, 10 x 5 overall. Centers X48.5 and 125.5, Y16 and 82.",
-            "Tie radio with LEDs visible. Use four 152.4 tapped posts.",
+            f"Tie radio with LEDs visible. Use four {fmt(layout.radio_post)} tapped posts.",
         ],
     )
     lines(
         655,
         181,
         [
-            "4 x D5.30 at (10, 10) and symmetric. Use four 76.2 posts.",
+            f"4 x D5.30 at (10, 10) and symmetric. Use four {fmt(layout.switch_post)} posts.",
             "2 x D6.8 at (38.425, 31.53) and (95.575, 59.47).",
             "Verify actual CB185 pattern and disconnect access before cutting.",
         ],

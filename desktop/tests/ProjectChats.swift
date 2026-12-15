@@ -26,7 +26,7 @@ enum ProjectChatsCheck {
         precondition(new != legacy.key && chat.history.displayName == "New Design")
         precondition(chat.history.messages.isEmpty && chat.draft.isEmpty)
         precondition(Set(chat.projects.map(\.id)) == [new, legacy.key])
-        chat.updateBrief("A different part.")
+        chat.receive(["event": "brief", "text": "A different part."])
         chat.draft = "An unsent second request"
 
         chat.openProject(legacy.key)
@@ -42,7 +42,7 @@ enum ProjectChatsCheck {
         let branch = CADProjectKey(project: legacy.project, branch: "alternate")
         chat.openProject(branch, revision: String(repeating: "a", count: 64), title: "Alternative wallplate")
         precondition(chat.history.messages.isEmpty)
-        chat.updateBrief("An independent branch.")
+        chat.receive(["event": "brief", "text": "An independent branch."])
 
         let reopened = CADChatState(workspace: workspace)
         precondition(reopened.history.key == branch)
@@ -52,6 +52,46 @@ enum ProjectChatsCheck {
         precondition(reopened.history.messages.first?.text == "Design a wallplate")
         precondition(reopened.history.brief == "Match the existing wall box.")
         precondition(reopened.draft == "A pending answer")
+        let head = String(repeating: "f", count: 64)
+        reopened.receive(["event": "attached", "project": legacy.project, "branch": "wrong", "revision": head])
+        precondition(reopened.history.revision == nil)
+        reopened.receive(["event": "attached", "project": legacy.project, "branch": "main", "revision": head])
+        precondition(library.history(legacy.key)?.revision == head)
+        reopened.receive(["event": "tool_finish", "outcome": "completed"])
+        reopened.receive(["event": "tool_finish", "outcome": "failed"])
+        precondition(reopened.progress.completed == 1 && reopened.progress.failed == 1)
+        let activity = WorkflowActivityRow(id: "order", text: "Older activity", kind: "agent", section: nil, run: nil)
+        let timed = WorkflowActivityRow(id: "timed", text: "Updated", kind: "agent", section: nil, run: nil, recorded_at: 2)
+        let early = CADChatMessage(role: "user", text: "First", recorded_at: 1)
+        let late = CADChatMessage(role: "assistant", text: "Latest", recorded_at: 3)
+        precondition(ChatEntry.thread([early, late], [activity, timed]).map(\.id) ==
+                     ["activity-order", "chat-" + early.id, "activity-timed", "chat-" + late.id])
+        // Reopen only an unapplied preview that belongs to this branch and base.
+        let run = String(repeating: "e", count: 32)
+        let draft = String(repeating: "b", count: 64)
+        reopened.receive(["event": "option", "option": ["id": run, "label": "Lower", "revision": draft,
+                                                          "mass_g": 42.0, "issues": [], "ready": false] as JSONObject])
+        let folder = workspace.appendingPathComponent(run)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appendingPathComponent("robot.glb"))
+        var record: JSONObject = ["status": "preview", "project": legacy.project, "revision": draft,
+                                  "base": head, "sha256": ["robot.glb": "test", "shop.pdf": "test"]]
+        let file = folder.appendingPathComponent("manifest.json")
+        try JSONSerialization.data(withJSONObject: record).write(to: file)
+        let preview = ReviewItem.load(folder: folder, sample: false)!
+        precondition(preview.subtitle.hasPrefix("Preview "))
+        let saved = CADChatState(workspace: workspace)
+        precondition(saved.history.restoredPreview(in: [preview])?.id == run)
+        precondition(saved.history.pendingOption(viewing: "accepted-run") == nil)
+        var other = saved.history
+        other.branch = "other"
+        precondition(other.restoredPreview(in: [preview]) == nil)
+        other = saved.history
+        other.applied = run
+        precondition(other.restoredPreview(in: [preview]) == nil)
+        record["base"] = draft
+        try JSONSerialization.data(withJSONObject: record).write(to: file)
+        precondition(saved.history.restoredPreview(in: [preview]) == nil)
         print("Project chats: legacy migration, separate drafts and branches, switch, and relaunch passed.")
     }
 }

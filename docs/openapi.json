@@ -13317,6 +13317,12 @@
             "title": "Outfit",
             "type": "boolean"
           },
+          "low_profile": {
+            "default": false,
+            "description": "For a fitted swerve_base.v1, turn the nominal battery on its side and shorten the radio and breaker posts. Requires battery orientation and access review.",
+            "title": "Low Profile",
+            "type": "boolean"
+          },
           "module": {
             "default": "x2",
             "description": "WCP X2 standard or X2i inverted with Kraken X60, tube mount.",
@@ -17577,6 +17583,12 @@
             "default": false,
             "description": "Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
             "title": "Outfit",
+            "type": "boolean"
+          },
+          "low_profile": {
+            "default": false,
+            "description": "For a fitted swerve_base.v1, turn the nominal battery on its side and shorten the radio and breaker posts. Requires battery orientation and access review.",
+            "title": "Low Profile",
             "type": "boolean"
           },
           "module": {

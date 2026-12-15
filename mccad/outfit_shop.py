@@ -6,7 +6,7 @@ from math import hypot
 from pathlib import Path
 
 from .api import worker
-from .outfit import BH, BRACE, BZ, drill_map
+from .outfit import BH, BZ, drill_map, equipment
 from .packages import save
 from .swerve import BORE, HOLES, INCH, PLATE, axes
 from .swerve_shop import dxf, inspection
@@ -200,7 +200,7 @@ def verify(root):
             conflicts.append(
                 {
                     "pair": [f"brace_{i}", f"hold_{j}"],
-                    "first_volume_mm3": brace.translate((0, s * (25.4 - BRACE), 0))
+                    "first_volume_mm3": brace.translate((0, s * (25.4 - equipment(p).brace), 0))
                     .intersect(strap)
                     .Volume(),
                     "final_volume_mm3": brace.intersect(strap).Volume(),
