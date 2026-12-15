@@ -10731,6 +10731,15 @@
             "title": "Checks",
             "type": "array"
           },
+          "opening_checks": {
+            "description": "Optional complete pattern of circular top openings in part-local XY. Empty means unchecked.",
+            "items": {
+              "$ref": "#/components/schemas/OpeningCheck"
+            },
+            "maxItems": 128,
+            "title": "Opening Checks",
+            "type": "array"
+          },
           "section": {
             "anyOf": [
               {
@@ -16176,6 +16185,35 @@
             "title": "Materials",
             "type": "object"
           },
+          "cutter_diameters_mm": {
+            "description": "Test top-plane access of a round cutter by part ID on reopened STEP. Reject missing, unresolved or unreachable openings. Does not validate a CAM path.",
+            "maxProperties": 16,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "maximum": 1000,
+                "minimum": 0.01,
+                "type": "number"
+              }
+            },
+            "title": "Cutter Diameters Mm",
+            "type": "object"
+          },
+          "opening_checks": {
+            "description": "Complete top-face opening requirements by part ID, in local XY. Check reopened part STEP files in every exact trial.",
+            "maxProperties": 16,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "items": {
+                  "$ref": "#/components/schemas/OpeningCheck"
+                },
+                "maxItems": 128,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "title": "Opening Checks",
+            "type": "object"
+          },
           "preferred_wall_mm": {
             "anyOf": [
               {
@@ -16381,6 +16419,65 @@
           "profile"
         ],
         "title": "Opening",
+        "type": "object"
+      },
+      "OpeningCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,15}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "x_mm": {
+            "maximum": 10000,
+            "minimum": -10000,
+            "title": "X Mm",
+            "type": "number"
+          },
+          "y_mm": {
+            "maximum": 10000,
+            "minimum": -10000,
+            "title": "Y Mm",
+            "type": "number"
+          },
+          "diameter_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 20000,
+            "title": "Diameter Mm",
+            "type": "number"
+          },
+          "center_tolerance_mm": {
+            "description": "Maximum radial XY error, in mm.",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Center Tolerance Mm",
+            "type": "number"
+          },
+          "diameter_tolerance_mm": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Diameter Tolerance Mm",
+            "type": "number"
+          },
+          "capture_radius_mm": {
+            "description": "Disjoint search radius for associating a measured opening. This never increases the tolerance.",
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Capture Radius Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "x_mm",
+          "y_mm",
+          "diameter_mm",
+          "center_tolerance_mm",
+          "diameter_tolerance_mm",
+          "capture_radius_mm"
+        ],
+        "title": "OpeningCheck",
         "type": "object"
       },
       "OrderWorksheet": {

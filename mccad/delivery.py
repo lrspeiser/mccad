@@ -152,6 +152,41 @@ def inspect_dimensions(root, drawing):
                     )
                 )
 
+            if pattern := sheet.get("opening_inspection"):
+                for check in pattern["checks"]:
+                    actual = check["actual"]
+                    for axis, nominal, tol, value, passed in (
+                        (
+                            "radial_error",
+                            0,
+                            check["center_tolerance_mm"],
+                            check.get("center_error_mm"),
+                            check.get("center_passed", False),
+                        ),
+                        (
+                            "diameter",
+                            check["diameter_mm"],
+                            check["diameter_tolerance_mm"],
+                            actual and actual["diameter_mm"],
+                            check.get("diameter_passed", False),
+                        ),
+                    ):
+                        table.writerow(
+                            (
+                                sheet["target"],
+                                sheet["frame"],
+                                sheet["sheet"],
+                                check["name"] + "." + axis,
+                                nominal,
+                                tol,
+                                value,
+                                passed,
+                                "",
+                                "",
+                                "",
+                            )
+                        )
+
 
 def packet_checks(drawing, drawing_index, bill, cad, profile):
     issues = []
@@ -175,6 +210,16 @@ def packet_checks(drawing, drawing_index, bill, cad, profile):
         for row in sheet["span_checks"]:
             if not row["passed"]:
                 flag(f"dimension_{row['axis']}_outside_tolerance", sheet["target"], measurement=row)
+        if (pattern := sheet.get("opening_inspection")) and not pattern["passed"]:
+            flag(
+                "opening_pattern_mismatch",
+                sheet["target"],
+                measurement={
+                    "sheet": sheet["sheet"],
+                    "failed": [c["name"] for c in pattern["checks"] if not c["passed"]],
+                    "unmatched": pattern["unmatched"],
+                },
+            )
     if {row["id"] for row in bill["occurrences"]} != cad.occurrences:
         flag("bom_occurrence_mismatch")
     if bill["summary"]["unknown_mass_occurrences"]:
@@ -191,7 +236,13 @@ def packet_checks(drawing, drawing_index, bill, cad, profile):
             flag("manufacturing_process_mismatch", part)
         if not row["assignment"].get("blank_mm"):
             flag("machining_blank_missing", part)
+        if not row["assignment"].get("stock_sku"):
+            flag("stock_source_unconfirmed", part, exception=True)
         sheets = sheet_index.get(part, [])
+        if any(s["openings"] for s in sheets) and not any(
+            s.get("opening_inspection") for s in sheets
+        ):
+            flag("opening_pattern_unchecked", part, exception=True)
         if not sheets:
             flag("part_drawing_missing", part)
             continue

@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 from .api import outputs, worker
 from .assembly_edit import Instance
 from .cad_evidence import CADSource, pin_cad
+from .opening_checks import OpeningCheck, validate_pattern
 from .packages import publish, publish_files, save
 from .revisions import Sha
 from .validation import Strict
@@ -36,6 +37,11 @@ class DrawingSheet(Strict):
     title: Line | None = None
     hidden_lines: bool = True
     checks: list[DrawingSpan] = Field(default_factory=list, max_length=3)
+    opening_checks: list[OpeningCheck] = Field(
+        default_factory=list,
+        max_length=128,
+        description="Optional complete pattern of circular top openings in part-local XY. Empty means unchecked.",
+    )
     section: DrawingSection | None = None
     notes: list[Line] = Field(default_factory=list, max_length=4)
 
@@ -47,6 +53,9 @@ class DrawingSheet(Strict):
             raise ValueError("Choose a part sheet for a closed section DXF")
         if len({item.axis for item in self.checks}) != len(self.checks):
             raise ValueError("Specify each span check once")
+        if self.opening_checks and self.target != "part":
+            raise ValueError("Check a hole pattern on a part sheet")
+        validate_pattern(self.opening_checks)
         return self
 
 
@@ -93,12 +102,15 @@ def stage_drawings(root, pinned, request, built, generate):
     summary = {
         "plan_sha256": report["plan_sha256"],
         "sheets": len(report["sheets"]),
+        "opening_checks_passed": report["opening_checks_passed"],
         "pages": report["pages"],
         "span_checks_passed": report["span_checks_passed"],
         "drawing_status": "review_only",
     }
     if not generate:
         return report
+    if summary["opening_checks_passed"] is False:
+        built["warnings"].append("DRAWING_OPENING_MISMATCH")
     if not summary["span_checks_passed"]:
         built["warnings"].append("DRAWING_SPAN_MISMATCH")
     built.update(drawings=summary, status="drawing_review")

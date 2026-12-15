@@ -1,11 +1,12 @@
 """Search 300 mounting patterns with the same spacing constraints on two pocket profiles."""
 
+import argparse
 import asyncio
 import csv
 import json
-import sys
 from pathlib import Path
 
+from examples.engineering_inspection import inspection_plan
 from examples.engineering_profile import loop, tray
 from examples.project_transfer import workspace
 from mccad.material_data import ALUMINUM, MaterialLock, MaterialPlan
@@ -36,8 +37,8 @@ def pattern():
     ]
 
 
-async def run(out):
-    async with workspace(out / "workspace", None) as call:
+async def run(out, *, mating=False, mill=False, executable=None):
+    async with workspace(out / "workspace", executable) as call:
         square = tray()
         square["openings"]["recess"] = loop(x=18, y=12, width=64, depth=40) | {"floor_mm": 3}
         templates = {
@@ -60,6 +61,12 @@ async def run(out):
                 "max_mass_g": 150,
             },
         }
+        if mill:
+            config["requirement"]["cutter_diameters_mm"] = {"plate": 5}
+        if mating:
+            config["requirement"]["opening_checks"] = {
+                "plate": inspection_plan()["sheets"][1]["opening_checks"]
+            }
         path = out / "job.json"
         if path.is_file():
             if json.loads((out / "definition.json").read_text()) != config:
@@ -102,6 +109,8 @@ async def run(out):
                     "minimum_wall_mm",
                     "mass_g",
                     "status",
+                    *(["mating_pattern_passed"] if mating else []),
+                    *(["cutter_access_passed"] if mill else []),
                 ]
             )
             for row in rows:
@@ -110,7 +119,27 @@ async def run(out):
                 gap = next(
                     v["actual"] for v in exact["verification"] if v["metric"] == "wall_mm.plate"
                 )
-                assert (exact["state"] == "passed") == (gap >= 2)
+                if mating:
+                    interface = [
+                        v
+                        for v in exact["verification"]
+                        if v["metric"].startswith(("opening_failures.", "unassigned_openings."))
+                    ]
+                    assert len(interface) == 2
+                    fits = all(v["passed"] for v in interface)
+                    assert fits == (x == 91 and y == 14)
+                else:
+                    fits = True
+                reachable = True
+                if mill:
+                    result = next(
+                        v
+                        for v in exact["verification"]
+                        if v["metric"] == "cutter_access_failed.plate"
+                    )
+                    reachable = result["passed"]
+                    assert reachable == (row["architecture"] == "arcs")
+                assert (exact["state"] == "passed") == (gap >= 2 and fits and reachable)
                 writer.writerow(
                     [
                         row["id"],
@@ -121,9 +150,27 @@ async def run(out):
                         gap,
                         exact["mass_g"],
                         exact["state"],
+                        *([fits] if mating else []),
+                        *([reachable] if mill else []),
                     ]
                 )
 
 
 if __name__ == "__main__":
-    asyncio.run(run(Path(sys.argv[1]).resolve()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--mating",
+        action="store_true",
+        help="Apply the independent mating pattern in each CAD trial.",
+    )
+    parser.add_argument(
+        "--mill",
+        action="store_true",
+        help="Require access by a round 5 mm cutter at the top of each opening.",
+    )
+    parser.add_argument("--executable")
+    args = parser.parse_args()
+    asyncio.run(
+        run(args.out.resolve(), mating=args.mating, mill=args.mill, executable=args.executable)
+    )

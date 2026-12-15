@@ -179,6 +179,12 @@ def revision_recheck(request: Recheck) -> dict[str, object]:
                 if any(pattern.values()):
                     built["warnings"].append("CHANGED_HOLE_PATTERN")
             checks["drawings"] = "review_only" if report["span_checks_passed"] else "span_mismatch"
+            if report["opening_checks_passed"] is False:
+                checks["drawings"] = (
+                    "opening_mismatch"
+                    if report["span_checks_passed"]
+                    else "span_and_opening_mismatch"
+                )
         bom = BOM(source=source, **request.purchasing.model_dump())
         today = date.fromisoformat(bom.as_of) if bom.as_of else datetime.now(UTC).date()
         stage_bom(root, pinned, bom, built, today)

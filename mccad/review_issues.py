@@ -289,6 +289,36 @@ def collect_issues(root, manifest):
                 measuring_occurrences([measured.get(key) for key in contributors]),
                 {"id": row["id"], "limits": row["limits"], "worst_case": row["worst_case"]},
             )
+    if "shop-packet.json" not in manifest["sha256"]:
+        report = report_file(root, manifest, "drawing-report.json", {})
+        for sheet in report.get("sheets", []):
+            pattern = sheet.get("opening_inspection")
+            if not pattern or pattern["passed"]:
+                continue
+            for check in pattern["checks"]:
+                if check["passed"]:
+                    continue
+                add(
+                    "DRAWING_OPENING_MISMATCH",
+                    "drawing",
+                    f"{sheet['target']} / {check['name']} / {check['status'].replace('_', ' ')}",
+                    "drawing-report.json",
+                    "Compare the CAD center and diameter with the mating requirement before machining.",
+                    detail={"part": sheet["target"], "sheet": sheet["sheet"], **check},
+                )
+            if pattern["unmatched"]:
+                add(
+                    "DRAWING_OPENING_MISMATCH",
+                    "drawing",
+                    "Unassigned circular openings",
+                    "drawing-report.json",
+                    "Resolve every opening in the specified pattern.",
+                    detail={
+                        "part": sheet["target"],
+                        "sheet": sheet["sheet"],
+                        "unmatched": pattern["unmatched"],
+                    },
+                )
     review_file = (
         "release-preflight.json"
         if "release-preflight.json" in manifest["sha256"]
@@ -304,7 +334,10 @@ def collect_issues(root, manifest):
             review_file,
             "Review the cited preflight evidence and rebuild the release packet.",
             row.get("occurrences", (target,) if target in props.get("occurrences", {}) else ()),
-            {"target": target},
+            {
+                "target": target,
+                **({"measurement": row["measurement"]} if "measurement" in row else {}),
+            },
             severity="blocker" if row.get("severity") == "blocking" else "review",
         )
 

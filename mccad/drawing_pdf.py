@@ -331,3 +331,76 @@ class SheetWriter:
         if self.page != self.pages:
             raise ValueError("Drawing sheet count changed while composing the PDF")
         self.c.save()
+
+    def inspection(self, spec, info):
+        pattern = info["opening_inspection"]
+        if not pattern:
+            return
+        rows = pattern["checks"]
+        for start in range(0, len(rows), 20):
+            self.header(
+                title_of(spec, info) + "  /  Mating pattern", "PART XY  /  CIRCULAR TOP OPENINGS"
+            )
+            status = "MATCH" if pattern["passed"] else "BLOCKED"
+            self.text(MARGIN, 702, status, 15, ink=TEAL if pattern["passed"] else AMBER, bold=True)
+            self.text(
+                165,
+                702,
+                "XY error is radial from nominal. Size tolerance is bilateral. See the opening table for CAD coordinates.",
+                12,
+            )
+            columns = (48, 202, 337, 471, 587, 699, 829, 955, 1040)
+            self.c.setFillColor(PALE)
+            self.c.rect(MARGIN, 649, RIGHT - MARGIN, 31, fill=1, stroke=0)
+            for x, label in zip(
+                columns,
+                (
+                    "REQUIREMENT",
+                    "NOMINAL X",
+                    "NOMINAL Y",
+                    "DIA.",
+                    "SIZE +/-",
+                    "XY LIMIT",
+                    "XY ERROR",
+                    "CAD ID",
+                    "RESULT",
+                ),
+                strict=True,
+            ):
+                self.text(x, 660, label, 10, ink=TEAL, bold=True)
+            for i, row in enumerate(rows[start : start + 20]):
+                y = 629 - i * 25
+                cells = (
+                    row["name"],
+                    *[
+                        f"{row[key]:.8g}"
+                        for key in (
+                            "x_mm",
+                            "y_mm",
+                            "diameter_mm",
+                            "diameter_tolerance_mm",
+                            "center_tolerance_mm",
+                        )
+                    ],
+                    f"{row['center_error_mm']:.8g}" if row["actual"] else "-",
+                    row["actual"]["id"] if row["actual"] else "-",
+                    row["status"].replace("_", " ").upper(),
+                )
+                for x, value in zip(columns, cells, strict=True):
+                    self.text(x, y, value, 9, ink=INK if row["passed"] else AMBER)
+                self.line(MARGIN, y - 7, RIGHT, y - 7, weight=0.35)
+            self.text(
+                MARGIN,
+                111,
+                f"Unassigned CAD openings   /   {len(pattern['unmatched'])}     See drawing-report.json for full precision, unmatched IDs and candidate matches.",
+                11,
+                ink=MUTED,
+            )
+            self.text(
+                MARGIN,
+                86,
+                "This check covers the upper edge of each circular opening. Depth, thread, datum alignment and as-built dimensions require separate checks.",
+                11,
+                ink=MUTED,
+            )
+            self.footer(info)

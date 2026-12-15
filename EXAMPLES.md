@@ -6,7 +6,7 @@ These examples span several releases. Each replay or dataset shows a specific bu
 
 ## Engineering changes
 
-[Five videos and MCP replays](docs/engineering-cycle.md) · [Download all 300 tray assemblies, drawings, board data and joint reviews](examples/engineering-review.zip)
+[Seven videos and MCP replays](docs/engineering-cycle.md) · [Download all 300 tray assemblies, drawings, board data and joint reviews](examples/engineering-review.zip)
 
 ## Search across hundreds of alternatives
 

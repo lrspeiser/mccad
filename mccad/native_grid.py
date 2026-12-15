@@ -6,8 +6,10 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .cutter_access import Diameter, cutter_check
 from .formed_dimensions import update
 from .material_data import MaterialPlan
+from .opening_checks import OpeningCheck, measure_pattern, validate_pattern
 from .requirements import Candidate, Check, Requirement
 from .revisions import Custom, FeatureDimension, FeatureID, allow_free_placement
 from .sketch import set_dimension
@@ -63,6 +65,20 @@ class NativeGrid(Requirement):
         exclude_if=lambda x: not x,
         description="Per-template material locks, keyed by architecture, for every part. Without a lock mass uses nominal graph density and cannot satisfy a brief mass requirement.",
     )
+    cutter_diameters_mm: dict[FeatureID, Diameter] = Field(
+        default_factory=dict,
+        max_length=16,
+        exclude_if=lambda x: not x,
+        description="Test top-plane access of a round cutter by part ID on reopened STEP. Reject missing, unresolved or unreachable openings. Does not validate a CAM path.",
+    )
+    opening_checks: dict[
+        FeatureID, Annotated[list[OpeningCheck], Field(min_length=1, max_length=128)]
+    ] = Field(
+        default_factory=dict,
+        max_length=16,
+        exclude_if=lambda x: not x,
+        description="Complete top-face opening requirements by part ID, in local XY. Check reopened part STEP files in every exact trial.",
+    )
     preferred_wall_mm: float | None = Field(
         default=None,
         gt=0,
@@ -105,6 +121,8 @@ class NativeGrid(Requirement):
             keys.add(key)
         if self.materials and self.materials.keys() != self.templates.keys():
             raise ValueError("Provide material assignments for every architecture or omit them all")
+        for checks in self.opening_checks.values():
+            validate_pattern(checks)
         for key, t in self.templates.items():
             if self.preferred_wall_mm is not None and not t.profile_rules:
                 raise ValueError("Wall scoring requires profile rules on every template")
@@ -115,6 +133,10 @@ class NativeGrid(Requirement):
                 for k in ("occurrences", "features", "parts")
             ):
                 raise ValueError("Supply a native graph with features, parts and occurrences")
+            if self.cutter_diameters_mm.keys() - t.graph["parts"].keys():
+                raise ValueError("Each cutter check requires a part in every template")
+            if self.opening_checks.keys() - t.graph["parts"].keys():
+                raise ValueError("Every mating pattern requires a part in every template")
             if key in self.materials and set(self.materials[key].parts) != set(t.graph["parts"]):
                 raise ValueError("Assign exactly one material to every part")
 
@@ -174,12 +196,52 @@ class NativeGrid(Requirement):
             Check(f"wall_mm.{key}", wall["limiting"]["mm"], wall["min_wall_mm"], True)
             for key, wall in built.get("profile_walls", {}).items()
         ]
+        checks = walls + self.verify_openings(root)
         if not self.gaps:
-            return walls
-        return walls + [
+            return checks
+        return checks + [
             Check(f"gap_mm.{g.first}.{g.second}", distance, g.minimum_mm, True)
             for g, distance in zip(self.gaps, measured_gaps(root, self.gaps), strict=True)
         ]
+
+    def verify_openings(self, root):
+        if not self.opening_checks and not self.cutter_diameters_mm:
+            return []
+        import cadquery as cq
+
+        from .drawing_geometry import opening_circles
+        from .packages import save
+        from .solids import extents
+
+        checks = []
+        reports = {}
+        tool_reports = {}
+        for part in sorted(self.opening_checks.keys() | self.cutter_diameters_mm.keys()):
+            solids = cq.importers.importStep(str(root / f"part-{part}.step")).solids().vals()
+            if len(solids) != 1 or not solids[0].isValid():
+                raise ValueError("An opening check requires one valid STEP solid per part")
+            if diameter := self.cutter_diameters_mm.get(part):
+                tool_reports[part] = cutter_check(solids[0], diameter)
+                checks.append(
+                    Check(f"cutter_access_failed.{part}", int(not tool_reports[part]["passed"]), 0)
+                )
+            if not (specs := self.opening_checks.get(part)):
+                continue
+            openings = opening_circles(solids[0], extents(solids[0])[5])
+            report = measure_pattern([s.model_dump() for s in specs], openings)
+            reports[part] = {"openings": openings, **report}
+            failed = sum(not c["passed"] for c in report["checks"])
+            checks.extend(
+                [
+                    Check(f"opening_failures.{part}", failed, 0),
+                    Check(f"unassigned_openings.{part}", len(report["unmatched"]), 0),
+                ]
+            )
+        if tool_reports:
+            save(root, "cutter-access.json", tool_reports)
+        if reports:
+            save(root, "opening-inspection.json", reports)
+        return checks
 
 
 def measured_gaps(root, pairs):

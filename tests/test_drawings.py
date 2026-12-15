@@ -60,6 +60,18 @@ def test_drawing_http_for_checked_step_and_moved_occurrence(tmp_path, monkeypatc
         ],
     }
 
+    payload["sheets"][1]["opening_checks"] = [
+        {
+            "name": "origin",
+            "x_mm": 0,
+            "y_mm": 0,
+            "diameter_mm": 7,
+            "center_tolerance_mm": 0.01,
+            "diameter_tolerance_mm": 0.05,
+            "capture_radius_mm": 1,
+        }
+    ]
+
     async def exercise():
         async with AsyncClient(
             transport=ASGITransport(app=app),
@@ -69,6 +81,7 @@ def test_drawing_http_for_checked_step_and_moved_occurrence(tmp_path, monkeypatc
             planned = await client.post("/v2/drawings/plan", json=payload)
             assert planned.status_code == 200, planned.text
             info = planned.json()
+            assert info["opening_checks_passed"] is True
             assert info["sheets"][0]["spans_mm"]["x"] == pytest.approx(104)
             assert info["sheets"][1]["spans_mm"] == pytest.approx({"x": 30, "y": 18, "z": 4})
             assert info["sheets"][1]["openings"][0]["diameter_mm"] == pytest.approx(7)
