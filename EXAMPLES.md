@@ -6,6 +6,8 @@ These examples span several releases. Each replay or dataset shows a specific bu
 
 ## Video tracking and CAD diagnosis
 
+[83 · Multi-camera recovery](examples/milestones/83-stereo-recovery.mp4) · [84 · Stacked loads](examples/milestones/84-spatial-transfer.mp4) · [85 · Drive controls](examples/milestones/85-roller-controls.mp4) · [Run the two synthetic product studies](docs/spatial-contact.md)
+
 [80 · Two linked parts](examples/milestones/80-registered-links.mp4) · [81 · Logger alignment](examples/milestones/81-telemetry.mp4) · [82 · Lid guide trials](examples/milestones/82-guide-trials.mp4) · [STEP and log archive](examples/prototype-linkage.zip) · [Try your own product](docs/prototype-studies.md)
 
 [79 · Machine slide before and after](examples/milestones/79-video-tracking.mp4) · [Clips, STEP and measured traces](examples/video-carriage.zip) · [Use your own product video](docs/video-tracking.md)

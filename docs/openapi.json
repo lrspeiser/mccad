@@ -1019,6 +1019,246 @@
         }
       }
     },
+    "/v2/material/identify": {
+      "post": {
+        "operationId": "materialIdentify",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompressionTest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/transfer/3d": {
+      "post": {
+        "operationId": "transfer3D",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Transfer3D"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/stereo/reconstruct": {
+      "post": {
+        "operationId": "stereoReconstruct",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MultiCamera"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/transfer/redesign": {
+      "post": {
+        "operationId": "transferRedesign",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Redesign"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/drive/redesign": {
+      "post": {
+        "operationId": "driveRedesign",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PowerTrain"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/guide/observe": {
       "post": {
         "operationId": "guideObserve",
@@ -9624,6 +9864,49 @@
         "title": "Beam",
         "type": "object"
       },
+      "Bearing": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "bore_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Bore Mm",
+            "type": "number"
+          },
+          "outside_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Outside Mm",
+            "type": "number"
+          },
+          "width_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "radial_n": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Radial N",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "bore_mm",
+          "outside_mm",
+          "width_mm",
+          "radial_n"
+        ],
+        "title": "Bearing",
+        "type": "object"
+      },
       "BoardDuty": {
         "additionalProperties": false,
         "properties": {
@@ -10564,7 +10847,7 @@
             "$ref": "#/components/schemas/MillingMachine"
           },
           "stock": {
-            "$ref": "#/components/schemas/Stock"
+            "$ref": "#/components/schemas/mccad__cam_inputs__Stock"
           },
           "fixtures": {
             "items": {
@@ -11365,6 +11648,162 @@
           "handles"
         ],
         "title": "Comparison",
+        "type": "object"
+      },
+      "Compliance": {
+        "additionalProperties": false,
+        "properties": {
+          "mass_kg": {
+            "maximum": 10,
+            "minimum": 0.001,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "force_at_ten_percent_n": {
+            "exclusiveMinimum": 0.01,
+            "maximum": 5000,
+            "title": "Force At Ten Percent N",
+            "type": "number"
+          },
+          "exponent": {
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Exponent",
+            "type": "number"
+          },
+          "damping_ratio": {
+            "maximum": 1.5,
+            "minimum": 0,
+            "title": "Damping Ratio",
+            "type": "number"
+          },
+          "sliding_mu": {
+            "maximum": 2,
+            "minimum": 0.005,
+            "title": "Sliding Mu",
+            "type": "number"
+          },
+          "rolling_ratio": {
+            "maximum": 0.2,
+            "minimum": 0,
+            "title": "Rolling Ratio",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mass_kg",
+          "force_at_ten_percent_n",
+          "exponent",
+          "damping_ratio",
+          "sliding_mu",
+          "rolling_ratio"
+        ],
+        "title": "Compliance",
+        "type": "object"
+      },
+      "CompressionTest": {
+        "additionalProperties": false,
+        "properties": {
+          "diameter_mm": {
+            "maximum": 1200,
+            "minimum": 5,
+            "title": "Diameter Mm",
+            "type": "number"
+          },
+          "mass_kg": {
+            "maximum": 10,
+            "minimum": 0.001,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "force_curve": {
+            "description": "Indentation in mm and compressive force in N",
+            "items": {
+              "items": {
+                "exclusiveMinimum": 0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 200,
+            "minItems": 3,
+            "title": "Force Curve",
+            "type": "array"
+          },
+          "rebounds": {
+            "description": "Release height and first rebound height, in mm",
+            "items": {
+              "items": {
+                "exclusiveMinimum": 0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Rebounds",
+            "type": "array"
+          },
+          "pulls": {
+            "description": "Normal force and steady sliding force in N",
+            "items": {
+              "items": {
+                "exclusiveMinimum": 0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Pulls",
+            "type": "array"
+          },
+          "rolling_pulls": {
+            "description": "Normal force and steady rolling force in N",
+            "items": {
+              "items": {
+                "exclusiveMinimum": 0,
+                "maximum": 10000000.0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Rolling Pulls",
+            "type": "array"
+          },
+          "provenance": {
+            "enum": [
+              "bench",
+              "synthetic",
+              "simulation"
+            ],
+            "title": "Provenance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "diameter_mm",
+          "mass_kg",
+          "force_curve",
+          "rebounds",
+          "pulls",
+          "rolling_pulls",
+          "provenance"
+        ],
+        "title": "CompressionTest",
         "type": "object"
       },
       "Concentric": {
@@ -16512,7 +16951,7 @@
             "$ref": "#/components/schemas/MillingMachine"
           },
           "stock": {
-            "$ref": "#/components/schemas/Stock"
+            "$ref": "#/components/schemas/mccad__cam_inputs__Stock"
           },
           "fixtures": {
             "items": {
@@ -19660,6 +20099,46 @@
         "title": "Move",
         "type": "object"
       },
+      "MultiCamera": {
+        "additionalProperties": false,
+        "properties": {
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/Optics"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Views",
+            "type": "array"
+          },
+          "time_tolerance_s": {
+            "default": 0.008,
+            "exclusiveMinimum": 0,
+            "maximum": 0.1,
+            "title": "Time Tolerance S",
+            "type": "number"
+          },
+          "reprojection_px": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Reprojection Px",
+            "type": "number"
+          },
+          "min_angle_deg": {
+            "default": 4,
+            "maximum": 45,
+            "minimum": 0.5,
+            "title": "Min Angle Deg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "views"
+        ],
+        "title": "MultiCamera",
+        "type": "object"
+      },
       "NativeCADSource": {
         "additionalProperties": false,
         "properties": {
@@ -20039,6 +20518,56 @@
           "capture_radius_mm"
         ],
         "title": "OpeningCheck",
+        "type": "object"
+      },
+      "Optics": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "projection": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Projection",
+            "type": "array"
+          },
+          "offset_s": {
+            "default": 0,
+            "maximum": 3600,
+            "minimum": -3600,
+            "title": "Offset S",
+            "type": "number"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Track"
+          }
+        },
+        "required": [
+          "handle",
+          "projection"
+        ],
+        "title": "Optics",
         "type": "object"
       },
       "OrderWorksheet": {
@@ -20928,6 +21457,162 @@
           "loads"
         ],
         "title": "PowerCase",
+        "type": "object"
+      },
+      "PowerTrain": {
+        "additionalProperties": false,
+        "properties": {
+          "motor_rpm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Motor Rpm",
+            "type": "number"
+          },
+          "motor_nm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Motor Nm",
+            "type": "number"
+          },
+          "efficiency": {
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Efficiency",
+            "type": "number"
+          },
+          "ratios": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Ratios",
+            "type": "array"
+          },
+          "bearings": {
+            "items": {
+              "$ref": "#/components/schemas/Bearing"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Bearings",
+            "type": "array"
+          },
+          "stock": {
+            "items": {
+              "$ref": "#/components/schemas/mccad__dynamic_studies__Stock"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Stock",
+            "type": "array"
+          },
+          "spans_mm": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Spans Mm",
+            "type": "array"
+          },
+          "radial_load_n": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Radial Load N",
+            "type": "number"
+          },
+          "max_deflection_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Max Deflection Mm",
+            "type": "number"
+          },
+          "min_factor": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Min Factor",
+            "type": "number"
+          },
+          "target_rpm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Target Rpm",
+            "type": "number"
+          },
+          "required_nm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Required Nm",
+            "type": "number"
+          },
+          "arm_lengths_mm": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Arm Lengths Mm",
+            "type": "array"
+          },
+          "arm_width_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Arm Width Mm",
+            "type": "number"
+          },
+          "arm_thickness_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Arm Thickness Mm",
+            "type": "number"
+          },
+          "tip_force_n": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Tip Force N",
+            "type": "number"
+          },
+          "min_reach_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Min Reach Mm",
+            "type": "number"
+          },
+          "max_speed_error": {
+            "default": 0.15,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Max Speed Error",
+            "type": "number"
+          }
+        },
+        "required": [
+          "motor_rpm",
+          "motor_nm",
+          "efficiency",
+          "ratios",
+          "bearings",
+          "stock",
+          "spans_mm",
+          "radial_load_n",
+          "max_deflection_mm",
+          "min_factor",
+          "target_rpm",
+          "required_nm",
+          "arm_lengths_mm",
+          "arm_width_mm",
+          "arm_thickness_mm",
+          "tip_force_n",
+          "min_reach_mm"
+        ],
+        "title": "PowerTrain",
         "type": "object"
       },
       "Procurement": {
@@ -21980,6 +22665,102 @@
           "stepover_mm"
         ],
         "title": "RectangularPocket",
+        "type": "object"
+      },
+      "Redesign": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "candidates": {
+            "default": 120,
+            "maximum": 240,
+            "minimum": 4,
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "pairs": {
+            "default": 10,
+            "maximum": 24,
+            "minimum": 4,
+            "title": "Pairs",
+            "type": "integer"
+          },
+          "crown_range_mm": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Crown Range Mm",
+            "type": "array"
+          },
+          "speed_ratio_range": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Speed Ratio Range",
+            "type": "array"
+          },
+          "radius_range_mm": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Radius Range Mm",
+            "type": "array"
+          },
+          "drum_position_d": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Drum Position D",
+            "type": "array"
+          },
+          "torque_range_nm": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000000.0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Torque Range Nm",
+            "type": "array"
+          },
+          "seed": {
+            "default": 12117,
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle",
+          "crown_range_mm",
+          "speed_ratio_range",
+          "radius_range_mm",
+          "drum_position_d",
+          "torque_range_nm"
+        ],
+        "title": "Redesign",
         "type": "object"
       },
       "ReferenceResolve": {
@@ -25566,46 +26347,6 @@
         "title": "StartSession",
         "type": "object"
       },
-      "Stock": {
-        "additionalProperties": false,
-        "properties": {
-          "min_mm": {
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Min Mm",
-            "type": "array"
-          },
-          "max_mm": {
-            "items": {
-              "maximum": 5000,
-              "minimum": -5000,
-              "type": "number"
-            },
-            "maxItems": 3,
-            "minItems": 3,
-            "title": "Max Mm",
-            "type": "array"
-          },
-          "material": {
-            "maxLength": 120,
-            "minLength": 1,
-            "title": "Material",
-            "type": "string"
-          }
-        },
-        "required": [
-          "min_mm",
-          "max_mm",
-          "material"
-        ],
-        "title": "Stock",
-        "type": "object"
-      },
       "StockPart": {
         "additionalProperties": false,
         "properties": {
@@ -27992,6 +28733,191 @@
         "title": "Track",
         "type": "object"
       },
+      "Transfer3D": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "description": "Signed guide_study with frozen finalists",
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "passages": {
+            "description": "Original guide_observe used by the study",
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Passages",
+            "type": "string"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Compliance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "material_handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Material Handle"
+          },
+          "track_handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Track Handle"
+          },
+          "event_s": {
+            "anyOf": [
+              {
+                "maximum": 3600,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Event S"
+          },
+          "relation": {
+            "default": 0,
+            "maximum": 7,
+            "minimum": 0,
+            "title": "Relation",
+            "type": "integer"
+          },
+          "comparisons": {
+            "default": 16,
+            "maximum": 36,
+            "minimum": 3,
+            "title": "Comparisons",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 917,
+            "maximum": 20000000,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "roller_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 900,
+            "title": "Roller Radius Mm",
+            "type": "number"
+          },
+          "roller_mass_kg": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 0.001,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Roller Mass Kg"
+          },
+          "roller_center_d": {
+            "maximum": 6,
+            "minimum": 0.1,
+            "title": "Roller Center D",
+            "type": "number"
+          },
+          "drum_half_d": {
+            "default": 0.32,
+            "exclusiveMinimum": 0.05,
+            "maximum": 6,
+            "title": "Drum Half D",
+            "type": "number"
+          },
+          "crown_mm": {
+            "maximum": 300,
+            "minimum": 0,
+            "title": "Crown Mm",
+            "type": "number"
+          },
+          "torque_nm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Torque Nm",
+            "type": "number"
+          },
+          "speed_ratio": {
+            "exclusiveMinimum": 0.02,
+            "maximum": 5,
+            "title": "Speed Ratio",
+            "type": "number"
+          },
+          "entry_drop_d": {
+            "default": 0.02,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Entry Drop D",
+            "type": "number"
+          },
+          "timestep_ms": {
+            "default": 1,
+            "maximum": 2,
+            "minimum": 0.2,
+            "title": "Timestep Ms",
+            "type": "number"
+          },
+          "stacked": {
+            "default": true,
+            "title": "Stacked",
+            "type": "boolean"
+          },
+          "sensitivity_fits": {
+            "default": 1,
+            "description": "Maximum number of early fits within 10 percent of minimum loss to replay on matched trials",
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Sensitivity Fits",
+            "type": "integer"
+          },
+          "fit_candidates": {
+            "default": 40,
+            "maximum": 100,
+            "minimum": 8,
+            "title": "Fit Candidates",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle",
+          "passages",
+          "roller_radius_mm",
+          "roller_center_d",
+          "crown_mm",
+          "torque_nm",
+          "speed_ratio"
+        ],
+        "title": "Transfer3D",
+        "type": "object"
+      },
       "TransportTrial": {
         "additionalProperties": false,
         "properties": {
@@ -30141,6 +31067,82 @@
           "pieces"
         ],
         "title": "Inventory",
+        "type": "object"
+      },
+      "mccad__cam_inputs__Stock": {
+        "additionalProperties": false,
+        "properties": {
+          "min_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Min Mm",
+            "type": "array"
+          },
+          "max_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Max Mm",
+            "type": "array"
+          },
+          "material": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Material",
+            "type": "string"
+          }
+        },
+        "required": [
+          "min_mm",
+          "max_mm",
+          "material"
+        ],
+        "title": "Stock",
+        "type": "object"
+      },
+      "mccad__dynamic_studies__Stock": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "density_kg_m3": {
+            "maximum": 24000,
+            "minimum": 20,
+            "title": "Density Kg M3",
+            "type": "number"
+          },
+          "yield_mpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Yield Mpa",
+            "type": "number"
+          },
+          "modulus_gpa": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000000.0,
+            "title": "Modulus Gpa",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "density_kg_m3",
+          "yield_mpa",
+          "modulus_gpa"
+        ],
+        "title": "Stock",
         "type": "object"
       },
       "mccad__eda__Access": {

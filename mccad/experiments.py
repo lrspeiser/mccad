@@ -184,6 +184,13 @@ def experiment(cfg, kind):
         if (root / "invalid.json").exists():
             raise ValueError(json.loads((root / "invalid.json").read_bytes())["detail"])
         request = cfg.model_dump(exclude={"handle"})
+        for key in ("passages", "track_handle", "material_handle"):
+            if key in request:
+                ref = request.pop(key)
+                if ref:
+                    request[key + "_run"] = ref.split(".")[0]
+        for view in request.get("views", []):
+            view["source_run"] = view.pop("handle").split(".")[0]
         if hasattr(cfg, "handle"):
             request["source_run"] = cfg.handle.split(".")[0]
         save(root, "settings.json", request)

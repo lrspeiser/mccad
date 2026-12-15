@@ -81,6 +81,13 @@ from .design_workflow import (
     workflow_save_review,
 )
 from .drawings import Drawings, generate_drawing, plan_drawing
+from .dynamic_studies import (
+    drive_redesign,
+    material_identify,
+    stereo_reconstruct,
+    transfer_3d,
+    transfer_redesign,
+)
 from .eda import BoardMove, CheckFit, ExportBoard, ImportBoard, ValidateBoard
 from .eda import eda_design_read as read_board
 from .eda import eda_export as export_board
@@ -229,6 +236,11 @@ server.tool()(robot_mount_check)
 server.tool()(robot_articulate)
 server.tool()(robot_motion_pose)
 server.tool()(robot_motion_compare)
+server.tool()(material_identify)
+server.tool()(transfer_3d)
+server.tool()(stereo_reconstruct)
+server.tool()(transfer_redesign)
+server.tool()(drive_redesign)
 server.tool()(guide_observe)
 server.tool()(guide_study)
 server.tool()(video_rig)

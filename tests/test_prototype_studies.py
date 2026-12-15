@@ -199,6 +199,33 @@ def test_roller_table_http(tmp_path, monkeypatch):
                 "calibration.json",
             ]
         )
+        import json
+        from pathlib import Path
+
+        spec = json.loads(Path("examples/round-goods.json").read_bytes())
+        material = call("material/identify", spec["material_identify"])
+        request = spec["transfer_3d"] | {
+            "handle": result["handle"],
+            "passages": observed["handle"],
+            "material_handle": material["handle"],
+            "comparisons": 3,
+            "fit_candidates": 8,
+            "sensitivity_fits": 2,
+        }
+        call("transfer/3d", request | {"passages": initial["handle"]}, 422)
+        contact = call("transfer/3d", request)
+        assert contact["summary"]["material"] == "synthetic"
+        assert contact["summary"]["fitting"]["test_count"] == 2
+        assert "line.mp4" in contact["sha256"]
+        assert "sensitivity.json" in contact["sha256"]
+        saved = (tmp_path / "v2" / contact["run"] / "settings.json").read_text()
+        assert all(v["handle"] not in saved for v in [result, observed, material])
+        redesign = call(
+            "transfer/redesign",
+            spec["transfer_redesign"] | {"handle": contact["handle"], "candidates": 4},
+        )
+        assert "proposal.step" in redesign["sha256"] and "bed-check.mp4" in redesign["sha256"]
+        assert redesign["summary"]["controls"][-1]["label"] == "bed alone"
         review = call(
             "video/signals",
             signals() | {"handle": initial["handle"], "window": {"start_s": 1, "end_s": 4}},

@@ -1,3 +1,4 @@
+mod contact;
 use mccad_model::{Model, compile, sketch::SketchExtrusion};
 use serde_json::json;
 use std::io::{self, BufRead, Read, Write};
@@ -18,6 +19,14 @@ fn main() {
         return;
     }
     let input = io::stdin().lock().take(1_048_577);
+    if command.as_deref() == Some("--contact-3d") {
+        print_result(
+            serde_json::from_reader(input)
+                .map_err(|e| e.to_string())
+                .and_then(contact::batch),
+        );
+        return;
+    }
     if command.as_deref() == Some("--solve-sketch") {
         let result = serde_json::from_reader::<_, SketchExtrusion>(input)
             .map_err(|err| err.to_string())

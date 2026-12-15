@@ -19,6 +19,10 @@ async def run(args):
         "video_signals",
         "guide_observe",
         "guide_study",
+        "material_identify",
+        "transfer_3d",
+        "transfer_redesign",
+        "drive_redesign",
     }
     if unknown or len(set(spec) & {"video_rig", "video_track"}) != 1:
         raise ValueError("Use one tracking method plus optional signals and guide steps")
@@ -29,6 +33,12 @@ async def run(args):
         and "video_track" not in spec
     ):
         raise ValueError("A guide study requires object tracks followed by station measurements")
+    if ("transfer_3d" in spec and "guide_study" not in spec) or (
+        "transfer_redesign" in spec and "transfer_3d" not in spec
+    ):
+        raise ValueError(
+            "Run guide_study before transfer_3d and transfer_3d before transfer_redesign"
+        )
     folder = args.output.resolve()
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     env = None if args.exe else {"PYTHONPATH": os.getenv("PYTHONPATH", "")}
@@ -63,7 +73,20 @@ async def run(args):
                 "guide_observe", spec["guide_observe"] | {"handle": source_handle}
             )
             if "guide_study" in spec:
-                await stage("guide_study", spec["guide_study"] | {"handle": measured})
+                guides = await stage("guide_study", spec["guide_study"] | {"handle": measured})
+        if "material_identify" in spec:
+            material = await stage("material_identify", spec["material_identify"])
+        if "transfer_3d" in spec:
+            simulation = spec["transfer_3d"] | {"handle": guides, "passages": measured}
+            if "event_s" in simulation:
+                simulation["track_handle"] = source_handle
+            if "material_identify" in spec:
+                simulation["material_handle"] = material
+            reference = await stage("transfer_3d", simulation)
+            if "transfer_redesign" in spec:
+                await stage("transfer_redesign", spec["transfer_redesign"] | {"handle": reference})
+        if "drive_redesign" in spec:
+            await stage("drive_redesign", spec["drive_redesign"])
 
 
 if __name__ == "__main__":

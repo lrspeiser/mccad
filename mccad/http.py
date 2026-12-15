@@ -108,6 +108,18 @@ from .design_workflow import (
     workflow_save_review,
 )
 from .drawings import Drawings, generate_drawing, plan_drawing
+from .dynamic_studies import (
+    CompressionTest,
+    MultiCamera,
+    PowerTrain,
+    Redesign,
+    Transfer3D,
+    drive_redesign,
+    material_identify,
+    stereo_reconstruct,
+    transfer_3d,
+    transfer_redesign,
+)
 from .eda import (
     BoardMove,
     CheckFit,
@@ -306,6 +318,11 @@ COMMANDS = {
     "/v2/robots/articulate": (Mechanism, robot_articulate),
     "/v2/robots/motion/pose": (Repose, robot_motion_pose),
     "/v2/robots/motion/compare": (Comparison, robot_motion_compare),
+    "/v2/material/identify": (CompressionTest, material_identify),
+    "/v2/transfer/3d": (Transfer3D, transfer_3d),
+    "/v2/stereo/reconstruct": (MultiCamera, stereo_reconstruct),
+    "/v2/transfer/redesign": (Redesign, transfer_redesign),
+    "/v2/drive/redesign": (PowerTrain, drive_redesign),
     "/v2/guide/observe": (GuideObserve, guide_observe),
     "/v2/guide/study": (GuideStudy, guide_study),
     "/v2/video/rig": (RigTrack, video_rig),
