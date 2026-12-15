@@ -134,7 +134,8 @@
                 "mccad",
                 "kicad_pcb",
                 "kicad_sch",
-                "evidence"
+                "evidence",
+                "video"
               ],
               "title": "Format",
               "type": "string"
@@ -979,6 +980,150 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Comparison"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/video/inspect": {
+      "post": {
+        "operationId": "videoInspect",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoInspect"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/video/track": {
+      "post": {
+        "operationId": "videoTrack",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoTrack"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/video/replay": {
+      "post": {
+        "operationId": "videoReplay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoReplay"
               }
             }
           }
@@ -10647,6 +10792,33 @@
         "title": "ClampInterval",
         "type": "object"
       },
+      "Clip": {
+        "additionalProperties": false,
+        "properties": {
+          "sha256": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "format": {
+            "const": "video",
+            "default": "video",
+            "title": "Format",
+            "type": "string"
+          },
+          "size": {
+            "exclusiveMinimum": 0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha256",
+          "size"
+        ],
+        "title": "Clip",
+        "type": "object"
+      },
       "CloneProject": {
         "additionalProperties": false,
         "properties": {
@@ -10685,6 +10857,49 @@
           "target"
         ],
         "title": "CloneProject",
+        "type": "object"
+      },
+      "Color": {
+        "additionalProperties": false,
+        "properties": {
+          "rgb": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Rgb",
+            "type": "string"
+          },
+          "hue_tolerance_deg": {
+            "default": 16,
+            "maximum": 90,
+            "minimum": 1,
+            "title": "Hue Tolerance Deg",
+            "type": "number"
+          },
+          "saturation_min": {
+            "default": 105,
+            "maximum": 255,
+            "minimum": 0,
+            "title": "Saturation Min",
+            "type": "integer"
+          },
+          "saturation_max": {
+            "default": 255,
+            "maximum": 255,
+            "minimum": 1,
+            "title": "Saturation Max",
+            "type": "integer"
+          },
+          "value_min": {
+            "default": 65,
+            "maximum": 255,
+            "minimum": 0,
+            "title": "Value Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rgb"
+        ],
+        "title": "Color",
         "type": "object"
       },
       "CommentPage": {
@@ -17034,6 +17249,39 @@
         "title": "Keepout",
         "type": "object"
       },
+      "Landmark": {
+        "additionalProperties": false,
+        "properties": {
+          "pixel": {
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Pixel",
+            "type": "array"
+          },
+          "xy_mm": {
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Xy Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pixel",
+          "xy_mm"
+        ],
+        "title": "Landmark",
+        "type": "object"
+      },
       "Length": {
         "additionalProperties": false,
         "properties": {
@@ -21350,7 +21598,8 @@
               "mccad",
               "kicad_pcb",
               "kicad_sch",
-              "evidence"
+              "evidence",
+              "video"
             ],
             "title": "Format",
             "type": "string"
@@ -21387,6 +21636,106 @@
           "size"
         ],
         "title": "RegisterCAD",
+        "type": "object"
+      },
+      "Registration": {
+        "additionalProperties": false,
+        "description": "Fixed planar camera, translating STEP occurrence, same physical revision.",
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "same_revision": {
+            "const": true,
+            "title": "Same Revision",
+            "type": "boolean"
+          },
+          "moving": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Moving",
+            "type": "string"
+          },
+          "obstacles": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Obstacles",
+            "type": "array"
+          },
+          "landmarks": {
+            "description": "First four span the plane. Remaining points independently check mapping.",
+            "items": {
+              "$ref": "#/components/schemas/Landmark"
+            },
+            "maxItems": 20,
+            "minItems": 5,
+            "title": "Landmarks",
+            "type": "array"
+          },
+          "start_marker_mm": {
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Start Marker Mm",
+            "type": "array"
+          },
+          "expected_delta_mm": {
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Expected Delta Mm",
+            "type": "array"
+          },
+          "tolerance_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Tolerance Mm",
+            "type": "number"
+          },
+          "marker_uncertainty_px": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 25,
+            "title": "Marker Uncertainty Px",
+            "type": "number"
+          },
+          "max_check_error_mm": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
+            "title": "Max Check Error Mm",
+            "type": "number"
+          },
+          "samples": {
+            "default": 31,
+            "maximum": 101,
+            "minimum": 3,
+            "title": "Samples",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "same_revision",
+          "moving",
+          "landmarks",
+          "start_marker_mm",
+          "expected_delta_mm",
+          "tolerance_mm"
+        ],
+        "title": "Registration",
         "type": "object"
       },
       "Remote": {
@@ -24948,7 +25297,7 @@
                 "support_load.v1": "#/components/schemas/Support",
                 "swerve_base.v1": "#/components/schemas/Swerve",
                 "swerve_robot.v1": "#/components/schemas/Swerve",
-                "transfer_load.v1": "#/components/schemas/Transfer"
+                "transfer_load.v1": "#/components/schemas/mccad__topology__Transfer"
               },
               "propertyName": "kind"
             },
@@ -24969,7 +25318,7 @@
                 "$ref": "#/components/schemas/Riser"
               },
               {
-                "$ref": "#/components/schemas/Transfer"
+                "$ref": "#/components/schemas/mccad__topology__Transfer"
               },
               {
                 "$ref": "#/components/schemas/mccad__access__Access"
@@ -25979,7 +26328,7 @@
                 "support_load.v1": "#/components/schemas/Support",
                 "swerve_base.v1": "#/components/schemas/Swerve",
                 "swerve_robot.v1": "#/components/schemas/Swerve",
-                "transfer_load.v1": "#/components/schemas/Transfer"
+                "transfer_load.v1": "#/components/schemas/mccad__topology__Transfer"
               },
               "propertyName": "kind"
             },
@@ -26000,7 +26349,7 @@
                 "$ref": "#/components/schemas/Riser"
               },
               {
-                "$ref": "#/components/schemas/Transfer"
+                "$ref": "#/components/schemas/mccad__topology__Transfer"
               },
               {
                 "$ref": "#/components/schemas/mccad__access__Access"
@@ -26836,134 +27185,6 @@
         "title": "Track",
         "type": "object"
       },
-      "Transfer": {
-        "additionalProperties": false,
-        "properties": {
-          "max_mass_g": {
-            "exclusiveMinimum": 0,
-            "maximum": 100000,
-            "title": "Max Mass G",
-            "type": "number"
-          },
-          "kind": {
-            "const": "transfer_load.v1",
-            "title": "Kind",
-            "type": "string"
-          },
-          "width_mm": {
-            "maximum": 240,
-            "minimum": 60,
-            "multipleOf": 4,
-            "title": "Width Mm",
-            "type": "integer"
-          },
-          "height_mm": {
-            "maximum": 180,
-            "minimum": 40,
-            "multipleOf": 4,
-            "title": "Height Mm",
-            "type": "integer"
-          },
-          "anchors": {
-            "items": {
-              "$ref": "#/components/schemas/SiteXY"
-            },
-            "maxItems": 5,
-            "minItems": 2,
-            "title": "Anchors",
-            "type": "array"
-          },
-          "loads": {
-            "description": "Each port defines a separate static load case in the XY plane.",
-            "items": {
-              "$ref": "#/components/schemas/ForcePort"
-            },
-            "maxItems": 3,
-            "minItems": 1,
-            "title": "Loads",
-            "type": "array"
-          },
-          "keepouts": {
-            "items": {
-              "$ref": "#/components/schemas/Reserve"
-            },
-            "maxItems": 6,
-            "title": "Keepouts",
-            "type": "array"
-          },
-          "clearance_mm": {
-            "default": 2,
-            "maximum": 15,
-            "minimum": 0.5,
-            "title": "Clearance Mm",
-            "type": "number"
-          },
-          "max_motion_mm": {
-            "exclusiveMinimum": 0,
-            "maximum": 10,
-            "title": "Max Motion Mm",
-            "type": "number"
-          },
-          "max_stress_mpa": {
-            "description": "Limit on sampled elastic von Mises stress, including hole regions.",
-            "exclusiveMinimum": 0,
-            "maximum": 200,
-            "title": "Max Stress Mpa",
-            "type": "number"
-          },
-          "joint_limits": {
-            "$ref": "#/components/schemas/JointLimits"
-          },
-          "max_shear_mpa": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0,
-                "maximum": 1000,
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "Limit on maximum sampled shear across all orientations including the out-of-plane principal direction.",
-            "title": "Max Shear Mpa"
-          },
-          "min_engagement_mm": {
-            "default": 5,
-            "maximum": 12,
-            "minimum": 1,
-            "title": "Min Engagement Mm",
-            "type": "number"
-          },
-          "tapped_depth_mm": {
-            "default": 8,
-            "maximum": 20,
-            "minimum": 2,
-            "title": "Tapped Depth Mm",
-            "type": "number"
-          },
-          "quantity": {
-            "default": 1,
-            "maximum": 1000,
-            "minimum": 1,
-            "title": "Quantity",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "max_mass_g",
-          "kind",
-          "width_mm",
-          "height_mm",
-          "anchors",
-          "loads",
-          "max_motion_mm",
-          "max_stress_mpa"
-        ],
-        "title": "Transfer",
-        "type": "object"
-      },
       "TransportTrial": {
         "additionalProperties": false,
         "properties": {
@@ -27400,6 +27621,67 @@
         "title": "VendorSelector",
         "type": "object"
       },
+      "VideoInspect": {
+        "additionalProperties": false,
+        "properties": {
+          "clip": {
+            "$ref": "#/components/schemas/Clip"
+          },
+          "times_s": {
+            "items": {
+              "maximum": 3600,
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 18,
+            "title": "Times S",
+            "type": "array"
+          },
+          "long_edge": {
+            "default": 960,
+            "maximum": 1440,
+            "minimum": 240,
+            "title": "Long Edge",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clip"
+        ],
+        "title": "VideoInspect",
+        "type": "object"
+      },
+      "VideoReplay": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "windows": {
+            "description": "Original clip seconds. Omit for full analyzed interval.",
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "maxItems": 18,
+            "title": "Windows",
+            "type": "array"
+          },
+          "speed": {
+            "default": 1,
+            "maximum": 3,
+            "minimum": 0.2,
+            "title": "Speed",
+            "type": "number"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "VideoReplay",
+        "type": "object"
+      },
       "VideoReview": {
         "additionalProperties": false,
         "properties": {
@@ -27471,6 +27753,213 @@
           "trials"
         ],
         "title": "VideoReview",
+        "type": "object"
+      },
+      "VideoTrack": {
+        "additionalProperties": false,
+        "properties": {
+          "clip": {
+            "$ref": "#/components/schemas/Clip"
+          },
+          "times_s": {
+            "items": {
+              "maximum": 3600,
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 18,
+            "title": "Times S",
+            "type": "array"
+          },
+          "long_edge": {
+            "default": 960,
+            "maximum": 1440,
+            "minimum": 240,
+            "title": "Long Edge",
+            "type": "integer"
+          },
+          "reference_s": {
+            "default": 0,
+            "maximum": 3600,
+            "minimum": 0,
+            "title": "Reference S",
+            "type": "number"
+          },
+          "fps": {
+            "default": 15,
+            "maximum": 60,
+            "minimum": 2,
+            "title": "Fps",
+            "type": "integer"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Window"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "anchors": {
+            "description": "Stationary texture patches. Empty means the camera is assumed fixed.",
+            "items": {
+              "items": {
+                "maximum": 1440,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            },
+            "maxItems": 8,
+            "title": "Anchors",
+            "type": "array"
+          },
+          "roi": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Roi"
+          },
+          "color": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "template": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "maxItems": 4,
+                "minItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Template"
+          },
+          "difference_threshold": {
+            "default": 45,
+            "maximum": 225,
+            "minimum": 5,
+            "title": "Difference Threshold",
+            "type": "integer"
+          },
+          "occluder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Color"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "occlusion_limit": {
+            "default": 0.25,
+            "maximum": 1,
+            "minimum": 0.01,
+            "title": "Occlusion Limit",
+            "type": "number"
+          },
+          "min_area_px": {
+            "default": 150,
+            "maximum": 2000000,
+            "minimum": 4,
+            "title": "Min Area Px",
+            "type": "integer"
+          },
+          "max_area_px": {
+            "default": 2000000,
+            "maximum": 2000000,
+            "minimum": 4,
+            "title": "Max Area Px",
+            "type": "integer"
+          },
+          "max_step_px": {
+            "default": 100,
+            "maximum": 1500,
+            "minimum": 1,
+            "title": "Max Step Px",
+            "type": "number"
+          },
+          "min_roundness": {
+            "default": 0,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Min Roundness",
+            "type": "number"
+          },
+          "template_score": {
+            "default": 0.8,
+            "maximum": 1,
+            "minimum": 0.5,
+            "title": "Template Score",
+            "type": "number"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/Zone"
+            },
+            "maxItems": 12,
+            "title": "Zones",
+            "type": "array"
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/mccad__video__Transfer"
+            },
+            "maxItems": 8,
+            "title": "Transfers",
+            "type": "array"
+          },
+          "cad": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Registration"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "clip"
+        ],
+        "title": "VideoTrack",
         "type": "object"
       },
       "ViewSection": {
@@ -27767,6 +28256,29 @@
           "target"
         ],
         "title": "ViewerOpen",
+        "type": "object"
+      },
+      "Window": {
+        "additionalProperties": false,
+        "properties": {
+          "start_s": {
+            "maximum": 3600,
+            "minimum": 0,
+            "title": "Start S",
+            "type": "number"
+          },
+          "end_s": {
+            "maximum": 3600,
+            "minimum": 0,
+            "title": "End S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start_s",
+          "end_s"
+        ],
+        "title": "Window",
         "type": "object"
       },
       "Wire": {
@@ -28488,6 +29000,48 @@
         "title": "Write",
         "type": "object"
       },
+      "Zone": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "box": {
+            "description": "x0,y0,x1,y1 in the upright inspection frame",
+            "items": {
+              "maximum": 1440,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Box",
+            "type": "array"
+          },
+          "threshold": {
+            "default": 0.23,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Threshold",
+            "type": "number"
+          },
+          "min_samples": {
+            "default": 2,
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Min Samples",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "box"
+        ],
+        "title": "Zone",
+        "type": "object"
+      },
       "mccad__access__Access": {
         "additionalProperties": false,
         "properties": {
@@ -29125,6 +29679,134 @@
         "title": "Anchor",
         "type": "object"
       },
+      "mccad__topology__Transfer": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "transfer_load.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "width_mm": {
+            "maximum": 240,
+            "minimum": 60,
+            "multipleOf": 4,
+            "title": "Width Mm",
+            "type": "integer"
+          },
+          "height_mm": {
+            "maximum": 180,
+            "minimum": 40,
+            "multipleOf": 4,
+            "title": "Height Mm",
+            "type": "integer"
+          },
+          "anchors": {
+            "items": {
+              "$ref": "#/components/schemas/SiteXY"
+            },
+            "maxItems": 5,
+            "minItems": 2,
+            "title": "Anchors",
+            "type": "array"
+          },
+          "loads": {
+            "description": "Each port defines a separate static load case in the XY plane.",
+            "items": {
+              "$ref": "#/components/schemas/ForcePort"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          },
+          "keepouts": {
+            "items": {
+              "$ref": "#/components/schemas/Reserve"
+            },
+            "maxItems": 6,
+            "title": "Keepouts",
+            "type": "array"
+          },
+          "clearance_mm": {
+            "default": 2,
+            "maximum": 15,
+            "minimum": 0.5,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "max_motion_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 10,
+            "title": "Max Motion Mm",
+            "type": "number"
+          },
+          "max_stress_mpa": {
+            "description": "Limit on sampled elastic von Mises stress, including hole regions.",
+            "exclusiveMinimum": 0,
+            "maximum": 200,
+            "title": "Max Stress Mpa",
+            "type": "number"
+          },
+          "joint_limits": {
+            "$ref": "#/components/schemas/JointLimits"
+          },
+          "max_shear_mpa": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Limit on maximum sampled shear across all orientations including the out-of-plane principal direction.",
+            "title": "Max Shear Mpa"
+          },
+          "min_engagement_mm": {
+            "default": 5,
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Min Engagement Mm",
+            "type": "number"
+          },
+          "tapped_depth_mm": {
+            "default": 8,
+            "maximum": 20,
+            "minimum": 2,
+            "title": "Tapped Depth Mm",
+            "type": "number"
+          },
+          "quantity": {
+            "default": 1,
+            "maximum": 1000,
+            "minimum": 1,
+            "title": "Quantity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "width_mm",
+          "height_mm",
+          "anchors",
+          "loads",
+          "max_motion_mm",
+          "max_stress_mpa"
+        ],
+        "title": "Transfer",
+        "type": "object"
+      },
       "mccad__travel__Hinge": {
         "additionalProperties": false,
         "properties": {
@@ -29170,6 +29852,43 @@
           "travel_deg"
         ],
         "title": "Hinge",
+        "type": "object"
+      },
+      "mccad__video__Transfer": {
+        "additionalProperties": false,
+        "properties": {
+          "upstream": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Upstream",
+            "type": "string"
+          },
+          "downstream": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Downstream",
+            "type": "string"
+          },
+          "max_gap_s": {
+            "default": 2,
+            "maximum": 600,
+            "minimum": 0.1,
+            "title": "Max Gap S",
+            "type": "number"
+          },
+          "active": {
+            "description": "Optional verified command-on windows. Omission means unknown command state.",
+            "items": {
+              "$ref": "#/components/schemas/Window"
+            },
+            "maxItems": 50,
+            "title": "Active",
+            "type": "array"
+          }
+        },
+        "required": [
+          "upstream",
+          "downstream"
+        ],
+        "title": "Transfer",
         "type": "object"
       },
       "OperationResult": {

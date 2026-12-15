@@ -216,6 +216,7 @@ from .thermal import thermal_run as run_thermal
 from .tolerance import ToleranceEvaluate
 from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .travel import Travel, analyze
+from .video import video_inspect, video_replay, video_track
 from .wiring import harness_assembly
 
 server = FastMCP("mccad")
@@ -227,6 +228,9 @@ server.tool()(robot_mount_check)
 server.tool()(robot_articulate)
 server.tool()(robot_motion_pose)
 server.tool()(robot_motion_compare)
+server.tool()(video_inspect)
+server.tool()(video_track)
+server.tool()(video_replay)
 server.tool()(robot_video_review)
 server.tool()(robot_hybrid_study)
 server.tool()(robot_hybrid_export)
@@ -320,7 +324,7 @@ def order_list_export(request: OrderWorksheet) -> dict[str, object]:
 
 @server.tool()
 def artifact_register(request: RegisterCAD) -> dict[str, object]:
-    """Register CAD, KiCad, project or evidence bytes in chunks up to 46080 bytes. Supply size and SHA-256. Omit data to query the next offset."""
+    """Register video, CAD, KiCad, project or evidence bytes in chunks up to 46080 bytes. Supply size and SHA-256. Omit data to query the next offset."""
     return register(request)
 
 

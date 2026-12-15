@@ -4,6 +4,8 @@
 
 [Compare an intake to CAD](intake-motion.md) · [See the roller test](../examples/milestones/77-coral-handoff.mp4)
 
+For automatic measurements use the [video tracking guide](video-tracking.md). For a calibrated slide, add four points surrounding the stroke and an independent fifth check point. The manual annotation workflow below remains useful for edited recordings, pivot angles and views that are difficult to track.
+
 ## Choose the shot for the question
 
 | Question | What to film | What remains unknown |

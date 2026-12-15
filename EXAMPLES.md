@@ -4,6 +4,10 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Video tracking and CAD diagnosis
+
+[79 · Machine slide before and after](examples/milestones/79-video-tracking.mp4) · [Clips, STEP and measured traces](examples/video-carriage.zip) · [Use your own product video](docs/video-tracking.md)
+
 ## Pictures and robot comparisons
 
 [Articulated intake study](docs/intake-motion.md) · [Deployment](examples/milestones/75-intake-deployment.mp4) · [Mounted swaps](examples/milestones/76-hybrid-mounts.mp4) · [Handoff](examples/milestones/77-coral-handoff.mp4) · [Mount revision](examples/milestones/78-mount-revision.mp4) · [Ten runs and mount STEPs](examples/intake-motion.zip) · [How to film a test](docs/filming-mechanisms.md)

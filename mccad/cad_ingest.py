@@ -23,7 +23,9 @@ from .validation import Strict
 # Keep encoded chunks plus metadata below the HTTP JSON request limit.
 CHUNK_BYTES = 45 * 1024
 CadFormat = Literal["step", "iges", "brep"]
-UploadFormat = Literal["step", "iges", "brep", "mccad", "kicad_pcb", "kicad_sch", "evidence"]
+UploadFormat = Literal[
+    "step", "iges", "brep", "mccad", "kicad_pcb", "kicad_sch", "evidence", "video"
+]
 PROJECT_UPLOAD_BYTES = 32 * 1024 * 1024
 EVIDENCE_UPLOAD_BYTES = 8 * 1024 * 1024
 

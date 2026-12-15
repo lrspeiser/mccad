@@ -270,6 +270,7 @@ from .team_transport import REDEEM, SESSION, can_call, session
 from .thermal import RunThermal, ThermalPlan, thermal_case_plan, thermal_result, thermal_run
 from .tolerance import ToleranceEvaluate, tolerance_evaluate
 from .travel import Travel, analyze
+from .video import VideoInspect, VideoReplay, VideoTrack, video_inspect, video_replay, video_track
 from .viewer import (
     ViewerCompare,
     ViewerContext,
@@ -295,6 +296,9 @@ COMMANDS = {
     "/v2/robots/articulate": (Mechanism, robot_articulate),
     "/v2/robots/motion/pose": (Repose, robot_motion_pose),
     "/v2/robots/motion/compare": (Comparison, robot_motion_compare),
+    "/v2/video/inspect": (VideoInspect, video_inspect),
+    "/v2/video/track": (VideoTrack, video_track),
+    "/v2/video/replay": (VideoReplay, video_replay),
     "/v2/robots/video/review": (VideoReview, robot_video_review),
     "/v2/robots/fleet": (FleetStudy, robot_hybrid_study),
     "/v2/robots/export": (ExportHybrid, robot_hybrid_export),

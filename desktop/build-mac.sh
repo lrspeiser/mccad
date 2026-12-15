@@ -22,7 +22,7 @@ python_binary=$(uv python find --managed-python "$portable_version")
 python_root=$(cd "$(dirname "$python_binary")/.." && pwd)
 requirements="$work/runtime-requirements.txt"
 mac_target=$(/usr/libexec/PlistBuddy -c 'Print LSMinimumSystemVersion' "$repo/desktop/Info.plist")
-uv export --locked --no-dev --extra motion --extra fea --extra vision --extra arena --extra metal --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
+uv export --locked --no-dev --extra motion --extra fea --extra vision --extra tracking --extra arena --extra metal --no-emit-project --format requirements-txt --output-file "$requirements" >/dev/null
 packages="${MCCAD_MAC_SITE_PACKAGES:-}"
 if [[ -z "$packages" ]]; then
     lock=$({ printf '%s\n' "$mac_target"; cat "$requirements"; } | shasum -a 256 | cut -c1-64)
@@ -70,6 +70,14 @@ if [[ -n "${MCCAD_MAC_NGSPICE:-}" ]]; then
     }
     mkdir -p "$engine/bin"
     cp "$MCCAD_MAC_NGSPICE" "$engine/bin/ngspice"
+fi
+# Supply only standalone executables approved for distribution.
+if [[ -n "${MCCAD_MAC_FFMPEG_DIR:-}" ]]; then
+    mkdir -p "$engine/bin"
+    for name in ffmpeg ffprobe; do
+        test -x "$MCCAD_MAC_FFMPEG_DIR/$name"
+        cp "$MCCAD_MAC_FFMPEG_DIR/$name" "$engine/bin/$name"
+    done
 fi
 "$python_binary" "$repo/desktop/install_samples.py" "$repo" "$resources/Samples"
 
