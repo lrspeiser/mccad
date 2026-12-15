@@ -127,6 +127,16 @@ from .electromechanical import (
     electromechanical_plan,
 )
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
+from .experiments import (
+    GuideObserve,
+    GuideStudy,
+    RigTrack,
+    SignalSync,
+    guide_observe,
+    guide_study,
+    video_rig,
+    video_signals,
+)
 from .fastener_options import CompareFasteners, joint_compare
 from .harness import HarnessPlan, HarnessSimulation, harness_plan, simulation_export
 from .harness_tree import HarnessTree, harness_tree_solve
@@ -296,6 +306,10 @@ COMMANDS = {
     "/v2/robots/articulate": (Mechanism, robot_articulate),
     "/v2/robots/motion/pose": (Repose, robot_motion_pose),
     "/v2/robots/motion/compare": (Comparison, robot_motion_compare),
+    "/v2/guide/observe": (GuideObserve, guide_observe),
+    "/v2/guide/study": (GuideStudy, guide_study),
+    "/v2/video/rig": (RigTrack, video_rig),
+    "/v2/video/signals": (SignalSync, video_signals),
     "/v2/video/inspect": (VideoInspect, video_inspect),
     "/v2/video/track": (VideoTrack, video_track),
     "/v2/video/replay": (VideoReplay, video_replay),
@@ -585,6 +599,8 @@ async def project_dispatch(req):
         if req.url.path in ("/v2/picture/trace", "/v2/picture/preview", "/v2/robots/compare")
         else 65536
     )
+    if req.url.path == "/v2/video/signals":
+        limit = 5 * 1024 * 1024
     async for chunk in req.stream():
         if len(raw) + len(chunk) > limit:
             return JSONResponse({"error": "request too large"}, 413)

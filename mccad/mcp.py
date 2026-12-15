@@ -92,6 +92,7 @@ from .electromechanical import ElectromechanicalPlan
 from .electromechanical import electromechanical_commit as accept_electromechanical
 from .electromechanical import electromechanical_plan as plan_electromechanical
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
+from .experiments import guide_observe, guide_study, video_rig, video_signals
 from .fastener_options import joint_compare
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
@@ -228,6 +229,10 @@ server.tool()(robot_mount_check)
 server.tool()(robot_articulate)
 server.tool()(robot_motion_pose)
 server.tool()(robot_motion_compare)
+server.tool()(guide_observe)
+server.tool()(guide_study)
+server.tool()(video_rig)
+server.tool()(video_signals)
 server.tool()(video_inspect)
 server.tool()(video_track)
 server.tool()(video_replay)

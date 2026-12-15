@@ -1019,6 +1019,198 @@
         }
       }
     },
+    "/v2/guide/observe": {
+      "post": {
+        "operationId": "guideObserve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideObserve"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/guide/study": {
+      "post": {
+        "operationId": "guideStudy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideStudy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/video/rig": {
+      "post": {
+        "operationId": "videoRig",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RigTrack"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/video/signals": {
+      "post": {
+        "operationId": "videoSignals",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalSync"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/video/inspect": {
       "post": {
         "operationId": "videoInspect",
@@ -10819,6 +11011,27 @@
         "title": "Clip",
         "type": "object"
       },
+      "ClockTie": {
+        "additionalProperties": false,
+        "properties": {
+          "video_s": {
+            "maximum": 3600,
+            "minimum": 0,
+            "title": "Video S",
+            "type": "number"
+          },
+          "log_s": {
+            "title": "Log S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "video_s",
+          "log_s"
+        ],
+        "title": "ClockTie",
+        "type": "object"
+      },
       "CloneProject": {
         "additionalProperties": false,
         "properties": {
@@ -14685,6 +14898,296 @@
           }
         },
         "title": "Grid",
+        "type": "object"
+      },
+      "GuideObserve": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "entry_px": {
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Entry Px",
+            "type": "array"
+          },
+          "exit_px": {
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Exit Px",
+            "type": "array"
+          },
+          "half_width_px": {
+            "exclusiveMinimum": 2,
+            "maximum": 1000,
+            "title": "Half Width Px",
+            "type": "number"
+          },
+          "diameter_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 3000,
+            "title": "Diameter Mm",
+            "type": "number"
+          },
+          "diameter_px": {
+            "exclusiveMinimum": 3,
+            "maximum": 1440,
+            "title": "Diameter Px",
+            "type": "number"
+          },
+          "diameter_range": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Diameter Range",
+            "type": "array"
+          },
+          "holdout_from_s": {
+            "maximum": 3600,
+            "minimum": 0,
+            "title": "Holdout From S",
+            "type": "number"
+          },
+          "snippets": {
+            "default": 5,
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Snippets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle",
+          "entry_px",
+          "exit_px",
+          "half_width_px",
+          "diameter_mm",
+          "diameter_px",
+          "holdout_from_s"
+        ],
+        "title": "GuideObserve",
+        "type": "object"
+      },
+      "GuideStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "outer": {
+            "items": {
+              "items": {
+                "maximum": 12,
+                "minimum": -12,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 30,
+            "minItems": 3,
+            "title": "Outer",
+            "type": "array"
+          },
+          "inner": {
+            "items": {
+              "items": {
+                "maximum": 12,
+                "minimum": -12,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 30,
+            "minItems": 2,
+            "title": "Inner",
+            "type": "array"
+          },
+          "thickness_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 300,
+            "title": "Thickness Mm",
+            "type": "number"
+          },
+          "height_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 3000,
+            "title": "Height Mm",
+            "type": "number"
+          },
+          "finish_y": {
+            "exclusiveMinimum": 0.5,
+            "maximum": 6,
+            "title": "Finish Y",
+            "type": "number"
+          },
+          "turn_x": {
+            "maximum": 5,
+            "minimum": -1,
+            "title": "Turn X",
+            "type": "number"
+          },
+          "outlet_x": {
+            "exclusiveMinimum": 0.4,
+            "maximum": 6,
+            "title": "Outlet X",
+            "type": "number"
+          },
+          "loads": {
+            "items": {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          },
+          "variations": {
+            "default": 120,
+            "maximum": 320,
+            "minimum": 3,
+            "title": "Variations",
+            "type": "integer"
+          },
+          "evaluation_pairs": {
+            "default": 8,
+            "maximum": 30,
+            "minimum": 3,
+            "title": "Evaluation Pairs",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 1,
+            "maximum": 2000000,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "offset_limit": {
+            "default": 0.25,
+            "exclusiveMinimum": 0,
+            "maximum": 0.45,
+            "title": "Offset Limit",
+            "type": "number"
+          },
+          "nominal_grip": {
+            "default": 0.28,
+            "maximum": 1,
+            "minimum": 0.01,
+            "title": "Nominal Grip",
+            "type": "number"
+          },
+          "deadline_s": {
+            "default": 10,
+            "exclusiveMinimum": 0.3,
+            "maximum": 60,
+            "title": "Deadline S",
+            "type": "number"
+          },
+          "exit_half_width": {
+            "default": 0.65,
+            "maximum": 5,
+            "minimum": 0.05,
+            "title": "Exit Half Width",
+            "type": "number"
+          },
+          "entry_min": {
+            "default": -0.028,
+            "maximum": 4,
+            "minimum": -4,
+            "title": "Entry Min",
+            "type": "number"
+          },
+          "entry_max": {
+            "default": 0.07,
+            "maximum": 4,
+            "minimum": -4,
+            "title": "Entry Max",
+            "type": "number"
+          },
+          "spacing": {
+            "default": 1.07,
+            "maximum": 3,
+            "minimum": 1,
+            "title": "Spacing",
+            "type": "number"
+          },
+          "blend_length": {
+            "default": 0.62,
+            "maximum": 6,
+            "minimum": 0.05,
+            "title": "Blend Length",
+            "type": "number"
+          },
+          "response_s": {
+            "default": 0.14,
+            "maximum": 2,
+            "minimum": 0.05,
+            "title": "Response S",
+            "type": "number"
+          },
+          "lateral_drive": {
+            "default": 1.04,
+            "maximum": 1.6,
+            "minimum": 0.05,
+            "title": "Lateral Drive",
+            "type": "number"
+          },
+          "residual_drive": {
+            "default": 0.13,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Residual Drive",
+            "type": "number"
+          },
+          "lateral_bias": {
+            "default": 0.08,
+            "maximum": 1,
+            "minimum": -1,
+            "title": "Lateral Bias",
+            "type": "number"
+          },
+          "turn_jitter": {
+            "default": 0.14,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Turn Jitter",
+            "type": "number"
+          }
+        },
+        "required": [
+          "handle",
+          "outer",
+          "inner",
+          "thickness_mm",
+          "height_mm",
+          "finish_y",
+          "turn_x",
+          "outlet_x"
+        ],
+        "title": "GuideStudy",
         "type": "object"
       },
       "Handoff": {
@@ -22598,6 +23101,175 @@
         "title": "Revoke",
         "type": "object"
       },
+      "RigBody": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "moving": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Moving",
+            "type": "string"
+          },
+          "markers": {
+            "items": {
+              "$ref": "#/components/schemas/Color"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Markers",
+            "type": "array"
+          },
+          "marks_mm": {
+            "items": {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Marks Mm",
+            "type": "array"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent"
+          }
+        },
+        "required": [
+          "name",
+          "moving",
+          "markers",
+          "marks_mm"
+        ],
+        "title": "RigBody",
+        "type": "object"
+      },
+      "RigTrack": {
+        "additionalProperties": false,
+        "properties": {
+          "clip": {
+            "$ref": "#/components/schemas/Clip"
+          },
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "same_revision": {
+            "const": true,
+            "title": "Same Revision",
+            "type": "boolean"
+          },
+          "reference": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Reference",
+            "type": "string"
+          },
+          "hole_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "title": "Hole Radius Mm",
+            "type": "number"
+          },
+          "dot_min_px": {
+            "default": 4,
+            "maximum": 200,
+            "minimum": 2,
+            "title": "Dot Min Px",
+            "type": "integer"
+          },
+          "dot_max_px": {
+            "default": 30,
+            "maximum": 300,
+            "minimum": 3,
+            "title": "Dot Max Px",
+            "type": "integer"
+          },
+          "dark_max": {
+            "default": 65,
+            "maximum": 250,
+            "minimum": 1,
+            "title": "Dark Max",
+            "type": "integer"
+          },
+          "registration_error_px": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 12,
+            "title": "Registration Error Px",
+            "type": "number"
+          },
+          "pair_error_mm": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Pair Error Mm",
+            "type": "number"
+          },
+          "long_edge": {
+            "default": 960,
+            "maximum": 1440,
+            "minimum": 240,
+            "title": "Long Edge",
+            "type": "integer"
+          },
+          "fps": {
+            "default": 20,
+            "maximum": 60,
+            "minimum": 3,
+            "title": "Fps",
+            "type": "integer"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Window"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "bodies": {
+            "items": {
+              "$ref": "#/components/schemas/RigBody"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Bodies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "clip",
+          "source",
+          "same_revision",
+          "reference",
+          "hole_radius_mm",
+          "bodies"
+        ],
+        "title": "RigTrack",
+        "type": "object"
+      },
       "Riser": {
         "additionalProperties": false,
         "properties": {
@@ -23954,6 +24626,141 @@
           "reference_deg"
         ],
         "title": "SideCalibration",
+        "type": "object"
+      },
+      "SignalSample": {
+        "additionalProperties": false,
+        "properties": {
+          "t": {
+            "title": "T",
+            "type": "number"
+          },
+          "command": {
+            "title": "Command",
+            "type": "number"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "number"
+          },
+          "current_a": {
+            "minimum": 0,
+            "title": "Current A",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "command",
+          "speed",
+          "current_a"
+        ],
+        "title": "SignalSample",
+        "type": "object"
+      },
+      "SignalSync": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "ties": {
+            "items": {
+              "$ref": "#/components/schemas/ClockTie"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Ties",
+            "type": "array"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SignalSample"
+            },
+            "maxItems": 30000,
+            "minItems": 2,
+            "title": "Samples",
+            "type": "array"
+          },
+          "channel": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Channel",
+            "type": "string"
+          },
+          "max_gap_s": {
+            "default": 0.25,
+            "exclusiveMinimum": 0,
+            "maximum": 30,
+            "title": "Max Gap S",
+            "type": "number"
+          },
+          "time_error_s": {
+            "default": 0.03,
+            "exclusiveMinimum": 0,
+            "maximum": 2,
+            "title": "Time Error S",
+            "type": "number"
+          },
+          "active_min": {
+            "exclusiveMinimum": 0,
+            "title": "Active Min",
+            "type": "number"
+          },
+          "slow_max": {
+            "minimum": 0,
+            "title": "Slow Max",
+            "type": "number"
+          },
+          "high_current_a": {
+            "exclusiveMinimum": 0,
+            "title": "High Current A",
+            "type": "number"
+          },
+          "speed_unit": {
+            "enum": [
+              "rpm",
+              "mm/s",
+              "deg/s",
+              "m/s"
+            ],
+            "title": "Speed Unit",
+            "type": "string"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Window"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "provenance": {
+            "enum": [
+              "bench",
+              "synthetic",
+              "simulation"
+            ],
+            "title": "Provenance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle",
+          "ties",
+          "samples",
+          "channel",
+          "active_min",
+          "slow_max",
+          "high_current_a",
+          "speed_unit",
+          "provenance"
+        ],
+        "title": "SignalSync",
         "type": "object"
       },
       "SimulateCAM": {

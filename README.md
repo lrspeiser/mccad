@@ -10,6 +10,8 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 
 ## New in the development build
 
+**Compare a design change with a bench test.** [Match a moving fixture to STEP](examples/milestones/80-registered-links.mp4), [align motor data](examples/milestones/81-telemetry.mp4) and [compare guide shapes](examples/milestones/82-guide-trials.mp4). [Run both examples through MCP](docs/prototype-studies.md).
+
 **Check a prototype on video.** [Follow a sliding part](examples/milestones/79-video-tracking.mp4) and see where its planned travel hits a stop. [Try your own recording over MCP](docs/video-tracking.md) or [open both STEP revisions](examples/video-carriage.zip).
 
 **See what moves.** [Deploy both intakes](examples/milestones/75-intake-deployment.mp4), [inspect the CAD mounts](examples/milestones/76-hybrid-mounts.mp4) and [trace the game piece](examples/milestones/77-coral-handoff.mp4). [A lower mount](examples/milestones/78-mount-revision.mp4) restores reach but leaves a longer gap to the receiver. [Review the results and use MCP](docs/intake-motion.md), [get the mount STEPs](examples/intake-motion.zip) or [film your own prototype](docs/filming-mechanisms.md).

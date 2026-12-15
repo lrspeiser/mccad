@@ -2,6 +2,8 @@
 
 [Watch two machine slide tests](../examples/milestones/79-video-tracking.mp4) · [Download the synthetic clips, STEP models and results](../examples/video-carriage.zip) · [Filming checklist](filming-mechanisms.md)
 
+For rotating links, clock alignment and new guide shapes, see [prototype studies](prototype-studies.md).
+
 An agent can use the 0.19.18 development engine to answer two different questions.
 
 * **Where does movement slow down?** Track parts through a conveyor, dispenser or sorting fixture. Compare the times an item is visible in each region with the cycle the user expects. A single camera can often locate a pause even when it cannot establish the cause.
