@@ -874,6 +874,198 @@
         }
       }
     },
+    "/v2/robots/articulate": {
+      "post": {
+        "operationId": "robotArticulate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Mechanism"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/motion/pose": {
+      "post": {
+        "operationId": "robotMotionPose",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Repose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/motion/compare": {
+      "post": {
+        "operationId": "robotMotionCompare",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Comparison"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/video/review": {
+      "post": {
+        "operationId": "robotVideoReview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/robots/fleet": {
       "post": {
         "operationId": "robotHybridStudy",
@@ -9571,6 +9763,119 @@
         "title": "BranchWire",
         "type": "object"
       },
+      "Bridge": {
+        "additionalProperties": false,
+        "description": "Pair of existing vertical holes at each end, in unshifted host and donor coordinates.",
+        "properties": {
+          "frame": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Frame",
+            "type": "string"
+          },
+          "flange": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Flange",
+            "type": "string"
+          },
+          "frame_xy": {
+            "items": {
+              "items": {
+                "maximum": 3000,
+                "minimum": -3000,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Frame Xy",
+            "type": "array"
+          },
+          "flange_xy": {
+            "items": {
+              "items": {
+                "maximum": 3000,
+                "minimum": -3000,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Flange Xy",
+            "type": "array"
+          },
+          "replaces": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Replaces",
+            "type": "array"
+          },
+          "tower_forward": {
+            "default": false,
+            "title": "Tower Forward",
+            "type": "boolean"
+          },
+          "rise_mm": {
+            "default": 0,
+            "description": "Pad elevation above frame for existing pan or spacer",
+            "maximum": 60,
+            "minimum": 0,
+            "title": "Rise Mm",
+            "type": "number"
+          },
+          "link_z_mm": {
+            "maximum": 3000,
+            "minimum": -3000,
+            "title": "Link Z Mm",
+            "type": "number"
+          },
+          "jog_x_mm": {
+            "maximum": 3000,
+            "minimum": -3000,
+            "title": "Jog X Mm",
+            "type": "number"
+          },
+          "bar_mm": {
+            "default": 16,
+            "maximum": 50,
+            "minimum": 14,
+            "title": "Bar Mm",
+            "type": "number"
+          },
+          "depth_mm": {
+            "default": 18,
+            "maximum": 60,
+            "minimum": 6,
+            "title": "Depth Mm",
+            "type": "number"
+          },
+          "hole_mm": {
+            "default": 5.3,
+            "maximum": 10,
+            "minimum": 3,
+            "title": "Hole Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "frame",
+          "flange",
+          "frame_xy",
+          "flange_xy",
+          "link_z_mm",
+          "jog_x_mm"
+        ],
+        "title": "Bridge",
+        "type": "object"
+      },
       "Build": {
         "additionalProperties": false,
         "properties": {
@@ -10612,6 +10917,26 @@
           "as_of"
         ],
         "title": "CompareFasteners",
+        "type": "object"
+      },
+      "Comparison": {
+        "additionalProperties": false,
+        "properties": {
+          "handles": {
+            "items": {
+              "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Handles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handles"
+        ],
+        "title": "Comparison",
         "type": "object"
       },
       "Concentric": {
@@ -17836,6 +18161,166 @@
         "title": "MeasurementSelector",
         "type": "object"
       },
+      "Mechanism": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate": {
+            "pattern": "^(parent-[a-z][a-z0-9_-]{0,26}|swap-[0-9]+-[0-9]+)$",
+            "title": "Candidate",
+            "type": "string"
+          },
+          "hinge": {
+            "$ref": "#/components/schemas/mccad__articulation__Hinge"
+          },
+          "receiver_xz_mm": {
+            "items": {
+              "maximum": 3000,
+              "minimum": -3000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Receiver Xz Mm",
+            "type": "array"
+          },
+          "receiver_ref": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Receiver Ref",
+            "type": "string"
+          },
+          "receiver_moving_group": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Receiver Moving Group"
+          },
+          "receiver_direction_deg": {
+            "default": 0,
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Receiver Direction Deg",
+            "type": "number"
+          },
+          "receiver_datum_xz_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 3000,
+                  "minimum": -3000,
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Receiver Datum Xz Mm"
+          },
+          "mounts": {
+            "items": {
+              "$ref": "#/components/schemas/Bridge"
+            },
+            "maxItems": 2,
+            "title": "Mounts",
+            "type": "array"
+          },
+          "source_pairs": {
+            "items": {
+              "items": {
+                "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 6,
+            "title": "Source Pairs",
+            "type": "array"
+          },
+          "step_deg": {
+            "default": 4,
+            "maximum": 15,
+            "minimum": 1,
+            "title": "Step Deg",
+            "type": "number"
+          },
+          "od_mm": {
+            "default": 114.3,
+            "maximum": 350,
+            "minimum": 20,
+            "title": "Od Mm",
+            "type": "number"
+          },
+          "id_mm": {
+            "default": 101.6,
+            "maximum": 350,
+            "minimum": 0,
+            "title": "Id Mm",
+            "type": "number"
+          },
+          "length_mm": {
+            "default": 301.625,
+            "maximum": 700,
+            "minimum": 20,
+            "title": "Length Mm",
+            "type": "number"
+          },
+          "min_floor_mm": {
+            "default": 3,
+            "maximum": 80,
+            "minimum": 0,
+            "title": "Min Floor Mm",
+            "type": "number"
+          },
+          "edge_margin_mm": {
+            "default": 5,
+            "maximum": 80,
+            "minimum": 0,
+            "title": "Edge Margin Mm",
+            "type": "number"
+          },
+          "max_flex_mm": {
+            "default": 25,
+            "maximum": 150,
+            "minimum": 0,
+            "title": "Max Flex Mm",
+            "type": "number"
+          },
+          "max_free_span_mm": {
+            "default": 80,
+            "maximum": 500,
+            "minimum": 0,
+            "title": "Max Free Span Mm",
+            "type": "number"
+          },
+          "study": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Study",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate",
+          "hinge",
+          "receiver_xz_mm",
+          "receiver_ref",
+          "study"
+        ],
+        "title": "Mechanism",
+        "type": "object"
+      },
       "MemberPage": {
         "additionalProperties": false,
         "properties": {
@@ -21111,6 +21596,52 @@
         "title": "Replay",
         "type": "object"
       },
+      "Repose": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "frame": {
+            "maximum": 360,
+            "minimum": 0,
+            "title": "Frame",
+            "type": "integer"
+          },
+          "rocker_sample": {
+            "anyOf": [
+              {
+                "maximum": 36,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Rocker Sample"
+          },
+          "format": {
+            "default": "glb",
+            "enum": [
+              "glb",
+              "both",
+              "step"
+            ],
+            "title": "Format",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle",
+          "frame"
+        ],
+        "title": "Repose",
+        "type": "object"
+      },
       "Request": {
         "additionalProperties": false,
         "properties": {
@@ -22303,6 +22834,50 @@
         "title": "RobotModule",
         "type": "object"
       },
+      "Rocker": {
+        "additionalProperties": false,
+        "description": "An independently pivoting upper roller carried by the main arm.",
+        "properties": {
+          "axis": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Axis",
+            "type": "array"
+          },
+          "moving": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Moving",
+            "type": "array"
+          },
+          "angles_deg": {
+            "items": {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            "maxItems": 36,
+            "minItems": 1,
+            "title": "Angles Deg",
+            "type": "array"
+          }
+        },
+        "required": [
+          "axis",
+          "moving",
+          "angles_deg"
+        ],
+        "title": "Rocker",
+        "type": "object"
+      },
       "Route": {
         "additionalProperties": false,
         "properties": {
@@ -22973,6 +23548,63 @@
           "value"
         ],
         "title": "SetMate",
+        "type": "object"
+      },
+      "SideCalibration": {
+        "additionalProperties": false,
+        "description": "Known pose with the marker on the arm, from a locked side view of the same CAD revision.",
+        "properties": {
+          "pivot": {
+            "items": {
+              "exclusiveMaximum": 65536,
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Pivot",
+            "type": "array"
+          },
+          "reference": {
+            "items": {
+              "exclusiveMaximum": 65536,
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Reference",
+            "type": "array"
+          },
+          "reference_deg": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Reference Deg",
+            "type": "number"
+          },
+          "sign": {
+            "default": 1,
+            "enum": [
+              -1,
+              1
+            ],
+            "title": "Sign",
+            "type": "integer"
+          },
+          "localization_error_px": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 25,
+            "title": "Localization Error Px",
+            "type": "number"
+          }
+        },
+        "required": [
+          "pivot",
+          "reference",
+          "reference_deg"
+        ],
+        "title": "SideCalibration",
         "type": "object"
       },
       "SimulateCAM": {
@@ -26488,6 +27120,81 @@
         "title": "Tree",
         "type": "object"
       },
+      "Trial": {
+        "additionalProperties": false,
+        "properties": {
+          "start_frame": {
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "Start Frame",
+            "type": "integer"
+          },
+          "end_frame": {
+            "maximum": 10000000,
+            "minimum": 0,
+            "title": "End Frame",
+            "type": "integer"
+          },
+          "event": {
+            "enum": [
+              "attempt",
+              "deployment",
+              "context"
+            ],
+            "title": "Event",
+            "type": "string"
+          },
+          "result": {
+            "default": "unknown",
+            "enum": [
+              "received",
+              "miss",
+              "retry",
+              "intervention",
+              "unknown"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "continuous_visibility": {
+            "default": false,
+            "title": "Continuous Visibility",
+            "type": "boolean"
+          },
+          "stop_marker": {
+            "anyOf": [
+              {
+                "items": {
+                  "exclusiveMaximum": 65536,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stop Marker"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 240,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_frame",
+          "end_frame",
+          "event"
+        ],
+        "title": "Trial",
+        "type": "object"
+      },
       "TriangularProcess": {
         "additionalProperties": false,
         "properties": {
@@ -26691,6 +27398,79 @@
           "document"
         ],
         "title": "VendorSelector",
+        "type": "object"
+      },
+      "VideoReview": {
+        "additionalProperties": false,
+        "properties": {
+          "clip_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "title": "Clip Id",
+            "type": "string"
+          },
+          "view": {
+            "enum": [
+              "match",
+              "oblique",
+              "top",
+              "locked-side"
+            ],
+            "title": "View",
+            "type": "string"
+          },
+          "fps": {
+            "description": "Recorded frames per second, before any slow motion conversion",
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Fps",
+            "type": "number"
+          },
+          "trials": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "maxItems": 300,
+            "minItems": 1,
+            "title": "Trials",
+            "type": "array"
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Motion"
+          },
+          "calibration": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SideCalibration"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "same_revision": {
+            "default": false,
+            "title": "Same Revision",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clip_id",
+          "view",
+          "fps",
+          "trials"
+        ],
+        "title": "VideoReview",
         "type": "object"
       },
       "ViewSection": {
@@ -27794,6 +28574,137 @@
           "min_sheet_mm"
         ],
         "title": "Access",
+        "type": "object"
+      },
+      "mccad__articulation__Hinge": {
+        "additionalProperties": false,
+        "description": "Angles relative to imported pose. Positive lifts the front. Axis parallel to lateral Y.",
+        "properties": {
+          "axis": {
+            "description": "Left and right shaft or concentric round hub IDs",
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Axis",
+            "type": "array"
+          },
+          "moving": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 80,
+            "minItems": 1,
+            "title": "Moving",
+            "type": "array"
+          },
+          "rocker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rocker"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "stow_deg": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Stow Deg",
+            "type": "number"
+          },
+          "deploy_deg": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Deploy Deg",
+            "type": "number"
+          },
+          "angle_offsets": {
+            "items": {
+              "maximum": 180,
+              "minimum": -180,
+              "type": "number"
+            },
+            "maxItems": 61,
+            "minItems": 1,
+            "title": "Angle Offsets",
+            "type": "array"
+          },
+          "lower": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Lower",
+            "type": "string"
+          },
+          "upper": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Upper",
+            "type": "string"
+          },
+          "lower_core_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 250,
+            "title": "Lower Core Radius Mm",
+            "type": "number"
+          },
+          "upper_core_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 250,
+            "title": "Upper Core Radius Mm",
+            "type": "number"
+          },
+          "lower_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 250,
+            "title": "Lower Radius Mm",
+            "type": "number"
+          },
+          "upper_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 250,
+            "title": "Upper Radius Mm",
+            "type": "number"
+          },
+          "compliant": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Compliant",
+            "type": "array"
+          },
+          "exit_xz_mm": {
+            "description": "Guide exit in deployed donor frame before any swap offset",
+            "items": {
+              "maximum": 3000,
+              "minimum": -3000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Exit Xz Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "axis",
+          "moving",
+          "stow_deg",
+          "deploy_deg",
+          "lower",
+          "upper",
+          "lower_core_radius_mm",
+          "upper_core_radius_mm",
+          "lower_radius_mm",
+          "upper_radius_mm",
+          "exit_xz_mm"
+        ],
+        "title": "Hinge",
         "type": "object"
       },
       "mccad__assembly_edit__Replace": {

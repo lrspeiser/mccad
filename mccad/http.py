@@ -25,6 +25,14 @@ from .agent_sessions import (
     agent_session_tool,
 )
 from .api import PROJECT_ROOT, Build, Request, build, catalog, explore, outputs
+from .articulation import (
+    Comparison,
+    Mechanism,
+    Repose,
+    robot_articulate,
+    robot_motion_compare,
+    robot_motion_pose,
+)
 from .assembly_edit import (
     AssemblyEdit,
     AssemblyRevision,
@@ -213,6 +221,7 @@ from .robot_fleet import ExportHybrid, FleetStudy, robot_hybrid_export, robot_hy
 from .robot_hybrid import RobotHybrid, robot_hybrid_preview
 from .robot_inputs import RobotHistory, robot_inputs
 from .robot_systems import Inventory, MountCheck, robot_mount_check, robot_subsystems
+from .robot_video import VideoReview, robot_video_review
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -283,6 +292,10 @@ COMMANDS = {
     "/v2/robots/subsystems": (Inventory, robot_subsystems),
     "/v2/robots/field": (FieldTest, robot_field),
     "/v2/robots/mount": (MountCheck, robot_mount_check),
+    "/v2/robots/articulate": (Mechanism, robot_articulate),
+    "/v2/robots/motion/pose": (Repose, robot_motion_pose),
+    "/v2/robots/motion/compare": (Comparison, robot_motion_compare),
+    "/v2/robots/video/review": (VideoReview, robot_video_review),
     "/v2/robots/fleet": (FleetStudy, robot_hybrid_study),
     "/v2/robots/export": (ExportHybrid, robot_hybrid_export),
     "/v2/robots/compare": (RobotComparison, robot_compare),

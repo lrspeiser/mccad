@@ -6,6 +6,8 @@ These examples span several releases. Each replay or dataset shows a specific bu
 
 ## Pictures and robot comparisons
 
+[Articulated intake study](docs/intake-motion.md) · [Deployment](examples/milestones/75-intake-deployment.mp4) · [Mounted swaps](examples/milestones/76-hybrid-mounts.mp4) · [Handoff](examples/milestones/77-coral-handoff.mp4) · [Mount revision](examples/milestones/78-mount-revision.mp4) · [Ten runs and mount STEPs](examples/intake-motion.zip) · [How to film a test](docs/filming-mechanisms.md)
+
 [Team 971 × Team 2046 · full example and MCP commands](docs/reefscape.md) · [Three-view reconstruction](examples/milestones/70-three-views.mp4) · [Subsystem recognition](examples/milestones/71-robot-recognition.mp4) · [Intake swaps](examples/milestones/72-intake-swaps.mp4) · [Field and fatigue](examples/milestones/73-field-and-fatigue.mp4) · [Why pickup stops matter](examples/milestones/74-pickup-stops.mp4) · [Results and CSV](examples/reefscape-study.zip) · [Editable three-view examples](examples/three-views.zip)
 
 [Setup, assumptions and MCP commands](docs/vision-and-robots.md) · [Download CAD, drawings and simulation records](examples/vision-and-robots.zip)

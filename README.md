@@ -10,6 +10,8 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 
 ## New in the development build
 
+**See what moves.** [Deploy both intakes](examples/milestones/75-intake-deployment.mp4), [inspect the CAD mounts](examples/milestones/76-hybrid-mounts.mp4) and [trace the game piece](examples/milestones/77-coral-handoff.mp4). [A lower mount](examples/milestones/78-mount-revision.mp4) restores reach but leaves a longer gap to the receiver. [Review the results and use MCP](docs/intake-motion.md), [get the mount STEPs](examples/intake-motion.zip) or [film your own prototype](docs/filming-mechanisms.md).
+
 **Compare real robots.** [Fiddler and Bearracuda](docs/reefscape.md) show how McCAD reads two teams’ STEP assemblies, detects a bumper collision, tries 204 placements with ten support choices each and replays a scoring route. [Watch the intake swaps](examples/milestones/72-intake-swaps.mp4) and [check the simulated route](examples/milestones/73-field-and-fatigue.mp4). The imported fleet tools run through workspace MCP or HTTP. The Mac viewer can open each resulting concept.
 
 **Check a third photo.** In Brief choose **Three views**. Supply a plan, a front view and the right side. [See how the side catches excess material](examples/milestones/70-three-views.mp4). Agents can also combine separately photographed components into one editable assembly.

@@ -1,5 +1,7 @@
 # What is worth changing on a 2025 robot?
 
+> **Follow-up** · The [articulated study](intake-motion.md) supersedes the pickup assumptions below. The proposed 2046 intake on 971 misses floor pieces at this height. Both swaps need more work at the receiver.
+
 **First try moving the pickup stops.** McCAD found a promising layout with Team 2046's intake on Team 971's chassis. On a common, fixed route, that layout can reach two floor pieces the other three configurations miss. After moving the pickup stops, the unmodified 2046 robot matches the hybrid's modeled L1 output. There is no evidence that this swap improves competition performance.
 
 [Download the 2,040-row CSV, inputs and simulation traces](../examples/reefscape-study.zip) · [Compare pickup stops](../examples/milestones/74-pickup-stops.mp4) · [See the original CAD](../examples/milestones/71-robot-recognition.mp4) · [Inspect the two transfers](../examples/milestones/72-intake-swaps.mp4) · [Watch the field and rail checks](../examples/milestones/73-field-and-fatigue.mp4) · [Try three-view CAD](../examples/milestones/70-three-views.mp4)

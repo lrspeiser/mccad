@@ -2,11 +2,12 @@
 
 [Check a revised design](validation-cycle.md) covers saved specifications, review history, swept electrical branches, machining replay and desktop scene selection.
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 152 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 156 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
 | Picture reconstruction | [`image_trace`, `image_to_cad`](vision-and-robots.md) | Register oblique product photos and expose per-feature uncertainty. |
+| Intake motion | [`robot_articulate`, `robot_motion_pose`, `robot_motion_compare`, `robot_video_review`](intake-motion.md) | Check deployed swaps, passage and annotated evidence. Validate with calibrated trials. |
 | Imported robots | [`robot_subsystems`, `robot_hybrid_study`, `robot_hybrid_export`, `robot_field`, `robot_mount_check`](reefscape.md) | Attach adapters to measured mounting interfaces and validate moving pickup paths. |
 | Robot comparison | [`robot_inputs`, `robot_compare`, `robot_hybrid_preview`](vision-and-robots.md) | Support multi-interface adapters, steering dynamics and game-specific trials. |
 | Local agent sessions | `agent_session_start`, `agent_session_tool`, `agent_session_handoff` | [Discover the same 89 actions as native chat](agent-studies.md). Test every action under each permitted role. |

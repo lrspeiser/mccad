@@ -9,6 +9,7 @@ from .agent_sessions import SessionTool, StartSession, agent_session_handoff
 from .agent_sessions import agent_session_start as start_session
 from .agent_sessions import agent_session_tool as use_session
 from .api import Build, Request, build, catalog, explore
+from .articulation import robot_articulate, robot_motion_compare, robot_motion_pose
 from .assembly_edit import (
     AssemblyEdit,
     AssemblyRevision,
@@ -182,6 +183,7 @@ from .robot_fleet import robot_hybrid_export, robot_hybrid_study
 from .robot_hybrid import robot_hybrid_preview
 from .robot_inputs import robot_inputs
 from .robot_systems import robot_mount_check, robot_subsystems
+from .robot_video import robot_video_review
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -222,6 +224,10 @@ server.tool()(image_to_cad)
 server.tool()(robot_subsystems)
 server.tool()(robot_field)
 server.tool()(robot_mount_check)
+server.tool()(robot_articulate)
+server.tool()(robot_motion_pose)
+server.tool()(robot_motion_compare)
+server.tool()(robot_video_review)
 server.tool()(robot_hybrid_study)
 server.tool()(robot_hybrid_export)
 server.tool()(robot_compare)
