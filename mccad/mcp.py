@@ -177,8 +177,11 @@ from .revisions import (
     read,
 )
 from .robot_compare import robot_compare
+from .robot_field import robot_field
+from .robot_fleet import robot_hybrid_export, robot_hybrid_study
 from .robot_hybrid import robot_hybrid_preview
 from .robot_inputs import robot_inputs
+from .robot_systems import robot_mount_check, robot_subsystems
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -216,6 +219,11 @@ from .wiring import harness_assembly
 server = FastMCP("mccad")
 server.tool()(image_trace)
 server.tool()(image_to_cad)
+server.tool()(robot_subsystems)
+server.tool()(robot_field)
+server.tool()(robot_mount_check)
+server.tool()(robot_hybrid_study)
+server.tool()(robot_hybrid_export)
 server.tool()(robot_compare)
 server.tool()(robot_inputs)
 server.tool()(robot_hybrid_preview)

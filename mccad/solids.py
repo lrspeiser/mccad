@@ -57,6 +57,14 @@ def evaluate(features, order, sketch_points=None, evidence=None):
                 body = cq.Solid.makeCylinder(
                     op["radius"], op["height"], pnt=tuple(op["origin"]), dir=(0, 1, 0)
                 )
+            case "extrude_yz":
+                body = (
+                    cq.Workplane("YZ", origin=(op["x"], 0, 0))
+                    .polyline(op["profile"])
+                    .close()
+                    .extrude(op["height"])
+                    .val()
+                )
             case "extrude_xz":
                 # CadQuery XZ faces have a negative Y normal.
                 body = (

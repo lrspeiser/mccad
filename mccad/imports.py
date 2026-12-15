@@ -42,12 +42,13 @@ def prepare(path, cache):
     cache.mkdir(exist_ok=True)
     groups = {}
     info = {}
+    empty = []
     if path.suffix == ".brep":
         info = source_info(path)
         defs, items = collect_brep(path, cache)
     else:
         doc = read(path, info)
-        defs, items = collect(doc, cache, groups)
+        defs, items = collect(doc, cache, groups, empty=empty)
     audit(cache, defs, items)
     source = sha(path)
     save(cache, "source-info.json", info | {"sha256": source, "size": path.stat().st_size})
@@ -59,23 +60,30 @@ def prepare(path, cache):
             "definitions": defs,
             "instances": items,
             "groups": groups,
+            "empty_products": empty,
         },
     )
 
 
 def import_worker(*args):
     """Give each source parser a fresh kernel, including its XDE driver state."""
+    # Complex robot assemblies can spend over 30 minutes validating individual
+    # imported solids. Scale the preparation budget, keeping the smaller limit
+    # for file inspection and routine parts.
+    seconds = 1800
+    if args[0] == "--prepare":
+        seconds += min(3600, max(0, Path(args[1]).stat().st_size // (1024 * 1024) - 100) * 12)
     try:
         return subprocess.run(
             [sys.executable, "-m", "mccad.imports", *map(str, args)],
             check=True,
-            timeout=1800,
+            timeout=seconds,
             env=worker_env(),
             capture_output=True,
             text=True,
         ).stdout
     except subprocess.TimeoutExpired as exc:
-        raise RuntimeError("CAD import exceeded the worker time limit") from exc
+        raise RuntimeError(f"CAD import exceeded the {seconds} second worker time limit") from exc
     except subprocess.CalledProcessError as exc:
         lines = exc.stderr.strip().splitlines()
         message = lines[-1][:500] if lines else f"worker exited with code {exc.returncode}"

@@ -793,6 +793,7 @@ arena = [
     { name = "mujoco" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "shapely" },
 ]
 fea = [
     { name = "gmsh" },
@@ -841,6 +842,7 @@ requires-dist = [
     { name = "scipy", marker = "extra == 'arena'", specifier = ">=1.15,<2" },
     { name = "scipy", marker = "extra == 'fea'", specifier = ">=1.15,<2" },
     { name = "scipy", marker = "extra == 'vision'", specifier = ">=1.15,<2" },
+    { name = "shapely", marker = "extra == 'arena'", specifier = "==2.1.2" },
     { name = "shapely", marker = "extra == 'fea'", specifier = "==2.1.2" },
     { name = "shapely", marker = "extra == 'vision'", specifier = "==2.1.2" },
     { name = "starlette", specifier = ">=0.49,<2" },

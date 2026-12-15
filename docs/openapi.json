@@ -730,6 +730,246 @@
         }
       }
     },
+    "/v2/robots/subsystems": {
+      "post": {
+        "operationId": "robotSubsystems",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mccad__robot_systems__Inventory"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/field": {
+      "post": {
+        "operationId": "robotField",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FieldTest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/mount": {
+      "post": {
+        "operationId": "robotMountCheck",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MountCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/fleet": {
+      "post": {
+        "operationId": "robotHybridStudy",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FleetStudy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/robots/export": {
+      "post": {
+        "operationId": "robotHybridExport",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportHybrid"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/robots/compare": {
       "post": {
         "operationId": "robotCompare",
@@ -7786,6 +8026,37 @@
         "title": "AccessZone",
         "type": "object"
       },
+      "Action": {
+        "additionalProperties": false,
+        "properties": {
+          "xy": {
+            "items": {
+              "maximum": 18,
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Xy",
+            "type": "array"
+          },
+          "action": {
+            "default": "move",
+            "enum": [
+              "move",
+              "collect",
+              "drop"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "xy"
+        ],
+        "title": "Action",
+        "type": "object"
+      },
       "AddComment": {
         "additionalProperties": false,
         "properties": {
@@ -8587,7 +8858,7 @@
           },
           "inventory": {
             "items": {
-              "$ref": "#/components/schemas/Inventory"
+              "$ref": "#/components/schemas/mccad__bom__Inventory"
             },
             "maxItems": 128,
             "title": "Inventory",
@@ -8686,7 +8957,7 @@
           },
           "inventory": {
             "items": {
-              "$ref": "#/components/schemas/Inventory"
+              "$ref": "#/components/schemas/mccad__bom__Inventory"
             },
             "maxItems": 128,
             "title": "Inventory",
@@ -8730,6 +9001,98 @@
           }
         },
         "title": "BOMInputs",
+        "type": "object"
+      },
+      "Beam": {
+        "additionalProperties": false,
+        "description": "Proposed pair of solid rails. N, mm, MPa. Illustrative material inputs only.",
+        "properties": {
+          "modulus_mpa": {
+            "default": 69000,
+            "exclusiveMinimum": 0,
+            "maximum": 1000000.0,
+            "title": "Modulus Mpa",
+            "type": "number"
+          },
+          "yield_mpa": {
+            "default": 240,
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Yield Mpa",
+            "type": "number"
+          },
+          "ultimate_mpa": {
+            "default": 290,
+            "exclusiveMinimum": 0,
+            "maximum": 6000,
+            "title": "Ultimate Mpa",
+            "type": "number"
+          },
+          "reference_amplitude_mpa": {
+            "default": 75,
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "title": "Reference Amplitude Mpa",
+            "type": "number"
+          },
+          "reference_cycles": {
+            "default": 1000000,
+            "maximum": 10000000000,
+            "minimum": 1,
+            "title": "Reference Cycles",
+            "type": "integer"
+          },
+          "exponent": {
+            "default": 5,
+            "maximum": 15,
+            "minimum": 1,
+            "title": "Exponent",
+            "type": "number"
+          },
+          "cycles": {
+            "default": 100000,
+            "maximum": 10000000000,
+            "minimum": 1,
+            "title": "Cycles",
+            "type": "integer"
+          },
+          "density_kg_m3": {
+            "default": 2700,
+            "exclusiveMinimum": 0,
+            "maximum": 30000,
+            "title": "Density Kg M3",
+            "type": "number"
+          },
+          "dynamic_factor": {
+            "default": 2.5,
+            "exclusiveMinimum": 1,
+            "maximum": 20,
+            "title": "Dynamic Factor",
+            "type": "number"
+          },
+          "stress_concentration": {
+            "default": 1.6,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Stress Concentration",
+            "type": "number"
+          },
+          "allowable_mm": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Allowable Mm",
+            "type": "number"
+          },
+          "min_factor": {
+            "default": 2,
+            "maximum": 20,
+            "minimum": 1,
+            "title": "Min Factor",
+            "type": "number"
+          }
+        },
+        "title": "Beam",
         "type": "object"
       },
       "BoardDuty": {
@@ -10230,7 +10593,7 @@
           },
           "inventory": {
             "items": {
-              "$ref": "#/components/schemas/Inventory"
+              "$ref": "#/components/schemas/mccad__bom__Inventory"
             },
             "maxItems": 16,
             "title": "Inventory",
@@ -11964,6 +12327,167 @@
         "title": "EngineeringLimit",
         "type": "object"
       },
+      "Entrant": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9_-]{0,26}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "forward": {
+            "default": "+x",
+            "enum": [
+              "+x",
+              "-x",
+              "+y",
+              "-y",
+              "+z",
+              "-z"
+            ],
+            "title": "Forward",
+            "type": "string"
+          },
+          "up": {
+            "default": "+z",
+            "enum": [
+              "+x",
+              "-x",
+              "+y",
+              "-y",
+              "+z",
+              "-z"
+            ],
+            "title": "Up",
+            "type": "string"
+          },
+          "ground_center_mm": {
+            "items": {
+              "maximum": 50000,
+              "minimum": -50000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Ground Center Mm",
+            "type": "array"
+          },
+          "modules": {
+            "description": "Intake groups. Leave empty to use a unique top-level intake.",
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Modules",
+            "type": "array"
+          },
+          "ignore": {
+            "description": "Confirmed reference objects only, e.g. camera cones. Exclusions are explicit.",
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Ignore",
+            "type": "array"
+          },
+          "pickup": {
+            "description": "Roller occurrence or group inside the intake. Uses the midpoint of its X envelope.",
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Pickup",
+            "type": "string"
+          },
+          "retained_kg": {
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Retained Kg",
+            "type": "number"
+          },
+          "module_kg": {
+            "maximum": 100,
+            "minimum": 0.1,
+            "title": "Module Kg",
+            "type": "number"
+          },
+          "track_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 4000,
+            "title": "Track Mm",
+            "type": "number"
+          },
+          "wheelbase_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 4000,
+            "title": "Wheelbase Mm",
+            "type": "number"
+          },
+          "retained_cg_mm": {
+            "items": {
+              "maximum": 50000,
+              "minimum": -50000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Retained Cg Mm",
+            "type": "array"
+          },
+          "module_cg_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 50000,
+                  "minimum": -50000,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Module Cg Mm"
+          },
+          "release_x_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Release X M",
+            "type": "number"
+          },
+          "release_z_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Release Z M",
+            "type": "number"
+          },
+          "drive": {
+            "$ref": "#/components/schemas/DriveSpec"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "ground_center_mm",
+          "pickup",
+          "retained_kg",
+          "module_kg",
+          "track_mm",
+          "wheelbase_mm",
+          "release_x_m",
+          "release_z_m"
+        ],
+        "title": "Entrant",
+        "type": "object"
+      },
       "Envelope": {
         "additionalProperties": false,
         "properties": {
@@ -12203,6 +12727,37 @@
           }
         },
         "title": "ExportCAD",
+        "type": "object"
+      },
+      "ExportHybrid": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "candidate": {
+            "pattern": "^swap-[0-9]+-[0-9]+$",
+            "title": "Candidate",
+            "type": "string"
+          },
+          "format": {
+            "default": "glb",
+            "enum": [
+              "glb",
+              "step",
+              "both"
+            ],
+            "title": "Format",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle",
+          "candidate"
+        ],
+        "title": "ExportHybrid",
         "type": "object"
       },
       "ExternalEvidence": {
@@ -12529,6 +13084,93 @@
         "title": "Feed",
         "type": "object"
       },
+      "FieldTest": {
+        "additionalProperties": false,
+        "properties": {
+          "routine": {
+            "$ref": "#/components/schemas/Routine"
+          },
+          "drive": {
+            "$ref": "#/components/schemas/DriveSpec"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/RobotMission"
+          },
+          "mass_kg": {
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "rear_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Rear M",
+            "type": "number"
+          },
+          "front_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Front M",
+            "type": "number"
+          },
+          "half_width_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Half Width M",
+            "type": "number"
+          },
+          "pickup_enabled": {
+            "default": true,
+            "title": "Pickup Enabled",
+            "type": "boolean"
+          },
+          "pickup_x_m": {
+            "maximum": 4,
+            "minimum": 0,
+            "title": "Pickup X M",
+            "type": "number"
+          },
+          "release_x_m": {
+            "description": "Rearward distance to coral center at release",
+            "maximum": 4,
+            "minimum": 0,
+            "title": "Release X M",
+            "type": "number"
+          },
+          "release_z_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 4,
+            "title": "Release Z M",
+            "type": "number"
+          },
+          "exit_mps": {
+            "default": 0,
+            "maximum": 6,
+            "minimum": 0,
+            "title": "Exit Mps",
+            "type": "number"
+          },
+          "accel_limit_mps2": {
+            "default": 4,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
+            "title": "Accel Limit Mps2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mass_kg",
+          "rear_m",
+          "front_m",
+          "half_width_m",
+          "pickup_x_m",
+          "release_x_m",
+          "release_z_m"
+        ],
+        "title": "FieldTest",
+        "type": "object"
+      },
       "Fit": {
         "additionalProperties": false,
         "properties": {
@@ -12711,6 +13353,113 @@
           "runout_mm"
         ],
         "title": "FlatEndMill",
+        "type": "object"
+      },
+      "FleetStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "robots": {
+            "items": {
+              "$ref": "#/components/schemas/Entrant"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Robots",
+            "type": "array"
+          },
+          "shift_mm": {
+            "items": {
+              "maximum": 1500,
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 60,
+            "minItems": 1,
+            "title": "Shift Mm",
+            "type": "array"
+          },
+          "lift_mm": {
+            "items": {
+              "maximum": 600,
+              "minimum": -300,
+              "type": "number"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Lift Mm",
+            "type": "array"
+          },
+          "rail_width_mm": {
+            "items": {
+              "maximum": 300,
+              "minimum": 1,
+              "type": "number"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Rail Width Mm",
+            "type": "array"
+          },
+          "rail_height_mm": {
+            "items": {
+              "maximum": 300,
+              "minimum": 1,
+              "type": "number"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Rail Height Mm",
+            "type": "array"
+          },
+          "base_span_mm": {
+            "default": 80,
+            "maximum": 1000,
+            "minimum": 10,
+            "title": "Base Span Mm",
+            "type": "number"
+          },
+          "min_floor_mm": {
+            "default": 2,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Min Floor Mm",
+            "type": "number"
+          },
+          "max_roller_bottom_mm": {
+            "default": 115,
+            "maximum": 1000,
+            "minimum": 0,
+            "title": "Max Roller Bottom Mm",
+            "type": "number"
+          },
+          "max_front_mm": {
+            "default": 1100,
+            "exclusiveMinimum": 0,
+            "maximum": 4000,
+            "title": "Max Front Mm",
+            "type": "number"
+          },
+          "min_separation_mm": {
+            "default": 1,
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Min Separation Mm",
+            "type": "number"
+          },
+          "material": {
+            "$ref": "#/components/schemas/Beam"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/RobotMission"
+          },
+          "routine": {
+            "$ref": "#/components/schemas/Routine"
+          }
+        },
+        "required": [
+          "robots"
+        ],
+        "title": "FleetStudy",
         "type": "object"
       },
       "Footprint": {
@@ -14051,13 +14800,22 @@
             "title": "Branch",
             "type": "string"
           },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ImagePart"
+            },
+            "maxItems": 8,
+            "title": "Components",
+            "type": "array"
+          },
           "mode": {
             "default": "flat",
             "enum": [
               "flat",
               "turned",
               "paired",
-              "proposal"
+              "proposal",
+              "assembly"
             ],
             "title": "Mode",
             "type": "string"
@@ -14073,6 +14831,18 @@
             ],
             "default": null,
             "description": "Front view of the same object as the top reference, sharing the same left edge and overall X span."
+          },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PictureInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Right side, +Y across, Z up. Calibrated to the depth measured in the top view."
           },
           "proposal": {
             "anyOf": [
@@ -14161,6 +14931,145 @@
         "title": "ImageDesign",
         "type": "object"
       },
+      "ImagePart": {
+        "additionalProperties": false,
+        "description": "Per-component reference. Explicit positions avoid inferring occluded mates.",
+        "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Attachment"
+          },
+          "drawing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Drawing"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "foreground": {
+            "default": "auto",
+            "enum": [
+              "auto",
+              "ink",
+              "light",
+              "dark",
+              "alpha"
+            ],
+            "title": "Foreground",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "maximum": 254,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Threshold"
+          },
+          "keep_holes": {
+            "default": true,
+            "title": "Keep Holes",
+            "type": "boolean"
+          },
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "origin_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "mode": {
+            "default": "flat",
+            "enum": [
+              "flat",
+              "turned",
+              "paired"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "width_mm": {
+            "maximum": 4000,
+            "minimum": 1,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "thickness_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Thickness Mm"
+          },
+          "density_kg_m3": {
+            "default": 1200,
+            "exclusiveMinimum": 0,
+            "maximum": 30000,
+            "title": "Density Kg M3",
+            "type": "number"
+          },
+          "front": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PictureInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PictureInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "name",
+          "origin_mm",
+          "width_mm"
+        ],
+        "title": "ImagePart",
+        "type": "object"
+      },
       "ImagePreview": {
         "additionalProperties": false,
         "properties": {
@@ -14230,13 +15139,22 @@
             "title": "Branch",
             "type": "string"
           },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/ImagePart"
+            },
+            "maxItems": 8,
+            "title": "Components",
+            "type": "array"
+          },
           "mode": {
             "default": "flat",
             "enum": [
               "flat",
               "turned",
               "paired",
-              "proposal"
+              "proposal",
+              "assembly"
             ],
             "title": "Mode",
             "type": "string"
@@ -14252,6 +15170,18 @@
             ],
             "default": null,
             "description": "Front view of the same object as the top reference, sharing the same left edge and overall X span."
+          },
+          "right": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PictureInput"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Right side, +Y across, Z up. Calibrated to the depth measured in the top view."
           },
           "proposal": {
             "anyOf": [
@@ -15043,34 +15973,6 @@
           "point_mm"
         ],
         "title": "Interface",
-        "type": "object"
-      },
-      "Inventory": {
-        "additionalProperties": false,
-        "properties": {
-          "vendor": {
-            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
-            "title": "Vendor",
-            "type": "string"
-          },
-          "sku": {
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
-            "title": "Sku",
-            "type": "string"
-          },
-          "pieces": {
-            "maximum": 1000000000,
-            "minimum": 0,
-            "title": "Pieces",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "vendor",
-          "sku",
-          "pieces"
-        ],
-        "title": "Inventory",
         "type": "object"
       },
       "Invite": {
@@ -17323,6 +18225,46 @@
           "tracks"
         ],
         "title": "MotionCase",
+        "type": "object"
+      },
+      "MountCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "length_mm": {
+            "maximum": 3000,
+            "minimum": 5,
+            "title": "Length Mm",
+            "type": "number"
+          },
+          "width_mm": {
+            "maximum": 300,
+            "minimum": 1,
+            "title": "Width Mm",
+            "type": "number"
+          },
+          "height_mm": {
+            "maximum": 300,
+            "minimum": 1,
+            "title": "Height Mm",
+            "type": "number"
+          },
+          "load_kg": {
+            "maximum": 200,
+            "minimum": 0.01,
+            "title": "Load Kg",
+            "type": "number"
+          },
+          "material": {
+            "$ref": "#/components/schemas/Beam"
+          }
+        },
+        "required": [
+          "length_mm",
+          "width_mm",
+          "height_mm",
+          "load_kg"
+        ],
+        "title": "MountCheck",
         "type": "object"
       },
       "MountingPlate": {
@@ -21460,6 +22402,123 @@
           "nets"
         ],
         "title": "RouteBoard",
+        "type": "object"
+      },
+      "Routine": {
+        "additionalProperties": false,
+        "description": "Blue alliance frame. +x forward. One preloaded coral, additional pieces on carpet.",
+        "properties": {
+          "start": {
+            "items": {
+              "maximum": 18,
+              "minimum": 0,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Start",
+            "type": "array"
+          },
+          "pieces": {
+            "items": {
+              "items": {
+                "maximum": 18,
+                "minimum": 0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 24,
+            "title": "Pieces",
+            "type": "array"
+          },
+          "preload": {
+            "default": true,
+            "title": "Preload",
+            "type": "boolean"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Actions",
+            "type": "array"
+          },
+          "duration_s": {
+            "default": 15,
+            "exclusiveMinimum": 0,
+            "maximum": 150,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "retarget_pickups": {
+            "default": false,
+            "title": "Retarget Pickups",
+            "type": "boolean"
+          },
+          "pickup_s": {
+            "default": 1.0,
+            "maximum": 15,
+            "minimum": 0.05,
+            "title": "Pickup S",
+            "type": "number"
+          },
+          "release_s": {
+            "default": 0.8,
+            "maximum": 15,
+            "minimum": 0.05,
+            "title": "Release S",
+            "type": "number"
+          },
+          "pickup_tolerance_m": {
+            "default": 0.12,
+            "exclusiveMinimum": 0,
+            "maximum": 0.4,
+            "title": "Pickup Tolerance M",
+            "type": "number"
+          },
+          "speed_limit_mps": {
+            "default": 3,
+            "maximum": 8,
+            "minimum": 0.05,
+            "title": "Speed Limit Mps",
+            "type": "number"
+          },
+          "brake_mps2": {
+            "default": 3,
+            "maximum": 15,
+            "minimum": 0.1,
+            "title": "Brake Mps2",
+            "type": "number"
+          },
+          "blockers": {
+            "items": {
+              "items": {
+                "maximum": 18,
+                "minimum": 0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 24,
+            "title": "Blockers",
+            "type": "array"
+          },
+          "trough_depth_m": {
+            "default": 0.25,
+            "exclusiveMinimum": 0.115,
+            "maximum": 0.6,
+            "title": "Trough Depth M",
+            "type": "number"
+          }
+        },
+        "title": "Routine",
         "type": "object"
       },
       "RunStructural": {
@@ -26784,6 +27843,34 @@
         "title": "Replace",
         "type": "object"
       },
+      "mccad__bom__Inventory": {
+        "additionalProperties": false,
+        "properties": {
+          "vendor": {
+            "pattern": "^[a-z][a-z0-9_-]{1,47}$",
+            "title": "Vendor",
+            "type": "string"
+          },
+          "sku": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$",
+            "title": "Sku",
+            "type": "string"
+          },
+          "pieces": {
+            "maximum": 1000000000,
+            "minimum": 0,
+            "title": "Pieces",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "vendor",
+          "sku",
+          "pieces"
+        ],
+        "title": "Inventory",
+        "type": "object"
+      },
       "mccad__eda__Access": {
         "additionalProperties": false,
         "properties": {
@@ -26920,6 +28007,59 @@
           "value"
         ],
         "title": "Replace",
+        "type": "object"
+      },
+      "mccad__robot_systems__Inventory": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "limit": {
+            "default": 40,
+            "maximum": 200,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "depth": {
+            "default": 4,
+            "maximum": 64,
+            "minimum": 1,
+            "title": "Depth",
+            "type": "integer"
+          }
+        },
+        "title": "Inventory",
         "type": "object"
       },
       "mccad__service__Payload": {
@@ -27726,6 +28866,45 @@
               "op",
               "profile",
               "y",
+              "height"
+            ]
+          },
+          {
+            "description": "Simple YZ loop, extruded from x toward +X.",
+            "type": "object",
+            "properties": {
+              "height": {
+                "type": "number",
+                "format": "double"
+              },
+              "op": {
+                "type": "string",
+                "const": "extrude_yz"
+              },
+              "profile": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "number",
+                    "format": "double"
+                  },
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "maxItems": 256,
+                "minItems": 3
+              },
+              "x": {
+                "type": "number",
+                "format": "double"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "op",
+              "profile",
+              "x",
               "height"
             ]
           },

@@ -68,6 +68,12 @@ struct DesktopApp: App {
                 else { throw ReviewError.invalid("Provide a validation run directory.") }
                 _ = try HarnessReview.load(item)
                 let model = try ReviewScene(data: item.checkedViewer())
+                if item.fabricationFiles.contains("export.json") {
+                    for name in item.fabricationFiles {
+                        _ = try item.checkedFile(item.folder.appendingPathComponent(name))
+                    }
+                    print(item.subtitle, item.fabricationFiles.count, "verified files")
+                }
                 for name in validation.scenes {
                     _ = try ReviewScene(data: item.checkedFile(item.folder.appendingPathComponent(name)))
                     if name.hasPrefix("candidate-") {

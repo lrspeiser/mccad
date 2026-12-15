@@ -41,11 +41,29 @@ class PictureInput(Strict):
         return self
 
 
+class ImagePart(PictureInput):
+    """Per-component reference. Explicit positions avoid inferring occluded mates."""
+
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,23}$")
+    origin_mm: list[float] = Field(min_length=3, max_length=3)
+    mode: Literal["flat", "turned", "paired"] = "flat"
+    width_mm: float = Field(ge=1, le=4000)
+    thickness_mm: float | None = None
+    density_kg_m3: float = Field(default=1200, gt=0, le=30000)
+    front: PictureInput | None = None
+    right: PictureInput | None = None
+
+
 class ImageDesign(WorkflowProject, PictureInput):
-    mode: Literal["flat", "turned", "paired", "proposal"] = "flat"
+    components: list[ImagePart] = Field(default_factory=list, max_length=8)
+    mode: Literal["flat", "turned", "paired", "proposal", "assembly"] = "flat"
     front: PictureInput | None = Field(
         default=None,
         description="Front view of the same object as the top reference, sharing the same left edge and overall X span.",
+    )
+    right: PictureInput | None = Field(
+        default=None,
+        description="Right side, +Y across, Z up. Calibrated to the depth measured in the top view.",
     )
     proposal: Custom | None = Field(
         default=None,
@@ -66,9 +84,21 @@ class ImageDesign(WorkflowProject, PictureInput):
 
     @model_validator(mode="after")
     def compatible(self):
+        if self.mode == "assembly":
+            if (
+                len({p.name for p in self.components}) != len(self.components)
+                or len(self.components) < 2
+            ):
+                raise ValueError("Give each of 2–8 photographed parts a unique name")
+        elif self.components:
+            raise ValueError("Use assembly mode with component references")
+        if self.right and not self.front:
+            raise ValueError("A right reference requires aligned top and front views")
         if self.mode == "paired" and not self.front:
             raise ValueError("Provide both a top view and a front view")
-        if self.front and (self.mode not in ("paired", "proposal") or self.view != "top"):
+        if self.front and (
+            self.mode not in ("paired", "proposal", "assembly") or self.view != "top"
+        ):
             raise ValueError(
                 "Use paired mode or a top-view proposal with the additional front view"
             )
@@ -78,7 +108,7 @@ class ImageDesign(WorkflowProject, PictureInput):
             raise ValueError("Use an ordinary editable source for the image proposal")
         if self.thickness_mm is not None and self.mode != "flat":
             raise ValueError("Thickness applies to a flat extrusion")
-        if self.mode != "proposal" and self.view != "top":
+        if self.mode not in ("proposal", "assembly") and self.view != "top":
             raise ValueError(
                 "Choose a projection only when checking a proposal. Turned parts use the front automatically."
             )
@@ -128,25 +158,78 @@ def picture(request):
 def extract(request):
     from .picture_trace import reconstruct
 
+    if request.mode == "assembly":
+        return reconstruct_product(request)
     img = picture(request)
     img.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
-    second = None
-    if request.front:
+
+    def extra(source):
+        if source is None:
+            return None
         front = request.model_copy(
             update={
-                **request.front.model_dump(exclude={"drawing"}),
-                "drawing": request.front.drawing,
+                **source.model_dump(exclude={"drawing"}),
+                "drawing": source.drawing,
+                "right": None,
                 "front": None,
             }
         )
         second = picture(front)
         second.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
-        second = (front, second)
-    return reconstruct(request, img, second)
+        return front, second
+
+    return reconstruct(request, img, extra(request.front), extra(request.right))
+
+
+def reconstruct_product(request):
+    graph = {"version": "model.v1", "unit": "mm", "features": {}, "parts": {}, "occurrences": {}}
+    rules = {}
+    evidence = {}
+    for index, part in enumerate(request.components):
+        item = ImageDesign(
+            project=request.project,
+            branch=request.branch,
+            simplify_px=request.simplify_px,
+            min_wall_mm=request.min_wall_mm,
+            min_iou=request.min_iou,
+            **part.model_dump(exclude={"name", "origin_mm"}),
+        )
+        source, trace, _ = extract(item)
+        if not trace["dimensions_supplied"] or any(
+            view.get("border_contact") or view.get("additional_regions")
+            for view in (trace, trace.get("front", {}), trace.get("right", {}))
+        ):
+            raise ValueError(
+                f"{part.name}: supply measured dimensions and isolate the complete part"
+            )
+        prefix = f"p{index}_"
+        for key, op in source.graph["features"].items():
+            graph["features"][prefix + key] = {
+                k: (prefix + v if k in ("left", "right", "stock", "tool") else v)
+                for k, v in op.items()
+            }
+        definition = source.graph["parts"]["product"]
+        graph["parts"][part.name] = definition | {"body": prefix + definition["body"]}
+        graph["occurrences"][part.name] = {"part": part.name, "origin": list(part.origin_mm)}
+        if rule := source.profile_rules.get("product"):
+            rules[part.name] = rule.model_dump() | {
+                "outer": prefix + rule.outer,
+                "cuts": {prefix + k: prefix + v for k, v in rule.cuts.items()},
+                "through": [prefix + k for k in rule.through],
+            }
+        evidence[part.name] = {"trace": trace, "origin_mm": list(part.origin_mm)}
+    proposed = Custom(kind="custom.v1", graph=graph, profile_rules=rules)
+    check = request.model_copy(update={"mode": "proposal", "components": [], "proposal": proposed})
+    source, report, masks = extract(check)
+    report.update(mode="assembly", components=evidence)
+    report["assumptions"] = [
+        "Photographed components at declared translations. Assembly views check the combined silhouette. Hidden fits, attachment and scale still need confirmation."
+    ]
+    return source, report, masks
 
 
 def image_trace(request: ImageDesign) -> dict[str, object]:
-    """Trace an attached photo or closed pen loops. Use paired mode with a front reference to infer depth and height from two aligned views. Returns editable geometry and assumptions before building. Use image_to_cad to build and compare a STEP preview."""
+    """Trace an attached photo or closed pen loops. Use paired mode with a front reference to infer depth and height from aligned views. Add right to recover side profiles from a third photo. In assembly mode supply isolated component images, dimensions and origins plus an overall reference. Returns editable geometry and assumptions before building. Use image_to_cad to build and compare a STEP preview."""
     source, report, _ = extract(request)
     return {"source": source.model_dump(), "trace": report}
 
@@ -168,6 +251,8 @@ def check_picture(root, reference):
     mask[0].save(root / "image-mask.png")
     if len(mask) > 1:
         mask[1].save(root / "front-mask.png")
+    if len(mask) > 2:
+        mask[2].save(root / "right-mask.png")
     worker("picture_check", root)
     return json.loads((root / "image-check.json").read_text())
 

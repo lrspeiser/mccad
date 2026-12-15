@@ -45,6 +45,7 @@ struct WorkflowPane: View {
     let adopted: (String, String, String) -> Void
     @State private var comparing = false
     @State private var drawing = [[CGPoint]]()
+    @State private var sideDrawing = [[CGPoint]]()
     @State private var elevation = [[CGPoint]]()
     @State private var showingPicture = false
     @State private var picture: WorkflowFile?
@@ -151,9 +152,9 @@ struct WorkflowPane: View {
                 RobotStudio(project: project, revision: revision, open: view)
             }
         }
-        .onChange(of: project) { _, _ in drawing = []; elevation = []; picture = nil; saveError = nil }
+        .onChange(of: project) { _, _ in drawing = []; elevation = []; sideDrawing = []; picture = nil; saveError = nil }
         .sheet(isPresented: $showingPicture) {
-            PictureStudio(project: project, base: chat.history.revision, file: picture, files: workflow.document.attachments, plan: $drawing, elevation: $elevation) { draft in
+            PictureStudio(project: project, base: chat.history.revision, file: picture, files: workflow.document.attachments, plan: $drawing, elevation: $elevation, right: $sideDrawing) { draft in
                 workflow.pictureDraft = draft
                 saveError = nil
                 view(draft.run)

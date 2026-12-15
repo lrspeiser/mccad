@@ -79,7 +79,7 @@ struct ValidationEvidence {
     }
     let robots: Comparison?
     let picture: PictureCheck?
-    let match, frontMatch: NSImage?
+    let match, frontMatch, rightMatch: NSImage?
     let wiring: Wiring?
     let machining: Machining?
     let checks: CheckList?
@@ -101,6 +101,7 @@ struct ValidationEvidence {
         machining = try read(files["machining-review.json"] != nil ? "machining-review.json" : "cam-sequence.json")
         robots = try read("robot-comparison.json")
         picture = try read("image-check.json")
+        rightMatch = files["right-match.png"] != nil ? NSImage(data: try item.checkedFile(item.folder.appendingPathComponent("right-match.png"))) : nil
         frontMatch = files["front-match.png"] != nil ? NSImage(data: try item.checkedFile(item.folder.appendingPathComponent("front-match.png"))) : nil
         match = files["image-match.png"] != nil ? NSImage(data: try item.checkedFile(item.folder.appendingPathComponent("image-match.png"))) : nil
         guard wiring != nil || machining != nil || checks != nil || robots != nil || picture != nil else { return nil }
@@ -137,6 +138,10 @@ struct ValidationPanel: View {
                     }
                     if let front = picture.front, let overlay = evidence.frontMatch {
                         Text(front.detail).font(.callout)
+                        Image(nsImage: overlay).resizable().scaledToFit().frame(maxHeight: 150)
+                    }
+                    if let right = picture.right, let overlay = evidence.rightMatch {
+                        Text(right.detail).font(.callout)
                         Image(nsImage: overlay).resizable().scaledToFit().frame(maxHeight: 150)
                     }
                     Text(picture.scope).font(.caption)

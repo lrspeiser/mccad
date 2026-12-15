@@ -208,8 +208,11 @@ from .revisions import (
     read,
 )
 from .robot_compare import RobotComparison, robot_compare
+from .robot_field import FieldTest, robot_field
+from .robot_fleet import ExportHybrid, FleetStudy, robot_hybrid_export, robot_hybrid_study
 from .robot_hybrid import RobotHybrid, robot_hybrid_preview
 from .robot_inputs import RobotHistory, robot_inputs
+from .robot_systems import Inventory, MountCheck, robot_mount_check, robot_subsystems
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -277,6 +280,11 @@ COMMANDS = {
     "/v2/eda/route": (RouteBoard, eda_route),
     "/v2/picture/trace": (ImageDesign, image_trace),
     "/v2/picture/preview": (ImagePreview, image_to_cad),
+    "/v2/robots/subsystems": (Inventory, robot_subsystems),
+    "/v2/robots/field": (FieldTest, robot_field),
+    "/v2/robots/mount": (MountCheck, robot_mount_check),
+    "/v2/robots/fleet": (FleetStudy, robot_hybrid_study),
+    "/v2/robots/export": (ExportHybrid, robot_hybrid_export),
     "/v2/robots/compare": (RobotComparison, robot_compare),
     "/v2/robots/inputs": (RobotHistory, robot_inputs),
     "/v2/robots/hybrid": (RobotHybrid, robot_hybrid_preview),

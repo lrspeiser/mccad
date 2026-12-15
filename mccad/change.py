@@ -199,6 +199,8 @@ def preview(
             detail = f"Projected overlap {match['iou']:.1%}, {match['seen_openings']} of {match['expected_openings']} visible openings."
             if front := match.get("front"):
                 detail += f" Front overlap {front['iou']:.1%}, {front['matched_openings']} of {front['expected_openings']} matched openings."
+            if right := match.get("right"):
+                detail += f" Right overlap {right['iou']:.1%}, {right['matched_openings']} of {right['expected_openings']} matched openings."
             if not match["dimensions_supplied"]:
                 detail += " Supply the reference width and any missing extrusion thickness."
             if match["status"] == "failed":

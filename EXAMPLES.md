@@ -6,6 +6,8 @@ These examples span several releases. Each replay or dataset shows a specific bu
 
 ## Pictures and robot comparisons
 
+[Team 971 × Team 2046 · full example and MCP commands](docs/reefscape.md) · [Three-view reconstruction](examples/milestones/70-three-views.mp4) · [Subsystem recognition](examples/milestones/71-robot-recognition.mp4) · [Intake swaps](examples/milestones/72-intake-swaps.mp4) · [Field and fatigue](examples/milestones/73-field-and-fatigue.mp4) · [Why pickup stops matter](examples/milestones/74-pickup-stops.mp4) · [Results and CSV](examples/reefscape-study.zip) · [Editable three-view examples](examples/three-views.zip)
+
 [Setup, assumptions and MCP commands](docs/vision-and-robots.md) · [Download CAD, drawings and simulation records](examples/vision-and-robots.zip)
 
 | Milestone | What to look for |

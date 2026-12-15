@@ -111,14 +111,16 @@ def compare(root):
         raise ValueError("Cannot compare an invalid STEP")
     shape = cq.Compound.makeCompound(bodies)
     result = project(root, shape, info, "image")
-    if second := info.get("front"):
-        result["front"] = project(
+    for which in ("front", "right"):
+        if not (second := info.get(which)):
+            continue
+        result[which] = project(
             root,
             shape,
             second | {"min_iou": info["min_iou"], "edge_budget_px": info["edge_budget_px"]},
-            "front",
+            which,
         )
-        result["checks"].update({"front_" + k: v for k, v in result["front"]["checks"].items()})
+        result["checks"].update({which + "_" + k: v for k, v in result[which]["checks"].items()})
     result.update(
         step_sha256=sha(step),
         status="failed"

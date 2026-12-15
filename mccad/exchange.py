@@ -222,8 +222,8 @@ def bodies(obj):
     return solids + list(free_shapes(obj))
 
 
-def collect(doc, root, groups=None):
-    return collect_rows(components(doc, groups), root, D.ColorTool_s(doc.Main()))
+def collect(doc, root, groups=None, *, empty=None):
+    return collect_rows(components(doc, groups), root, D.ColorTool_s(doc.Main()), empty=empty)
 
 
 def collect_brep(path, root):
@@ -233,11 +233,27 @@ def collect_brep(path, root):
     return collect_rows([("1", 1, ["BREP part"], cq.Location(), obj)], root)
 
 
-def collect_rows(rows, root, colors=None):
+def collect_rows(rows, root, colors=None, *, empty=None):
     occ = []
     defs = {}
+    by_definition = {}
     for key, d, names, loc, obj in rows:
-        for i, body in enumerate(bodies(obj)):
+        if d not in by_definition:
+            by_definition[d] = bodies(obj)
+        for i, body in enumerate(by_definition[d]):
+            # A STEP product can refer to an empty compound (e.g. a suppressed part).
+            # Preserve its address as metadata. Never assign a box or drop real surfaces.
+            if (
+                body.ShapeType() == "Compound"
+                and not body.Vertices()
+                and not body.Edges()
+                and not body.Faces()
+                and not body.Solids()
+            ):
+                if empty is None:
+                    raise ValueError(f"Empty STEP product {key}:{i}")
+                empty.append({"id": f"{key}:{i}", "names": names, "matrix": transform(loc)})
+                continue
             ref = f"{d}_{i}"
             if ref not in defs:
                 kind = body.ShapeType()
@@ -262,6 +278,8 @@ def collect_rows(rows, root, colors=None):
             )
             if len(occ) > 100000:
                 raise ValueError("occurrence limit")
+    if not occ:
+        raise ValueError("No geometric components in the source")
     save(root, "tree.json", {"definitions": defs, "instances": occ})
     return defs, occ
 

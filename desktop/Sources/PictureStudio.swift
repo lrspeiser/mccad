@@ -3,13 +3,14 @@ import SwiftUI
 
 struct PictureCheck: Decodable {
     struct Elevation: Decodable {
+        let view: String
         let iou: Double
         let matched_openings, expected_openings: Int
         var detail: String {
-            String(format: "Front · %.1f%% overlap · %d of %d matched openings", iou * 100, matched_openings, expected_openings)
+            view.capitalized + String(format: " · %.1f%% overlap · %d of %d matched openings", iou * 100, matched_openings, expected_openings)
         }
     }
-    let front: Elevation?
+    let front, right: Elevation?
     let status, mode, scope: String
     let iou, width_mm: Double
     let matched_openings, expected_openings: Int
@@ -26,8 +27,8 @@ struct PictureDraft: Decodable {
     let run, handle, revision: String
     let can_commit: Bool
     let image_check: PictureCheck
-    var label: String { image_check.mode == "paired" ? "Two-view part" : image_check.mode == "turned" ? "Turned profile" : "Extruded outline" }
-    var detail: String { "Saved " + label.lowercased() + " from the picture tool. " + image_check.detail + (image_check.front.map { ". " + $0.detail } ?? "") + ". " + image_check.assumptions.joined(separator: ". ") }
+    var label: String { image_check.right != nil ? "Three-view part" : image_check.mode == "paired" ? "Two-view part" : image_check.mode == "turned" ? "Turned profile" : "Extruded outline" }
+    var detail: String { "Saved " + label.lowercased() + " from the picture tool. " + image_check.detail + (image_check.front.map { ". " + $0.detail } ?? "") + (image_check.right.map { ". " + $0.detail } ?? "") + ". " + image_check.assumptions.joined(separator: ". ") }
     var base: String?
 }
 
@@ -39,17 +40,24 @@ struct PictureStudio: View {
     @Binding var plan: [[CGPoint]]
     @Binding var elevation: [[CGPoint]]
     @State private var frontID = ""
-    @State private var editFront = false
-    private var showingFront: Bool { mode == "paired" && editFront }
+    @Binding var right: [[CGPoint]]
+    @State private var rightID = ""
+    @State private var editView = "Top"
+    private var paired: Bool { mode == "paired" || mode == "three" }
+    private var showingFront: Bool { paired && editView == "Front" }
+    private var showingRight: Bool { mode == "three" && editView == "Right" }
+    private var rightFile: WorkflowFile? {
+        files.first { $0.id == rightID && $0.id != file?.id && $0.id != frontID && $0.media_type.hasPrefix("image/") }
+    }
     private var frontFile: WorkflowFile? {
         files.first { $0.id == frontID && $0.id != file?.id && $0.media_type.hasPrefix("image/") }
     }
     private var loops: [[CGPoint]] {
-        get { showingFront ? elevation : plan }
-        nonmutating set { if showingFront { elevation = newValue } else { plan = newValue } }
+        get { showingRight ? right : showingFront ? elevation : plan }
+        nonmutating set { if showingRight { right = newValue } else if showingFront { elevation = newValue } else { plan = newValue } }
     }
     private var missing: Bool {
-        (file == nil && plan.isEmpty) || (mode == "paired" && frontFile == nil && elevation.isEmpty)
+        (file == nil && plan.isEmpty) || (paired && frontFile == nil && elevation.isEmpty) || (mode == "three" && rightFile == nil && right.isEmpty)
     }
     let preview: (PictureDraft) -> Void
 
@@ -105,22 +113,23 @@ struct PictureStudio: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(file?.filename ?? "Draw a part").font(.title2.bold()).lineLimit(1)
-            if mode == "paired" {
+            if paired {
                 HStack {
-                    Picker("Edit", selection: $editFront) {
-                        Text("Top").tag(false)
-                        Text("Front").tag(true)
+                    Picker("Edit", selection: $editView) {
+                        Text("Top").tag("Top")
+                        Text("Front").tag("Front")
+                        if mode == "three" { Text("Right").tag("Right") }
                     }.pickerStyle(.segmented).frame(width: 205)
-                    Picker("Front reference", selection: $frontID) {
-                        Text("Draw front view").tag("")
-                        ForEach(files.filter { $0.id != file?.id && $0.media_type.hasPrefix("image/") }) { candidate in
+                    Picker(showingRight ? "Right reference" : "Front reference", selection: showingRight ? $rightID : $frontID) {
+                        Text(showingRight ? "Draw right view" : "Draw front view").tag("")
+                        ForEach(files.filter { $0.id != file?.id && (!showingRight || $0.id != frontID) && $0.media_type.hasPrefix("image/") }) { candidate in
                             Text(candidate.filename).tag(candidate.id)
                         }
                     }
                 }
-                Text("Show the same left and right ends in both views. Width calibrates both drawings.").font(.caption)
+                Text(mode == "three" ? "Match top and front widths. Right view spans the top depth, front edge on the left." : "Show the same left and right ends in both views. Width calibrates both drawings.").font(.caption)
             }
-            if let source = showingFront ? frontFile : file, let image = NSImage(contentsOf: source.localFile) {
+            if let source = showingRight ? rightFile : showingFront ? frontFile : file, let image = NSImage(contentsOf: source.localFile) {
                 Image(nsImage: image).resizable().scaledToFit().frame(width: 600, height: 300)
                 HStack {
                     Picker("Foreground", selection: $foreground) {
@@ -144,7 +153,8 @@ struct PictureStudio: View {
                 Text("Flat extrusion").tag("flat")
                 Text("Revolve upright profile").tag("turned")
                 Text("Top + front").tag("paired")
-            }.pickerStyle(.segmented)
+                Text("Three views").tag("three")
+            }.pickerStyle(.segmented).onChange(of: mode) { _, _ in editView = "Top" }
             HStack {
                 TextField("Overall width (mm)", text: $width)
                 if mode == "flat" { TextField("Thickness (mm)", text: $thickness) }
@@ -168,7 +178,7 @@ struct PictureStudio: View {
 
     private func build() {
         var request: JSONObject = ["action": "picture", "project": project.project, "branch": project.branch,
-            "mode": mode, "foreground": foreground, "keep_holes": holes, "density_kg_m3": material]
+            "mode": paired ? "paired" : mode, "foreground": foreground, "keep_holes": holes, "density_kg_m3": material]
         if let base { request["base"] = base }
         if let file { request["attachment"] = file.id }
         else {
@@ -179,7 +189,7 @@ struct PictureStudio: View {
             guard let number = Double(value), number.isFinite, number > 0 else { error = "Enter positive numbers without units."; return }
             request[key] = number
         }
-        if mode == "paired" {
+        if paired {
             if let frontFile {
                 var front: JSONObject = ["attachment": frontFile.id, "foreground": foreground, "keep_holes": holes]
                 if let t = request["threshold"] { front["threshold"] = t }
@@ -188,6 +198,17 @@ struct PictureStudio: View {
                 let paths = elevation.map { $0.map { [Double($0.x), Double($0.y)] } }
                 let drawing: JSONObject = ["width": 600, "height": 300, "loops": paths]
                 request["front"] = ["drawing": drawing]
+            }
+        }
+        if mode == "three" {
+            if let rightFile {
+                var input: JSONObject = ["attachment": rightFile.id, "foreground": foreground, "keep_holes": holes]
+                if let t = request["threshold"] { input["threshold"] = t }
+                request["right"] = input
+            } else {
+                let paths = right.map { $0.map { [Double($0.x), Double($0.y)] } }
+                let drawing: JSONObject = ["width": 600, "height": 300, "loops": paths]
+                request["right"] = ["drawing": drawing]
             }
         }
         busy = true

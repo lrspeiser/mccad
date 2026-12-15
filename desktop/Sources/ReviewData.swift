@@ -159,7 +159,11 @@ struct ReviewItem: Identifiable, Equatable {
         let toleranceLabel = (manifest["tolerance_review"] as? JSONObject).map { _ in
             "Tolerance review · " + String((rev ?? "").prefix(8))
         }
-        let labels: [String?] = [demo["subtitle"] as? String, camLabel, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
+        let hybridLabel: String? = (manifest["variant"] as? String) == "fleet-export"
+            ? (((manifest["summary"] as? JSONObject)?["failures"] as? [String])?.isEmpty == true
+                ? "Intake study · mounts unresolved" : "Rejected intake layout")
+            : nil
+        let labels: [String?] = [demo["subtitle"] as? String, hybridLabel, camLabel, toleranceLabel, geometryLabel, searchLabel, harnessLabel, pcbLabel, shopLabel, runLabel,
                                  drawingLabel, jointLabel, bomLabel, structure, thermal, massLabel, revisionLabel]
         let subtitle = files["robot-comparison.json"] != nil ? "Robot comparison" : files["image-check.json"] != nil ? "Picture reconstruction" : isPreview ? (revisionLabel ?? "Preview") : (labels.compactMap { $0 }.first ?? "Imported model")
         let project = !sample && !isPreview && rev == provenance["revision"] as? String
@@ -180,8 +184,10 @@ struct ReviewItem: Identifiable, Equatable {
     var fabricationFiles: [String] {
         let files = json(folder.appendingPathComponent("manifest.json"))["sha256"] as? [String: String] ?? [:]
         return files.keys.filter { name in
+            (files["export.json"] != nil && files["placements.json"] != nil &&
+                ["assembly.step", "candidate.json", "export.json", "inputs.json", "placements.json"].contains(name)) ||
             ((files["robot-comparison.json"] != nil || files["image-check.json"] != nil) &&
-                (["assembly.step", "image-match.png", "front-match.png", "front-mask.png", "image-check.json", "image-mask.png", "source.json", "robot-comparison.json", "inputs.json"].contains(name) ||
+                (["assembly.step", "image-match.png", "front-match.png", "front-mask.png", "right-match.png", "right-mask.png", "image-check.json", "image-mask.png", "source.json", "robot-comparison.json", "inputs.json"].contains(name) ||
                  (name.hasPrefix("candidate-") && (name.hasSuffix(".step") || name.hasSuffix(".csv") || name.hasSuffix(".cir"))))) ||
             name.hasPrefix("part-") && name.hasSuffix(".step") || name.hasSuffix(".dxf")
                 || ["trial-wire-cut.csv", "wire-cut.csv", "inspection-plan.csv", "design-checks.json",
@@ -197,8 +203,11 @@ struct ReviewItem: Identifiable, Equatable {
         let manifest = json(folder.appendingPathComponent("manifest.json"))
         let files = manifest["sha256"] as? [String: String]
         let values = try file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        // Re-exported AP242 assemblies may exceed the preview budget. Keep the
+        // smaller limit for meshes, images and other files parsed by the viewer.
+        let maxBytes = (file.pathExtension.lowercased() == "step" ? 2048 : 512) * 1024 * 1024
         guard let expected = files?[file.lastPathComponent], values.isRegularFile == true,
-              let length = values.fileSize, (1...512 * 1024 * 1024).contains(length)
+              let length = values.fileSize, (1...maxBytes).contains(length)
         else { throw ReviewError.invalid("The bundle file is missing or exceeds the app’s size limit.") }
         let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
         let actual = SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()

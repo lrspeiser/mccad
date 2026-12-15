@@ -157,6 +157,11 @@ joint_compare,available,Current,Analysis,artifact,ENG-02 BUY-01,"Compare substit
 review_history,available,Current,Review,read,CAD-09 APP-03,Find signed machining and wiring reviews and rejected checked edits by revision.
 image_trace,available,Current,Modeling,artifact,CAD-01,"Tracing editable features from a project picture or drawing"
 image_to_cad,available,Current,Modeling,artifact,CAD-01,"Building STEP and checking its projection against the reference"
+robot_subsystems,available,Current,Design studies,artifact,OPT-01,"Classifying mechanisms and checking STEP references"
+robot_field,available,Current,Design studies,artifact,OPT-01,"Replaying full-field routes and coral scoring"
+robot_mount_check,available,Current,Design studies,artifact,OPT-01,"Checking rails under cyclic load"
+robot_hybrid_study,available,Current,Design studies,artifact,OPT-01,"Generating and comparing intake swaps"
+robot_hybrid_export,available,Current,Design studies,artifact,OPT-01,"Rebuilding a cross-team hybrid from source CAD"
 robot_compare,available,Current,Design studies,artifact,OPT-01,"Comparing robot hardware and hybrid candidates"
 robot_inputs,available,Current,Design studies,artifact,OPT-01,"Reading stored robot designs and identifying swappable groups"
 robot_hybrid_preview,available,Current,Design studies,artifact,OPT-01,"Rebuilding a tested hybrid as an editable design"

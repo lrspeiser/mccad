@@ -227,7 +227,27 @@ def paired_features(top, front, s, t, tol):
     return result, body
 
 
-def reconstruct(req, img, second=None):
+def constrain_side(features, body, mask, scale, width, tol):
+    def extrude(part):
+        path = contour(part).simplify(tol, preserve_topology=True)
+        points = clean([(y * scale, z * scale) for y, z in path.exterior.coords])
+        if len(points) > 256:
+            raise ValueError("Simplify the right silhouette to 256 points or fewer")
+        return {"op": "extrude_yz", "profile": points, "x": -1, "height": round(width + 2, 3)}
+
+    upright = mask[::-1, :]
+    features["side"] = extrude(ndimage.binary_fill_holes(upright))
+    features["visual_hull"] = {"op": "intersect", "left": body, "right": "side"}
+    body = "visual_hull"
+    for i, hole in enumerate(enclosed(upright), 1):
+        key = f"side_hole_{i}"
+        features[key] = extrude(hole)
+        features["cut_" + key] = {"op": "cut", "stock": body, "tool": key}
+        body = "cut_" + key
+    return body
+
+
+def reconstruct(req, img, second=None, third=None):
     mask, meta = segment(req, img)
     h, w = mask.shape
     width = req.width_mm or 100.0
@@ -258,10 +278,24 @@ def reconstruct(req, img, second=None):
         assumptions.append("Top and front views span the same width, with aligned left edges")
         if front_meta["ignored_openings"]:
             assumptions.append("Interior front markings intentionally filled")
+    if third:
+        side_req, image = third
+        right, side_meta = segment(side_req, image)
+        u = h * s / right.shape[1]
+        if right.shape[0] * u > 4998:
+            raise ValueError("Check the right view dimensions")
+        side_meta.update(reference=reference_id(side_req), view="right", mm_per_pixel=u)
+        meta["right"] = side_meta
+        masks.append(right)
+        assumptions.append("Right side spans the depth of the plan, with +Y to the right and Z up")
+        if side_meta["ignored_openings"]:
+            assumptions.append("Interior right markings intentionally filled")
     if req.mode == "paired":
         features, body = paired_features(mask, front, s, t, req.simplify_px)
+        if third:
+            body = constrain_side(features, body, right, u, width, req.simplify_px)
         assumptions.append(
-            "Intersection of two silhouettes with through cuts. Unseen pockets and recesses remain unknown."
+            f"Intersection of {len(masks)} silhouettes with through cuts. Unseen pockets and recesses remain unknown."
         )
     elif req.mode == "flat":
         if not req.thickness_mm:

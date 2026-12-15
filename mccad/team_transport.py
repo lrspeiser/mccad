@@ -38,6 +38,11 @@ READ = {
     "job_events": "/v2/jobs/events",
 }
 EDIT = {
+    "robot_subsystems": "/v2/robots/subsystems",
+    "robot_field": "/v2/robots/field",
+    "robot_mount_check": "/v2/robots/mount",
+    "robot_hybrid_study": "/v2/robots/fleet",
+    "robot_hybrid_export": "/v2/robots/export",
     "robot_inputs": "/v2/robots/inputs",
     "robot_hybrid_preview": "/v2/robots/hybrid",
     "robot_compare": "/v2/robots/compare",

@@ -6,6 +6,14 @@ These workflows are in the **0.19.15 development preview**. The public 0.19.7 do
 
 The videos render exported STEP geometry and calculated results. The deck insertion illustrates assembly. The slowed turn uses MuJoCo positions. Video duration is independent of processing time.
 
+## Extend this to products and imported robots
+
+The [0.19.16 development preview](reefscape.md) adds a third aligned right reference to paired reconstruction and proposal checks. In Brief select **Three views**. The right view has the front edge on its left. McCAD takes depth from the plan, projects the rebuilt STEP into all three views and blocks a mismatched outline, hole or dimension. Run `python -m examples.three_views out/three` to replay a two-view rejection and three-view correction from PNG attachments.
+
+[Open the bracket and base projects, drawings and before-and-after checks](../examples/three-views.zip). In this regression, adding the side view raised the side projection overlap from 82.4% to 98.5%. A separate two-part build matched 98.0% of its combined front projection. Both examples use rasterized drawings. A camera photo with perspective distortion can be less accurate. Run `python -m examples.component_views out/components` to reproduce the assembly on a fresh workspace.
+
+To assemble two to eight photographed components over MCP or HTTP, use `mode="assembly"` in `image_trace` or `image_to_cad`. Provide the overall reference in the main drawing or attachment, its width and view, and a `components` list. Each component gets a unique name, a separate drawing or brief attachment, explicit `width_mm` and `origin_mm` and one of flat, turned or paired mode. Flat needs thickness. Paired needs a front view and accepts an additional right view. The component origins are translations in the common frame. Orient the inputs first. The assembly check compares the combined projection to the overall reference. It cannot validate a hidden component or establish that touching parts are fastened.
+
 ## Make a part from a sketch or a photo
 
 1. Choose **New Design → Brief**. Choose **Draw part**, or **Add picture** or **Paste** and then **Build CAD** on the reference. Use a plain background with room around the object.
@@ -19,6 +27,7 @@ The videos render exported STEP geometry and calculated results. The deck insert
 | Flat extrusion | Named rectangular, round or polygonal stock with separate through cuts. Short polygon outlines use editable sketch constraints. | Thickness, markings versus holes, material and allowable wall thickness. |
 | Revolve upright profile | A solid of revolution from the width at each height of an upright side view. | Whether the body is rotationally symmetric and solid inside. |
 | Top + front | A common volume of the plan and elevation extrusions with separate XZ and XY openings. Choose Front to draw the second reference or select another image from Brief. | Both views must span the same physical X width, with the same left end. Hidden recesses and internal passages need more evidence. |
+| Top + front + right | The top and front intersection is trimmed by the right profile in YZ. Reopened STEP projections must match all three views. | Calibrate the top view and align all three references. Supply more evidence for internal details. |
 | Agent proposal | An agent supplies a native multi-part graph. McCAD tests its top, front or right projection, optionally checking a second front reference for a top view. | Missing views, perspective, occlusion and design intent. The comparison cannot establish hidden geometry. |
 
 A single perspective photo of a complex assembly is underdetermined. For such a product, use ChatGPT via Codex with attached views and ask for an editable proposal. For example, ask it to identify separate parts, list assumptions and call `image_to_cad` in proposal mode. The automatic local tools handle bounded silhouettes. The tests below use supplied inputs and deliberate bad proposals, with no remote inference.
