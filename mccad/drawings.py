@@ -85,6 +85,21 @@ def drawing_run(request: Drawings, generate):
 
 
 def stage_drawings(root, pinned, request, built, generate):
+    retained = (
+        (pinned.record or {}).get("metadata", {}).get("design_checks", {}).get("opening_checks", {})
+    )
+    if retained:
+        request = request.model_copy(deep=True)
+        for sheet in request.sheets:
+            if sheet.part in retained:
+                if (
+                    sheet.opening_checks
+                    and [c.model_dump() for c in sheet.opening_checks] != retained[sheet.part]
+                ):
+                    raise ValueError("Mating requirements differ from the saved design checks")
+                sheet.opening_checks = [
+                    OpeningCheck.model_validate(c) for c in retained[sheet.part]
+                ]
     save(
         root,
         "drawing-request.json",

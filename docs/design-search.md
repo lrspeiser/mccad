@@ -1,6 +1,6 @@
 # Design search with exact CAD finalists
 
-McCAD can rank hundreds of variations of a mechanical brief, build and check the strongest candidates in parallel, and expose the geometry and measurements for review. The [0.19.13 study guide](agent-studies.md) covers user-defined native grids and the expanded search budget. Built-in engineering generators, including supports, equipment plates, enclosures, risers and drive assemblies, each define a parameter domain and exact checks.
+McCAD can rank hundreds of variations of a mechanical brief, build and check the strongest candidates in parallel, and expose the geometry and measurements for review. The [0.19.14 study guide](agent-studies.md) covers user-defined native grids and the expanded search budget. Built-in engineering generators, including supports, equipment plates, enclosures, risers and drive assemblies, each define a parameter domain and exact checks.
 
 [Watch the 27-second assembly review](../examples/milestones/35-design-search.mp4) · [Download verified STEP and evidence](../examples/support-design-search.zip)
 

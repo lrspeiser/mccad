@@ -38,7 +38,7 @@ def save(root, name, data):
     (root / name).write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
 
 
-def generate(root, source, plan, verify_spice, materials=None):
+def generate(root, source, plan, verify_spice, materials=None, design_checks=None):
     """Build in a private directory so a caller can check the result before publishing."""
     s = Enclosure.model_validate(source) if source["kind"] == "enclosure.v1" else None
     instrument = Instrument.model_validate(source) if source["kind"] == "instrument.v1" else None
@@ -50,6 +50,8 @@ def generate(root, source, plan, verify_spice, materials=None):
     save(root, "plan.json", plan)
     if materials is not None:
         save(root, "materials.json", materials)
+    if design_checks:
+        save(root, "design-check-plan.json", design_checks)
     worker("solids", root)
     prop = json.loads((root / "properties.json").read_text())
     conflicts = prop["interferences"]
@@ -73,6 +75,12 @@ def generate(root, source, plan, verify_spice, materials=None):
         if not all(v["passed"] for v in walls.values()):
             warnings.append("PROFILE_WALL")
             extra["rejected"] = ["PROFILE_WALL"]
+    if design_checks:
+        report = prop["design_checks"]
+        extra["design_checks"] = report
+        if not report["passed"]:
+            warnings.append("DESIGN_CHECK_FAILED")
+            extra.setdefault("rejected", []).append("DESIGN_CHECK_FAILED")
     if materials is not None:
         mass = json.loads((root / "mass.json").read_text())
         extra["mass_review"] = {
@@ -207,6 +215,15 @@ def publish_files(root, metadata, *, run=None):
             for name, digest in manifest["sha256"].items()
         ):
             raise ValueError("Existing immutable result has changed")
+    if manifest.get("status") in (
+        "cam_sequence",
+        "branch_harness_review",
+        "revision_review",
+        "preview",
+    ):
+        from .review_history import remember
+
+        remember(manifest, handle)
     return {**manifest, "handle": handle}
 
 
@@ -228,6 +245,8 @@ def verified_record(request: Materialize):
 def build_record(root, record, verify_spice=False, *, keep_failed=False):
     source = record["source"]
     if not record["plan"]["placements"]:
+        if record.get("metadata", {}).get("design_checks"):
+            raise ValueError("The saved CAD checks require a nonempty assembly")
         if verify_spice:
             raise ValueError("SPICE requires an enclosure circuit")
         save(root, "source.json", source)
@@ -254,9 +273,18 @@ def build_record(root, record, verify_spice=False, *, keep_failed=False):
             "solids": 0,
         }
     built = generate(
-        root, source, record["plan"], verify_spice, record.get("metadata", {}).get("materials")
+        root,
+        source,
+        record["plan"],
+        verify_spice,
+        record.get("metadata", {}).get("materials"),
+        record.get("metadata", {}).get("design_checks"),
     )
     if not keep_failed and built.get("rejected"):
+        if "DESIGN_CHECK_FAILED" in built["rejected"]:
+            raise ValueError(
+                "DESIGN_CHECK_FAILED: use revision_recheck to inspect failed project requirements"
+            )
         raise ValueError("PROFILE_WALL: rebuild a passing profile before using this revision")
     if source.get("swerve"):
         from .swerve import replay

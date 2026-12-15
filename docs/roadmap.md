@@ -4,7 +4,7 @@ McCAD should take a project from a brief or imported model to editable solid geo
 
 Use the [full MCP hook inventory](mcp-hooks.md) to scope implementation and [in-app chat and subscriptions](chat-providers.md) for provider work. The [32-task Mixtape backlog](mixtape-backlog.md) remains an FRC qualification benchmark. The product milestones also require independent non-FRC projects.
 
-The [0.19.13 gap review](primary-cad-gaps.md) records the current engineering limits and acceptance tests. The [agent study guide](agent-studies.md) includes runnable experiments and the MCP session workflow.
+The [validation examples](validation-cycle.md) cover retained specifications, branch wiring and indexed machining across design edits. The [0.19.14 gap review](primary-cad-gaps.md) records the current engineering limits and acceptance tests. The [agent study guide](agent-studies.md) includes runnable experiments and the MCP session workflow.
 
 ## Starting point
 

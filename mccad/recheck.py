@@ -5,13 +5,14 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from .api import outputs, worker
 from .assembly_edit import Handle
 from .bom import BOM, BOMInputs, stage_bom
 from .cad_evidence import NativeCADSource, native_pin
-from .delivery import signed_bytes
+from .cam_sequence import CamSequence, simulate_pinned
+from .delivery import copy_checked, signed_bytes
 from .drawings import Drawings, DrawingSheet, stage_drawings
 from .native_assembly import Fit, Pair
 from .packages import build_record, publish, save, verified_manifest, verified_record
@@ -32,13 +33,26 @@ DOMAINS = [
 class Recheck(Materialize):
     previous_review: Handle | None = Field(
         default=None,
-        description="Signed revision_recheck handle for the immediate parent. Replay its sheets, pricing inputs, gap pairs and SPICE flag. Do not supply overrides.",
+        description="Signed revision_recheck handle for the immediate parent. Replay its sheets, pricing inputs, gap pairs, SPICE flag and indexed machining plan. Do not supply overrides.",
     )
     purchasing: BOMInputs = Field(default_factory=BOMInputs)
     sheets: list[DrawingSheet] = Field(
         default_factory=lambda: [DrawingSheet(target="assembly")], min_length=1, max_length=16
     )
     pairs: list[Pair] = Field(default_factory=list, max_length=16)
+    machining: CamSequence | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description="An optional indexed machining plan on this native revision. A parent replay keeps tool coordinates and checks them on the new STEP.",
+    )
+
+    @model_validator(mode="after")
+    def pin_machining(self):
+        if self.machining and self.machining.source != NativeCADSource(
+            kind="native", project=self.project, branch=self.branch, revision=self.revision
+        ):
+            raise ValueError("Machining plan must reference this project, branch and revision")
+        return self
 
 
 def impact(record, branch):
@@ -59,9 +73,16 @@ def impact(record, branch):
         "dependent_features": inherited,
         "affected_parts": [k[5:] for k in changed if k.startswith("part.")],
         "affected_occurrences": [k[11:] for k in changed if k.startswith("occurrence.")],
+        "design_checks_changed": prior.get("metadata", {}).get("design_checks")
+        != record.get("metadata", {}).get("design_checks"),
         "removed_wall_guards": sorted(removed & set(record["plan"]["model"]["parts"])),
         "invalidate_prior_evidence": DOMAINS
-        if parent and (changed or prior["source"] != record["source"])
+        if parent
+        and (
+            changed
+            or prior["source"] != record["source"]
+            or prior.get("metadata") != record.get("metadata")
+        )
         else [],
         "policy": "Review evidence is revision-specific. Invalidation is conservative and does not imply a test existed or applies.",
     }
@@ -93,7 +114,7 @@ def opening_changes(before, after):
 def replay(request, record):
     if not request.previous_review:
         return request, None, None
-    if request.model_fields_set & {"sheets", "purchasing", "pairs", "verify_spice"}:
+    if request.model_fields_set & {"sheets", "purchasing", "pairs", "verify_spice", "machining"}:
         raise ValueError("Use previous_review alone or provide a fresh review plan")
     root, manifest, _, digest = verified_manifest(request.previous_review)
     if manifest.get("status") != "revision_review" or manifest.get("revision") != record["parent"]:
@@ -110,6 +131,15 @@ def replay(request, record):
             "purchasing": plan.purchasing.model_copy(update={"as_of": None}),
         }
     )
+    if current.machining:
+        source = NativeCADSource(
+            kind="native", project=current.project, revision=current.revision, branch=current.branch
+        )
+        current.machining = CamSequence(
+            setups=[
+                setup.model_copy(update={"source": source}) for setup in current.machining.setups
+            ]
+        )
     previous = (
         json.loads(signed_bytes(root, manifest, "drawing-report.json"))
         if "drawing-report.json" in manifest["sha256"]
@@ -119,7 +149,7 @@ def replay(request, record):
 
 
 def revision_recheck(request: Recheck) -> dict[str, object]:
-    """Rebuild one accepted revision. Trace changed features and invalidate prior evidence. Regenerate BOM, requested drawing sheets, clearance pairs and optional enclosure SPICE. Review only."""
+    """Rebuild one accepted revision. Trace changed features and invalidate prior evidence. Regenerate BOM, requested drawings, clearances, optional indexed machining and enclosure SPICE. Review only."""
     record = verified_record(request)
     request, previous, prior_digest = replay(request, record)
     source = NativeCADSource(
@@ -144,10 +174,15 @@ def revision_recheck(request: Recheck) -> dict[str, object]:
         root = Path(temp)
         built = build_record(root, record, request.verify_spice, keep_failed=True)
         checks = dict.fromkeys(DOMAINS, "not_run")
+        if saved := built.get("design_checks"):
+            checks["design_checks"] = "passed" if saved["passed"] else "failed"
         checks["interference"] = "failed" if built["interference_count"] else "passed"
         checks["joints"] = "solved" if built.get("mates") else "no_mate_solution"
         if request.verify_spice:
             checks["simulation"] = "enclosure_spice_only"
+        if (root / "wiring.json").exists():
+            wiring = json.loads((root / "wiring.json").read_text())
+            checks["wiring"] = "passed" if wiring["summary"]["passed"] else "failed"
         if "swerve" in built and (root / "wiring.csv").exists():
             checks["wiring"] = "swerve_plan_only"
         if absent:
@@ -193,6 +228,35 @@ def revision_recheck(request: Recheck) -> dict[str, object]:
             if ("BOM_REVIEW_REQUIRED" in built["warnings"] or not built["bom"]["order_lines"])
             else "quoted_lines_only"
         )
+        if request.machining:
+            part = request.machining.setups[0].part
+            if part not in pinned.parts or built.get("rejected"):
+                checks["manufacturing"] = (
+                    "dangling_part" if part not in pinned.parts else "design_blocked"
+                )
+                built["warnings"].append("MACHINING_NOT_RUN")
+            else:
+                simulation = simulate_pinned(request.machining, pinned, root)
+                origin, index, _, fingerprint = verified_manifest(simulation["handle"])
+                report = simulation["report"]
+                checks["manufacturing"] = report["status"]
+                if report["status"] != "passed":
+                    built["warnings"].append("MACHINING_BLOCKED")
+                built["machining_review"] = {
+                    "part": part,
+                    "status": report["status"],
+                    "handle": simulation["handle"],
+                }
+                save(
+                    root,
+                    "machining-review.json",
+                    {k: v for k, v in report.items() if k != "files"}
+                    | {"manifest_sha256": fingerprint},
+                )
+                for station in report["stations"]:
+                    name = f"setup-{station['station']}-assembly.glb"
+                    if name in index["sha256"]:
+                        copy_checked(origin, index, name, root / name)
         if impact_report["removed_wall_guards"]:
             built["warnings"].append("PROFILE_RULE_REMOVED")
         summary = {
@@ -213,5 +277,10 @@ def revision_recheck(request: Recheck) -> dict[str, object]:
             compact["opening_changes"] = {
                 k: {"count": len(v), "sample": v[:12]} for k, v in pattern.items()
             }
-        built.update(status="revision_review", branch=request.branch, recheck=compact)
+        built.update(
+            status="revision_review",
+            project=request.project,
+            branch=request.branch,
+            recheck=compact,
+        )
         return publish(root, record, built)

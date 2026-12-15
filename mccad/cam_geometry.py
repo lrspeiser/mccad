@@ -170,9 +170,9 @@ def check_world(setup, target, stock, fixtures, moves):
     return problems, touching, travel
 
 
-def simulate(root, setup):
+def simulate(root, setup, *, incoming=None, final=True):
     target = checked_part(root / "cam-target.step")
-    stock = box(setup.stock)
+    stock = box(setup.stock) if incoming is None else incoming[0]
     fixtures = {row.id: box(row) for row in setup.fixtures}
     moves = program_moves(setup)
     issues, touching, travel = check_world(setup, target, stock, fixtures, moves)
@@ -190,7 +190,18 @@ def simulate(root, setup):
                 tool.stickout_mm - tool.flute_length_mm,
             )
         )
-    nominal = best = worst = stock
+    nominal, best, worst = incoming if incoming is not None else (stock, stock, stock)
+    # Recheck the largest possible blank against all clamps and require contact
+    # even on the smallest possible remaining blank.
+    if incoming is not None:
+        for key, fixture in fixtures.items():
+            if overlap(worst, fixture) > VOL_EPS and overlap(stock, fixture) <= VOL_EPS:
+                issues.append(report_issue("FIXTURE_INTERSECTS_STOCK_BOUND", fixture=key))
+        if touching and any(best.distance(fixtures[k]) > 1e-6 for k in touching):
+            issues.append(report_issue("WORKHOLDING_CONTACT_UNCERTAIN"))
+    bounded = bool(
+        tool.runout_mm or incoming is not None and (best is not nominal or worst is not nominal)
+    )
     trace = []
     min_fixture_clearance = None
     if not issues:
@@ -261,18 +272,22 @@ def simulate(root, setup):
             before = volume(nominal)
             if cutting and overlap(nominal, cutter) > VOL_EPS:
                 nominal = nominal.cut(cutter)
-            if cutting and tool.runout_mm:
-                reduced = swept(move, radius - tool.runout_mm, 0, tool.flute_length_mm)
+            if cutting and bounded:
+                reduced = (
+                    swept(move, radius - tool.runout_mm, 0, tool.flute_length_mm)
+                    if tool.runout_mm
+                    else cutter
+                )
                 if overlap(best, expanded) > VOL_EPS:
                     best = best.cut(expanded)
                 if overlap(worst, reduced) > VOL_EPS:
                     worst = worst.cut(reduced)
             trace.append({"move": move["index"], "removed_mm3": max(0, before - volume(nominal))})
-    if not tool.runout_mm:
+    if not bounded:
         best = worst = nominal
     residual = volume(worst.cut(target))
     gouge = volume(target.cut(best))
-    if len(trace) == len(moves) and residual > setup.max_residual_mm3 + VOL_EPS:
+    if final and len(trace) == len(moves) and residual > setup.max_residual_mm3 + VOL_EPS:
         issues.append(
             report_issue(
                 "EXCESS_UNCUT_STOCK", volume_mm3=residual, limit_mm3=setup.max_residual_mm3
@@ -312,6 +327,7 @@ def simulate(root, setup):
             "basis": "Rigid three-axis sweeps. Cutter rapid uses nominal stock; tool bodies check the upper stock bound.",
         },
     )
+    return nominal, best, worst
 
 
 if __name__ == "__main__":

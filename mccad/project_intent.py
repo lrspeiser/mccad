@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, model_validator
 
+from .design_checks import DesignChecks
 from .material_data import MaterialPlan
 from .sourcing_inputs import Procurement
 from .validation import Strict
@@ -78,6 +79,11 @@ class ElectronicsRevision(Strict):
 
 
 class ProjectIntent(Strict):
+    design_checks: DesignChecks | None = Field(
+        default=None,
+        exclude_if=lambda x: x is None,
+        description="Persistent CAD requirements. Rechecked on every native preview and build. A complete replacement changes the project specification.",
+    )
     title: Label | None = None
     intent: Text | None = None
     display_unit: Literal["mm", "in"] = "mm"

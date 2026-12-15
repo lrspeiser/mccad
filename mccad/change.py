@@ -130,6 +130,48 @@ def preview(
             if verification is not None:
                 verification = report(checks, verification.get("step_sha256"))
                 save(root, "brief-checks.json", verification)
+        if result.get("design_checks"):
+            from .brief_checks import evidence, report
+
+            saved = result["design_checks"]
+            checks = (verification or {}).get("checks", [])
+            contract = brief[1] if brief else None
+            explicit = contract.checks if contract else []
+            limits = record["metadata"]["design_checks"]
+            gaps = {
+                frozenset((p["first"], p["second"])): p["minimum_mm"]
+                for p in limits.get("gaps", [])
+            }
+            for row in saved["checks"]:
+                if row["passed"] and any(
+                    (
+                        row["code"] == "mass"
+                        and c.kind == "mass"
+                        and c.maximum <= limits["max_mass_g"]
+                    )
+                    or (
+                        row["code"] == "gap"
+                        and c.kind == "occurrence_gap"
+                        and frozenset((c.first, c.second)) == frozenset(row["targets"])
+                        and c.minimum >= gaps[frozenset(row["targets"])]
+                    )
+                    for c in explicit
+                ):
+                    continue
+                checks.append(
+                    evidence(
+                        "Saved " + row["code"].replace("_", " "),
+                        "passed" if row["passed"] else "failed",
+                        row["detail"],
+                    )
+                )
+            verification = report(checks, saved["step_sha256"])
+            save(root, "brief-checks.json", verification)
+            if not saved["passed"]:
+                label = (
+                    "Rejected · "
+                    + next(x["detail"] for x in saved["checks"] if not x["passed"])[:110]
+                )
         if changeset["removed_wall_guards"] and phase is None:
             phase = "fit"
             label = "Missing profile checks on " + ", ".join(changeset["removed_wall_guards"])[:96]

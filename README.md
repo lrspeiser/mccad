@@ -6,7 +6,7 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 
 [Watch a design go from blank project to STEP](examples/milestones/40-project-setup.mp4) · [Try a sample project](examples/sensor-fixture.mccad) · [Browse all examples](EXAMPLES.md)
 
-**Development preview** · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch McCAD catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the development branch and require a newer build than the public download.
+**Development preview** · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch McCAD catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the development branch and require a newer build than the public download.
 
 ## Make your first part
 
@@ -22,6 +22,10 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 > Enlarge only the hole to 8 mm. Keep it centered, preserve the outline and thickness, and tell me how the mass changed.
 
 A **preview** is a proposed change. An **accepted revision** is the saved design. A **shop release** has its own drawing, inspection and approval steps. A successful STEP import establishes what the file contains. It cannot establish fatigue life, electrical safety or performance under real loads.
+
+## What happens when I change a part?
+
+[Move a bore after planning the cuts](examples/milestones/66-machining-replay.mp4). McCAD catches where the old plan would cut the wrong material. [Try moving a slide around a cable](examples/milestones/65-placement-search.mp4). Of 300 positions, 56 cleared the modeled requirements. Another 45 looked clear until the slide moved. [Download the editable examples, all 300 STEP files and check results](examples/validation-review.zip). These experiments require the development preview.
 
 ## What can I make?
 

@@ -40,6 +40,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
 struct WorkflowPane: View {
     let tab: WorkflowTab
     @ObservedObject var workflow: WorkflowState
+    @ObservedObject var review: ReviewState
     let ask: (String) -> Void
     let options: [CADChatOption]
     let project: CADProjectKey
@@ -64,12 +65,28 @@ struct WorkflowPane: View {
                     Label("The brief changed. Ask Chat to refresh this review.",
                           systemImage: "arrow.trianglehead.clockwise").font(.caption).foregroundStyle(.orange)
                 }
+                if tab == .electrical || tab == .cad {
+                    let related = items.filter {
+                        $0.validationTab == tab && $0.projectID == project.project && $0.branch == project.branch
+                        && $0.studyRow == nil && $0.id != visibleRun && !$0.sample
+                    }
+                    if !related.isEmpty {
+                        Menu("Other project checks") {
+                            ForEach(related) { item in
+                                Button(item.subtitle + " · " + String(item.id.prefix(6))) { view(item.id) }
+                            }
+                        }
+                    }
+                }
                 switch tab {
                 case .brief: brief
                 case .concepts: conceptList
-                case .electrical: engineering
+                case .electrical:
+                    if review.validation?.wiring != nil { ValidationPanel(review: review, electrical: true) }
+                    else { engineering }
                 case .cad:
-                    engineering
+                    ValidationPanel(review: review, electrical: false)
+                    if review.validation?.machining == nil { engineering }
                     if let vendorFit { VendorFitPane(fit: vendorFit, highlight: highlight) }
                     if !concepts.isEmpty {
                         cadList
@@ -80,6 +97,7 @@ struct WorkflowPane: View {
                     }
                 case .parts: parts
                 case .release:
+                    if review.validation?.machining != nil { ValidationPanel(review: review, electrical: false) }
                     files
                     if !concepts.isEmpty { release }
                 case .history: history

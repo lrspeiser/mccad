@@ -58,13 +58,33 @@ struct DesktopApp: App {
             runPython(["-m", "mccad.metrology"])
         case "--engine-check":
             runPython(["-m", "mccad.desktop_check"])
+        case "--mcp-config":
+            print(AppPaths.agentConfig)
+        case "--evidence-check":
+            do {
+                guard command.count == 2, let item = ReviewItem.load(folder: URL(fileURLWithPath: command[1]), sample: false),
+                      let validation = try ValidationEvidence(item),
+                      validation.wiring != nil || validation.machining != nil || validation.checks != nil
+                else { throw ReviewError.invalid("Provide a validation run directory.") }
+                _ = try HarnessReview.load(item)
+                let model = try ReviewScene(data: item.checkedViewer())
+                for name in validation.scenes {
+                    _ = try ReviewScene(data: item.checkedFile(item.folder.appendingPathComponent(name)))
+                }
+                if let wiring = validation.wiring, item.viewer.lastPathComponent.hasSuffix("wired.glb") {
+                    for cable in wiring.routes.keys where !model.names.contains("wire_" + cable) {
+                        throw ReviewError.invalid("Cable absent from scene: " + cable)
+                    }
+                }
+                print(item.viewer.lastPathComponent, model.names.count, "objects,", validation.scenes.count, "scenes")
+            } catch { fail(error.localizedDescription) }
         case "--viewer-check":
             do { try checkViewer() }
             catch { fail(error.localizedDescription) }
         case nil:
             DesktopApp.main()
         default:
-            fail("Use --mcp, --api, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check or --viewer-check.")
+            fail("Use --mcp, --api, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check --viewer-check, --mcp-config or --evidence-check.")
         }
     }
 

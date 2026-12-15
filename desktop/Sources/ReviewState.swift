@@ -41,12 +41,14 @@ final class ReviewState: ObservableObject {
     private var baselineHidden = Set<String>()
     private var baselineHighlights = Set<String>()
     private var manualCamera = false
+    private var alternateScene: String?
 
     @Published private(set) var evidence = ReviewEvidence()
     @Published private(set) var motion: MotionReview?
     @Published private(set) var joint: JointReview?
     @Published private(set) var bom: BOMReview?
     @Published private(set) var harness: HarnessReview?
+    @Published private(set) var validation: ValidationEvidence?
     @Published private(set) var pcb: PCBReview?
     @Published private(set) var shop: ShopReview?
     @Published private(set) var mass: MassReview?
@@ -111,6 +113,8 @@ final class ReviewState: ObservableObject {
         shop = nil
         pcb = nil
         harness = nil
+        validation = nil
+        alternateScene = nil
         structuralField = nil
         bom = nil
         motion = nil
@@ -157,7 +161,12 @@ final class ReviewState: ObservableObject {
            let option = live.first(where: { $0.id == id }) {
             lastFocus = requestedAt
             if isFocused(option) && (draftProject == nil || draftProject == option.projectID) {
-                choose(option, accents: Set(call["highlights"] as? [String] ?? []))
+                let names = call["highlights"] as? [String] ?? []
+                if choose(option, accents: Set(names)), let file = call["viewer_file"] as? String,
+                   file != option.viewer.lastPathComponent || alternateScene != nil {
+                    showReviewScene(file)
+                    highlight(names)
+                }
             }
         } else if followResults, draftProject == nil, followAgent, comparison == nil, !reviewingChatOption,
                   let newest = live.first(where: { !$0.iteration && $0.studyRow == nil && newIDs.contains($0.id) && isFocused($0) }) {
@@ -192,6 +201,7 @@ final class ReviewState: ObservableObject {
             let delivery = try ShopReview.load(item)
             let electronics = try PCBReview.load(item)
             let cabling = try HarnessReview.load(item)
+            let checks = try ValidationEvidence(item)
             comparison = nil
             baselineHidden = []
             baselineHighlights = []
@@ -221,6 +231,8 @@ final class ReviewState: ObservableObject {
             shop = delivery
             pcb = electronics
             harness = cabling
+            validation = checks
+            alternateScene = nil
             structuralField = nil
             bom = bill
             motion = motionReview
@@ -356,6 +368,26 @@ final class ReviewState: ObservableObject {
                      label: "Checking shop file", reveal: true)
     }
 
+    func showReviewScene(_ file: String) {
+        guard let active, operation == nil, (validation?.scenes.contains(file) == true || file == active.viewer.lastPathComponent) else { return }
+        do {
+            let data = try active.checkedFile(active.folder.appendingPathComponent(file))
+            let replacement = try ReviewScene(data: data)
+            comparison = nil
+            geometryMeasurement = nil
+            model = replacement
+            alternateScene = file == active.viewer.lastPathComponent ? nil : file
+            applyAssemblyColors()
+            replacement.setScaleReference(scaleReference)
+            clearCADEdges()
+            select(nil)
+            hidden = []
+            requested = []
+            replacement.setDisplay(display, section: section)
+            redraw()
+        } catch { problem = error.localizedDescription }
+    }
+
     func showHarnessRoute(_ route: HarnessReview.Candidate) {
         guard let active, harness != nil else { return }
         do {
@@ -429,7 +461,7 @@ final class ReviewState: ObservableObject {
 
     var canShowCADEdges: Bool {
         active?.editableProject != nil && comparison == nil && motion == nil && section == nil &&
-            structuralField == nil && !thermalDisplayed && harness == nil &&
+            structuralField == nil && !thermalDisplayed && harness == nil && alternateScene == nil &&
             !delta.contains { $0 != 0 }
     }
 
@@ -669,6 +701,7 @@ final class ReviewState: ObservableObject {
                 "preset": manualCamera ? "manual" : preset.rawValue, "display": display.rawValue,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
+            if let alternateScene { viewport["review_scene"] = alternateScene }
             if let section { viewport["section"] = section.context }
             if let comparison {
                 viewport["baseline_run"] = comparison.report.baseline.asset.run
@@ -680,7 +713,7 @@ final class ReviewState: ObservableObject {
         }
         if let part { state["part"] = part }
         if let topology { state["topology"] = topology.context }
-        if let project = active.editableProject { state["project"] = project; state["branch"] = active.branch }
+        if alternateScene == nil, let project = active.editableProject { state["project"] = project; state["branch"] = active.branch }
         if let hitPoint { state["hit_mm"] = hitPoint }
         if let motion { state["motion_time_s"] = motion.frames[motionIndex].at_s }
         if !active.sample { state["run"] = active.id }

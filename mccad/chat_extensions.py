@@ -20,6 +20,7 @@ from .assembly_jobs import Job, status_path
 from .cad_ingest import ImportCAD, import_cad
 from .cam import setup_plan, simulate_cam
 from .cam_inputs import CamSetup, SimulateCAM
+from .cam_sequence import CamSequence, simulate_sequence
 from .circuit_review import PowerCase, power_budget
 from .design_search import (
     MaterializeCandidate,
@@ -50,12 +51,18 @@ from .pcb_route import eda_route
 from .profiles import profile_compose
 from .recheck import Recheck
 from .recheck import revision_recheck as recheck
+from .review_history import ReviewHistory
+from .review_history import review_history as list_reviews
 from .study_jobs import JobEvents, RetryStudy, SubmitStudy, cancel, retry, status, submit
 from .study_jobs import job_events as events
+from .wiring import HarnessAssembly
+from .wiring import harness_assembly as route_wires
 
 EXTRA_LABELS = {
     "joint_compare": "Checking fastener substitutes and supplier terms",
     "eda_route": "Routing front copper between named KiCad pads",
+    "harness_assembly": "Checking branch pin maps, swept cables, moving equipment and voltage drop",
+    "review_history": "Finding previous checks on this revision",
     "revision_recheck": "Rebuilding revision evidence and identifying stale checks",
     "profile_compose": "Composing editable through cuts and pocket loops",
     "four_bar_travel": "Checking continuous linkage travel and pivot interference",
@@ -71,6 +78,7 @@ EXTRA_LABELS = {
     "job_retry": "Resuming the remaining trials",
     "circuit_power_budget": "Calculating DC voltages and losses",
     "assembly_check_fit": "Measuring exact component gaps",
+    "cam_sequence": "Carrying remaining stock through indexed machining setups",
     "cam_setup_plan": "Planning a machining setup",
     "cam_simulate": "Checking stock and tool clearance",
     "cad_import": "Reading registered CAD",
@@ -178,8 +186,30 @@ def register(server, context, check_native, stage):
         return compare_fasteners(request)
 
     @server.tool()
+    def review_history(request: ReviewHistory) -> dict[str, object]:
+        """Find signed reviews, checked edits and rejected designs attached to this accepted revision."""
+        if not context.base or (request.project, request.branch, request.revision) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Choose the attached accepted revision")
+        return list_reviews(request)
+
+    @server.tool()
+    def harness_assembly(request: HarnessAssembly) -> dict[str, object]:
+        """Verify a paired DC wiring tree against the attached accepted assembly and publish cable STEP, viewer, travel evidence and cut lengths."""
+        if not context.base or (request.project, request.branch, request.revision) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Choose the attached accepted revision")
+        return route_wires(request)
+
+    @server.tool()
     def revision_recheck(request: Recheck) -> dict[str, object]:
-        """Rebuild the attached accepted revision with fresh drawings, BOM, clearances and any supported circuit checks."""
+        """Rebuild the attached accepted revision with fresh drawings, BOM, clearances, optional indexed machining and circuit checks."""
         if not context.base or (request.project, request.branch, request.revision) != (
             context.project,
             context.branch,
@@ -198,6 +228,12 @@ def register(server, context, check_native, stage):
         ):
             raise ValueError("Choose the attached accepted revision")
         return check_fit(request)
+
+    @server.tool()
+    def cam_sequence(request: CamSequence) -> dict[str, object]:
+        """Check indexed three-axis setups with the same actual residual stock and signed CAD revision. No posting."""
+        check_native(request)
+        return simulate_sequence(request)
 
     @server.tool()
     def cam_setup_plan(request: CamSetup) -> dict[str, object]:

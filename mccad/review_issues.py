@@ -53,6 +53,30 @@ def collect_issues(root, manifest):
         issues.append(row)
 
     props = report_file(root, manifest, "properties.json", {})
+    for filename in ("wiring.json", "trial-wiring.json"):
+        wired = report_file(root, manifest, filename, {})
+        for entry in wired.get("issues", ()):
+            add(
+                "HARNESS_" + entry["code"].upper(),
+                "harness",
+                entry["code"].replace("_", " ").capitalize(),
+                filename,
+                "Review endpoints, cable clearance, moving parts and electrical limits.",
+                entry["targets"],
+                entry,
+            )
+    saved = report_file(root, manifest, "design-checks.json", {})
+    for entry in saved.get("checks", []):
+        if not entry["passed"]:
+            add(
+                "DESIGN_CHECK_FAILED",
+                "design",
+                entry["detail"],
+                "design-checks.json",
+                "Resolve the failed project requirement and rebuild the revision.",
+                entry["targets"] if entry["code"] in ("gap", "missing_occurrence") else (),
+                {"code": entry["code"], "targets": entry["targets"]},
+            )
     # Exact interference is recorded by the build; use preview entries if no properties are available.
     clashes = props.get("interferences")
     if clashes is None:
@@ -250,6 +274,29 @@ def collect_issues(root, manifest):
         )
 
     machining = report_file(root, manifest, "cam-simulation.json", {})
+    sequence_file = (
+        "machining-review.json"
+        if "machining-review.json" in manifest["sha256"]
+        else "cam-sequence.json"
+    )
+    sequence = report_file(root, manifest, sequence_file, {})
+    if "MACHINING_NOT_RUN" in manifest.get("warnings", []):
+        add(
+            "MACHINING_NOT_RUN",
+            "manufacturing",
+            "Machining plan could not be replayed",
+            "revision-impact.json",
+            "Check the part ID and failed design checks before machining.",
+        )
+    for row in sequence.get("issues", ()):
+        add(
+            row["code"],
+            "manufacturing",
+            f"Setup {row['station']} / " + row["code"].replace("_", " ").capitalize(),
+            sequence_file,
+            "Inspect that setup and earlier stock before repeating the sequence.",
+            detail=row,
+        )
     for row in machining.get("issues", ()):
         fixture = row.get("fixture")
         code = row["code"]

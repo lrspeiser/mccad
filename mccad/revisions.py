@@ -317,6 +317,10 @@ def ledger():
             CREATE TABLE IF NOT EXISTS revision_branches(
                 project TEXT NOT NULL, name TEXT NOT NULL, revision TEXT NOT NULL,
                 start TEXT NOT NULL, PRIMARY KEY(project,name));
+            CREATE TABLE IF NOT EXISTS review_receipts(
+                seq INTEGER PRIMARY KEY, project TEXT NOT NULL, branch TEXT NOT NULL,
+                revision TEXT NOT NULL, handle TEXT NOT NULL UNIQUE);
+            CREATE INDEX IF NOT EXISTS receipt_history ON review_receipts(project,branch,revision,seq);
             CREATE TABLE IF NOT EXISTS revision_commands(
                 project TEXT NOT NULL, command_key TEXT NOT NULL, request_sha TEXT NOT NULL,
                 revision TEXT NOT NULL, PRIMARY KEY(project,command_key));
@@ -628,6 +632,12 @@ def proposed_record(request: Write, parent):
         if request.metadata is not None
         else (parent.get("metadata") if parent else None)
     )
+    if (
+        parent
+        and (previous := parent.get("metadata", {}).get("design_checks"))
+        and not (intent or {}).get("design_checks")
+    ):
+        intent = {**(intent or {}), "design_checks": previous}
     if request.operations and intent and intent.get("parameter_bindings"):
         bound = {
             binding.target: binding.parameter

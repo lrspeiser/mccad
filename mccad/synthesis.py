@@ -1,5 +1,6 @@
 """Bounded requirement -> search -> trial -> independent checks -> editable revision."""
 
+import json
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
@@ -118,7 +119,12 @@ def rank(requirement: Requirement):
 def verify_trial(task, trial, root, service=None, *, metadata=None):
     source, plan = prepare(task.source(trial), metadata=metadata)
     built = generate(
-        root, source.model_dump(), plan, task.requires_spice, (metadata or {}).get("materials")
+        root,
+        source.model_dump(),
+        plan,
+        task.requires_spice,
+        (metadata or {}).get("materials"),
+        (metadata or {}).get("design_checks"),
     )
     checks = [
         Check("interferences", built["interference_count"], 0),
@@ -126,6 +132,16 @@ def verify_trial(task, trial, root, service=None, *, metadata=None):
         Check("solid_mass_g", built["mass_g"], task.max_mass_g),
         *task.verify(root, trial, built),
     ]
+    if saved := built.get("design_checks"):
+        for index, row in enumerate(saved["checks"]):
+            key = ".".join(["saved", row["code"], *row["targets"], str(index)])
+            checks.append(Check(key, int(not row["passed"]), 0))
+        if (root / "wiring.json").exists():
+            wiring = json.loads((root / "wiring.json").read_text())
+            for code in sorted({e["code"] for e in wiring["issues"]}):
+                checks.append(
+                    Check("harness." + code, sum(e["code"] == code for e in wiring["issues"]), 0)
+                )
     if service:
         checks.extend(run_service(root, service, built))
     verified = [c.evidence() for c in checks]

@@ -52,6 +52,7 @@ from .cad_ingest import (
 from .cam import cam_post, simulate_cam
 from .cam import setup_plan as cam_setup
 from .cam_inputs import CamSetup, PostCAM, SimulateCAM
+from .cam_sequence import CamSequence, simulate_sequence
 from .change import Accept, accept, preview, preview_merge
 from .chat_iterations import (
     DesignCheckpoint,
@@ -187,6 +188,7 @@ from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
 from .release import publish as publish_release
+from .review_history import ReviewHistory, review_history
 from .review_issues import ReviewIssueList, issue_list
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
@@ -264,10 +266,12 @@ from .viewer import (
     viewer_open,
     viewer_set_view,
 )
+from .wiring import HarnessAssembly, harness_assembly
 
 COMMANDS = {
     "/v2/analysis/joint/compare": (CompareFasteners, joint_compare),
     "/v2/eda/route": (RouteBoard, eda_route),
+    "/v2/electrical/harness-assembly": (HarnessAssembly, harness_assembly),
     "/v2/revisions/recheck": (Recheck, revision_recheck),
     "/v2/sketch/profile": (ProfileCompose, profile_compose),
     "/v2/assembly/four-bar/travel": (FourBarTravel, four_bar_travel),
@@ -316,6 +320,7 @@ COMMANDS = {
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),
     "/v2/cad/heal": (HealCAD, heal_cad),
+    "/v2/cam/sequence": (CamSequence, simulate_sequence),
     "/v2/cam/setup": (CamSetup, cam_setup),
     "/v2/cam/simulate": (SimulateCAM, simulate_cam),
     "/v2/cam/post": (PostCAM, cam_post),
@@ -412,6 +417,7 @@ COMMANDS = {
     "/v2/geometry/measure": (GeometryMeasure, geometry_measure),
     "/v2/analysis/tolerance": (ToleranceEvaluate, tolerance_evaluate),
     "/v2/geometry/resolve": (ReferenceResolve, reference_resolve),
+    "/v2/review/history": (ReviewHistory, review_history),
     "/v2/review/issues": (ReviewIssueList, issue_list),
 }
 

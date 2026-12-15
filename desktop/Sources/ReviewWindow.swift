@@ -95,6 +95,7 @@ struct ReviewWindow: View {
         .onAppear {
             state.refresh()
             showChatProject()
+            if let tab = state.active?.validationTab { openProjectSection(tab) }
         }
         .onChange(of: state.workflowFocusID) { _, _ in
             if let section = state.workflowFocus { openProjectSection(section) }
@@ -219,7 +220,7 @@ struct ReviewWindow: View {
         let key = chat.history.key
         let project = projects.first { $0.id == key }
         let current = state.active
-        let item = current?.editableProject == key.project && current?.branch == key.branch
+        let item = (current?.editableProject == key.project || (current?.validationTab != nil && current?.projectID == key.project)) && current?.branch == key.branch
             && current?.revision == chat.history.revision ? current : project?.item
         let preview = chat.history.restoredPreview(in: state.options)
         state.showProject(key, item: preview ?? item)
@@ -270,7 +271,7 @@ struct ReviewWindow: View {
                 }
             }.padding(.horizontal, 8).padding(.bottom, 8)
             Divider()
-            WorkflowPane(tab: workflowTab, workflow: workflow, ask: prepareChat,
+            WorkflowPane(tab: workflowTab, workflow: workflow, review: state, ask: prepareChat,
                          options: chat.history.options,
                          project: CADProjectKey(project: state.active?.projectID ?? chat.history.key.project,
                                                 branch: state.active?.branch ?? chat.history.key.branch),

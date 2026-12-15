@@ -55,7 +55,7 @@ Pass [the four named checks](../examples/engineering_inspection.py) in `sheets[]
 
 Page 5 of each PDF in `inspection` shows the result. The CAD columns in `inspection-plan.csv` record three spans, four radial errors and four diameters. The inspection fields stay blank for physical measurements. The corrected example still requires review of the changed pattern and unconfirmed source of the 104 × 68 × 12.7 mm blank. A packet with circular openings but no specified pattern now raises a review exception for manufactured parts.
 
-For `native_grid.v1`, supply the same checks under `requirement.opening_checks.plate` and set `requirement.cutter_diameters_mm.plate` to 5. Replace `plate` with the part ID. Each worker reopens the part STEP and writes `opening-inspection.json` and `cutter-access.json`. The screening pass ranks preferences. Exact checks govern promotion. Carry the interface into subsequent drawing reviews explicitly. Search constraints apply to that study, and later edits can change fit.
+For `native_grid.v1`, supply the same checks under `requirement.opening_checks.plate` and set `requirement.cutter_diameters_mm.plate` to 5. Replace `plate` with the part ID. Each worker reopens the part STEP and writes `opening-inspection.json` and `cutter-access.json`. The screening pass ranks preferences. Exact checks govern promotion. In 0.19.13 these checks had to be carried into later drawings manually. [Version 0.19.14](validation-cycle.md) preserves the named specifications on promotion and checks them after edits.
 
 | Same 300 variants, five workers per study | Passed | What changed |
 |---|---:|---|

@@ -36,7 +36,11 @@ enum AppPaths {
 
     static var agentConfig: String {
         let command = Bundle.main.executableURL!.path
-        let value = ["mcpServers": ["mccad": ["command": command, "args": ["--mcp"]]]]
+        var server: JSONObject = ["command": command, "args": ["--mcp"]]
+        if let path = ProcessInfo.processInfo.environment["MCCAD_OUT"], !path.isEmpty {
+            server["env"] = ["MCCAD_OUT": workspace.path]
+        }
+        let value = ["mcpServers": ["mccad": server]]
         guard let bytes = try? JSONSerialization.data(withJSONObject: value,
              options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         else { return command }
@@ -45,7 +49,7 @@ enum AppPaths {
 }
 
 struct ReviewItem: Identifiable, Equatable {
-    static let viewerNames = ["robot.glb", "assembly.glb", "single.glb", "original.glb"]
+    static let viewerNames = ["trial-wired.glb", "wired.glb", "robot.glb", "assembly.glb", "single.glb", "original.glb"]
 
     let id: String
     let title: String
@@ -59,6 +63,7 @@ struct ReviewItem: Identifiable, Equatable {
     let projectID: String?
     let branch: String
     let sample: Bool
+    let validationTab: WorkflowTab?
     let studyRow: StudyRow?
     let iterationPhase: String?
     var iteration: Bool { iterationPhase != nil }
@@ -72,7 +77,8 @@ struct ReviewItem: Identifiable, Equatable {
                   FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
               })
         else { return nil }
-        let rev = (manifest["revision"] ?? manifest["source"]) as? String
+        let pin = manifest["source"] as? JSONObject
+        let rev = (manifest["revision"] ?? pin?["revision"] ?? manifest["source"]) as? String
         let demo = json(folder.appendingPathComponent("sample.json"))
         let provenance = json(folder.appendingPathComponent("provenance.json"))
         let run = folder.lastPathComponent
@@ -83,9 +89,9 @@ struct ReviewItem: Identifiable, Equatable {
             .replacingOccurrences(of: "-", with: " ")
             .capitalized ?? "CAD assembly"
         let isPreview = (manifest["status"] as? String) == "preview"
-        let branch = manifest["branch"] as? String ?? "main"
+        let branch = (manifest["branch"] ?? pin?["branch"]) as? String ?? "main"
         let state = (branch == "main" ? "" : branch + " · ") + (isPreview ? "Preview" : "Revision")
-        let step = isPreview ? nil : ["drivetrain.step", "assembly.step", "original.step", "cam-remaining.step", "cam-target.step"]
+        let step = isPreview ? nil : ["trial-wired.step", "wired.step", "finished.step", "drivetrain.step", "assembly.step", "original.step", "cam-remaining.step", "cam-target.step"]
             .first(where: {
                 files[$0] != nil &&
                 FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
@@ -116,6 +122,10 @@ struct ReviewItem: Identifiable, Equatable {
             return label + " · " + String((rev ?? "").prefix(8))
         }
         let camLabel: String? = switch manifest["status"] as? String {
+        case "revision_review" where manifest["machining_review"] != nil:
+            (manifest["machining_review"] as? JSONObject)?["status"] as? String == "passed" ? "Machining replay passed" : "Machining replay blocked"
+        case "cam_sequence":
+            (manifest["report"] as? JSONObject)?["status"] as? String == "passed" ? "Indexed stock passed" : "Indexed stock blocked"
         case "cam_setup": "CAM setup"
         case "cam_simulation":
             (manifest["report"] as? JSONObject)?["status"] as? String == "passed" ? "CAM simulation passed" : "CAM simulation blocked"
@@ -133,7 +143,8 @@ struct ReviewItem: Identifiable, Equatable {
             let label = state == "eda_plan" ? "Board placement option" : "KiCad board"
             return label + " · " + String(hash.prefix(8))
         }
-        let harnessLabel = (manifest["harness"] as? JSONObject).map { report in
+        let harnessLabel = ((manifest["branch_harness"] ?? manifest["harness"]) as? JSONObject).map { report in
+            if let passed = report["passed"] as? Bool { return passed ? "Branch wiring passed" : "Branch wiring blocked" }
             let label = report["status"] as? String == "clear" ? "Harness route clear" : "Harness route blocked"
             return label + " · " + String((rev ?? "").prefix(8))
         }
@@ -159,7 +170,10 @@ struct ReviewItem: Identifiable, Equatable {
              folder: folder, viewer: folder.appendingPathComponent(name), step: step, drawing: drawing,
              revision: rev, editableProject: project,
              projectID: (provenance["project"] ?? manifest["project"]) as? String, branch: branch,
-             sample: sample, studyRow: StudyRow(run: run, manifest: manifest), iterationPhase: manifest["iteration_phase"] as? String,
+             sample: sample,
+             validationTab: (files["trial-wiring.json"] != nil || files["wiring.json"] != nil) ? .electrical :
+                (files["machining-review.json"] != nil || files["cam-sequence.json"] != nil || files["design-checks.json"] != nil ? .cad : nil),
+             studyRow: StudyRow(run: run, manifest: manifest), iterationPhase: manifest["iteration_phase"] as? String,
              date: values?.contentModificationDate ?? .distantPast)
     }
 
@@ -167,7 +181,8 @@ struct ReviewItem: Identifiable, Equatable {
         let files = json(folder.appendingPathComponent("manifest.json"))["sha256"] as? [String: String] ?? [:]
         return files.keys.filter { name in
             name.hasPrefix("part-") && name.hasSuffix(".step") || name.hasSuffix(".dxf")
-                || ["make.csv", "buy.csv", "family-buy.csv", "drill.csv", "shop-release.zip"].contains(name)
+                || ["trial-wire-cut.csv", "wire-cut.csv", "inspection-plan.csv", "design-checks.json",
+                    "trial-wiring.json", "wiring.json", "cam-sequence.json", "machining-review.json", "finished.step", "make.csv", "buy.csv", "family-buy.csv", "drill.csv", "shop-release.zip"].contains(name)
         }.sorted()
     }
 
@@ -578,7 +593,7 @@ struct HarnessReview: Decodable {
 
     static func load(_ item: ReviewItem) throws -> HarnessReview? {
         let manifest = json(item.folder.appendingPathComponent("manifest.json"))
-        guard manifest["harness"] != nil else { return nil }
+        guard manifest["harness"] != nil, (manifest["sha256"] as? [String: String])?["harness-fit.json"] != nil else { return nil }
         let file = item.folder.appendingPathComponent("harness-fit.json")
         let report = try JSONDecoder().decode(HarnessReview.self, from: item.checkedFile(file))
         for row in report.candidates {

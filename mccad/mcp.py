@@ -33,6 +33,7 @@ from .cam import cam_post as release_cam
 from .cam import setup_plan as plan_cam
 from .cam import simulate_cam
 from .cam_inputs import CamSetup, PostCAM, SimulateCAM
+from .cam_sequence import simulate_sequence
 from .change import Accept, accept, preview, preview_merge
 from .chat_iterations import (
     DesignCheckpoint,
@@ -158,6 +159,7 @@ from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
 from .release import publish as publish_release
+from .review_history import review_history
 from .review_issues import ReviewIssueList
 from .review_issues import issue_list as list_issues
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
@@ -205,11 +207,15 @@ from .thermal import thermal_run as run_thermal
 from .tolerance import ToleranceEvaluate
 from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .travel import Travel, analyze
+from .wiring import harness_assembly
 
 server = FastMCP("mccad")
 server.tool()(joint_compare)
 server.tool()(eda_route)
 server.tool()(revision_recheck)
+server.tool()(review_history)
+server.tool()(harness_assembly)
+server.tool(name="cam_sequence")(simulate_sequence)
 server.tool()(profile_compose)
 server.tool()(four_bar_travel)
 server.tool()(agent_session_handoff)

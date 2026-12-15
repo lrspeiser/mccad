@@ -38,6 +38,11 @@ class HarnessTree(Strict):
 
 def harness_tree_solve(request: HarnessTree) -> dict[str, object]:
     """Check a rooted DC distribution tree with named branches, 3D wire lengths, downstream currents and user-supplied limits. All resistances and ratings must be supplied."""
+    return solve_distribution(request)
+
+
+def solve_distribution(request, measured_lengths=None):
+    """Use tangent centerline lengths when supplied by the CAD worker."""
     edges = {e.device: e for e in request.feeds}
     if len(edges) != len(request.feeds) or request.source in edges:
         raise ValueError("Each non-source device requires one incoming feed")
@@ -64,6 +69,8 @@ def harness_tree_solve(request: HarnessTree) -> dict[str, object]:
     for k in order[1:]:
         f = edges[k]
         run = sum(math.dist(a, b) for a, b in zip(f.route_mm[:-1], f.route_mm[1:], strict=True))
+        if measured_lengths is not None:
+            run = measured_lengths[k]
         if run == 0:
             raise ValueError("Specify a nonzero cable route")
         length = run + f.slack_mm

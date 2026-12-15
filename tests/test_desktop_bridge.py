@@ -42,3 +42,33 @@ def test_desktop_context_and_signed_viewer_focus(tmp_path, monkeypatch):
     context = desktop_context()
     assert context["viewer_open"] and context["part"] == "rail:0"
     assert context["offset_mm"] == [0, 0, 5]
+
+
+def test_focus_signed_motion_and_indexed_scenes(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+
+    def stage(root):
+        for name in (
+            "assembly.glb",
+            "wired.glb",
+            "trial-wiring.json",
+            "trial-wired.glb",
+            "trial-travel-witness.glb",
+            "setup-1-assembly.glb",
+        ):
+            (root / name).write_bytes(b"glTF")
+        return {}
+
+    handle = publish("fixture", stage)["handle"]
+    for scene, expected in [
+        ("default", "trial-wired.glb"),
+        ("travel_witness", "trial-travel-witness.glb"),
+        ("setup_1", "setup-1-assembly.glb"),
+    ]:
+        response = desktop_present(Present(handle=handle, scene=scene))
+        assert response["viewer_file"] == expected
+        assert json.loads((tmp_path / "desktop/present.json").read_text()) == response
+    with pytest.raises(ValueError, match="no GLB"):
+        desktop_present(Present(handle=handle, scene="setup_2"))
+    with pytest.raises(ValueError):
+        Present(handle=handle, scene="../other.glb")

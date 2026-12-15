@@ -4,6 +4,12 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Checks that follow a design
+
+[Five videos and MCP replays](docs/validation-cycle.md) · [Download two editable projects, 300 placement trials and machining evidence](examples/validation-review.zip)
+
+Try the [cable collision](examples/milestones/63-branch-travel.mp4) and the [revised machining plan](examples/milestones/66-machining-replay.mp4). Each includes a rejected design and the correction.
+
 ## Engineering changes
 
 [Seven videos and MCP replays](docs/engineering-cycle.md) · [Download all 300 tray assemblies, drawings, board data and joint reviews](examples/engineering-review.zip)

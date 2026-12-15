@@ -394,6 +394,54 @@
         }
       }
     },
+    "/v2/electrical/harness-assembly": {
+      "post": {
+        "operationId": "harnessAssembly",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HarnessAssembly"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/agent/handoff": {
       "post": {
         "operationId": "agentSessionHandoff",
@@ -499,6 +547,54 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProfileCompose"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/review/history": {
+      "post": {
+        "operationId": "reviewHistory",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewHistory"
               }
             }
           }
@@ -2131,6 +2227,54 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/HealCAD"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/cam/sequence": {
+      "post": {
+        "operationId": "camSequence",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CamSequence"
               }
             }
           }
@@ -8703,6 +8847,127 @@
         "title": "BranchLock",
         "type": "object"
       },
+      "BranchWire": {
+        "additionalProperties": false,
+        "properties": {
+          "start": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Start",
+            "type": "string"
+          },
+          "end": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "End",
+            "type": "string"
+          },
+          "pin_map": {
+            "description": "Physical pin map from start to end. Compare with the required supply and return pins.",
+            "maxProperties": 2,
+            "minProperties": 2,
+            "patternProperties": {
+              "^[A-Za-z0-9][A-Za-z0-9_.+-]{0,19}$": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]{0,19}$",
+                "type": "string"
+              }
+            },
+            "title": "Pin Map",
+            "type": "object"
+          },
+          "via_mm": {
+            "description": "Intermediate tangent intersections in assembly coordinates.",
+            "items": {
+              "items": {
+                "maximum": 5000,
+                "minimum": -5000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 12,
+            "title": "Via Mm",
+            "type": "array"
+          },
+          "bundle_od_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 100,
+            "title": "Bundle Od Mm",
+            "type": "number"
+          },
+          "bend_radius_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Bend Radius Mm",
+            "type": "number"
+          },
+          "minimum_bend_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Minimum Bend Mm",
+            "type": "number"
+          },
+          "slack_mm": {
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Slack Mm",
+            "type": "number"
+          },
+          "conductor_mohm_per_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Conductor Mohm Per M",
+            "type": "number"
+          },
+          "contacts_loop_mohm": {
+            "maximum": 1000000.0,
+            "minimum": 0,
+            "title": "Contacts Loop Mohm",
+            "type": "number"
+          },
+          "ampacity_a": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Ampacity A",
+            "type": "number"
+          },
+          "protection_a": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Protection A",
+            "type": "number"
+          },
+          "local_load_a": {
+            "maximum": 100000.0,
+            "minimum": 0,
+            "title": "Local Load A",
+            "type": "number"
+          },
+          "min_v": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Min V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "pin_map",
+          "bundle_od_mm",
+          "bend_radius_mm",
+          "minimum_bend_mm",
+          "slack_mm",
+          "conductor_mohm_per_m",
+          "contacts_loop_mohm",
+          "ampacity_a",
+          "protection_a",
+          "local_load_a",
+          "min_v"
+        ],
+        "title": "BranchWire",
+        "type": "object"
+      },
       "Build": {
         "additionalProperties": false,
         "properties": {
@@ -8987,6 +9252,25 @@
           "points_mm"
         ],
         "title": "Cable",
+        "type": "object"
+      },
+      "CamSequence": {
+        "additionalProperties": false,
+        "properties": {
+          "setups": {
+            "items": {
+              "$ref": "#/components/schemas/IndexedSetup"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Setups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "setups"
+        ],
+        "title": "CamSequence",
         "type": "object"
       },
       "CamSetup": {
@@ -10542,6 +10826,73 @@
         "title": "DesignCheckpoint",
         "type": "object"
       },
+      "DesignChecks": {
+        "additionalProperties": false,
+        "properties": {
+          "wiring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WiringPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "max_mass_g": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 1000000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Mass G"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/RequiredGap"
+            },
+            "maxItems": 32,
+            "title": "Gaps",
+            "type": "array"
+          },
+          "opening_checks": {
+            "maxProperties": 16,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "items": {
+                  "$ref": "#/components/schemas/OpeningCheck"
+                },
+                "maxItems": 128,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "title": "Opening Checks",
+            "type": "object"
+          },
+          "cutter_diameters_mm": {
+            "maxProperties": 16,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "maximum": 1000,
+                "minimum": 0.01,
+                "type": "number"
+              }
+            },
+            "title": "Cutter Diameters Mm",
+            "type": "object"
+          }
+        },
+        "title": "DesignChecks",
+        "type": "object"
+      },
       "DesignDecision": {
         "additionalProperties": false,
         "properties": {
@@ -11563,6 +11914,28 @@
             "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
             "title": "Bom",
             "type": "string"
+          },
+          "required_machining": {
+            "description": "Part IDs that must have passing revision-bound cam_sequence reports.",
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Required Machining",
+            "type": "array"
+          },
+          "machining": {
+            "description": "Signed cam_sequence handles by manufactured part ID.",
+            "maxProperties": 12,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              }
+            },
+            "title": "Machining",
+            "type": "object"
           },
           "required_evidence": {
             "items": {
@@ -12716,6 +13089,49 @@
         "title": "Handoff",
         "type": "object"
       },
+      "HarnessAssembly": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "verify_spice": {
+            "default": false,
+            "title": "Verify Spice",
+            "type": "boolean"
+          },
+          "wiring": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WiringPlan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "project",
+          "revision"
+        ],
+        "title": "HarnessAssembly",
+        "type": "object"
+      },
       "HarnessDesign": {
         "additionalProperties": false,
         "properties": {
@@ -12894,6 +13310,74 @@
           "load_ohm"
         ],
         "title": "HarnessSimulation",
+        "type": "object"
+      },
+      "HarnessTravel": {
+        "additionalProperties": false,
+        "properties": {
+          "moving": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Moving",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "slide",
+              "hinge"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "axis": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Axis",
+            "type": "array"
+          },
+          "pivot_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 5000,
+                  "minimum": -5000,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pivot Mm"
+          },
+          "travel": {
+            "description": "Signed millimeters for slides or degrees for hinges.",
+            "maximum": 3000,
+            "minimum": -3000,
+            "title": "Travel",
+            "type": "number"
+          }
+        },
+        "required": [
+          "moving",
+          "kind",
+          "axis",
+          "travel"
+        ],
+        "title": "HarnessTravel",
         "type": "object"
       },
       "HarnessTree": {
@@ -13287,6 +13771,185 @@
           "size"
         ],
         "title": "ImportProject",
+        "type": "object"
+      },
+      "IndexedSetup": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "source": {
+            "discriminator": {
+              "mapping": {
+                "exchange": "#/components/schemas/CheckedSTEPSource",
+                "native": "#/components/schemas/NativeCADSource"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NativeCADSource"
+              },
+              {
+                "$ref": "#/components/schemas/CheckedSTEPSource"
+              }
+            ],
+            "title": "Source"
+          },
+          "part": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Part",
+            "type": "string"
+          },
+          "part_offset_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Part Offset Mm",
+            "type": "array"
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MillingMachine"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/Stock"
+          },
+          "fixtures": {
+            "items": {
+              "$ref": "#/components/schemas/Workholding"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Fixtures",
+            "type": "array"
+          },
+          "fixture_clearance_mm": {
+            "default": 0.2,
+            "maximum": 1000,
+            "minimum": 0.001,
+            "title": "Fixture Clearance Mm",
+            "type": "number"
+          },
+          "tool": {
+            "$ref": "#/components/schemas/FlatEndMill"
+          },
+          "start_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Start Mm",
+            "type": "array"
+          },
+          "safety_height_mm": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Safety Height Mm",
+            "type": "number"
+          },
+          "spindle_rpm": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Spindle Rpm",
+            "type": "integer"
+          },
+          "spinup_seconds": {
+            "maximum": 30,
+            "minimum": 1,
+            "title": "Spinup Seconds",
+            "type": "integer"
+          },
+          "feed_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Feed Mm Min",
+            "type": "integer"
+          },
+          "plunge_mm_min": {
+            "maximum": 50000,
+            "minimum": 1,
+            "title": "Plunge Mm Min",
+            "type": "integer"
+          },
+          "operations": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "plunge_bore": "#/components/schemas/PlungeBore",
+                  "rectangular_pocket": "#/components/schemas/RectangularPocket"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/PlungeBore"
+                },
+                {
+                  "$ref": "#/components/schemas/RectangularPocket"
+                }
+              ]
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Operations",
+            "type": "array"
+          },
+          "max_residual_mm3": {
+            "maximum": 10000,
+            "minimum": 1e-05,
+            "title": "Max Residual Mm3",
+            "type": "number"
+          },
+          "max_gouge_mm3": {
+            "maximum": 10000,
+            "minimum": 1e-05,
+            "title": "Max Gouge Mm3",
+            "type": "number"
+          },
+          "orientation": {
+            "description": "Face up. Top is +Z, bottom -Z, left -X, right +X, front -Y, back +Y. Rotate about part origin, then translate by part_offset_mm.",
+            "enum": [
+              "top",
+              "bottom",
+              "left",
+              "right",
+              "front",
+              "back"
+            ],
+            "title": "Orientation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "source",
+          "part",
+          "machine",
+          "stock",
+          "fixtures",
+          "tool",
+          "start_mm",
+          "safety_height_mm",
+          "spindle_rpm",
+          "spinup_seconds",
+          "feed_mm_min",
+          "plunge_mm_min",
+          "operations",
+          "max_residual_mm3",
+          "max_gouge_mm3",
+          "orientation"
+        ],
+        "title": "IndexedSetup",
         "type": "object"
       },
       "Insert": {
@@ -17630,6 +18293,18 @@
       "ProjectIntent": {
         "additionalProperties": false,
         "properties": {
+          "design_checks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesignChecks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Persistent CAD requirements. Rechecked on every native preview and build. A complete replacement changes the project specification."
+          },
           "title": {
             "anyOf": [
               {
@@ -17829,6 +18504,18 @@
       "ProjectSettings": {
         "additionalProperties": false,
         "properties": {
+          "design_checks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DesignChecks"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Persistent CAD requirements. Rechecked on every native preview and build. A complete replacement changes the project specification."
+          },
           "title": {
             "anyOf": [
               {
@@ -18226,7 +18913,7 @@
               }
             ],
             "default": null,
-            "description": "Signed revision_recheck handle for the immediate parent. Replay its sheets, pricing inputs, gap pairs and SPICE flag. Do not supply overrides.",
+            "description": "Signed revision_recheck handle for the immediate parent. Replay its sheets, pricing inputs, gap pairs, SPICE flag and indexed machining plan. Do not supply overrides.",
             "title": "Previous Review"
           },
           "purchasing": {
@@ -18248,6 +18935,18 @@
             "maxItems": 16,
             "title": "Pairs",
             "type": "array"
+          },
+          "machining": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CamSequence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "An optional indexed machining plan on this native revision. A parent replay keeps tool coordinates and checks them on the new STEP."
           }
         },
         "required": [
@@ -18755,6 +19454,34 @@
         "title": "RequiredEvidence",
         "type": "object"
       },
+      "RequiredGap": {
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "minimum_mm": {
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Minimum Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "minimum_mm"
+        ],
+        "title": "RequiredGap",
+        "type": "object"
+      },
       "Requirement": {
         "additionalProperties": false,
         "properties": {
@@ -19026,6 +19753,54 @@
           "review"
         ],
         "title": "Review",
+        "type": "object"
+      },
+      "ReviewHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "maximum": 9223372036854775807,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Before"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "revision"
+        ],
+        "title": "ReviewHistory",
         "type": "object"
       },
       "ReviewIssueList": {
@@ -22406,6 +23181,59 @@
         "title": "TeamPage",
         "type": "object"
       },
+      "Terminal": {
+        "additionalProperties": false,
+        "properties": {
+          "occurrence": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "point_mm": {
+            "description": "Center on the connector face in local part coordinates.",
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Point Mm",
+            "type": "array"
+          },
+          "outward": {
+            "description": "Local unit vector out of the connector.",
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Outward",
+            "type": "array"
+          },
+          "supply_pin": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]{0,19}$",
+            "title": "Supply Pin",
+            "type": "string"
+          },
+          "return_pin": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]{0,19}$",
+            "title": "Return Pin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurrence",
+          "point_mm",
+          "outward",
+          "supply_pin",
+          "return_pin"
+        ],
+        "title": "Terminal",
+        "type": "object"
+      },
       "Terrain": {
         "additionalProperties": false,
         "properties": {
@@ -23932,6 +24760,77 @@
           "strip_mm"
         ],
         "title": "Wire",
+        "type": "object"
+      },
+      "WiringPlan": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "source_v": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Source V",
+            "type": "number"
+          },
+          "source_limit_a": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Source Limit A",
+            "type": "number"
+          },
+          "clearance_mm": {
+            "maximum": 100,
+            "minimum": 0.01,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "terminals": {
+            "maxProperties": 48,
+            "minProperties": 2,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Terminal"
+              }
+            },
+            "title": "Terminals",
+            "type": "object"
+          },
+          "branches": {
+            "maxProperties": 24,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/BranchWire"
+              }
+            },
+            "title": "Branches",
+            "type": "object"
+          },
+          "travel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HarnessTravel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "source",
+          "source_v",
+          "source_limit_a",
+          "clearance_mm",
+          "terminals",
+          "branches"
+        ],
+        "title": "WiringPlan",
         "type": "object"
       },
       "WorkflowActivity": {

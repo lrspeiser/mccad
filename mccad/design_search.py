@@ -546,6 +546,12 @@ def candidate_write(request: MaterializeCandidate):
         raise ValueError("Candidate evidence belongs to a different study")
     source = TypeAdapter(Source).validate_json(signed_bytes(root, manifest, "source.json"))
     metadata = trial_intent(definition, trial["parameters"])
+    if isinstance(definition.requirement, NativeGrid):
+        from .design_checks import promote
+        from .project_intent import ProjectIntent
+
+        metadata = metadata or ProjectIntent()
+        metadata.design_checks = promote(definition.requirement, metadata.design_checks)
     return Write(
         metadata=metadata,
         project=definition.project,

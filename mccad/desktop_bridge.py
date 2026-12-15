@@ -26,11 +26,19 @@ from .packages import Artifact, artifact
 from .revisions import Branch, Project
 from .validation import Strict
 
-VIEW_FILES = ("robot.glb", "assembly.glb", "single.glb", "original.glb")
+VIEW_FILES = (
+    "trial-wired.glb",
+    "wired.glb",
+    "robot.glb",
+    "assembly.glb",
+    "single.glb",
+    "original.glb",
+)
 
 
 class Present(Strict):
     handle: Handle
+    scene: str = Field(default="default", pattern=r"^(default|travel_witness|setup_[1-6])$")
     highlights: list[Instance] = Field(default_factory=list, max_length=40)
 
 
@@ -133,7 +141,7 @@ def viewer_measure_selection(request: ViewerMeasurement) -> dict[str, object]:
 
 
 def desktop_present(request: Present) -> dict[str, object]:
-    """Open a signed McCAD result in the Mac app and highlight named occurrences."""
+    """Open a signed result, optional travel_witness or setup_1 through setup_6 in the Mac app. Highlight occurrences, including wire_<branch>."""
     manifest = artifact(Artifact(handle=request.handle, name="manifest.json", limit=1))
     run = request.handle.split(".", 1)[0]
     path = outputs() / "v2" / run / "manifest.json"
@@ -142,12 +150,22 @@ def desktop_present(request: Present) -> dict[str, object]:
         raise ValueError("manifest changed")
     info = json.loads(raw)
     viewer = next((name for name in VIEW_FILES if name in info["sha256"]), None)
-    if viewer is None:
+    if request.scene == "travel_witness":
+        prefix = "trial-" if "trial-wiring.json" in info["sha256"] else ""
+        viewer = prefix + "travel-witness.glb"
+    elif request.scene.startswith("setup_"):
+        viewer = f"setup-{request.scene[-1]}-assembly.glb"
+    if viewer is None or viewer not in info["sha256"]:
         raise ValueError("this bundle has no GLB review file")
     artifact(Artifact(handle=request.handle, name=viewer, limit=1))
     directory = outputs() / "desktop"
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    data = {"run": run, "highlights": request.highlights, "updated": time.time()}
+    data = {
+        "run": run,
+        "viewer_file": viewer,
+        "highlights": request.highlights,
+        "updated": time.time(),
+    }
     with NamedTemporaryFile(mode="w", dir=directory, delete=False) as file:
         json.dump(data, file)
         staged = Path(file.name)
@@ -155,4 +173,4 @@ def desktop_present(request: Present) -> dict[str, object]:
         os.replace(staged, directory / "present.json")
     finally:
         staged.unlink(missing_ok=True)
-    return {"viewer_file": viewer, **data}
+    return data

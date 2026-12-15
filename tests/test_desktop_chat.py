@@ -16,8 +16,10 @@ from mccad.revisions import Missing, Read, Write, commit, read
 CHAT_TOOL_NAMES = frozenset(
     {
         "harness_tree_solve",
+        "harness_assembly",
         "four_bar_travel",
         "profile_compose",
+        "review_history",
         "revision_recheck",
         "eda_route",
         "joint_compare",
@@ -30,6 +32,7 @@ CHAT_TOOL_NAMES = frozenset(
         "cad_import",
         "cad_validate_exchange",
         "cam_setup_plan",
+        "cam_sequence",
         "cam_simulate",
         "circuit_power_budget",
         "eda_design_read",

@@ -345,6 +345,11 @@ def produce(root: Path):
             row["id"]: {key: row[key] for key in ("part", "mass_g", "center_mm", "inertia_g_mm2")}
             for row in report["occurrences"]
         }
+    if (root / "design-check-plan.json").is_file():
+        from .design_checks import DesignChecks, run_checks
+
+        spec = DesignChecks.model_validate_json((root / "design-check-plan.json").read_bytes())
+        result["design_checks"] = run_checks(root, parts, observed, result["mass_g"], spec)
     for name, shape in parts.items():
         cq.exporters.export(shape, str(root / f"part-{name}.stl"))
     result["step_verified_solids"] = len(objects)
