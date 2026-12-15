@@ -347,3 +347,57 @@ def test_private_tls_and_team_hook_inventory(team):
             assert response.status_code == 200 and response.headers["Cache-Control"] == "no-store"
 
     asyncio.run(exercise())
+
+
+def test_team_comments_follow_history_without_rewriting(team):
+    _, owner, _ = team
+
+    async def run():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+
+            async def save_revision(key, source, parent=None):
+                response = await post(
+                    client,
+                    owner,
+                    "/v2/changes/preview",
+                    {"project": "fixture", "key": key, "source": source, "base": parent},
+                )
+                data = response.json()
+                result = await post(
+                    client,
+                    owner,
+                    "/v2/changes/commit",
+                    {"project": "fixture", "revision": data["revision"], "preview": data["handle"]},
+                )
+                assert result.status_code == 200, result.text
+                return data["revision"]
+
+            original = await save_revision("init", fixture())
+            for kind, name in [("feature", "pilot"), ("feature", "slot"), ("occurrence", "rear")]:
+                comment = {
+                    "action": "add",
+                    "revision": original,
+                    "body": "Review " + name,
+                    "anchor": {"kind": kind, "id": name},
+                }
+                result = await post(client, owner, "/v2/team/review", {"review": comment})
+                assert result.status_code == 200, result.text
+            revised = fixture()
+            revised["graph"]["features"]["pilot"]["radius"] = 3.5
+            revised["graph"]["occurrences"].pop("rear")
+            accepted = await save_revision("revise", revised, original)
+            query = {"action": "list", "revision": accepted}
+            direct = await post(client, owner, "/v2/team/review", {"review": query})
+            assert direct.json()["comments"] == []
+            rows = (
+                await post(
+                    client,
+                    owner,
+                    "/v2/team/review",
+                    {"review": query | {"include_ancestors": True}},
+                )
+            ).json()["comments"]
+            assert [r["anchor_status"] for r in rows] == ["changed", "unchanged", "missing"]
+            assert all(r["revision"] == original for r in rows)
+
+    asyncio.run(run())

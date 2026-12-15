@@ -105,7 +105,11 @@ def artifact_manifest(request: BundleRef):
 
 def input_bundle(handle, status, report_name, pin, source_key="source"):
     folder, manifest, _, fingerprint = verified_manifest(handle)
-    if status and manifest.get("status") != status:
+    reused = manifest.get("status") == "revision_review" and status in {
+        "drawing_review",
+        "bom_review",
+    }
+    if status and manifest.get("status") != status and not reused:
         raise ValueError(f"Select a signed {status} bundle")
     report = json.loads(signed_bytes(folder, manifest, report_name))
     if report.get(source_key) != pin:
@@ -252,10 +256,28 @@ def fabrication_packet(request: FabricationPacket):
         request.bom, "bom_review", "bom.json", cad.pin
     )
     issues = packet_checks(drawing, draw_index, bill, cad, request.profile)
+    combined = "revision_review" in (draw_index["status"], bom_index["status"])
+    if combined:
+        if draw_hash != bom_hash:
+            raise ValueError("Select the same revision review for drawings and BOM")
+        if draw_index.get("rejected") or set(draw_index["warnings"]) & {
+            "ASSEMBLY_CLEARANCE",
+            "PROFILE_RULE_REMOVED",
+            "DANGLING_CLEARANCE",
+            "DANGLING_DRAWING",
+            "PROFILE_WALL",
+        }:
+            issues.append({"id": "failed_revision_checks", "target": None, "severity": "blocking"})
+        if "CHANGED_HOLE_PATTERN" in draw_index["warnings"]:
+            issues.append({"id": "changed_hole_pattern", "target": None, "severity": "review"})
     output = outputs() / "v2"
     output.mkdir(parents=True, mode=0o700, exist_ok=True)
     with TemporaryDirectory(dir=output) as temporary:
         root = Path(temporary)
+        if combined:
+            for report in ("revision-impact.json", "recheck-request.json", "fit.json"):
+                if report in draw_index["sha256"]:
+                    copy_checked(draw_root, draw_index, report, root / report)
         viewer = "assembly.glb" if "assembly.glb" in draw_index["sha256"] else "robot.glb"
         for name in (
             "assembly.step",

@@ -69,33 +69,40 @@ def drawing_run(request: Drawings, generate):
     with TemporaryDirectory(dir=directory) as directory:
         root = Path(directory)
         built = pinned.stage(root, viewer=generate)
-        save(
-            root,
-            "drawing-request.json",
-            {
-                "pin": pinned.pin,
-                "sheets": [sheet.model_dump() for sheet in request.sheets],
-                "render": generate,
-                "planned_sha256": request.planned_sha256,
-            },
-        )
-        worker("drawing_geometry", root)
-        report = json.loads((root / "drawing-report.json").read_text())
-        if report.get("diagnostic"):
-            raise ValueError(report["diagnostic"])
-        summary = {
-            "plan_sha256": report["plan_sha256"],
-            "sheets": len(report["sheets"]),
-            "pages": report["pages"],
-            "span_checks_passed": report["span_checks_passed"],
-            "drawing_status": "review_only",
-        }
+        report = stage_drawings(root, pinned, request, built, generate)
         if not generate:
             return report
-        if not summary["span_checks_passed"]:
-            built["warnings"].append("DRAWING_SPAN_MISMATCH")
-        built.update(drawings=summary, status="drawing_review")
         return publish(root, pinned.record, built) if pinned.record else publish_files(root, built)
+
+
+def stage_drawings(root, pinned, request, built, generate):
+    save(
+        root,
+        "drawing-request.json",
+        {
+            "pin": pinned.pin,
+            "sheets": [sheet.model_dump() for sheet in request.sheets],
+            "render": generate,
+            "planned_sha256": request.planned_sha256,
+        },
+    )
+    worker("drawing_geometry", root)
+    report = json.loads((root / "drawing-report.json").read_text())
+    if report.get("diagnostic"):
+        raise ValueError(report["diagnostic"])
+    summary = {
+        "plan_sha256": report["plan_sha256"],
+        "sheets": len(report["sheets"]),
+        "pages": report["pages"],
+        "span_checks_passed": report["span_checks_passed"],
+        "drawing_status": "review_only",
+    }
+    if not generate:
+        return report
+    if not summary["span_checks_passed"]:
+        built["warnings"].append("DRAWING_SPAN_MISMATCH")
+    built.update(drawings=summary, status="drawing_review")
+    return report
 
 
 def plan_drawing(request: Drawings):

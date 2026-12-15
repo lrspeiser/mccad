@@ -735,6 +735,8 @@ def profile(path: Path):
             label = result["label"]
         if phase:
             checkpoint = describe_step(result, phase, label)
+            if "profile_walls" in result:
+                checkpoint["profile_walls"] = result["profile_walls"]
             if result.get("rejected"):
                 checkpoint.update(rejected=result["rejected"], issues=result["issues"][:40])
             save(path, f"iteration-{result['run']}.json", checkpoint | {"handle": result["handle"]})
@@ -759,6 +761,7 @@ def profile(path: Path):
             "mass_g": result["mass_g"],
             "issues": result["issues"],
             "ready": result["can_commit"],
+            **{k: result[k] for k in ("profile_walls", "impact") if k in result},
             "review_mode": result["review_mode"],
             "brief_version": checked_brief_version,
             **({"kind": "restore"} if restoring else {}),

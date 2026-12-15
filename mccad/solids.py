@@ -298,6 +298,10 @@ def produce(root: Path):
                 ]
             )
     result = properties(objects, graph)
+    if plan.get("profile_rules"):
+        from .profiles import measure_walls
+
+        result["profile_walls"] = measure_walls(plan["profile_rules"], solids)
     if stack_evidence:
         result["feature_stacks"] = stack_evidence
     result["interferences"] = collisions(objects)

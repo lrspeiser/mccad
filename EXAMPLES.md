@@ -4,6 +4,10 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Engineering changes
+
+[Five videos and MCP replays](docs/engineering-cycle.md) · [Download all 300 tray assemblies, drawings, board data and joint reviews](examples/engineering-review.zip)
+
 ## Search across hundreds of alternatives
 
 [Watch two fixtures collide and separate](examples/milestones/54-fixture-study.mp4) · [Download 640 assemblies with checks](examples/fixture-study-640.zip) · [Run the same study](docs/agent-studies.md)

@@ -63,7 +63,18 @@ class Missing(ValueError):
     """No matching resource."""
 
 
+class ProfileRule(Strict):
+    outer: FeatureID
+    # Each tool maps to the cut consuming it. None of the cuts can be silently bypassed.
+    cuts: dict[FeatureID, FeatureID] = Field(min_length=1, max_length=16)
+    through: list[FeatureID] = Field(default_factory=list, max_length=16)
+    min_wall_mm: float = Field(gt=0, le=1000)
+
+
 class Custom(Strict):
+    profile_rules: dict[FeatureID, ProfileRule] = Field(
+        default_factory=dict, max_length=8, exclude_if=lambda x: not x
+    )
     sketch_drivers: dict[FeatureID, SketchDriver] = Field(
         default_factory=dict,
         max_length=16,
@@ -568,6 +579,13 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
         )
     plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
     if isinstance(source, Custom):
+        if source.profile_rules:
+            from .profiles import check_rules
+
+            check_rules(plan["model"], source.profile_rules)
+            rules = {k: v.model_dump() for k, v in source.profile_rules.items()}
+            plan["profile_rules"] = rules
+            plan["fingerprints"]["profile.rules"] = digest(rules)
         if controls := {
             name: rows
             for name, feature in plan["model"]["features"].items()
@@ -587,6 +605,7 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
         source = Custom(
             kind="custom.v1",
             graph=plan["model"],
+            profile_rules=source.profile_rules,
             sketch_drivers=source.sketch_drivers,
             swerve=source.swerve,
             swerve_candidate=source.swerve_candidate,

@@ -147,3 +147,8 @@ agent_session_tool,available,Current,Design,variant,APP-03,"Discover a chat acti
 four_bar_solve,available,Current,Assembly,read,CAD-07,"Solve sampled planar four-bar poses and return editable link geometry."
 harness_tree_solve,available,Current,Electrical,read,ECAD-01,"Evaluate shared supply and return conductors in a DC distribution tree."
 agent_session_handoff,available,Current,Design,variant,APP-03,"Stage checked session options in a new Mac project conversation without overwriting existing chat."
+four_bar_travel,available,Current,Assembly,read,CAD-07,"Checking continuous linkage travel and pivot interference."
+profile_compose,available,Current,Design,read,CAD-03,"Composing editable through cuts and pocket loops."
+revision_recheck,available,Current,Design,variant,CAD-01,"Rebuild geometry and review evidence on one accepted revision."
+eda_route,available,Current,Electronics,variant,EDA-01,"Routing front copper between named KiCad pads."
+joint_compare,available,Current,Analysis,artifact,ENG-02 BUY-01,"Compare substitute hardware on the same CAD and reprice matched quantities."

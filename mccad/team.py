@@ -131,6 +131,10 @@ class ResolveComment(Strict):
 
 
 class CommentPage(TeamPage):
+    include_ancestors: bool = Field(
+        default=False,
+        description="Include comments on both branch parents. Compare feature and occurrence fingerprints at the requested revision.",
+    )
     action: Literal["list"]
     revision: Sha
 
@@ -360,15 +364,42 @@ def review(request: Review):
     actor, change = active(CURRENT.get()), request.review
     with store(actor.root) as db:
         if isinstance(change, CommentPage):
-            load(Read(project=actor.project, revision=change.revision))
+            current = load(Read(project=actor.project, revision=change.revision))
+            revisions = [change.revision]
+            if change.include_ancestors:
+                from .revision_graph import ancestry
+                from .revisions import ledger
+
+                with ledger() as history:
+                    revisions = list(ancestry(history, actor.project, change.revision))
             rows = db.execute(
                 """
-                SELECT rowid AS cursor, * FROM comments WHERE project=? AND revision=? AND rowid>?
+                SELECT rowid AS cursor, * FROM comments WHERE project=? AND revision IN (SELECT value FROM json_each(?)) AND rowid>?
                 ORDER BY rowid LIMIT ?
                 """,
-                (actor.project, change.revision, change.after, change.limit + 1),
+                (actor.project, json.dumps(revisions), change.after, change.limit + 1),
             ).fetchall()
             page = [dict(row) for row in rows[: change.limit]]
+            if change.include_ancestors:
+                now_marks = current["plan"]["fingerprints"]
+                previous = {change.revision: now_marks}
+                for row in page:
+                    if not row["anchor_type"]:
+                        row["anchor_status"] = "project"
+                        continue
+                    key = row["anchor_type"] + "." + row["anchor_id"]
+                    revision = row["revision"]
+                    if revision not in previous:
+                        previous[revision] = load(Read(project=actor.project, revision=revision))[
+                            "plan"
+                        ]["fingerprints"]
+                    row["anchor_status"] = (
+                        "missing"
+                        if key not in now_marks
+                        else "unchanged"
+                        if now_marks[key] == previous[revision].get(key)
+                        else "changed"
+                    )
             return {
                 "revision": change.revision,
                 "comments": page,

@@ -6,7 +6,7 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 
 [Watch a design go from blank project to STEP](examples/milestones/40-project-setup.mp4) · [Try a sample project](examples/sensor-fixture.mccad) · [Browse all examples](EXAMPLES.md)
 
-**Development preview** · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch McCAD catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the development branch and require a newer build than the public download.
+**Development preview** · [Five engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch McCAD catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the development branch and require a newer build than the public download.
 
 ## Make your first part
 

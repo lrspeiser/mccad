@@ -31,8 +31,7 @@ class Inventory(ProductKey):
     pieces: int = Field(ge=0, le=1_000_000_000)
 
 
-class BOM(Strict):
-    source: CADSource
+class BOMInputs(Strict):
     batch: int = Field(default=1, ge=1, le=10000)
     as_of: OfferDate | None = None
     max_offer_age_days: int = Field(default=30, ge=0, le=365)
@@ -47,6 +46,10 @@ class BOM(Strict):
         if len({row.id for row in self.extras}) != len(self.extras):
             raise ValueError("Use distinct purchasing line IDs")
         return self
+
+
+class BOM(BOMInputs):
+    source: CADSource
 
 
 class CompareBOM(Strict):
@@ -428,52 +431,54 @@ def bom_generate(request: BOM):
     with TemporaryDirectory(dir=directory) as work:
         root = Path(work)
         built = pinned.stage(root, viewer=True)
-        save(
-            root,
-            "bom-request.json",
-            {"source": pinned.pin, "inputs": request.model_dump(), "as_of": as_of.isoformat()},
-        )
-        worker("bom_geometry", root)
-        geometry = json.loads((root / "bom-geometry.json").read_text())
-        (root / "bom-geometry.json").unlink()
-        parts, demands, issues, extras, stock = roll_up(pinned, geometry, request)
-        rows = orders(demands, request.inventory, as_of, request.max_offer_age_days)
-        known_mass = sum(
-            row["mass_g"] for row in geometry["occurrences"] if row["mass_g"] is not None
-        )
-        unknown = sum(row["mass_g"] is None for row in geometry["occurrences"])
-        summary = {
-            "definitions": len(parts),
-            "occurrences_per_unit": len(geometry["occurrences"]),
-            "batch": request.batch,
-            "known_mass_g_per_unit": known_mass,
-            "unknown_mass_occurrences": unknown,
-            "issue_count": len(issues),
-            "order_lines": len(rows),
-            "orders_needing_review": sum(bool(row["flags"]) for row in rows),
-            "observed_subtotals_minor": totals(rows),
-        }
-        if issues or summary["orders_needing_review"]:
-            built["warnings"].append("BOM_REVIEW_REQUIRED")
-        report = {
-            "version": "bom.v1",
-            "source": pinned.pin,
-            "as_of": as_of.isoformat(),
-            "summary": summary,
-            "assembly_step_sha256": sha(root / "assembly.step"),
-            "parts": parts,
-            "occurrences": geometry["occurrences"],
-            "orders": rows,
-            "issues": issues,
-            "extras": extras,
-            "stock": stock,
-        }
-        save(root, "bom.json", report)
-        if (root / "buy.csv").is_file():
-            (root / "buy.csv").rename(root / "family-buy.csv")
-        emit_tables(root, parts, geometry["occurrences"], rows, stock)
-        built.update(bom=summary, status="bom_review")
+        stage_bom(root, pinned, request, built, as_of)
         return publish(root, pinned.record, built) if pinned.record else publish_files(root, built)
+
+
+def stage_bom(root, pinned, request, built, as_of):
+    save(
+        root,
+        "bom-request.json",
+        {"source": pinned.pin, "inputs": request.model_dump(), "as_of": as_of.isoformat()},
+    )
+    worker("bom_geometry", root)
+    geometry = json.loads((root / "bom-geometry.json").read_text())
+    (root / "bom-geometry.json").unlink()
+    parts, demands, issues, extras, stock = roll_up(pinned, geometry, request)
+    rows = orders(demands, request.inventory, as_of, request.max_offer_age_days)
+    known_mass = sum(row["mass_g"] for row in geometry["occurrences"] if row["mass_g"] is not None)
+    unknown = sum(row["mass_g"] is None for row in geometry["occurrences"])
+    summary = {
+        "definitions": len(parts),
+        "occurrences_per_unit": len(geometry["occurrences"]),
+        "batch": request.batch,
+        "known_mass_g_per_unit": known_mass,
+        "unknown_mass_occurrences": unknown,
+        "issue_count": len(issues),
+        "order_lines": len(rows),
+        "orders_needing_review": sum(bool(row["flags"]) for row in rows),
+        "observed_subtotals_minor": totals(rows),
+    }
+    if issues or summary["orders_needing_review"]:
+        built["warnings"].append("BOM_REVIEW_REQUIRED")
+    report = {
+        "version": "bom.v1",
+        "source": pinned.pin,
+        "as_of": as_of.isoformat(),
+        "summary": summary,
+        "assembly_step_sha256": sha(root / "assembly.step"),
+        "parts": parts,
+        "occurrences": geometry["occurrences"],
+        "orders": rows,
+        "issues": issues,
+        "extras": extras,
+        "stock": stock,
+    }
+    save(root, "bom.json", report)
+    if (root / "buy.csv").is_file():
+        (root / "buy.csv").rename(root / "family-buy.csv")
+    emit_tables(root, parts, geometry["occurrences"], rows, stock)
+    built.update(bom=summary, status="bom_review")
 
 
 def read_bom(handle):

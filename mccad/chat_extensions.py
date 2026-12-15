@@ -38,15 +38,27 @@ from .eda import (
     eda_plan,
     eda_validate,
 )
+from .fastener_options import CompareFasteners
+from .fastener_options import joint_compare as compare_fasteners
 from .harness_tree import harness_tree_solve
 from .imports import AssemblyReview, review
 from .linkage import four_bar_solve
+from .linkage_travel import four_bar_travel
 from .native_assembly import Fit, check_fit
 from .packages import verified_manifest
+from .pcb_route import eda_route
+from .profiles import profile_compose
+from .recheck import Recheck
+from .recheck import revision_recheck as recheck
 from .study_jobs import JobEvents, RetryStudy, SubmitStudy, cancel, retry, status, submit
 from .study_jobs import job_events as events
 
 EXTRA_LABELS = {
+    "joint_compare": "Checking fastener substitutes and supplier terms",
+    "eda_route": "Routing front copper between named KiCad pads",
+    "revision_recheck": "Rebuilding revision evidence and identifying stale checks",
+    "profile_compose": "Composing editable through cuts and pocket loops",
+    "four_bar_travel": "Checking continuous linkage travel and pivot interference",
     "harness_tree_solve": "Checking shared supply and return conductors",
     "four_bar_solve": "Solving four-bar linkage poses",
     "study_define": "Pinning candidate limits and objectives",
@@ -160,6 +172,23 @@ def register(server, context, check_native, stage):
         return power_budget(request)
 
     @server.tool()
+    def joint_compare(request: CompareFasteners) -> dict[str, object]:
+        """Compare fastener grade and thread options on the same accepted joint with explicit supplier offers."""
+        check_native(request)
+        return compare_fasteners(request)
+
+    @server.tool()
+    def revision_recheck(request: Recheck) -> dict[str, object]:
+        """Rebuild the attached accepted revision with fresh drawings, BOM, clearances and any supported circuit checks."""
+        if not context.base or (request.project, request.branch, request.revision) != (
+            context.project,
+            context.branch,
+            context.base,
+        ):
+            raise ValueError("Choose the attached accepted revision")
+        return recheck(request)
+
+    @server.tool()
     def assembly_check_fit(request: Fit) -> dict[str, object]:
         """Measure the gaps of specified occurrence pairs at the attached accepted revision."""
         if not context.base or (request.project, request.branch, request.revision) != (
@@ -224,6 +253,9 @@ def register(server, context, check_native, stage):
     for action in (
         eda_import,
         harness_tree_solve,
+        four_bar_travel,
+        profile_compose,
+        eda_route,
         four_bar_solve,
         eda_design_read,
         eda_plan,

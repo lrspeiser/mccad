@@ -5,6 +5,9 @@ from .team import CURRENT, TeamEmpty, active
 SESSION = "/v2/team/session"
 REDEEM = "/v2/team/invitations/redeem"
 READ = {
+    "eda_design_read": "/v2/eda/read",
+    "profile_compose": "/v2/sketch/profile",
+    "four_bar_travel": "/v2/assembly/four-bar/travel",
     "four_bar_solve": "/v2/assembly/four-bar",
     "harness_tree_solve": "/v2/electrical/harness-tree",
     "team_session": SESSION,
@@ -34,6 +37,14 @@ READ = {
     "job_events": "/v2/jobs/events",
 }
 EDIT = {
+    "joint_compare": "/v2/analysis/joint/compare",
+    "joint_check": "/v2/analysis/joint",
+    "eda_route": "/v2/eda/route",
+    "eda_import": "/v2/eda/import",
+    "eda_plan": "/v2/eda/plan",
+    "eda_validate": "/v2/eda/validate",
+    "eda_export": "/v2/eda/export",
+    "revision_recheck": "/v2/revisions/recheck",
     "project_create": "/v2/projects/create",
     "project_configure": "/v2/projects/configure",
     "requirements_update": "/v2/requirements/update",

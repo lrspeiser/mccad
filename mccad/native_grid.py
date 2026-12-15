@@ -17,11 +17,25 @@ from .validation import Strict
 ValueMM = Annotated[float, Field(ge=-5000, le=5000, multiple_of=0.001)]
 
 
-class DesignAxis(Strict):
+class AxisTarget(Strict):
     op: Literal["sketch.dimension", "feature.dimension", "placement"]
     id: FeatureID
     dimension: FeatureID
     section: int | None = Field(default=None, ge=1, le=12)
+
+
+class LinkedTarget(AxisTarget):
+    mirror: bool = False
+    offset_mm: ValueMM = 0
+
+
+class DesignAxis(AxisTarget):
+    linked: list[LinkedTarget] = Field(
+        default_factory=list,
+        max_length=16,
+        exclude_if=lambda x: not x,
+        description="Drive additional targets from this value, optionally negating before adding an offset in mm.",
+    )
     values_mm: list[ValueMM] = Field(min_length=1, max_length=512)
     target_mm: ValueMM
     scale_mm: float = Field(
@@ -49,6 +63,13 @@ class NativeGrid(Requirement):
         exclude_if=lambda x: not x,
         description="Per-template material locks, keyed by architecture, for every part. Without a lock mass uses nominal graph density and cannot satisfy a brief mass requirement.",
     )
+    preferred_wall_mm: float | None = Field(
+        default=None,
+        gt=0,
+        le=5000,
+        exclude_if=lambda x: x is None,
+        description="Include shortfall below this preferred minimum wall on the verified frontier. Hard profile minimums still apply.",
+    )
     rank_by: Literal["target_error", "mass_g"] = "target_error"
     objectives = ("target_error",)
     architecture_key = "template"
@@ -56,12 +77,28 @@ class NativeGrid(Requirement):
         "Screening ranks normalized distance from dimension targets only. Mass, collision and explicit nominal pair gaps are measured on CAD trials. Free placements are local to the occurrence frame. No inferred connections, strength or tolerance qualification.",
     )
 
+    def targets(self):
+        for axis in self.axes:
+            yield axis
+            yield from axis.linked
+
+    def assignments(self, values):
+        for axis, value in zip(self.axes, values, strict=True):
+            yield axis, value
+            for other in axis.linked:
+                mapped = round(other.offset_mm + (-value if other.mirror else value), 3)
+                if abs(mapped) > 5000:
+                    raise ValueError("Linked target exceeds +/- 5 m")
+                yield other, mapped
+
     @model_validator(mode="after")
     def consistent(self):
         keys = set()
-        for a in self.axes:
+        for a in self.targets():
             key = (a.op, a.id, a.dimension, a.section)
-            if key in keys or len(set(a.values_mm)) != len(a.values_mm):
+            if key in keys or (
+                isinstance(a, DesignAxis) and len(set(a.values_mm)) != len(a.values_mm)
+            ):
                 raise ValueError("Grid axes and values must be unique")
             if a.op != "feature.dimension" and a.section is not None:
                 raise ValueError("Section numbers apply to formed features only")
@@ -69,6 +106,8 @@ class NativeGrid(Requirement):
         if self.materials and self.materials.keys() != self.templates.keys():
             raise ValueError("Provide material assignments for every architecture or omit them all")
         for key, t in self.templates.items():
+            if self.preferred_wall_mm is not None and not t.profile_rules:
+                raise ValueError("Wall scoring requires profile rules on every template")
             if not all(
                 isinstance(t.graph.get(k), dict)
                 and t.graph[k]
@@ -87,7 +126,7 @@ class NativeGrid(Requirement):
             for gap in self.gaps:
                 if gap.first == gap.second or gap.first not in parts or gap.second not in parts:
                     raise ValueError("Each clearance needs two different occurrence IDs")
-            for a in self.axes:
+            for a in self.targets():
                 if a.op == "placement":
                     if a.dimension not in ("x", "y", "z") or a.id not in parts:
                         raise ValueError("Select an occurrence axis x, y or z")
@@ -107,7 +146,7 @@ class NativeGrid(Requirement):
     def source(self, trial):
         source = self.templates[trial.parameters["template"]].model_copy(deep=True)
         g = source.graph
-        for a, x in zip(self.axes, trial.parameters["values_mm"], strict=True):
+        for a, x in self.assignments(trial.parameters["values_mm"]):
             if a.op == "placement":
                 allow_free_placement(g, a.id)
                 occurrence = g["occurrences"][a.id]
@@ -131,9 +170,13 @@ class NativeGrid(Requirement):
         return source
 
     def verify(self, root, trial, built):
+        walls = [
+            Check(f"wall_mm.{key}", wall["limiting"]["mm"], wall["min_wall_mm"], True)
+            for key, wall in built.get("profile_walls", {}).items()
+        ]
         if not self.gaps:
-            return []
-        return [
+            return walls
+        return walls + [
             Check(f"gap_mm.{g.first}.{g.second}", distance, g.minimum_mm, True)
             for g, distance in zip(self.gaps, measured_gaps(root, self.gaps), strict=True)
         ]
@@ -189,7 +232,7 @@ def trial_intent(definition, parameters):
         binding.target: binding.parameter for binding in intent.parameter_bindings.values()
     }
     updated = set()
-    for a, value in zip(grid.axes, parameters["values_mm"], strict=True):
+    for a, value in grid.assignments(parameters["values_mm"]):
         param = by_target.get((a.op, a.id, a.dimension, a.section))
         if not param:
             continue

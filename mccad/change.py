@@ -90,7 +90,10 @@ def preview(
     label=None,
     compared_to=None,
 ):
+    from .recheck import impact
+
     record = trial_record(request)
+    changeset = impact(record, request.branch)
     prior_run, prior_placements = previous_preview(request, previous) if previous else (None, {})
     changes = placement_changes(prior_placements, record["plan"]["placements"])
     revision = digest(record)
@@ -107,6 +110,30 @@ def preview(
         verification = (
             review(root, *brief, wireframe=phase == "wireframe") if brief is not None else None
         )
+        if walls := result.get("profile_walls"):
+            from .brief_checks import evidence, report
+
+            checks = (verification or {}).get("checks", [])
+            for part, wall in walls.items():
+                limiting = wall["limiting"]
+                detail = f"{limiting['kind']} at {', '.join(limiting['features'])} measures {limiting['mm']:.3f} mm against {wall['min_wall_mm']:.3f} mm required"
+                if not wall["passed"]:
+                    label = "Rejected · " + detail
+                if verification is not None:
+                    checks.append(
+                        evidence(
+                            "Profile wall · " + part,
+                            "passed" if wall["passed"] else "failed",
+                            detail,
+                        )
+                    )
+            if verification is not None:
+                verification = report(checks, verification.get("step_sha256"))
+                save(root, "brief-checks.json", verification)
+        if changeset["removed_wall_guards"] and phase is None:
+            phase = "fit"
+            label = "Missing profile checks on " + ", ".join(changeset["removed_wall_guards"])[:96]
+            result.setdefault("rejected", []).append("PROFILE_RULE_REMOVED")
         if phase is None and (missing := missing_evidence(request, compared_to or prior_run, root)):
             from .brief_checks import evidence, report
 
@@ -133,6 +160,7 @@ def preview(
                 **({"branch": request.branch} if request.branch != "main" else {}),
                 **lineage,
                 "changed": record["changed"],
+                "impact": changeset,
                 "issues": issues,
                 **({"iteration_phase": phase} if phase else {}),
                 **({"label": label} if label else {}),

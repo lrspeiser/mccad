@@ -90,6 +90,7 @@ from .electromechanical import ElectromechanicalPlan
 from .electromechanical import electromechanical_commit as accept_electromechanical
 from .electromechanical import electromechanical_plan as plan_electromechanical
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
+from .fastener_options import joint_compare
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
 from .harness import simulation_export as export_simulation
@@ -101,6 +102,7 @@ from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
 from .linkage import four_bar_solve
+from .linkage_travel import four_bar_travel
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -117,6 +119,8 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
+from .pcb_route import eda_route
+from .profiles import profile_compose
 from .project_archive import (
     CloneProject,
     ImportProject,
@@ -149,6 +153,7 @@ from .project_setup import (
 from .project_timeline import ProjectTimeline, project_timeline
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .recheck import revision_recheck
 from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
@@ -202,6 +207,11 @@ from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .travel import Travel, analyze
 
 server = FastMCP("mccad")
+server.tool()(joint_compare)
+server.tool()(eda_route)
+server.tool()(revision_recheck)
+server.tool()(profile_compose)
+server.tool()(four_bar_travel)
 server.tool()(agent_session_handoff)
 server.tool()(harness_tree_solve)
 server.tool()(four_bar_solve)
@@ -317,7 +327,7 @@ def assembly_review(request: AssemblyReview) -> dict[str, object]:
 
 @server.tool()
 def assembly_edit(request: AssemblyEdit) -> dict[str, object]:
-    """Preview or publish installed CAD edits, including moving or resizing a straight through-bore on a single occurrence. Select an exact occurrence or a group ID. Publish STEP, GLB and a signed immutable revision."""
+    """Preview or publish installed CAD edits, including moving or resizing a straight bore or blind rectangular pocket with corner fillets on one occurrence. Select an exact occurrence or a group ID. Publish STEP, GLB and a signed immutable revision."""
     return edit(request)
 
 

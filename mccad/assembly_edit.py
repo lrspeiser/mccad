@@ -14,7 +14,8 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .api import outputs, worker_env
-from .imported_bore import Bore, apply_bore
+from .imported_bore import Bore, apply_cut, machine
+from .imported_pocket import Pocket, cut_pocket
 from .imports import home, source_file
 from .packages import publish_files, save, sha, verified_manifest
 from .revisions import Missing
@@ -80,7 +81,7 @@ class Replace(Strict):
     name: str = Field(min_length=1, max_length=100)
 
 
-Operation = Annotated[Suppress | Move | Insert | Replace | Bore, Field(discriminator="op")]
+Operation = Annotated[Suppress | Move | Insert | Replace | Bore | Pocket, Field(discriminator="op")]
 
 
 class AssemblyBase(Strict):
@@ -264,8 +265,14 @@ def apply(tree, operations):
         targets = [] if isinstance(operation, Insert) else selected(tree, operation.target)
         removed = []
         changed = []
-        if isinstance(operation, Bore):
-            apply_bore(tree, targets, shape_library(tree["definitions"])[2], operation)
+        if isinstance(operation, Bore | Pocket):
+            apply_cut(
+                tree,
+                targets,
+                shape_library(tree["definitions"])[2],
+                operation,
+                machine if isinstance(operation, Bore) else cut_pocket,
+            )
             changed = targets
         if isinstance(operation, Move):
             delta = operation.pose.location()

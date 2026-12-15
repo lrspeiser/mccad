@@ -67,11 +67,9 @@ class PathSketch(Strict):
     )
 
 
-class SketchSolve(Strict):
+class ProfileLoop(Strict):
     profile: Literal["rectangle", "circle", "path"]
     constraints: list[Constraint] = Field(default_factory=list, max_length=24)
-    z: Length
-    height: Length
     path: PathSketch | None = None
     driver: SketchDriver | None = Field(
         default=None,
@@ -87,6 +85,11 @@ class SketchSolve(Strict):
         if self.profile != "path" and self.path is not None:
             raise ValueError("Path fields require profile=path")
         return self
+
+
+class SketchSolve(ProfileLoop):
+    z: Length
+    height: Length
 
 
 def set_dimension(feature, name, millimetres):

@@ -68,7 +68,26 @@ Relation = Annotated[
 ]
 
 
+class BranchLock(Strict):
+    first: ID
+    second: ID
+    third: ID
+    orientation: Literal["ccw", "cw"]
+
+
 class SketchDriver(Strict):
+    construction: list[ID] = Field(
+        default_factory=list,
+        max_length=24,
+        exclude_if=lambda x: not x,
+        description="Additional seeded points used in relations, excluded from the profile.",
+    )
+    branches: dict[ID, BranchLock] = Field(
+        default_factory=dict,
+        max_length=16,
+        exclude_if=lambda x: not x,
+        description="Required orientation of each named point triple after grid rounding. A flip or collapse blocks regeneration.",
+    )
     seed_mm: dict[ID, XY] = Field(
         min_length=2,
         max_length=32,
@@ -112,6 +131,48 @@ def residual(p, c):
 
 
 def solve_driver(points, driver):
+    points = [*points, *driver.construction]
+    result = _attempt(points, driver)
+    if result["conflicts"]:
+        # Nonlinear fits can stick at local extrema. Only certify irreducibility
+        # against this seed and tolerance, never global inconsistency.
+        if len(driver.constraints) > 24 or len(points) > 12:
+            result["diagnostic"] = "conflict search exceeds the small-sketch budget"
+            return result
+        active = dict(driver.constraints)
+
+        def fails(relations):
+            if not relations:
+                return False
+            trial = driver.model_copy(update={"constraints": relations})
+            return bool(_attempt(points, trial)["conflicts"])
+
+        try:
+            for key in list(active):
+                subset = {k: c for k, c in active.items() if k != key}
+                if fails(subset):
+                    active = subset
+            if all(not fails({k: c for k, c in active.items() if k != key}) for key in active):
+                result["irreducible_local_conflict"] = sorted(active)
+        except ValueError:
+            result["diagnostic"] = "degenerate subset during conflict search"
+    elif driver.branches:
+        failures = []
+        xy = result["coordinates_mm"]
+        for name, lock in driver.branches.items():
+            try:
+                a, b, c = (xy[k] for k in [lock.first, lock.second, lock.third])
+            except KeyError as exc:
+                raise ValueError("Unknown branch point") from exc
+            sign = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if sign * (1 if lock.orientation == "ccw" else -1) <= 1e-9:
+                failures.append(name)
+        if failures:
+            result.update(status="branch_violation", conflicts=failures)
+    return result
+
+
+def _attempt(points, driver):
     if len(set(points)) != len(points) or set(points) != set(driver.seed_mm):
         raise ValueError("Supply one seed for every point and no other seeds")
     names = []
@@ -162,6 +223,7 @@ def driven_path(path, result):
         "constraints": {
             f"fixed_{i}_{axis}": {"kind": axis, "point": key, "value": value}
             for i, (key, xy) in enumerate(result["coordinates_mm"].items())
+            if key in path["points"]
             for axis, value in zip("xy", xy, strict=True)
         }
     }

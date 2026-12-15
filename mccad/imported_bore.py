@@ -95,25 +95,25 @@ def machine(body, op):
     return verify(body.cut(cylinder(op, extra=1)).clean(), body.Volume() - cylinder(op).Volume())
 
 
-def apply_bore(tree, rows, shape, op):
+def apply_cut(tree, rows, shape, op, operation):
     import cadquery as cq
 
     if len(rows) != 1 or rows[0]["id"] != op.target:
-        raise ValueError("Select exactly one leaf occurrence for the bore")
+        raise ValueError("Select exactly one leaf occurrence for the cut")
     row = rows[0]
     old = tree["definitions"][row["ref"]]
     if old.get("face_rgba"):
-        raise ValueError("Bore on per-face finishes requires an explicit finish remap")
-    body = machine(shape(row["ref"]), op)
+        raise ValueError("Cut on per-face finishes requires an explicit finish remap")
+    body = operation(shape(row["ref"]), op)
     with TemporaryDirectory() as tmp:
-        path = Path(tmp) / "bore.brep"
+        path = Path(tmp) / "cut.brep"
         if not body.exportBrep(str(path)):
-            raise ValueError("Failed to persist bore geometry")
+            raise ValueError("Failed to persist cut geometry")
         source = install(path, publish_review=False)
     library = home(source) / "library"
     definitions = json.loads((library / "tree.json").read_text())["definitions"]
     if len(definitions) != 1:
-        raise ValueError("Unexpected number of bore bodies")
+        raise ValueError("Unexpected number of cut bodies")
     ref, meta = next(iter(definitions.items()))
     persisted = library / f"{ref}.bin"
     check = cq.Shape.importBin(str(persisted))
@@ -123,7 +123,7 @@ def apply_bore(tree, rows, shape, op):
         or len(check.Solids()) != 1
         or not math.isclose(check.Volume(), body.Volume(), abs_tol=1e-5)
     ):
-        raise ValueError("Bore did not survive readback")
+        raise ValueError("Cut did not survive readback")
     key = source + ":" + ref
     tree["definitions"][key] = meta | {
         "source": source,

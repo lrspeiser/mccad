@@ -118,6 +118,7 @@ from .electromechanical import (
     electromechanical_plan,
 )
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
+from .fastener_options import CompareFasteners, joint_compare
 from .harness import HarnessPlan, HarnessSimulation, harness_plan, simulation_export
 from .harness_tree import HarnessTree, harness_tree_solve
 from .imports import AssemblyReview, review
@@ -127,6 +128,7 @@ from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
 from .linkage import FourBar, four_bar_solve
+from .linkage_travel import FourBarTravel, four_bar_travel
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -146,6 +148,8 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
+from .pcb_route import RouteBoard, eda_route
+from .profiles import ProfileCompose, profile_compose
 from .project_archive import (
     CloneProject,
     ImportProject,
@@ -178,6 +182,7 @@ from .project_setup import (
 from .project_timeline import ProjectTimeline, project_timeline
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .recheck import Recheck, revision_recheck
 from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
@@ -261,6 +266,11 @@ from .viewer import (
 )
 
 COMMANDS = {
+    "/v2/analysis/joint/compare": (CompareFasteners, joint_compare),
+    "/v2/eda/route": (RouteBoard, eda_route),
+    "/v2/revisions/recheck": (Recheck, revision_recheck),
+    "/v2/sketch/profile": (ProfileCompose, profile_compose),
+    "/v2/assembly/four-bar/travel": (FourBarTravel, four_bar_travel),
     "/v2/agent/handoff": (Handoff, agent_session_handoff),
     "/v2/electrical/harness-tree": (HarnessTree, harness_tree_solve),
     "/v2/assembly/four-bar": (FourBar, four_bar_solve),

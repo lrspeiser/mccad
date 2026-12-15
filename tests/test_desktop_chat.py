@@ -16,6 +16,11 @@ from mccad.revisions import Missing, Read, Write, commit, read
 CHAT_TOOL_NAMES = frozenset(
     {
         "harness_tree_solve",
+        "four_bar_travel",
+        "profile_compose",
+        "revision_recheck",
+        "eda_route",
+        "joint_compare",
         "four_bar_solve",
         "assembly_check_fit",
         "assembly_edit",

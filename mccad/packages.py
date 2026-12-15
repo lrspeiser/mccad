@@ -68,6 +68,11 @@ def generate(root, source, plan, verify_spice, materials=None):
             spice = verify_nominal(root, s, surface_c=thermal["surface_c"])
             save(root, "spice.json", spice)
     extra = {}
+    if walls := prop.get("profile_walls"):
+        extra["profile_walls"] = walls
+        if not all(v["passed"] for v in walls.values()):
+            warnings.append("PROFILE_WALL")
+            extra["rejected"] = ["PROFILE_WALL"]
     if materials is not None:
         mass = json.loads((root / "mass.json").read_text())
         extra["mass_review"] = {
@@ -251,6 +256,8 @@ def build_record(root, record, verify_spice=False, *, keep_failed=False):
     built = generate(
         root, source, record["plan"], verify_spice, record.get("metadata", {}).get("materials")
     )
+    if not keep_failed and built.get("rejected"):
+        raise ValueError("PROFILE_WALL: rebuild a passing profile before using this revision")
     if source.get("swerve"):
         from .swerve import replay
         from .swerve_brief import SwerveInputs

@@ -411,10 +411,27 @@ def execute(
             if definition.requirement.rank_by == "target_error"
             else ["mass_g", "target_error"]
         )
+        preferred = definition.requirement.preferred_wall_mm
+        if preferred is not None:
+            verified_keys.append("wall_shortfall_mm")
+        summary["ranking_mass_resolution_g"] = 1e-6
         for row in rows:
             attempt = attempts.get(row["id"], {})
             if "mass_g" in attempt:
-                row["objectives"]["mass_g"] = attempt["mass_g"]
+                # Moving a hole can change the last floating point digits of an
+                # integral over identical volumes. Keep raw evidence independently.
+                row["objectives"]["mass_g"] = round(attempt["mass_g"], 6)
+                if preferred is not None:
+                    walls = [
+                        item["actual"]
+                        for item in attempt["verification"]
+                        if item["metric"].startswith("wall_mm.")
+                    ]
+                    if not walls:
+                        raise ValueError("Missing profile evidence in a scored trial")
+                    row["objectives"]["wall_shortfall_mm"] = round(
+                        max(0, preferred - min(walls)), 6
+                    )
     passed.sort(
         key=lambda row: (
             tuple(row["objectives"][name] for name in verified_keys),
