@@ -49,6 +49,14 @@ class SwerveInputs(Strict):
         exclude_if=lambda x: not x,
         description="Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
     )
+    battery_offset_y_mm: float = Field(
+        default=0,
+        ge=-20,
+        le=20,
+        multiple_of=0.001,
+        exclude_if=lambda v: not v,
+        description="Signed cradle center from the chassis origin on Y. Low-profile outfit only. Rechecks hardware, restraint and clearances.",
+    )
     low_profile: bool = Field(
         default=False,
         exclude_if=lambda value: not value,
@@ -80,6 +88,8 @@ class SwerveInputs(Strict):
 
     @model_validator(mode="after")
     def platform_scope(self):
+        if self.battery_offset_y_mm and not self.low_profile:
+            raise ValueError("Battery shift requires the low-profile fitted base")
         if self.low_profile and (not self.outfit or self.kind != "swerve_base.v1"):
             raise ValueError("low_profile requires swerve_base.v1 with outfit=true")
         if self.kind == "swerve_robot.v1":

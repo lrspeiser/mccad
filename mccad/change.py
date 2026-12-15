@@ -50,6 +50,36 @@ def placement_changes(before, after):
     return result[:60]
 
 
+def missing_evidence(request, compared_to, root):
+    """Stop an apparently valid preview from quietly dropping fitted equipment checks."""
+    from .design_review import local_handle
+    from .revisions import Read, Restore, read
+
+    if isinstance(request, Restore):
+        return []
+    requirements = []
+    if request.base:
+        requirements.append(
+            read(Read(project=request.project, branch=request.branch, revision=request.base))[
+                "source"
+            ].get("swerve")
+            or {}
+        )
+    if compared_to:
+        before, manifest, *_ = verified_manifest(local_handle(compared_to))
+        if "source.json" in manifest["sha256"]:
+            requirements.append(
+                json.loads(signed_bytes(before, manifest, "source.json")).get("swerve") or {}
+            )
+    required = set()
+    for previous in requirements:
+        if previous.get("outfit"):
+            required.update(["electrical.json", "drawing-check.json", "loads.json", "wiring.csv"])
+        if previous.get("include_vendor_step"):
+            required.add("vendor-fit.json")
+    return sorted(name for name in required if not (root / name).is_file())
+
+
 def preview(
     request: Command,
     *,
@@ -77,6 +107,19 @@ def preview(
         verification = (
             review(root, *brief, wireframe=phase == "wireframe") if brief is not None else None
         )
+        if phase is None and (missing := missing_evidence(request, compared_to or prior_run, root)):
+            from .brief_checks import evidence, report
+
+            checks = (verification or {}).get("checks", [])
+            checks.append(
+                evidence(
+                    "Fitted design checks",
+                    "unverified",
+                    "Rebuild the fitted source to restore " + ", ".join(missing),
+                )
+            )
+            verification = report(checks, (verification or {}).get("step_sha256"))
+            save(root, "brief-checks.json", verification)
         save(root, "command.json", request.model_dump())
         lineage = {key: record[key] for key in ("merge_parent", "restored_from") if key in record}
         return publish(

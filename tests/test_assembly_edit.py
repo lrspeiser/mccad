@@ -139,3 +139,43 @@ def test_iges_face_survives_step_shell_wrapper(tmp_path, monkeypatch):
     assert report["solids"] == 0
     assert report["wrapper_changes"] == [{"id": original["id"], "before": "Face", "after": "Shell"}]
     assert report["max_relative_surface_area_error"] < 1e-8
+
+
+def test_modify_one_imported_bore(tmp_path, monkeypatch):
+    from mccad.assembly_edit import AssemblyEdit, build_revision, installed, revision, shape_library
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path / "out"))
+    plate = cq.Workplane("XY").box(80, 45, 8).faces(">Z").workplane().hole(6)
+    cad = cq.Assembly()
+    cad.add(plate, name="A")
+    cad.add(plate, name="B", loc=cq.Location((0, 0, 50)))
+    path = tmp_path / "plates.step"
+    cad.export(str(path))
+    source = install(path)
+    original = installed(source)
+    target = original["instances"][0]["id"]
+    move = {
+        "op": "bore",
+        "target": target,
+        "previous": {"center_mm": [0, 0], "diameter_mm": 6},
+        "center_mm": [10, 5],
+        "diameter_mm": 8,
+    }
+
+    def request(op):
+        return AssemblyEdit(source=source, operations=[op], preview=False)
+
+    result = build_revision(request(move))
+    changed = revision(result["handle"])[1]
+    a, b = changed["instances"]
+    assert b["ref"] == original["instances"][1]["ref"]
+    assert original == installed(source)
+    assert a["ref"] != b["ref"]
+    get = shape_library(changed["definitions"])[2]
+    body = get(a["ref"])
+    assert body.isInside((0, 0, 0)) and not body.isInside((10, 5, 0))
+    assert get(b["ref"]).isInside((10, 5, 0)) and not get(b["ref"]).isInside((0, 0, 0))
+    with pytest.raises(ValueError, match="entire straight"):
+        build_revision(request(move | {"previous": {"center_mm": [0, 1], "diameter_mm": 6}}))
+    with pytest.raises(ValueError, match="Insufficient"):
+        build_revision(request(move | {"center_mm": [35.5, 0]}))

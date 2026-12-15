@@ -14,7 +14,7 @@ from pydantic import Field
 from .api import outputs, worker_env
 from .assembly_edit import Handle
 from .assembly_jobs import TERMINAL, Job, execution_slot, status_path
-from .design_search import execute, read_definition, require_base
+from .design_search import MAX_TRIALS, execute, read_definition, require_base
 from .revisions import Missing
 from .study import digest
 from .validation import Strict
@@ -35,7 +35,7 @@ class JobList(Strict):
 
 
 class RetryStudy(Job):
-    trial_budget: int = Field(ge=1, le=12)
+    trial_budget: int = Field(ge=1, le=MAX_TRIALS)
 
 
 def save(path, value):
@@ -53,31 +53,54 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def history(root):
+def first_events(root):
     path = root / "study-events.json"
     if not path.is_file():
         raise Missing("study job does not exist")
     return read(path)
 
 
+def latest(root):
+    path = root / "latest-event.json"
+    return read(path) if path.is_file() else first_events(root)[-1]
+
+
+def history(root, cursor=0, limit=None):
+    # Older jobs stored a single array. Keep that prefix immutable and page
+    # subsequent atomic snapshots without rewriting prior CAD evidence.
+    events = first_events(root)
+    last = latest(root)["cursor"]
+    end = last if limit is None else min(last, cursor + limit)
+    return events[cursor:end] + [
+        read(root / "events" / f"{i}.json") for i in range(max(cursor, len(events)) + 1, end + 1)
+    ]
+
+
 def event(root, **details):
+    # One writer per job (supervisor, or its worker while the supervisor waits).
     path = root / "study-events.json"
-    events = read(path) if path.is_file() else []
-    events.append(details | {"job": root.name, "cursor": len(events) + 1, "time": time.time()})
-    save(path, events)
-    return events[-1]
+    first = not path.is_file()
+    cursor = 1 if first else latest(root)["cursor"] + 1
+    entry = details | {"job": root.name, "cursor": cursor, "time": time.time()}
+    if first:
+        save(path, [entry])
+    else:
+        (root / "events").mkdir(exist_ok=True)
+        save(root / "events" / f"{cursor}.json", entry)
+        save(root / "latest-event.json", entry)
+    return entry
 
 
 def status(request):
     root = status_path(request.job)
-    current = history(root)[-1]
+    current = latest(root)
     if current["state"] not in TERMINAL:
         with (root / "study.lock").open("a") as lock:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 return current
-            current = history(root)[-1]
+            current = latest(root)
             if current["state"] not in TERMINAL:
                 current = event(
                     root,
@@ -90,8 +113,7 @@ def status(request):
 
 
 def job_events(request):
-    events = history(status_path(request.job))
-    page = events[request.cursor : request.cursor + request.limit]
+    page = history(status_path(request.job), request.cursor, request.limit)
     return {"events": page, "cursor": page[-1]["cursor"] if page else request.cursor}
 
 
@@ -215,6 +237,7 @@ def run(root):
         link,
         progress,
         initial=initial,
+        supervised=True,
         additional_budget=retry["trial_budget"] if retry else None,
     )
     save(root / "study-answer.json", {"handle": result["handle"], "study": result["study"]})
@@ -238,7 +261,7 @@ def supervise(root, active):
     if slot is None:
         event(root, state="cancelled", phase="queue", progress=0)
         return
-    first = history(root)[0]
+    first = first_events(root)[0]
     with (
         slot,
         (root / "worker.log").open("w") as log,
@@ -260,7 +283,7 @@ def supervise(root, active):
                     root,
                     state="cancelled" if cancelled else "failed",
                     phase="cancel" if cancelled else "deadline",
-                    progress=history(root)[-1]["progress"],
+                    progress=latest(root)["progress"],
                     error=None if cancelled else "Study execution time budget exhausted",
                 )
                 return
@@ -271,7 +294,7 @@ def supervise(root, active):
                 root,
                 state="failed",
                 phase="worker",
-                progress=history(root)[-1]["progress"],
+                progress=latest(root)["progress"],
                 error=f"Study worker exited with code {child.returncode}",
             )
         else:

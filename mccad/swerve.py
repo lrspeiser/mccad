@@ -306,6 +306,8 @@ class Swerve(SwerveInputs, Requirement):
                 p["outfit"] = True
                 if self.low_profile:
                     p["low_profile"] = True
+                    if self.battery_offset_y_mm:
+                        p["battery_offset_y_mm"] = self.battery_offset_y_mm
             load = stress(self, p)
             mass = estimate_mass(p)
             checks = [

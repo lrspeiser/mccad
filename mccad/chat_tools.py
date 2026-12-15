@@ -946,6 +946,9 @@ def profile(path: Path):
             tradeoffs,
         )
 
+    from .chat_extensions import register
+
+    register(server, context, check_native_context, stage)
     return server
 
 

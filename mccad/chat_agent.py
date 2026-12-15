@@ -1,6 +1,13 @@
 """The CAD capabilities and review rules shared by desktop chat adapters."""
 
+from .chat_extensions import EXTRA_LABELS
+
 LABELS = {
+    **EXTRA_LABELS,
+    "geometry_query": "Finding geometry on the model",
+    "geometry_measure": "Measuring the selected geometry",
+    "estimate_viewed_parts": "Checking parts and cost",
+    "resolve_design_question": "Recording the design answer",
     "engineering_review": "Reviewing existing CAD, wiring and calculations",
     "swerve_draft": "Building the swerve frame",
     "clarify_design": "Preparing design questions",
@@ -50,6 +57,7 @@ LABELS = {
     "thermal_result": "Reading the thermal results",
 }
 PREVIEW_TOOLS = {
+    "study_materialize",
     "catalog_lock",
     "change_preview",
     "electromechanical_plan",
@@ -58,7 +66,7 @@ PREVIEW_TOOLS = {
     "project_configure",
     "restore_revision",
 }
-MAX_ROUNDS = 8
+MAX_ROUNDS = 20
 MAX_CALLS_PER_ROUND = 8
 
 
@@ -116,6 +124,7 @@ def instructions(request):
         "For an existing WCP chassis call revision_read with compact=true first and preserve its source.swerve "
         "requirement, footprint, motor configuration, and mass budget unless asked to change them. "
         "Use swerve_base.v1 for a drivetrain including fitted electronics. A robot payload is separate. "
+        "Move the battery on a low-profile chassis with battery_offset_y_mm (absolute Y from -20 to 20 mm). Preserve the fitted family and never substitute a simplified model for a detailed edit. "
         "For a flat battery or lower decks use low_profile=true with outfit=true. Record battery "
         "orientation approval, restraint, device access and loaded clearance as external checks. "
         "For a WCP swerve base call swerve_draft with phase wireframe first, then phase option "
@@ -129,10 +138,22 @@ def instructions(request):
         "unique request.key and native request.source {kind: custom.v1, graph: ...}. "
         "For follow-up work use revision_read. Its draft, when available, is the exact earlier reviewed "
         "candidate. Continue from its geometry while keeping the same accepted base. "
+        "When asked for hundreds of variants, use study_define with a supported typed requirement, "
+        "for native parts use native_grid.v1 with one or more custom.v1 templates and bounded axes, "
+        "study_submit and job_status. Use strategy coverage for varied geometry, diverse for ranked "
+        "families and trial_budget for the number of real CAD checks. Report screened, eligible and "
+        "exactly checked counts separately. Never call screened estimates verified or globally optimal. "
+        "Use study_results for the tradeoffs. Call set_brief_checks before staging up to six passing "
+        "options with study_materialize. Keep imported and edited STEP revisions distinct from native CAD. "
         "For a specific change, preview that change directly. When the user asks to explore choices, "
         "stage distinct options, up to six as requested, for a side-by-side review. Include short pros "
         "and cons for each when change_preview or plate_preview supports tradeoffs. Check claims with "
         "tools, and label qualitative engineering judgment as such. "
+        "For native grids carry a full materials map for mass checks. Verify requested minimum clearance with occurrence_gap in set_brief_checks. "
+        "For shared electrical loads use harness_tree_solve with explicit conductors and ratings. "
+        "For closed planar linkages use four_bar_solve then preview its selected static CAD source. "
+        "For an imported straight through-bore use assembly_edit with op bore and a local center. "
+        "For nonlinear constraints call sketch_solve with driver. Store the returned feature in graph.features and its driver under source.sketch_drivers with the same key. "
         "Use a path sketch for editable closed profiles with straight lines and circular arcs. "
         "For a feature_stack use model_tree to inspect stable step IDs and feature_plan to "
         "validate changes before asking change_preview for exact solids. "
@@ -182,6 +203,18 @@ def report_tool(name, result, emit):
         "phase" in result and (name == "swerve_draft" or result.get("rejected"))
     ):
         emit("iteration", checkpoint=result)
+    elif name == "job_status":
+        if result.get("state") == "complete" and "result" in result:
+            study = result["result"]["study"]
+            emit(
+                "status",
+                text=f"Checked {study['exact_attempts']} CAD candidates · {study['verified']} passed",
+            )
+        else:
+            emit(
+                "status",
+                text=f"Study {result.get('state', 'pending')} · {result.get('completed', 0)} CAD candidates checked",
+            )
     elif name in PREVIEW_TOOLS or name == "swerve_draft":
         emit("option", option=result)
     elif name == "clarify_design":

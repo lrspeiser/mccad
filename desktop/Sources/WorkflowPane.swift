@@ -42,6 +42,7 @@ struct WorkflowPane: View {
     @ObservedObject var workflow: WorkflowState
     let ask: (String) -> Void
     let options: [CADChatOption]
+    let project: CADProjectKey
     let items: [ReviewItem]
     let visibleRun: String?
     let applied: String?
@@ -135,6 +136,7 @@ struct WorkflowPane: View {
 
     private var conceptList: some View {
         let links = workflow.document.evidence
+        let trials = items.filter { $0.projectID == project.project && $0.branch == project.branch }.compactMap(\.studyRow)
         let optionRuns = Set(options.map(\.id))
         let linkedRuns = Set(links.values.map(\.run))
         let alternateActivity = (workflow.document.activity ?? []).filter {
@@ -143,7 +145,11 @@ struct WorkflowPane: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text("Design options").font(.headline)
             if let summary = workflow.document.review?.summary { Text(summary).font(.callout) }
-            if options.isEmpty && concepts.isEmpty && alternateActivity.isEmpty {
+            if !trials.isEmpty {
+                StudyBrowser(rows: trials, current: visibleRun, view: view).id(project)
+                Divider()
+            }
+            if trials.isEmpty && options.isEmpty && concepts.isEmpty && alternateActivity.isEmpty {
                 Text("Ask Chat to generate alternatives. Their CAD previews and tradeoffs will appear here.")
                     .foregroundStyle(.secondary)
             }

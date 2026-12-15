@@ -92,7 +92,7 @@ def connections(root, p):
         "VH": (-33, 217, 280 + layout.radio_post - 152.4),
         "RSL": (77, 217, 229 + layout.radio_post - 152.4),
         "CB": (0, -227, 215 + layout.switch_post - 76.2),
-        "BAT": (80, -85, 172) if p.get("low_profile") else (80, -30, 272),
+        "BAT": (80, layout.battery_y - 85, 172) if p.get("low_profile") else (80, -30, 272),
         "SB": (-116, -145, 148),
         "SPLICE": (-124, 122, 128),
     }

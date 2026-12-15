@@ -45,6 +45,7 @@ def explore(request: Request):
 
 
 PROJECT_ROOT = ContextVar("mccad_project_root", default=None)
+INLINE_TRIAL = ContextVar("mccad_inline_trial", default=False)
 WORKER_PROGRESS = ContextVar("mccad_worker_progress", default=None)
 
 
@@ -60,6 +61,21 @@ def worker_env():
 def worker(name, root, *extra, timeout_s=None):
     if report := WORKER_PROGRESS.get():
         report(name, *extra)
+    if INLINE_TRIAL.get() and not extra and not timeout_s:
+        # Reuse OCCT only inside dedicated isolated study processes. A job
+        # deadline or cancellation terminates their entire process group.
+        if name == "solids":
+            from .solids import produce
+
+            return produce(root)
+        if name == "stand_check":
+            from .stand_check import verify
+
+            return verify(root)
+        if name == "model_view":
+            from .model_view import generate
+
+            return generate(root)
     timeout = timeout_s or (420 if name == "swerve_vendor" else 240 if name == "solids" else 120)
     try:
         proc = subprocess.run(

@@ -14,6 +14,7 @@ from .brief_checks import (
     ExternalEvidence,
     Mass,
     MaterialAssignment,
+    OccurrenceGap,
     Region,
     Scope,
     Span,
@@ -258,11 +259,22 @@ def run(root):
         bores = {}
         for check in contract.checks if contract else ():
             try:
-                if isinstance(check, EngineeringLimit):
+                if isinstance(check, OccurrenceGap):
+                    from .native_grid import measured_gaps
+
+                    value = measured_gaps(root, [check])[0]
+                    checks.append(
+                        evidence(
+                            check.label,
+                            "passed" if check.minimum <= value <= check.maximum else "failed",
+                            f"{check.first} to {check.second} gap {value:.5g} mm, expected {check.minimum:g} to {check.maximum:g} mm",
+                        )
+                    )
+                elif isinstance(check, EngineeringLimit):
                     checks.append(evaluate(check, values))
                 else:
                     checks.append(measure(shape, check, props, locks, bores))
-            except (ValueError, RuntimeError):
+            except (ValueError, RuntimeError, OSError, KeyError):
                 checks.append(
                     evidence(check.label, "unverified", "The exact CAD measurement failed.")
                 )

@@ -68,6 +68,9 @@ def result_steps(workspace: Path, request):
             continue
         phase = manifest.get("iteration_phase")
         status = manifest.get("status")
+        if status == "study_trial":
+            # The signed study result pages its trials through study_results.
+            continue
         issues = manifest.get("interference_count")
         kind = "checkpoint" if phase else "option" if status == "preview" else "result"
         revision = manifest.get("revision")

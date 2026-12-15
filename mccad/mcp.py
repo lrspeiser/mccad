@@ -5,6 +5,9 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
+from .agent_sessions import SessionTool, StartSession, agent_session_handoff
+from .agent_sessions import agent_session_start as start_session
+from .agent_sessions import agent_session_tool as use_session
 from .api import Build, Request, build, catalog, explore
 from .assembly_edit import (
     AssemblyEdit,
@@ -90,12 +93,14 @@ from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
 from .harness import simulation_export as export_simulation
+from .harness_tree import harness_tree_solve
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .linkage import four_bar_solve
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -197,6 +202,21 @@ from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .travel import Travel, analyze
 
 server = FastMCP("mccad")
+server.tool()(agent_session_handoff)
+server.tool()(harness_tree_solve)
+server.tool()(four_bar_solve)
+
+
+@server.tool()
+async def agent_session_start(request: StartSession) -> dict[str, object]:
+    """Open a project-pinned review session. Returns all native CAD Chat tool names, including the plate, swerve, brief and checkpoint actions."""
+    return await asyncio.to_thread(start_session, request)
+
+
+@server.tool()
+async def agent_session_tool(request: SessionTool) -> dict[str, object]:
+    """Omit arguments to obtain an action's schema. Pass arguments to execute that scoped action. Signed options require a separate approved commit."""
+    return await asyncio.to_thread(use_session, request)
 
 
 @server.tool()
@@ -297,7 +317,7 @@ def assembly_review(request: AssemblyReview) -> dict[str, object]:
 
 @server.tool()
 def assembly_edit(request: AssemblyEdit) -> dict[str, object]:
-    """Preview or publish ordered rigid assembly edits on installed CAD. Select an exact occurrence or a group ID. Publish STEP, GLB and a signed immutable revision."""
+    """Preview or publish installed CAD edits, including moving or resizing a straight through-bore on a single occurrence. Select an exact occurrence or a group ID. Publish STEP, GLB and a signed immutable revision."""
     return edit(request)
 
 
@@ -608,7 +628,7 @@ def design_synthesize(request: Synthesize) -> dict[str, object]:
 
 @server.tool()
 def study_define(request: StudyDefinition) -> dict[str, object]:
-    """Sign a local study definition with a pinned branch, a registered CAD requirement and bounded search."""
+    """Sign a study for a registered family or native_grid.v1 templates. Screen up to 16,384 plans and schedule up to 1,024 exact checks. Use coverage to spread the budget over architectures and dimensions."""
     return define_study(request)
 
 
@@ -620,7 +640,7 @@ def study_submit(request: SubmitStudy) -> dict[str, object]:
 
 @server.tool()
 def study_results(request: StudyPage) -> dict[str, object]:
-    """Page screened and exact candidates, failure reasons and the Pareto frontier."""
+    """Page screened and exact candidates, failure reasons and tradeoffs. Use verified_frontier for nondominated designs among passing checks."""
     return read_study(request)
 
 

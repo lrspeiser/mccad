@@ -115,9 +115,11 @@ def rank(requirement: Requirement):
     }
 
 
-def verify_trial(task, trial, root, service=None):
-    source, plan = prepare(task.source(trial))
-    built = generate(root, source.model_dump(), plan, task.requires_spice)
+def verify_trial(task, trial, root, service=None, *, metadata=None):
+    source, plan = prepare(task.source(trial), metadata=metadata)
+    built = generate(
+        root, source.model_dump(), plan, task.requires_spice, (metadata or {}).get("materials")
+    )
     checks = [
         Check("interferences", built["interference_count"], 0),
         Check("build_warnings", len(built["warnings"]), 0),

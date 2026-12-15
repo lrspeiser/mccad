@@ -128,11 +128,17 @@ final class ReviewState: ObservableObject {
     func refresh(followResults: Bool = true) {
         do { try AppPaths.ensureWorkspace() }
         catch { problem = error.localizedDescription; return }
+        let previous = Dictionary(uniqueKeysWithValues: options.map { ($0.folder, $0) })
         func scan(_ location: URL, sample: Bool) -> [ReviewItem] {
             let urls = (try? FileManager.default.contentsOfDirectory(at: location,
                  includingPropertiesForKeys: [.isDirectoryKey],
                  options: [.skipsHiddenFiles, .skipsPackageDescendants])) ?? []
-            return urls.compactMap { ReviewItem.load(folder: $0, sample: sample) }
+            return urls.compactMap { url in
+                // Published trials are immutable. Avoid decoding hundreds of manifests
+                // on each viewer tick. The selected geometry is still hash checked.
+                if let cached = previous[url], cached.studyRow != nil { return cached }
+                return ReviewItem.load(folder: url, sample: sample)
+            }
         }
         let live = scan(AppPaths.workspace.appendingPathComponent("v2"), sample: false)
             .sorted { $0.date == $1.date ? $0.id > $1.id : $0.date > $1.date }
@@ -154,7 +160,7 @@ final class ReviewState: ObservableObject {
                 choose(option, accents: Set(call["highlights"] as? [String] ?? []))
             }
         } else if followResults, draftProject == nil, followAgent, comparison == nil, !reviewingChatOption,
-                  let newest = live.first(where: { !$0.iteration && newIDs.contains($0.id) && isFocused($0) }) {
+                  let newest = live.first(where: { !$0.iteration && $0.studyRow == nil && newIDs.contains($0.id) && isFocused($0) }) {
             choose(newest)
         } else if followResults, draftProject == nil, active == nil,
                   let first = current.first(where: { !$0.iteration && isFocused($0) }) {

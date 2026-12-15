@@ -51,6 +51,10 @@ def read_candidate(context, turn_path, candidate):
     )
     if manifest.get("status") != "preview" or signed != target:
         raise ValueError("That preview is no longer attached to this project's current revision")
+    return draft_from_manifest(root, manifest)
+
+
+def draft_from_manifest(root, manifest):
     command = json.loads(signed_bytes(root, manifest, "command.json"))
     return {
         "source": json.loads(signed_bytes(root, manifest, "source.json")),

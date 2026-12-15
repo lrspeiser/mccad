@@ -30,6 +30,7 @@ from .mate_inputs import (
     update_assembly_graph,
 )
 from .project_intent import ProjectIntent
+from .sketch_driver import SketchDriver, drive_dimension, regenerate
 from .study import digest
 from .swerve_brief import SwerveInputs
 from .validation import Strict
@@ -63,6 +64,12 @@ class Missing(ValueError):
 
 
 class Custom(Strict):
+    sketch_drivers: dict[FeatureID, SketchDriver] = Field(
+        default_factory=dict,
+        max_length=16,
+        exclude_if=lambda x: not x,
+        description="Named driving constraints returned by sketch_solve, keyed by sketch_extrude feature. Regenerated before each build.",
+    )
     swerve: SwerveInputs | None = Field(default=None, exclude_if=lambda x: x is None)
     swerve_candidate: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{24}$", exclude_if=lambda x: x is None
@@ -447,6 +454,7 @@ def edited(request, parent):
             data.pop("swerve_candidate", None)
             if isinstance(op, Replace):
                 entries[op.id] = op.value
+                data.get("sketch_drivers", {}).pop(op.id, None)
             elif isinstance(op, Place):
                 allow_free_placement(data["graph"], op.id)
                 entries[op.id]["origin"] = op.origin_mm
@@ -457,7 +465,10 @@ def edited(request, parent):
             else:
                 from .sketch import set_dimension
 
-                set_dimension(entries[op.id], op.dimension, op.value.mm())
+                if driver := data.get("sketch_drivers", {}).get(op.id):
+                    drive_dimension(driver, op.dimension, op.value.mm())
+                else:
+                    set_dimension(entries[op.id], op.dimension, op.value.mm())
         elif isinstance(op, SetLength) and data["kind"] == "enclosure.v1":
             data[op.id] = op.value.mm()
         elif isinstance(op, SetDivider) and data["kind"] == "enclosure.v1":
@@ -475,6 +486,7 @@ def apply_parameter_bindings(source, settings):
             "PARAMETER_BINDING_SOURCE: parameter bindings require a custom native model"
         )
     graph = deepcopy(source.graph)
+    drivers = {k: v.model_dump() for k, v in source.sketch_drivers.items()}
     features = graph.get("features")
     scales = {"mm": 1, "um": 1000, "in": 1 / 25.4}
     unit = graph.get("unit")
@@ -496,7 +508,10 @@ def apply_parameter_bindings(source, settings):
         try:
             if binding.op == "sketch.dimension":
                 length = Length.model_validate(value).mm()
-                set_dimension(feature, binding.dimension, length * length_scale)
+                if driver := drivers.get(binding.feature):
+                    drive_dimension(driver, binding.dimension, length)
+                else:
+                    set_dimension(feature, binding.dimension, length * length_scale)
             else:
                 operation = FeatureDimension(
                     op=binding.op,
@@ -509,9 +524,17 @@ def apply_parameter_bindings(source, settings):
         except (ValueError, KeyError, TypeError, IndexError) as exc:
             raise ValueError(f"PARAMETER_BINDING_TARGET: {name}: {exc}") from exc
 
-    if graph == source.graph:
+    resolved = {k: SketchDriver.model_validate(v) for k, v in drivers.items()}
+    if graph == source.graph and resolved == source.sketch_drivers:
         return source
-    return source.model_copy(update={"graph": graph, "swerve": None, "swerve_candidate": None})
+    return source.model_copy(
+        update={
+            "graph": graph,
+            "sketch_drivers": resolved,
+            "swerve": None,
+            "swerve_candidate": None,
+        }
+    )
 
 
 def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
@@ -539,6 +562,10 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
             [source.layout().hardware, source.sheet.record(), source.quantity]
         )
         return source, plan
+    if isinstance(source, Custom) and source.sketch_drivers:
+        source = source.model_copy(
+            update={"graph": regenerate(source.graph, source.sketch_drivers)}
+        )
     plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
     if isinstance(source, Custom):
         if controls := {
@@ -560,6 +587,7 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
         source = Custom(
             kind="custom.v1",
             graph=plan["model"],
+            sketch_drivers=source.sketch_drivers,
             swerve=source.swerve,
             swerve_candidate=source.swerve_candidate,
         )

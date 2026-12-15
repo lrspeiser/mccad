@@ -5,6 +5,8 @@ from .team import CURRENT, TeamEmpty, active
 SESSION = "/v2/team/session"
 REDEEM = "/v2/team/invitations/redeem"
 READ = {
+    "four_bar_solve": "/v2/assembly/four-bar",
+    "harness_tree_solve": "/v2/electrical/harness-tree",
     "team_session": SESSION,
     "project_members": "/v2/team/members",
     "review_comment": "/v2/team/review",

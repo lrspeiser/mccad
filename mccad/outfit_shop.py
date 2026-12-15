@@ -209,7 +209,9 @@ def verify(root):
             )
     span = p["width_mm"] - 25.4
     inertia = (25.4**4 - 19.05**4 - BORE * (25.4**3 - 19.05**3)) / 12
-    force = 5.846 * 9.80665 * 3 / 2
+    layout = equipment(p)
+    # Reactions of a rigid carrier with its center of mass between two supports.
+    force = 5.846 * 9.80665 * 3 / 2 * (1 + abs(layout.battery_y) / layout.brace)
     save(
         root,
         "drawing-check.json",
@@ -226,7 +228,7 @@ def verify(root):
             "brace_sag_mm": force * span**3 / (48 * 69000 * inertia),
             "brace_load_n": force,
             "brace_mpa": force * span * 25.4 / (8 * inertia),
-            "scope": "Independent simple beams. 3g equivalent vertical load on battery only. Equal sharing. No impact or fastener qualification.",
+            "scope": "Independent simple beams. 3g equivalent vertical load on battery only. Higher support reaction using battery center offset. No impact or fastener qualification.",
         },
     )
 

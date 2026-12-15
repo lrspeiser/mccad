@@ -98,7 +98,7 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
     for (x, y), u, v, txt, col in [
         (PDH, 111.2, 227.2, "PDH", INK),
         (SC, 71.5, 135.5, "SC", TEAL),
-        ((0, 0), 184, layout.battery_depth, "12 V", INK),
+        ((0, layout.battery_y), 184, layout.battery_depth, "12 V", INK),
         (SWITCH, 134, 91, "120 A", AMBER),
         (RADIO, 240, 98, "RADIO   /   RSL", TEAL),
     ]:
@@ -310,7 +310,7 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
             "Side position provisional. Verify retention and terminals."
             if p.get("low_profile")
             else "Shim battery to stops and loop two 1 in straps.",
-            "Brace rows at +/-44 Y. Strap returns under both braces."
+            f"Braces +/-{fmt(layout.brace)} Y. Battery Y {fmt(layout.battery_y)}. Loop under braces."
             if p.get("low_profile")
             else f"Brace rows at +/-{fmt(layout.brace)} Y from center. Strap gap {min(c['final_distance_mm'] for c in check['strap_checks']):.1f}.",
             f"Battery-only 3g screen per brace at {check['brace_load_n']:.1f} N",

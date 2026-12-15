@@ -202,6 +202,246 @@
         }
       }
     },
+    "/v2/agent/start": {
+      "post": {
+        "operationId": "agentSessionStart",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/agent/tool": {
+      "post": {
+        "operationId": "agentSessionTool",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionTool"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/assembly/four-bar": {
+      "post": {
+        "operationId": "fourBarSolve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FourBar"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/electrical/harness-tree": {
+      "post": {
+        "operationId": "harnessTreeSolve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HarnessTree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/agent/handoff": {
+      "post": {
+        "operationId": "agentSessionHandoff",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Handoff"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v1/screen": {
       "post": {
         "operationId": "studyScreen",
@@ -6837,6 +7077,358 @@
       }
     },
     "schemas": {
+      "Handoff": {
+        "additionalProperties": false,
+        "properties": {
+          "session": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Session",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "options": {
+            "description": "Ordered IDs from this session. The first is selected for review.",
+            "items": {
+              "pattern": "^[0-9a-f]{32}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session",
+          "title",
+          "options"
+        ],
+        "title": "Handoff",
+        "type": "object"
+      },
+      "Feed": {
+        "additionalProperties": false,
+        "properties": {
+          "parent": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "title": "Parent",
+            "type": "string"
+          },
+          "device": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "title": "Device",
+            "type": "string"
+          },
+          "route_mm": {
+            "description": "Waypoints from the source connector to the load connector. Both conductors follow this path.",
+            "items": {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 128,
+            "minItems": 2,
+            "title": "Route Mm",
+            "type": "array"
+          },
+          "slack_mm": {
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Slack Mm",
+            "type": "number"
+          },
+          "conductor_mohm_per_m": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000.0,
+            "title": "Conductor Mohm Per M",
+            "type": "number"
+          },
+          "contacts_loop_mohm": {
+            "maximum": 1000000.0,
+            "minimum": 0,
+            "title": "Contacts Loop Mohm",
+            "type": "number"
+          },
+          "ampacity_a": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000.0,
+            "title": "Ampacity A",
+            "type": "number"
+          },
+          "protection_a": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000.0,
+            "title": "Protection A",
+            "type": "number"
+          },
+          "local_load_a": {
+            "maximum": 100000.0,
+            "minimum": 0,
+            "title": "Local Load A",
+            "type": "number"
+          },
+          "min_v": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000.0,
+            "title": "Min V",
+            "type": "number"
+          }
+        },
+        "required": [
+          "parent",
+          "device",
+          "route_mm",
+          "conductor_mohm_per_m",
+          "contacts_loop_mohm",
+          "ampacity_a",
+          "protection_a",
+          "local_load_a",
+          "min_v"
+        ],
+        "title": "Feed",
+        "type": "object"
+      },
+      "HarnessTree": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "source_v": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000.0,
+            "title": "Source V",
+            "type": "number"
+          },
+          "source_limit_a": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000.0,
+            "title": "Source Limit A",
+            "type": "number"
+          },
+          "feeds": {
+            "items": {
+              "$ref": "#/components/schemas/Feed"
+            },
+            "maxItems": 256,
+            "minItems": 1,
+            "title": "Feeds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source",
+          "source_v",
+          "source_limit_a",
+          "feeds"
+        ],
+        "title": "HarnessTree",
+        "type": "object"
+      },
+      "FourBar": {
+        "additionalProperties": false,
+        "properties": {
+          "ground_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Ground Mm",
+            "type": "number"
+          },
+          "crank_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Crank Mm",
+            "type": "number"
+          },
+          "coupler_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Coupler Mm",
+            "type": "number"
+          },
+          "rocker_mm": {
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Rocker Mm",
+            "type": "number"
+          },
+          "input_deg": {
+            "items": {
+              "maximum": 360,
+              "minimum": -360,
+              "type": "number"
+            },
+            "maxItems": 361,
+            "minItems": 1,
+            "title": "Input Deg",
+            "type": "array"
+          },
+          "branch": {
+            "default": "left",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Branch",
+            "type": "string"
+          },
+          "model_index": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Model Index",
+            "type": "integer"
+          },
+          "link_width_mm": {
+            "default": 12,
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Link Width Mm",
+            "type": "number"
+          },
+          "thickness_mm": {
+            "default": 3,
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Thickness Mm",
+            "type": "number"
+          },
+          "pin_bore_mm": {
+            "default": 4,
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Pin Bore Mm",
+            "type": "number"
+          },
+          "layer_gap_mm": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "multipleOf": 0.001,
+            "title": "Layer Gap Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "ground_mm",
+          "crank_mm",
+          "coupler_mm",
+          "rocker_mm",
+          "input_deg"
+        ],
+        "title": "FourBar",
+        "type": "object"
+      },
+      "JsonValue": {},
+      "SessionTool": {
+        "additionalProperties": false,
+        "properties": {
+          "session": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Session",
+            "type": "string"
+          },
+          "tool": {
+            "pattern": "^[a-z][a-z_0-9]{0,63}$",
+            "title": "Tool",
+            "type": "string"
+          },
+          "arguments": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Arguments"
+          }
+        },
+        "required": [
+          "session",
+          "tool"
+        ],
+        "title": "SessionTool",
+        "type": "object"
+      },
+      "StartSession": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "brief": {
+            "maxLength": 6000,
+            "minLength": 1,
+            "title": "Brief",
+            "type": "string"
+          },
+          "viewed": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Viewed"
+          }
+        },
+        "required": [
+          "project",
+          "brief"
+        ],
+        "title": "StartSession",
+        "type": "object"
+      },
       "WorkflowActivity": {
         "additionalProperties": false,
         "properties": {
@@ -11387,6 +11979,105 @@
         "title": "AssemblyReview",
         "type": "object"
       },
+      "Bore": {
+        "additionalProperties": false,
+        "properties": {
+          "center_mm": {
+            "description": "Local coordinates in the two remaining axes in XYZ order, e.g. X,Y for a Z bore.",
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Center Mm",
+            "type": "array"
+          },
+          "diameter_mm": {
+            "exclusiveMinimum": 0.01,
+            "maximum": 2000,
+            "title": "Diameter Mm",
+            "type": "number"
+          },
+          "op": {
+            "const": "bore",
+            "title": "Op",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Target",
+            "type": "string"
+          },
+          "axis": {
+            "default": "z",
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Hole"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "To move or resize, identify one complete existing through-hole. Omit to drill a new one."
+          },
+          "min_wall_mm": {
+            "default": 1,
+            "exclusiveMinimum": 0.01,
+            "maximum": 500,
+            "title": "Min Wall Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "center_mm",
+          "diameter_mm",
+          "op",
+          "target"
+        ],
+        "title": "Bore",
+        "type": "object"
+      },
+      "Hole": {
+        "additionalProperties": false,
+        "properties": {
+          "center_mm": {
+            "description": "Local coordinates in the two remaining axes in XYZ order, e.g. X,Y for a Z bore.",
+            "items": {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Center Mm",
+            "type": "array"
+          },
+          "diameter_mm": {
+            "exclusiveMinimum": 0.01,
+            "maximum": 2000,
+            "title": "Diameter Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "center_mm",
+          "diameter_mm"
+        ],
+        "title": "Hole",
+        "type": "object"
+      },
       "Insert": {
         "additionalProperties": false,
         "properties": {
@@ -11547,6 +12238,7 @@
             "items": {
               "discriminator": {
                 "mapping": {
+                  "bore": "#/components/schemas/Bore",
                   "insert": "#/components/schemas/Insert",
                   "move": "#/components/schemas/Move",
                   "replace": "#/components/schemas/Replace",
@@ -11566,6 +12258,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/Replace"
+                },
+                {
+                  "$ref": "#/components/schemas/Bore"
                 }
               ]
             },
@@ -11877,6 +12572,37 @@
         "title": "Tree",
         "type": "object"
       },
+      "AlignLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "horizontal",
+              "vertical",
+              "coincident"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "first",
+          "second"
+        ],
+        "title": "AlignLock",
+        "type": "object"
+      },
       "Angle": {
         "additionalProperties": false,
         "properties": {
@@ -11897,6 +12623,83 @@
           "unit"
         ],
         "title": "Angle",
+        "type": "object"
+      },
+      "AngleLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "angle",
+            "title": "Kind",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "third": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Third",
+            "type": "string"
+          },
+          "fourth": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Fourth",
+            "type": "string"
+          },
+          "degrees": {
+            "maximum": 180,
+            "minimum": -180,
+            "title": "Degrees",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "first",
+          "second",
+          "third",
+          "fourth",
+          "degrees"
+        ],
+        "title": "AngleLock",
+        "type": "object"
+      },
+      "AxisLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "x",
+              "y"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "point": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Point",
+            "type": "string"
+          },
+          "value": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "point",
+          "value"
+        ],
+        "title": "AxisLock",
         "type": "object"
       },
       "Concentric": {
@@ -12000,6 +12803,17 @@
       "Custom": {
         "additionalProperties": false,
         "properties": {
+          "sketch_drivers": {
+            "description": "Named driving constraints returned by sketch_solve, keyed by sketch_extrude feature. Regenerated before each build.",
+            "maxProperties": 16,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/SketchDriver"
+              }
+            },
+            "title": "Sketch Drivers",
+            "type": "object"
+          },
           "swerve": {
             "anyOf": [
               {
@@ -12471,7 +13285,6 @@
         "title": "Interface",
         "type": "object"
       },
-      "JsonValue": {},
       "Length": {
         "additionalProperties": false,
         "properties": {
@@ -12496,6 +13309,40 @@
           "unit"
         ],
         "title": "Length",
+        "type": "object"
+      },
+      "LengthLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "distance",
+            "title": "Kind",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "value": {
+            "exclusiveMinimum": 0,
+            "maximum": 15000,
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "first",
+          "second",
+          "value"
+        ],
+        "title": "LengthLock",
         "type": "object"
       },
       "Mate": {
@@ -12750,6 +13597,85 @@
           }
         },
         "title": "MaterialPlan",
+        "type": "object"
+      },
+      "MirrorLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "mirror_x",
+              "mirror_y"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "about": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "About",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "first",
+          "second",
+          "about"
+        ],
+        "title": "MirrorLock",
+        "type": "object"
+      },
+      "PairLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "parallel",
+              "perpendicular",
+              "equal"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "third": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Third",
+            "type": "string"
+          },
+          "fourth": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Fourth",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "first",
+          "second",
+          "third",
+          "fourth"
+        ],
+        "title": "PairLock",
         "type": "object"
       },
       "ParameterBinding": {
@@ -13545,6 +14471,88 @@
         "title": "Site",
         "type": "object"
       },
+      "SketchDriver": {
+        "additionalProperties": false,
+        "properties": {
+          "seed_mm": {
+            "description": "Initial XY guess for each point. Selects a local solution branch.",
+            "maxProperties": 32,
+            "minProperties": 2,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "items": {
+                  "maximum": 5000,
+                  "minimum": -5000,
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              }
+            },
+            "title": "Seed Mm",
+            "type": "object"
+          },
+          "constraints": {
+            "description": "Named driving relations. Angles are signed AB to CD. Tangent locks a radius perpendicular to the tangent line at the contact. mirror_x reflects about a horizontal through the reference point.",
+            "maxProperties": 128,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "discriminator": {
+                  "mapping": {
+                    "angle": "#/components/schemas/AngleLock",
+                    "coincident": "#/components/schemas/AlignLock",
+                    "distance": "#/components/schemas/LengthLock",
+                    "equal": "#/components/schemas/PairLock",
+                    "horizontal": "#/components/schemas/AlignLock",
+                    "mirror_x": "#/components/schemas/MirrorLock",
+                    "mirror_y": "#/components/schemas/MirrorLock",
+                    "parallel": "#/components/schemas/PairLock",
+                    "perpendicular": "#/components/schemas/PairLock",
+                    "tangent": "#/components/schemas/TangentLock",
+                    "vertical": "#/components/schemas/AlignLock",
+                    "x": "#/components/schemas/AxisLock",
+                    "y": "#/components/schemas/AxisLock"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AxisLock"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LengthLock"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AlignLock"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PairLock"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AngleLock"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TangentLock"
+                  },
+                  {
+                    "$ref": "#/components/schemas/MirrorLock"
+                  }
+                ]
+              }
+            },
+            "title": "Constraints",
+            "type": "object"
+          }
+        },
+        "required": [
+          "seed_mm",
+          "constraints"
+        ],
+        "title": "SketchDriver",
+        "type": "object"
+      },
       "Slider": {
         "additionalProperties": false,
         "properties": {
@@ -13723,6 +14731,15 @@
             "title": "Outfit",
             "type": "boolean"
           },
+          "battery_offset_y_mm": {
+            "default": 0,
+            "description": "Signed cradle center from the chassis origin on Y. Low-profile outfit only. Rechecks hardware, restraint and clearances.",
+            "maximum": 20,
+            "minimum": -20,
+            "multipleOf": 0.001,
+            "title": "Battery Offset Y Mm",
+            "type": "number"
+          },
           "low_profile": {
             "default": false,
             "description": "For a fitted swerve_base.v1, turn the nominal battery on its side and shorten the radio and breaker posts. Requires battery orientation and access review.",
@@ -13791,6 +14808,39 @@
           "kind"
         ],
         "title": "SwerveInputs",
+        "type": "object"
+      },
+      "TangentLock": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "tangent",
+            "title": "Kind",
+            "type": "string"
+          },
+          "center": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Center",
+            "type": "string"
+          },
+          "contact": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Contact",
+            "type": "string"
+          },
+          "line_point": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Line Point",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "center",
+          "contact",
+          "line_point"
+        ],
+        "title": "TangentLock",
         "type": "object"
       },
       "Write": {
@@ -17991,6 +19041,15 @@
             "title": "Outfit",
             "type": "boolean"
           },
+          "battery_offset_y_mm": {
+            "default": 0,
+            "description": "Signed cradle center from the chassis origin on Y. Low-profile outfit only. Rechecks hardware, restraint and clearances.",
+            "maximum": 20,
+            "minimum": -20,
+            "multipleOf": 0.001,
+            "title": "Battery Offset Y Mm",
+            "type": "number"
+          },
           "low_profile": {
             "default": false,
             "description": "For a fitted swerve_base.v1, turn the nominal battery on its side and shorten the radio and breaker posts. Requires battery orientation and access review.",
@@ -18647,6 +19706,7 @@
                   "external": "#/components/schemas/ExternalEvidence",
                   "mass": "#/components/schemas/Mass",
                   "material": "#/components/schemas/MaterialAssignment",
+                  "occurrence_gap": "#/components/schemas/OccurrenceGap",
                   "region": "#/components/schemas/Region",
                   "span": "#/components/schemas/Span",
                   "through_bore": "#/components/schemas/ThroughBore"
@@ -18659,6 +19719,9 @@
                 },
                 {
                   "$ref": "#/components/schemas/Mass"
+                },
+                {
+                  "$ref": "#/components/schemas/OccurrenceGap"
                 },
                 {
                   "$ref": "#/components/schemas/Region"
@@ -18841,6 +19904,50 @@
           "material"
         ],
         "title": "MaterialAssignment",
+        "type": "object"
+      },
+      "OccurrenceGap": {
+        "additionalProperties": false,
+        "properties": {
+          "minimum": {
+            "title": "Minimum",
+            "type": "number"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "number"
+          },
+          "kind": {
+            "const": "occurrence_gap",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          }
+        },
+        "required": [
+          "minimum",
+          "maximum",
+          "kind",
+          "label",
+          "first",
+          "second"
+        ],
+        "title": "OccurrenceGap",
         "type": "object"
       },
       "Region": {
@@ -19940,6 +21047,18 @@
               }
             ],
             "default": null
+          },
+          "driver": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SketchDriver"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional nonlinear path solver. Put all constraints here and keep path.constraints empty. To keep them editable store the returned driver in source.sketch_drivers by feature name."
           }
         },
         "required": [
@@ -20780,6 +21899,180 @@
         "title": "Artifact",
         "type": "object"
       },
+      "DesignAxis": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "enum": [
+              "sketch.dimension",
+              "feature.dimension",
+              "placement"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "dimension": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Dimension",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "maximum": 12,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          },
+          "values_mm": {
+            "items": {
+              "maximum": 5000,
+              "minimum": -5000,
+              "multipleOf": 0.001,
+              "type": "number"
+            },
+            "maxItems": 512,
+            "minItems": 1,
+            "title": "Values Mm",
+            "type": "array"
+          },
+          "target_mm": {
+            "maximum": 5000,
+            "minimum": -5000,
+            "multipleOf": 0.001,
+            "title": "Target Mm",
+            "type": "number"
+          },
+          "scale_mm": {
+            "description": "Deviation in mm that incurs one unit of target error.",
+            "maximum": 10000,
+            "minimum": 0.001,
+            "title": "Scale Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "op",
+          "id",
+          "dimension",
+          "values_mm",
+          "target_mm",
+          "scale_mm"
+        ],
+        "title": "DesignAxis",
+        "type": "object"
+      },
+      "NativeGrid": {
+        "additionalProperties": false,
+        "properties": {
+          "max_mass_g": {
+            "exclusiveMinimum": 0,
+            "maximum": 100000,
+            "title": "Max Mass G",
+            "type": "number"
+          },
+          "kind": {
+            "const": "native_grid.v1",
+            "title": "Kind",
+            "type": "string"
+          },
+          "templates": {
+            "description": "Named architectures in mm with the same editable feature or occurrence IDs for all varied dimensions.",
+            "maxProperties": 20,
+            "minProperties": 1,
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/Custom"
+              }
+            },
+            "title": "Templates",
+            "type": "object"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/DesignAxis"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Axes",
+            "type": "array"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/PairGap"
+            },
+            "maxItems": 32,
+            "title": "Gaps",
+            "type": "array"
+          },
+          "materials": {
+            "description": "Per-template material locks, keyed by architecture, for every part. Without a lock mass uses nominal graph density and cannot satisfy a brief mass requirement.",
+            "patternProperties": {
+              "^[a-z][a-z0-9_]{0,47}$": {
+                "$ref": "#/components/schemas/MaterialPlan"
+              }
+            },
+            "title": "Materials",
+            "type": "object"
+          },
+          "rank_by": {
+            "default": "target_error",
+            "enum": [
+              "target_error",
+              "mass_g"
+            ],
+            "title": "Rank By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "max_mass_g",
+          "kind",
+          "templates",
+          "axes"
+        ],
+        "title": "NativeGrid",
+        "type": "object"
+      },
+      "PairGap": {
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "minimum_mm": {
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Minimum Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "minimum_mm"
+        ],
+        "title": "PairGap",
+        "type": "object"
+      },
       "StudyDefinition": {
         "additionalProperties": false,
         "properties": {
@@ -20815,6 +22108,7 @@
                 "install_instruments.v1": "#/components/schemas/Installation",
                 "join_panels.v1": "#/components/schemas/Splice",
                 "mount_equipment.v1": "#/components/schemas/MountingPlate",
+                "native_grid.v1": "#/components/schemas/NativeGrid",
                 "raise_display.v1": "#/components/schemas/Riser",
                 "support_load.v1": "#/components/schemas/Support",
                 "swerve_base.v1": "#/components/schemas/Swerve",
@@ -20850,6 +22144,9 @@
               },
               {
                 "$ref": "#/components/schemas/Swerve"
+              },
+              {
+                "$ref": "#/components/schemas/NativeGrid"
               }
             ],
             "title": "Requirement"
@@ -20863,14 +22160,14 @@
           },
           "trial_budget": {
             "default": 3,
-            "maximum": 12,
+            "maximum": 1024,
             "minimum": 1,
             "title": "Trial Budget",
             "type": "integer"
           },
           "parallel_trials": {
             "default": 2,
-            "maximum": 3,
+            "maximum": 6,
             "minimum": 1,
             "title": "Parallel Trials",
             "type": "integer"
@@ -20894,7 +22191,8 @@
             "enum": [
               "ranked",
               "diverse",
-              "uniform"
+              "uniform",
+              "coverage"
             ],
             "title": "Strategy",
             "type": "string"
@@ -20976,7 +22274,8 @@
               "all",
               "pareto",
               "verified",
-              "rejected"
+              "rejected",
+              "verified_frontier"
             ],
             "title": "View",
             "type": "string"
@@ -21066,7 +22365,7 @@
             "type": "string"
           },
           "trial_budget": {
-            "maximum": 12,
+            "maximum": 1024,
             "minimum": 1,
             "title": "Trial Budget",
             "type": "integer"

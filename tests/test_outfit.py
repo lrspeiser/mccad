@@ -155,3 +155,31 @@ def test_x2i_readback_measures_relative_to_tires_and_guards_body_identity(monkey
     boxes[len(positions) + 33] = wheel
     with pytest.raises(ValueError, match="X60 housing"):
         swerve_vendor.x2i_clearance(boxes, plan, report)
+
+
+@pytest.mark.parametrize("offset", [-20, 20])
+def test_move_battery_and_retention(offset):
+    from mccad.outfit import drill_map, equipment
+    from mccad.revisions import prepare
+
+    task = Swerve(
+        kind="swerve_base.v1",
+        outfit=True,
+        module="x2i",
+        max_mass_g=32000,
+        low_profile=True,
+        battery_offset_y_mm=offset,
+    )
+    trial = rank(task)[0][0]
+    source, plan = prepare(task.source(trial))
+    assert source.swerve.battery_offset_y_mm == offset
+    layout = equipment(trial.parameters)
+    assert layout.brace_bolt_x == 132.1
+    pos = plan["placements"]
+    assert pos["battery"]["origin"][1] == pytest.approx(685.8 / 2 + offset)
+    for i, sign in enumerate((-1, 1)):
+        assert pos[f"hold_{i}"]["origin"][1] == pos["battery"]["origin"][1]
+        assert pos[f"stop_e0_{i}_bolt"]["origin"][1] == pytest.approx(
+            685.8 / 2 + offset + sign * 25.4
+        )
+    assert drill_map(trial.parameters)

@@ -305,6 +305,11 @@ def definition():
         }
     }
     for name, op, res in (
+        ("/v2/agent/start", "agentSessionStart", "OperationResult"),
+        ("/v2/agent/tool", "agentSessionTool", "OperationResult"),
+        ("/v2/assembly/four-bar", "fourBarSolve", "OperationResult"),
+        ("/v2/electrical/harness-tree", "harnessTreeSolve", "OperationResult"),
+        ("/v2/agent/handoff", "agentSessionHandoff", "OperationResult"),
         ("/v1/screen", "studyScreen", "ScreenResult"),
         ("/v1/build", "candidateBuild", "Manifest"),
         ("/v2/synthesize", "designSynthesize", "Decision"),

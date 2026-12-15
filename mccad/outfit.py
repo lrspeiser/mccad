@@ -28,6 +28,8 @@ SWITCH = (0.0, -227.0)
 
 @dataclass(frozen=True)
 class EquipmentLayout:
+    battery_y: float = 0
+    brace_bolt_x: float = 106.7
     battery_depth: float = 80
     battery_height: float = 170
     strap_x: float = 42
@@ -44,6 +46,11 @@ class EquipmentLayout:
         return self.battery_depth / 2 + 14.7
 
 
+def cradle_brace(offset):
+    distance = abs(offset)
+    return 44 + distance if distance <= 14 else 24.4
+
+
 def equipment(p):
     if p.get("low_profile"):
         # Keep supports inboard of the inverted motor pockets. Webbing runs
@@ -52,7 +59,11 @@ def equipment(p):
             battery_depth=170,
             battery_height=80,
             strap_x=50,
-            brace=44,
+            battery_y=p.get("battery_offset_y_mm", 0),
+            brace_bolt_x=132.1 if abs(p.get("battery_offset_y_mm", 0)) > 14 else 106.7,
+            # Mirrored side rails need symmetric holes. Keep both tubes clear of
+            # stop nuts and strap slots by moving them inboard for large shifts.
+            brace=cradle_brace(p.get("battery_offset_y_mm", 0)),
             radio_post=38.1,
             switch_post=38.1,
         )
@@ -115,17 +126,17 @@ def drill_map(p):
     job("sill", 50.8, W, W, 2, "WCP-1022", 2 * T)
     for sign in SIGNS:
         hole("brace", w / 2 - A + sign * (w / 2 - 12.7), 12.7, BORE, "rail")
-        hole("brace", w / 2 - A + sign * 106.7, 12.7, BORE, "pan")
+        hole("brace", w / 2 - A + sign * layout.brace_bolt_x, 12.7, BORE, "pan")
         hole("endstop", 38.1 + sign * 25.4, 12.7, BORE, "pan")
         hole("sill", 25.4 + sign * 12.7, 12.7, BORE, "pan")
         for s in SIGNS:
-            pan(sign * 106.7, s * 25.4, BORE, "endstop")
-            pan(sign * 106.7, s * layout.brace, BORE, "brace")
-            pan(sign * 12.7, s * layout.sill_y, BORE, "sill")
+            pan(sign * 106.7, s * 25.4 + layout.battery_y, BORE, "endstop")
+            pan(sign * layout.brace_bolt_x, s * layout.brace, BORE, "brace")
+            pan(sign * 12.7, layout.battery_y + s * layout.sill_y, BORE, "sill")
             slot(
                 "pan",
                 w / 2 - A + layout.strap_x * sign,
-                d / 2 - A + layout.strap_y * s,
+                d / 2 - A + layout.battery_y + layout.strap_y * s,
                 34,
                 6.4,
                 "strap",
@@ -264,8 +275,8 @@ def integrated(graph, p, *, measure=False):
     put("pan", "belly", -cx + A, -cy + A, PAN)
     for i, s in enumerate(SIGNS):
         put("brace", f"brace_{i}", -cx + A, s * layout.brace - 12.7, PAN - W)
-        put("sill", f"sill_{i}", -25.4, s * layout.sill_y - 12.7, Z)
-        put("endstop", f"end_{i}", s * 106.7 + 12.7, -38.1, Z, ROTATIONS[1])
+        put("sill", f"sill_{i}", -25.4, layout.battery_y + s * layout.sill_y - 12.7, Z)
+        put("endstop", f"end_{i}", s * 106.7 + 12.7, layout.battery_y - 38.1, Z, ROTATIONS[1])
 
     # A shank and head are one part. The nut or tapped post has a smooth bore.
     def screw(k, diam, length, head=9.5, height=2.6):
@@ -302,9 +313,18 @@ def integrated(graph, p, *, measure=False):
                 PAN - (W if deep else 0),
             )
         for j, s in enumerate(SIGNS):
-            clamp(f"stop_e{i}_{j}", "inch15", sign * 106.7, s * 25.4, Z + W, PAN)
-            clamp(f"pan_b{i}_{j}", "inch15", sign * 106.7, s * layout.brace, Z, PAN - W)
-            clamp(f"stop_s{i}_{j}", "inch15", sign * 12.7, s * layout.sill_y, Z + W, PAN)
+            clamp(f"stop_e{i}_{j}", "inch15", sign * 106.7, s * 25.4 + layout.battery_y, Z + W, PAN)
+            clamp(
+                f"pan_b{i}_{j}", "inch15", sign * layout.brace_bolt_x, s * layout.brace, Z, PAN - W
+            )
+            clamp(
+                f"stop_s{i}_{j}",
+                "inch15",
+                sign * 12.7,
+                layout.battery_y + s * layout.sill_y,
+                Z + W,
+                PAN,
+            )
 
     # Measured envelopes with functional mounting bores. Keep PDH ears and breaker
     # tabs low so mounting screws can seat and align with the mating part.
@@ -419,7 +439,7 @@ def integrated(graph, p, *, measure=False):
     )
     for i, s in enumerate(SIGNS):
         put("tie", "radio_tie_" + str(i), -33 + 38.5 * s, RADIO[1], z)
-        put("strap", "hold_" + str(i), s * layout.strap_x, 0, Z)
+        put("strap", "hold_" + str(i), s * layout.strap_x, layout.battery_y, Z)
     block(
         "battery",
         184,
@@ -427,7 +447,7 @@ def integrated(graph, p, *, measure=False):
         layout.battery_height,
         round(5846e6 / (184 * 80 * 170), 3),
     )
-    put("battery", "battery", 0, 0, Z)
+    put("battery", "battery", 0, layout.battery_y, Z)
 
     if payload := p.get("payload"):
         from .payload import AXIAL_DEPTH, POST_DIAMETER, anchors, half_run, outline, straps

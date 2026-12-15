@@ -4,6 +4,8 @@ McCAD should take a project from a brief or imported model to editable solid geo
 
 Use the [full MCP hook inventory](mcp-hooks.md) to scope implementation and [in-app chat and subscriptions](chat-providers.md) for provider work. The [32-task Mixtape backlog](mixtape-backlog.md) remains an FRC qualification benchmark. The product milestones also require independent non-FRC projects.
 
+The [0.19.12 gap review](primary-cad-gaps.md) records the current engineering limits and acceptance tests. The [agent study guide](agent-studies.md) includes runnable experiments and the MCP session workflow.
+
 ## Starting point
 
 The 0.16 engine covers bounded synthesis, revisioned modeling, signed artifacts, imported assembly edits, STEP readback and selected engineering checks. The Mac pilot adds a local viewer with model selection, move previews, an issue inspector, a feature list, a purchasing list and an external agent connection. The [Mac pilot](mac-app.md), [STEP edit workflow](assembly-edit.md) and [robot trial](robot-trial.md) show the shipped paths. Generic constraint solving, release-quality drawings, sharing roles and live subscription qualification are open work.

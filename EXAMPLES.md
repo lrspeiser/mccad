@@ -4,6 +4,12 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Search across hundreds of alternatives
+
+[Watch two fixtures collide and separate](examples/milestones/54-fixture-study.mp4) · [Download 640 assemblies with checks](examples/fixture-study-640.zip) · [Run the same study](docs/agent-studies.md)
+
+[Watch the stand assemble](examples/milestones/53-stand-study.mp4) · [Download 972 stand assemblies, comparison CSV and sample DXFs](examples/stand-study-972.zip)
+
 ## Explore the Mac viewer and the CAD engine
 
 **Editable sketches** support named dimensions, straight edges and circular arcs. Edit a dimension in the Mac feature inspector or through MCP, review an exact rebuild and apply the passing option. [Watch the arc-guide fixture](examples/milestones/21-constrained-sketch.mp4) · [Download the fixture](examples/arc-guide-fixture.zip)

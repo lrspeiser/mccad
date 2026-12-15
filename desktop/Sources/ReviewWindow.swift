@@ -91,7 +91,7 @@ struct ReviewWindow: View {
         .onChange(of: chat.reviewedEstimate) { _, estimate in
             if let estimate, estimate.run == pricingRun { parts.show(estimate) }
         }
-        .onReceive(tick) { _ in state.refresh(); workflow.refresh() }
+        .onReceive(tick) { _ in state.refresh(); workflow.refresh(); chat.discoverAgentProjects() }
         .onAppear {
             state.refresh()
             showChatProject()
@@ -271,7 +271,10 @@ struct ReviewWindow: View {
             }.padding(.horizontal, 8).padding(.bottom, 8)
             Divider()
             WorkflowPane(tab: workflowTab, workflow: workflow, ask: prepareChat,
-                         options: chat.history.options, items: state.options, visibleRun: state.active?.id,
+                         options: chat.history.options,
+                         project: CADProjectKey(project: state.active?.projectID ?? chat.history.key.project,
+                                                branch: state.active?.branch ?? chat.history.key.branch),
+                         items: state.options, visibleRun: state.active?.id,
                          applied: chat.history.applied,
                          view: { reviewingHistory = false; state.openRun($0) },
                          chatBrief: chat.history.brief,

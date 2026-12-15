@@ -1,6 +1,6 @@
 tool,status,milestone,area,effect,roadmap_ids,contract
 assembly_review,available,Current,Exchange,read,CAD-02,"Page installed assembly occurrences, source validity, poses and GLB/STEP handles."
-assembly_edit,available,Current,Assembly,variant,CAD-06 CAD-07,"Preview or publish ordered placement, suppress, insert and replace operations."
+assembly_edit,available,Current,Assembly,variant,CAD-06 CAD-07,"Preview or publish placement, suppression, insertion, replacement and straight through-bore edits."
 assembly_revision,available,Current,Assembly,read,CAD-09,Read an immutable imported-assembly revision by signed identifier.
 assembly_match,available,Current,Exchange,preview,CAD-02 CAD-06,Propose occurrence identity mappings between imported revisions.
 assembly_layout,available,Current,Assembly,artifact,CAD-07,Capture explicit joints and keep-outs with sampled pose evidence.
@@ -142,3 +142,8 @@ workflow_focus,available,Current,Viewer,local,APP-03,Open a workflow panel on th
 project_timeline,available,Current,Project,read,APP-03,Read checkpoints options workflow changes and accepted revisions.
 engineering_review,available,Current,Engineering,variant,APP-03 OPT-01,"Compare signed CAD revisions and inspect measured checks, electrical plans, power cases and terrain assumptions."
 circuit_power_budget,available,Current,Electrical,read,ECAD-01,Calculate constant-current voltage drop and losses from explicit inputs.
+agent_session_start,available,Current,Design,variant,APP-03,"Open the native chat tools on a pinned project with a scoped brief."
+agent_session_tool,available,Current,Design,variant,APP-03,"Discover a chat action schema or invoke it in a pinned external session."
+four_bar_solve,available,Current,Assembly,read,CAD-07,"Solve sampled planar four-bar poses and return editable link geometry."
+harness_tree_solve,available,Current,Electrical,read,ECAD-01,"Evaluate shared supply and return conductors in a DC distribution tree."
+agent_session_handoff,available,Current,Design,variant,APP-03,"Stage checked session options in a new Mac project conversation without overwriting existing chat."

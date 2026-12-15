@@ -16,6 +16,14 @@ from starlette.requests import Request as HTTPRequest
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
+from .agent_sessions import (
+    Handoff,
+    SessionTool,
+    StartSession,
+    agent_session_handoff,
+    agent_session_start,
+    agent_session_tool,
+)
 from .api import PROJECT_ROOT, Build, Request, build, catalog, explore, outputs
 from .assembly_edit import (
     AssemblyEdit,
@@ -111,12 +119,14 @@ from .electromechanical import (
 )
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
 from .harness import HarnessPlan, HarnessSimulation, harness_plan, simulation_export
+from .harness_tree import HarnessTree, harness_tree_solve
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .linkage import FourBar, four_bar_solve
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -251,6 +261,11 @@ from .viewer import (
 )
 
 COMMANDS = {
+    "/v2/agent/handoff": (Handoff, agent_session_handoff),
+    "/v2/electrical/harness-tree": (HarnessTree, harness_tree_solve),
+    "/v2/assembly/four-bar": (FourBar, four_bar_solve),
+    "/v2/agent/tool": (SessionTool, agent_session_tool),
+    "/v2/agent/start": (StartSession, agent_session_start),
     "/v2/workflow/activity": (WorkflowActivity, workflow_activity),
     "/v2/workflow/focus": (WorkflowFocus, workflow_focus),
     "/v2/workflow/decision": (WorkflowDecision, workflow_decision),

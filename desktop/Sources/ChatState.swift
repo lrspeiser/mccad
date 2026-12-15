@@ -277,6 +277,17 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
+    private var lastAgentArrival: Date?
+    func discoverAgentProjects() {
+        let marker = desktopDirectory.appendingPathComponent("agent-arrival")
+        guard let stamp = try? marker.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+              lastAgentArrival != stamp else { return }
+        lastAgentArrival = stamp
+        let known = Set(projects.map(\.id))
+        let arrivals = library.projects.filter { !known.contains($0.id) }
+        if !arrivals.isEmpty { projects.insert(contentsOf: arrivals, at: 0) }
+    }
+
     func newChat() {
         guard !running, persist() else { return }
         switchHistory(to: CADChatHistory(isDraft: true))

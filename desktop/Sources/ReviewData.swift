@@ -59,6 +59,7 @@ struct ReviewItem: Identifiable, Equatable {
     let projectID: String?
     let branch: String
     let sample: Bool
+    let studyRow: StudyRow?
     let iterationPhase: String?
     var iteration: Bool { iterationPhase != nil }
     let date: Date
@@ -158,7 +159,7 @@ struct ReviewItem: Identifiable, Equatable {
              folder: folder, viewer: folder.appendingPathComponent(name), step: step, drawing: drawing,
              revision: rev, editableProject: project,
              projectID: (provenance["project"] ?? manifest["project"]) as? String, branch: branch,
-             sample: sample, iterationPhase: manifest["iteration_phase"] as? String,
+             sample: sample, studyRow: StudyRow(run: run, manifest: manifest), iterationPhase: manifest["iteration_phase"] as? String,
              date: values?.contentModificationDate ?? .distantPast)
     }
 
