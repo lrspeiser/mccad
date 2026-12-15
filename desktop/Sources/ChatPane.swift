@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import Metal
 import SceneKit
+import UniformTypeIdentifiers
 
 struct CADChatPane: View {
     @ObservedObject var chat: CADChatState
@@ -9,11 +10,12 @@ struct CADChatPane: View {
     let part: String?
     let edge: CADTopologyReference?
     let edgeTitle: String?
-    let items: [ReviewItem]
     let visibleRun: String?
     let select: (String, CADIteration?) -> Void
     let openProjectSection: (WorkflowTab) -> Void
     let activity: [WorkflowActivityRow]
+    @ObservedObject var workflow: WorkflowState
+    let reviewingHistory: Bool
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
         CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
@@ -23,6 +25,8 @@ struct CADChatPane: View {
         Binding(get: { provider }, set: { storedProvider = $0 })
     }
     @State private var showTranscript = false
+    @State private var pickingReference = false
+    private let docx = UTType(filenameExtension: "docx") ?? .data
 
     private var transcript: String {
         let text = chat.history.transcript
@@ -39,12 +43,12 @@ struct CADChatPane: View {
     }
 
     private var canSend: Bool {
-        canStartTurn && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        canStartTurn && !workflow.busy && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func send() {
         guard canSend else { return }
-        chat.send(provider: provider, model: selectedModel, viewing: visibleRun,
+        chat.send(provider: provider, model: selectedModel, viewing: reviewingHistory ? nil : visibleRun,
                   selected: sameProjectSelection ? part : nil,
                   edge: sameProjectSelection ? edge : nil)
     }
@@ -94,15 +98,12 @@ struct CADChatPane: View {
                         }
                         if let question = chat.history.questions?.first { questionCard(question) }
                         if !chat.history.options.isEmpty {
-                            HStack {
-                                Text("Design options").font(.headline)
-                                Spacer()
-                                Button("Parts & cost") { openProjectSection(.parts) }.buttonStyle(.link)
-                            }
-                            ScrollView(.horizontal) {
-                                LazyHStack(alignment: .top, spacing: 10) {
-                                    ForEach(chat.history.options) { option($0) }
-                                }.padding(.vertical, 2)
+                            Button("Open Options (\(chat.history.options.count))", systemImage: "square.on.square") {
+                                openProjectSection(.concepts)
+                            }.buttonStyle(.link)
+                            if let option = chat.history.options.first(where: { $0.id == visibleRun })
+                                ?? chat.history.options.first(where: { $0.id == chat.history.applied }) {
+                                optionApproval(option)
                             }
                         }
                         if let error = chat.error {
@@ -141,12 +142,18 @@ struct CADChatPane: View {
                 }
             }.padding(16)
         }
+        .fileImporter(isPresented: $pickingReference, allowedContentTypes: [.plainText, .pdf, .png, .jpeg, docx]) {
+            switch $0 {
+            case .success(let file): workflow.attach(file)
+            case .failure(let error): workflow.error = error.localizedDescription
+            }
+        }
         .onAppear { if provider == .chatgpt { chat.checkChatGPT() } }
         .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
     }
 
     private var sameProjectSelection: Bool {
-        active?.projectID == chat.history.project && active?.branch == chat.history.key.branch
+        !reviewingHistory && active?.projectID == chat.history.project && active?.branch == chat.history.key.branch
     }
 
     private var header: some View {
@@ -171,7 +178,7 @@ struct CADChatPane: View {
                 }.menuStyle(.borderlessButton).fixedSize()
             }
             if provider == .chatgpt { planSettings }
-            if let active, let project = active.editableProject, let revision = active.revision,
+            if !reviewingHistory, let active, let project = active.editableProject, let revision = active.revision,
                !sameProjectSelection || chat.history.revision != revision {
                 Button("Use this revision in chat") {
                     chat.attach(project: project, revision: revision, branch: active.branch,
@@ -232,86 +239,40 @@ struct CADChatPane: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
     }
-    private func option(_ option: CADChatOption) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            if let item = items.first(where: { $0.id == option.id }) {
-                Button { select(option.id, nil) } label: { OptionThumbnail(item: item) }
-                    .buttonStyle(.plain).accessibilityLabel("View " + option.label)
-            }
-            Text(option.label).font(.callout.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Text((option.kind == "electromechanical" ? "CAD mass " : "") + option.mass_g.formatted(.number.precision(.fractionLength(1))) + " g")
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                if let first = chat.history.options.first, first.id != option.id {
-                    let difference = option.mass_g - first.mass_g
-                    Text((difference >= 0 ? "+" : "") + difference.formatted(.number.precision(.fractionLength(1))) + " g vs first")
-                        .font(.caption2).foregroundStyle(.secondary)
-                }
-            }
-            if let review = option.brief_checks {
-                briefReview(review)
-            } else if option.review_mode == nil && chat.history.applied != option.id {
-                Text("Generate a new preview to check requirements.")
-                    .font(.caption)
-                    .foregroundStyle(.orange)
-            }
-            if let tradeoffs = option.tradeoffs {
-                ForEach(tradeoffs.pros.indices, id: \.self) { index in
-                    Label(tradeoffs.pros[index], systemImage: "plus.circle").font(.caption)
-                }
-                ForEach(tradeoffs.cons.indices, id: \.self) { index in
-                    Label(tradeoffs.cons[index], systemImage: "minus.circle").font(.caption)
-                }
-            }
-            HStack {
-                Button(visibleRun == option.id ? "Viewing" : "View") { select(option.id, nil) }
-                    .disabled(visibleRun == option.id)
-                Spacer()
-                if chat.history.applied == option.id {
-                    if chat.history.needsExport == true {
-                        Button("Retry export") { chat.apply(option) }.disabled(chat.running)
-                    } else {
-                        Label("Applied", systemImage: "checkmark.circle").font(.caption)
-                    }
+    private func optionApproval(_ option: CADChatOption) -> some View {
+        let restoring = option.kind == "restore"
+        let stale = !restoring && option.brief_version.map { $0 != workflow.document.brief_version } == true
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(option.label).font(.callout.weight(.semibold))
+            if chat.history.applied == option.id {
+                if chat.history.needsExport == true {
+                    Button("Retry export") { chat.apply(option) }.disabled(chat.running)
                 } else {
-                    Button("Apply") { chat.apply(option) }
-                        .disabled(chat.running || !option.canApply || chat.history.applied != nil
-                              || chat.history.questions?.isEmpty == false)
+                    Label("Applied", systemImage: "checkmark.circle").font(.caption)
                 }
-            }.controlSize(.small)
-            if !option.issues.isEmpty {
-                Text("\(option.issues.count) fit issues").font(.caption).foregroundStyle(.orange)
-            }
-        }
-        .padding(10).frame(width: 238, alignment: .topLeading)
-        .background(visibleRun == option.id ? Color.accentColor.opacity(0.16) : Color.secondary.opacity(0.08),
-                    in: RoundedRectangle(cornerRadius: 7))
-    }
-
-    private func briefReview(_ review: CADChatOption.BriefReview) -> some View {
-        let passed = review.status == "passed"
-        let failed = review.status == "failed"
-        let title = passed ? "Requirements passed" : failed ? "Requirements failed" : "Verification pending"
-        return DisclosureGroup {
-            ForEach(review.checks.indices, id: \.self) { index in
-                let check = review.checks[index]
-                let status = check.status == "passed" ? "Passed" : check.status == "failed" ? "Failed" : "Unverified"
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(check.label + " · " + status).font(.caption.weight(.semibold))
-                    Text(check.detail).font(.caption).foregroundStyle(.secondary)
+            } else {
+                if stale {
+                    Text("The brief changed. Ask Chat to recheck this option.").font(.caption)
+                        .foregroundStyle(.orange)
+                } else if restoring {
+                    Text("Create a new CAD revision from this earlier design.").font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .padding(.vertical, 3)
-                .textSelection(.enabled)
+                Button(restoring ? "Apply restore" : "Apply this option") { chat.apply(option) }
+                    .disabled(chat.running || !option.canApply || stale || chat.history.applied != nil
+                              || (!restoring && chat.history.questions?.isEmpty == false))
             }
-        } label: {
-            Label(title, systemImage: passed ? "checkmark.circle" : failed ? "xmark.circle" : "clock")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(passed ? Color.green : Color.orange)
-        }
+        }.padding(9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
     }
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if reviewingHistory {
+                Label("Viewing earlier CAD · chat uses the current revision", systemImage: "clock")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if sameProjectSelection, let selected = edgeTitle ?? part {
                 Label("Selected for chat · " + selected, systemImage: "scope")
                     .font(.caption).lineLimit(1).foregroundStyle(Color.accentColor)
@@ -322,20 +283,36 @@ struct CADChatPane: View {
                     Text(status).font(.caption)
                 }
             }
-            Text("Send uses your ChatGPT plan and shares recent chat and scoped CAD tool results with OpenAI.")
+            if let error = workflow.error {
+                Text(error).font(.caption).foregroundStyle(.red)
+            }
+            if workflow.busy {
+                ProgressView("Adding reference…").controlSize(.small)
+            } else if !workflow.document.attachments.isEmpty {
+                Button("\(workflow.document.attachments.count) project reference(s)", systemImage: "doc") {
+                    openProjectSection(.brief)
+                }.buttonStyle(.link).controlSize(.small)
+            }
+            Text("Send shares relevant chat, references and CAD context with OpenAI.")
                 .font(.caption).foregroundStyle(.secondary)
             CADPromptInput(text: $chat.draft, submit: send)
                 .frame(height: 60)
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text("Describe a part or a change")
+                        Text("Describe a design, change, or project update")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }
                 }
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary) }
             HStack {
+                Menu {
+                    Button("Attach reference…") { pickingReference = true }
+                    Button("Paste picture") { workflow.pastePicture() }
+                } label: {
+                    Label("Add a Chat reference", systemImage: "paperclip").labelStyle(.iconOnly)
+                }.fixedSize().disabled(chat.running || workflow.busy)
                 Spacer()
                 if chat.canStop {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }
@@ -440,7 +417,7 @@ private struct SelectableTranscript: NSViewRepresentable {
     }
 }
 
-private struct OptionThumbnail: View {
+struct OptionThumbnail: View {
     let item: ReviewItem
     @State private var image: NSImage?
 

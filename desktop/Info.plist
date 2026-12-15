@@ -7,8 +7,8 @@
     <key>CFBundleName</key><string>McCAD</string>
     <key>CFBundleDisplayName</key><string>McCAD</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.19.8</string>
-    <key>CFBundleVersion</key><string>27</string>
+    <key>CFBundleShortVersionString</key><string>0.19.9</string>
+    <key>CFBundleVersion</key><string>28</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
     <key>NSHighResolutionCapable</key><true/>

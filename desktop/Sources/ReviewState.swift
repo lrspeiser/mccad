@@ -258,12 +258,12 @@ final class ReviewState: ObservableObject {
         }
     }
 
-    func openRun(_ run: String, iteration: CADIteration? = nil) {
+    func openRun(_ run: String, iteration: CADIteration? = nil, historical: Bool = false) {
         refresh(followResults: false)
         guard let item = options.first(where: { $0.id == run }) else { return }
         let pose = active?.projectID == item.projectID && reviewingChatOption ? model?.pose : nil
         guard choose(item, accents: Set(iteration?.highlights ?? [])) else { return }
-        reviewingChatOption = item.editableProject == nil
+        reviewingChatOption = historical || item.editableProject == nil
         if let pose { synchronizeCamera(pose) }
         if iteration?.phase == "wireframe" && display != .wireframe { setDisplay(.wireframe) }
         if let changes = iteration?.changes, !changes.isEmpty {

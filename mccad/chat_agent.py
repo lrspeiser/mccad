@@ -3,6 +3,9 @@
 LABELS = {
     "swerve_draft": "Building the swerve frame",
     "clarify_design": "Preparing design questions",
+    "restore_project_brief": "Restoring the earlier project brief",
+    "restore_revision": "Checking the earlier CAD revision",
+    "remove_project_reference": "Removing the requested reference",
     "update_design_brief": "Updating the design requirements",
     "read_project_workflow": "Reading the project workflow",
     "link_concept_preview": "Linking the preview to its concept",
@@ -52,6 +55,7 @@ PREVIEW_TOOLS = {
     "material_assign",
     "plate_preview",
     "project_configure",
+    "restore_revision",
 }
 MAX_ROUNDS = 8
 MAX_CALLS_PER_ROUND = 8
@@ -72,7 +76,13 @@ def instructions(request):
         "only when the latest user message explicitly answers that question. Preserve the user's "
         "exact requirements and do not describe drafts with pending decisions as ready. "
         "Use update_design_brief after substantive user requirements or answered questions. Preserve "
-        "still-relevant requirements in the existing brief. Record goal, dimensions and constraints, "
+        "still-relevant requirements and reference citations in the existing brief. A request solely "
+        "to edit the brief, compare concepts in writing, or update the study needs no CAD run. "
+        "Use read_project_workflow and set_workflow_review to update the structured concept plan. "
+        "Only call remove_project_reference on explicit request. For explicit restoration of an earlier "
+        "CAD revision, use restore_revision and offer its geometry for approval. Keep the current "
+        "brief and conversation. Use restore_project_brief when the user explicitly names a "
+        "brief history step to restore. Record goal, dimensions and constraints, "
         "confirmed decisions, and open questions. Do not turn unconfirmed suggestions into requirements. "
         "Before staging any option call set_brief_checks once. Derive checks from confirmed user "
         "requirements independently of the proposed geometry. Record each measurable constraint; "
@@ -124,7 +134,7 @@ def instructions(request):
         "feature before proposing changes. The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}\n"
-        f"Current design brief (user-editable context): {getattr(request, 'brief', '')}"
+        f"Current project brief and reference context: {getattr(request, 'brief', '')}"
     )
 
 
@@ -154,5 +164,7 @@ def report_tool(name, result, emit):
         emit("questions", questions=result["questions"])
     elif name == "resolve_design_question":
         emit("question_resolved", prompt=result["resolved"])
-    elif name == "update_design_brief":
+    elif name in {"update_design_brief", "restore_project_brief"}:
         emit("brief", text=result["brief"])
+    elif name == "estimate_viewed_parts":
+        emit("parts_estimate", estimate=result)

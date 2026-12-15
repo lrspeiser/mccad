@@ -138,6 +138,7 @@ from .project_setup import (
     read_requirements,
     update_requirements,
 )
+from .project_timeline import ProjectTimeline, project_timeline
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
 from .release import Authorize
@@ -681,6 +682,12 @@ def design_motion(request: Travel) -> dict[str, object]:
 def append_workflow_activity(request: WorkflowActivity) -> dict[str, object]:
     """Show an external agent's project update beside the in-app conversation with optional linked CAD."""
     return workflow_activity(request)
+
+
+@server.tool(name="project_timeline")
+def read_project_timeline(request: ProjectTimeline) -> dict[str, object]:
+    """Read the project steps, CAD options, accepted revisions, and branch head."""
+    return project_timeline(request)
 
 
 @server.tool(name="workflow_focus")

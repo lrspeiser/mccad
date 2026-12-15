@@ -22,7 +22,7 @@ Press Return to send and Shift-Return to add a line. The composer scrolls to fol
 
 For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat gives each question its own answer area. Click a recommended or alternative answer, or type directly into **Type your own answer**. Choose **Send answers** to reply to the set. Open **Project → Brief** for notes, references, and the requirements the agent has recorded. McCAD saves the brief and conversation for each local project and branch.
 
-Ask for up to six variants to compare. Scroll the **Design options** cards to see signed CAD previews, mass differences and the agent's tradeoffs. Use **View** to open a variant in the viewport, then **Apply** once you have chosen it.
+Ask Chat for up to six variants. **Project → Options** shows the current CAD alternatives with thumbnails, modeled mass, fit and requirement results, and stated tradeoffs. An approach awaiting geometry is marked **Concept · CAD pending**. View an option there and apply it in Chat if its checks allow it. When Chat produces new options, earlier runs remain available in History. A conversation that produces no new CAD leaves the current options available.
 
 ## Connect your chat
 
@@ -40,11 +40,13 @@ The agent can publish alternatives as revisions or as separate projects. Use **P
 
 ## Project drawer
 
-Open **Project** to review the brief, compare options, inspect checks, refresh parts and cost, or open CAD and shop files. The workspace keeps one viewer and one CAD Chat. Agent messages can link directly to a section and a signed result. Use **More workspace actions** for follow-agent settings, the detailed Inspector, and external-agent setup.
+Open **Project** to review the brief, compare options, inspect checks, refresh parts and cost, open CAD and shop files, or revisit History. The workspace keeps one viewer and one CAD Chat. Agent messages can link directly to a section and a signed result. Use **More workspace actions** for follow-agent settings, the detailed Inspector, and external-agent setup.
 
-**Brief** accepts saved notes, PDF and DOCX with extractable text, plain text, Markdown, PNG, and JPEG. Add a page image for a scanned reference. **Structure brief** gives the connected ChatGPT provider the saved notes, text, and images and produces requirements, approaches, manufacturing plans and proposed validation. The agent starts from provisional CAD and shows one design question after a draft exists. Answer it directly or keep discussing the design.
+**Brief** displays the project's notes, references and requirements. Ask Chat to update the brief or refresh the engineering review. Attach PDF, DOCX, plain text, Markdown, PNG, or JPEG from the paperclip in Chat. Add a page image for a scanned reference. ChatGPT via Codex can use the saved notes, extracted text, and images in a normal Chat turn. The agent starts from provisional CAD and shows one design question after a draft exists. Answer it directly or keep discussing the design.
 
 **Options** and **Checks** bind results to revisions. **Parts & cost** recalculates quantities on the visible CAD result and refreshes supported WCP SKUs from exact storefront matches. Unpriced lines and observed prices remain visible alongside supplier links. **Files** holds recognized STEP, drawing, BOM, and fabrication files. Review release blockers before relying on shop output.
+
+**History** shows Chat messages, named checkpoints, concepts with built previews, brief changes, decisions, agent activity, and the accepted revision chain. Open a step to inspect its CAD with the active branch head intact. **Draft restore in Chat** puts a restore request in the composer. Send it, review the preview, and select **Apply restore** in Chat to create a new revision with the old CAD. **Restore brief in Chat** restores the notes from a saved brief update. The conversation and the rest of the project history stay available. For older entries, dates are shown when the underlying records have them.
 
 [WCP X2i workspace and qualification notes](x2i-workspace-qualification.md)
 
@@ -57,6 +59,7 @@ An agent can run the design loop without opening the Mac window. Use the app exe
 | Create and reopen a project | `project_create`, `project_open` | `/v2/projects/create`, `/v2/projects/open` |
 | Set or answer a design decision | `workflow_decision` | `/v2/workflow/decision` |
 | Append an external agent update | `workflow_activity_append` | `/v2/workflow/activity` |
+| Read joined project history | `project_timeline` | `/v2/projects/timeline` |
 | Focus a native project panel | `workflow_focus` | `/v2/workflow/focus` |
 | Refresh priced parts for a signed result | `project_parts` | `/v2/parts/estimate` |
 | Read saved project chats and drafts | `project_chat_list`, `project_chat_read` | `/v2/projects/chat/list`, `/v2/projects/chat/read` |

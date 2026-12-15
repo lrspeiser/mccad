@@ -55,6 +55,9 @@ CHAT_TOOL_NAMES = frozenset(
         "set_brief_checks",
         "set_workflow_review",
         "read_project_workflow",
+        "restore_project_brief",
+        "restore_revision",
+        "remove_project_reference",
         "link_concept_preview",
         "sketch_solve",
         "thermal_case_plan",
@@ -216,3 +219,77 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
     accepted = read(Read(project="optical-plate"))
     assert accepted["metadata"]["active_configuration"] == "stock"
     assert accepted["source"]["graph"]["features"]["rear_outline"]["size"][0] == pytest.approx(50.8)
+
+
+def test_chat_updates_shared_brief_and_restores_cad_with_history(tmp_path, monkeypatch):
+    from mccad.design_workflow import WorkflowProject, workflow_read
+    from mccad.project_timeline import ProjectTimeline, project_timeline
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    project = "timeline-review"
+    first = commit(Write(project=project, key="history-first", source=matching_plates()))
+    second = commit(
+        Write(
+            project=project,
+            key="history-second",
+            base=first["revision"],
+            metadata=settings(),
+        )
+    )
+    turn = uuid4().hex
+    directory = tmp_path / "desktop" / "chats" / turn
+    directory.mkdir(parents=True)
+    (directory / "context.json").write_text(
+        json.dumps({"project": project, "base": second["revision"]})
+    )
+    (directory / "brief-scope.json").write_text('{"switch_hook":false,"require_pla":false}')
+
+    async def exercise():
+        command = StdioServerParameters(
+            command=sys.executable,
+            args=["-m", "mccad.chat_tools", turn],
+            env=dict(os.environ),
+        )
+        async with stdio_client(command) as channel, ClientSession(*channel) as session:
+            await session.initialize()
+            initial_brief = await session.call_tool("read_project_workflow", {})
+            assert not initial_brief.isError
+            initial = await session.call_tool(
+                "update_design_brief", {"markdown": "Retain the 6 mm bore."}
+            )
+            assert not initial.isError
+            saved = await session.call_tool(
+                "update_design_brief", {"markdown": "Use the revised mounting pattern."}
+            )
+            assert not saved.isError
+            steps = project_timeline(ProjectTimeline(project=project, limit=100))["steps"]
+            older = next(step for step in steps if step["detail"] == "Retain the 6 mm bore.")
+            restored_notes = await session.call_tool("restore_project_brief", {"step": older["id"]})
+            assert (
+                not restored_notes.isError
+                and restored_notes.structuredContent["brief"] == "Retain the 6 mm bore."
+            )
+            option = await session.call_tool("restore_revision", {"revision": first["revision"]})
+            assert not option.isError, option.content
+            assert option.structuredContent["kind"] == "restore"
+            assert option.structuredContent["ready"]
+            return option.structuredContent["id"]
+
+    run = asyncio.run(exercise())
+    assert read(Read(project=project))["revision"] == second["revision"]
+    before = project_timeline(ProjectTimeline(project=project, limit=100))
+    assert before["head"] == second["revision"]
+    assert any(
+        row["run"] == run and row["kind"] == "option" for row in before["steps"] if row.get("run")
+    )
+    done = run_chat({"action": "apply", "turn": turn, "option": run})
+    accepted = next(event["revision"] for event in done if event["event"] == "accepted")
+    actual = read(Read(project=project))
+    assert actual["revision"] == accepted
+    assert actual["parent"] == second["revision"]
+    assert actual["restored_from"] == first["revision"]
+    timeline = project_timeline(ProjectTimeline(project=project, limit=100))
+    assert {first["revision"], second["revision"], accepted} == {
+        row["revision"] for row in timeline["steps"] if row["kind"] == "revision"
+    }
+    assert workflow_read(WorkflowProject(project=project))["notes"] == "Retain the 6 mm bore."

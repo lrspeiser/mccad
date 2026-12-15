@@ -31,6 +31,11 @@ struct ReviewWindow: View {
     @StateObject private var workflow = WorkflowState()
     @State private var workflowTab = WorkflowTab.brief
     @State private var showProjectDrawer = false
+    @StateObject private var timeline = ProjectTimelineState()
+    @State private var reviewingHistory = false
+    @State private var historyBuild: UUID?
+    @State private var historyError: String?
+
     @StateObject private var parts = ProjectPartsState()
     @State private var vendorFit: VendorFitSummary?
     @State private var showInspector = false
@@ -65,10 +70,11 @@ struct ReviewWindow: View {
                 Divider()
                 CADChatPane(chat: chat, active: state.active, part: state.part,
                             edge: state.topology, edgeTitle: state.pickedEdge?.title,
-                            items: state.options, visibleRun: state.active?.id,
-                            select: { state.openRun($0, iteration: $1) },
+                            visibleRun: state.active?.id,
+                            select: { reviewingHistory = false; state.openRun($0, iteration: $1) },
                             openProjectSection: openProjectSection,
-                            activity: workflow.document.activity ?? [])
+                            activity: workflow.document.activity ?? [],
+                            workflow: workflow, reviewingHistory: reviewingHistory)
                     .frame(width: 340)
             }
             Divider()
@@ -78,6 +84,9 @@ struct ReviewWindow: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .frame(minWidth: 1020, minHeight: 650)
         .task(id: pricingRun) { await parts.open(pricingRun) }
+        .onChange(of: chat.reviewedEstimate) { _, estimate in
+            if let estimate, estimate.run == pricingRun { parts.show(estimate) }
+        }
         .onReceive(tick) { _ in state.refresh(); workflow.refresh() }
         .onAppear {
             state.refresh()
@@ -92,6 +101,7 @@ struct ReviewWindow: View {
         }
         .onChange(of: chat.presentation?.id) { _, _ in
             if let view = chat.presentation, state.followAgent {
+                reviewingHistory = false
                 state.openRun(view.id, iteration: view.iteration)
             }
         }
@@ -209,6 +219,9 @@ struct ReviewWindow: View {
         state.showProject(key, item: item)
         filter = ""
         workflow.open(key)
+        reviewingHistory = false
+        historyBuild = nil
+        historyError = nil
     }
 
     private func select(_ project: SidebarProject) {
@@ -251,15 +264,91 @@ struct ReviewWindow: View {
                 }
             }.padding(.horizontal, 8).padding(.bottom, 8)
             Divider()
-            WorkflowPane(tab: workflowTab, workflow: workflow, chatBusy: chat.running,
-                         analyze: { chat.analyzeBrief() }, view: { state.openRun($0) },
+            WorkflowPane(tab: workflowTab, workflow: workflow, ask: prepareChat,
+                         options: chat.history.options, items: state.options, visibleRun: state.active?.id,
+                         applied: chat.history.applied,
+                         view: { reviewingHistory = false; state.openRun($0) },
                          chatBrief: chat.history.brief,
                          parts: ProjectPartsPane(parts: parts, run: pricingRun, selected: state.part,
-                                                highlight: state.highlight),
-                         files: AnyView(projectFiles), vendorFit: vendorFit,
+                                                highlight: state.highlight, askRefresh: {
+                                                    prepareChat("Refresh vendor prices for the CAD in view.")
+                                                }),
+                         files: AnyView(projectFiles), history: historyPane, vendorFit: vendorFit,
                          highlight: state.highlight)
         }
         .background(.quaternary.opacity(0.10))
+    }
+
+    private func prepareChat(_ text: String) {
+        let existing = chat.draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        chat.draft = existing.isEmpty ? text : existing + "\n\n" + text
+    }
+
+    private var historyPane: HistoryPane {
+        let key = chat.history.key
+        let refresh = [key.project, key.branch, chat.history.revision ?? "",
+                       String(chat.history.messages.count), String(state.options.count),
+                       String(workflow.document.version), chat.running ? "running" : "idle"].joined(separator: ":")
+        return HistoryPane(timeline: timeline, key: key, refreshID: refresh, activeRun: state.active?.id,
+                           reviewingHistory: reviewingHistory, building: historyBuild != nil, error: historyError,
+                           view: openHistoryStep, returnToCurrent: returnToCurrent,
+                           restore: draftRestoreInChat,
+                           restoreBrief: { prepareChat("Restore the brief from history step " + $0 + ".") },
+                           chatBusy: chat.running)
+    }
+
+    private func openHistoryStep(_ step: ProjectTimelineStep) {
+        if let run = step.run {
+            historyError = nil
+            reviewingHistory = step.revision == nil || step.revision != timeline.page?.head
+            state.openRun(run, historical: reviewingHistory)
+        } else if let revision = step.acceptedRevision {
+            displayRevision(revision, historical: revision != timeline.page?.head)
+        }
+    }
+
+    private func returnToCurrent(_ revision: String) {
+        displayRevision(revision, historical: false)
+    }
+
+    private func draftRestoreInChat(_ revision: String, head: String) {
+        guard !chat.running else { return }
+        if chat.history.revision != head {
+            chat.openProject(chat.history.key, revision: head)
+        }
+        prepareChat("Preview restoring CAD revision " + revision + " on this branch.")
+    }
+
+    private func displayRevision(_ revision: String, historical: Bool) {
+        let key = chat.history.key
+        historyError = nil
+        if let item = state.options.first(where: {
+            $0.editableProject == key.project && $0.branch == key.branch && $0.revision == revision
+        }) {
+            reviewingHistory = historical
+            state.openRun(item.id, historical: historical)
+            return
+        }
+        let ticket = UUID()
+        historyBuild = ticket
+        Task {
+            defer { if historyBuild == ticket { historyBuild = nil } }
+            do {
+                let bytes = try await DesktopWorkflowCommand.run([
+                    "action": "history_view", "project": key.project, "branch": key.branch, "revision": revision,
+                ])
+                guard historyBuild == ticket, chat.history.key == key else { return }
+                let body = try JSONSerialization.jsonObject(with: bytes) as? JSONObject
+                if let run = body?["run"] as? String, body?["geometry"] as? String != "empty" {
+                    reviewingHistory = historical
+                    state.openRun(run, historical: historical)
+                } else {
+                    historyError = "This revision has no solid geometry."
+                }
+            } catch {
+                if historyBuild == ticket { historyError = error.localizedDescription }
+            }
+        }
     }
 
     private var header: some View {
@@ -1151,7 +1240,7 @@ struct ReviewWindow: View {
                             Text(coordinate.id)
                             Spacer()
                             let value = coordinate.value.formatted(.number.precision(.fractionLength(0...3))) + coordinate.symbol
-                            if let active = state.active, let project = active.editableProject, let revision = active.revision {
+                            if !reviewingHistory, let active = state.active, let project = active.editableProject, let revision = active.revision {
                                 Button(value) {
                                     mateEdit = MatePositionEdit(project: project, revision: revision, branch: active.branch,
                                                                 mate: mate, coordinate: coordinate)
@@ -1224,7 +1313,7 @@ struct ReviewWindow: View {
                 Text(dimension.title)
                 Spacer()
                 let length = dimension.value.formatted(.number.precision(.fractionLength(0...3))) + dimension.unitSuffix
-                if let active = state.active, let project = active.editableProject, let revision = active.revision {
+                if !reviewingHistory, let active = state.active, let project = active.editableProject, let revision = active.revision {
                     Button(length) {
                         dimensionEdit = SketchDimensionEdit(project: project, revision: revision, branch: active.branch,
                                                             feature: feature.id, dimension: dimension)
@@ -1245,7 +1334,7 @@ struct ReviewWindow: View {
                     Spacer()
                     Text(step.suppressed ? "Suppressed" : step.operation).foregroundStyle(.secondary)
                 }
-                if let active = state.active, let project = active.editableProject, let revision = active.revision {
+                if !reviewingHistory, let active = state.active, let project = active.editableProject, let revision = active.revision {
                     HStack(spacing: 9) {
                         Button(step.suppressed ? "Preview restore" : "Preview suppress") {
                             let edit: JSONObject = ["op": "feature.suppress", "id": feature.id,

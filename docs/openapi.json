@@ -4138,6 +4138,54 @@
         }
       }
     },
+    "/v2/projects/timeline": {
+      "post": {
+        "operationId": "projectTimeline",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectTimeline"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/projects/chat/list": {
       "post": {
         "operationId": "projectChatList",
@@ -6735,7 +6783,8 @@
                   "options",
                   "checks",
                   "parts",
-                  "files"
+                  "files",
+                  "history"
                 ],
                 "type": "string"
               },
@@ -6788,7 +6837,8 @@
               "options",
               "checks",
               "parts",
-              "files"
+              "files",
+              "history"
             ],
             "title": "Panel",
             "type": "string"
@@ -18586,6 +18636,41 @@
           }
         },
         "title": "ProjectChatList",
+        "type": "object"
+      },
+      "ProjectTimeline": {
+        "additionalProperties": false,
+        "description": "Read a page of project history, most recent steps first.",
+        "properties": {
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 25,
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "ProjectTimeline",
         "type": "object"
       },
       "ProjectChatRead": {

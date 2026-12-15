@@ -6,9 +6,11 @@ import io
 import json
 import re
 import sqlite3
+import time
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated, Literal
+from uuid import uuid4
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -158,17 +160,19 @@ def workflow_decision(request):
         if prompt != request.expected_prompt:
             raise ValueError("The current design question changed")
         if request.question is None:
-            answers = state.get("decision_answers", [])
-            state["decision_answers"] = (answers + [{"prompt": prompt, "answer": request.answer}])[
-                -24:
-            ]
+            state.setdefault("decision_answers", []).append(
+                {"prompt": prompt, "answer": request.answer}
+            )
+            log_step(state, "decision", prompt, request.answer)
+        else:
+            log_step(state, "question", request.question.prompt, request.question.suggestion)
         state["decision"] = request.question.model_dump() if request.question else None
         state["version"] += 1
         return state
 
 
 class WorkflowFocus(WorkflowProject):
-    panel: Literal["brief", "options", "checks", "parts", "files"]
+    panel: Literal["brief", "options", "checks", "parts", "files", "history"]
 
 
 def workflow_focus(request):
@@ -181,7 +185,7 @@ class WorkflowActivity(WorkflowProject):
     id: Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
     text: str = Field(min_length=1, max_length=2000)
     kind: Literal["request", "agent"] = "agent"
-    section: Literal["brief", "options", "checks", "parts", "files"] | None = None
+    section: Literal["brief", "options", "checks", "parts", "files", "history"] | None = None
     handle: Handle | None = None
 
 
@@ -204,10 +208,10 @@ def workflow_activity(request):
     with store(request, write=True) as state:
         activity = state.get("activity", [])
         current = next((event for event in activity if event["id"] == request.id), None)
-        if current is not None and current != line:
+        if current is not None and {k: v for k, v in current.items() if k != "recorded_at"} != line:
             raise ValueError("That activity ID already describes a different event")
         if current is None:
-            state["activity"] = (activity + [line])[-100:]
+            state["activity"] = activity + [line | {"recorded_at": time.time()}]
             state["version"] += 1
         return state
 
@@ -270,6 +274,18 @@ def require_version(state, version):
         raise Conflict("The workflow changed. Reload it before saving.")
 
 
+def log_step(state, kind, title, detail=None):
+    state.setdefault("steps", []).append(
+        {
+            "id": "workflow:" + uuid4().hex,
+            "kind": kind,
+            "title": title,
+            "detail": detail,
+            "recorded_at": time.time(),
+        }
+    )
+
+
 def change_brief(state):
     state["version"] += 1
     state["brief_version"] += 1
@@ -281,6 +297,7 @@ def workflow_save_notes(request):
         if state["notes"] != request.notes:
             state["notes"] = request.notes
             change_brief(state)
+            log_step(state, "brief", "Project brief updated", request.notes)
         return state
 
 
@@ -365,6 +382,7 @@ def upload_attachment(request, data):
         file.write_bytes(data)
         state["attachments"].append(attachment)
         change_brief(state)
+        log_step(state, "brief", "Reference attached", request.filename)
         return state
 
 
@@ -399,8 +417,10 @@ def workflow_attachment_remove(request):
     with store(request, write=True) as state:
         kept = [item for item in state["attachments"] if item["id"] != request.id]
         if kept != state["attachments"]:
+            removed = next(item for item in state["attachments"] if item["id"] == request.id)
             state["attachments"] = kept
             change_brief(state)
+            log_step(state, "brief", "Reference removed", removed["filename"])
         return state
 
 
@@ -411,6 +431,7 @@ def workflow_save_review(request):
         state["review_brief_version"] = state["brief_version"]
         state["version"] += 1
         state["review_version"] = state["version"]
+        log_step(state, "brief", "Engineering review updated", request.review.summary)
         return state
 
 

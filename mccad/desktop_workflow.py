@@ -11,6 +11,9 @@ from .design_workflow import (
     workflow_attachment_remove,
     workflow_save_notes,
 )
+from .packages import materialize
+from .project_timeline import ProjectTimeline, project_timeline
+from .revisions import Materialize
 
 
 def main():
@@ -20,6 +23,11 @@ def main():
         from .project_parts import LocalPartsRequest, desktop_parts
 
         result = desktop_parts(LocalPartsRequest.model_validate(request))
+    elif action == "timeline":
+        result = project_timeline(ProjectTimeline.model_validate(request))
+    elif action == "history_view":
+        view = materialize(Materialize.model_validate(request))
+        result = {"run": view["run"], "geometry": view.get("geometry")}
     elif action == "notes":
         result = workflow_save_notes(WorkflowNotes.model_validate(request))
     elif action == "remove":

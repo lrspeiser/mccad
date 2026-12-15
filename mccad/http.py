@@ -162,6 +162,7 @@ from .project_setup import (
     read_requirements,
     update_requirements,
 )
+from .project_timeline import ProjectTimeline, project_timeline
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
 from .release import Authorize
@@ -330,6 +331,7 @@ COMMANDS = {
     "/v2/design/review/preview": (DesignReview, review_design),
     "/v2/design/preview/read": (BundleRef, read_design_preview),
     "/v2/projects/chat/list": (ProjectChatList, list_project_chats),
+    "/v2/projects/timeline": (ProjectTimeline, project_timeline),
     "/v2/projects/chat/read": (ProjectChatRead, read_project_chat),
     "/v2/viewer/open": (ViewerOpen, viewer_open),
     "/v2/viewer/context": (ViewerContext, viewer_context),

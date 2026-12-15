@@ -19,15 +19,19 @@ from .chat_iterations import Phase, describe_step
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
 from .design_workflow import (
+    AttachmentRemove,
     DesignDecision,
     WorkflowDecision,
     WorkflowEvidence,
+    WorkflowNotes,
     WorkflowProject,
     WorkflowReview,
     WorkflowReviewWrite,
+    workflow_attachment_remove,
     workflow_decision,
     workflow_link_evidence,
     workflow_read,
+    workflow_save_notes,
     workflow_save_review,
 )
 from .desktop_bridge import Present, desktop_present
@@ -58,7 +62,7 @@ from .packages import save, verified_manifest
 from .project_intent import ProjectIntent
 from .project_setup import ProjectConfigure, configure_command
 from .release import preflight as review_release
-from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
+from .revisions import Branch, Missing, Project, Read, Restore, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .structural import ReadStructural, RunStructural, StructuralPlan
@@ -82,6 +86,7 @@ class Context(Strict):
     project: Project
     branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
     base: Sha | None = None
+    viewed_run: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     selection: str | None = Field(default=None, max_length=200)
     topology: GeometryRef | None = Field(default=None, exclude_if=lambda value: value is None)
 
@@ -485,12 +490,28 @@ def profile(path: Path):
         check_thermal_context(request.handle)
         return read_thermal(request)
 
+    project = WorkflowProject(project=context.project, branch=context.branch)
+    workflow_pin = path / "workflow-pin.json"
+
+    def write_pin(state):
+        save(path, "workflow-pin.json", {"expected_version": state["version"]})
+
+    def expected_workflow_version():
+        if not workflow_pin.is_file():
+            raise ValueError("Read the current project brief before updating it")
+        return json.loads(workflow_pin.read_text())["expected_version"]
+
     @server.tool()
     def read_project_workflow() -> dict[str, object]:
         """Read this project's structured requirements and concept IDs, manufacturing plans, and risks."""
-        state = workflow_read(WorkflowProject(project=context.project, branch=context.branch))
+        state = workflow_read(project)
+        write_pin(state)
         return {
             "notes": state["notes"],
+            "attachments": [
+                {k: row[k] for k in ("id", "filename", "media_type", "text", "truncated")}
+                for row in state["attachments"]
+            ],
             "version": state["version"],
             "review": state["review"],
             "review_current": state["brief_version"] == state["review_brief_version"],
@@ -516,27 +537,72 @@ def profile(path: Path):
     @server.tool()
     def set_workflow_review(review: WorkflowReview) -> dict[str, object]:
         """Save an engineering review of the project notes, documents, and pictures for the project tabs."""
-        pin = path / "workflow-pin.json"
-        if not pin.is_file():
-            raise ValueError("Start a structured brief review first")
         state = workflow_save_review(
             WorkflowReviewWrite(
                 project=context.project,
                 branch=context.branch,
                 review=review,
-                **json.loads(pin.read_text()),
+                expected_version=expected_workflow_version(),
             )
         )
+        write_pin(state)
         return {"version": state["version"], "concept_count": len(review.concepts)}
 
     @server.tool()
     def update_design_brief(
-        markdown: Annotated[str, Field(min_length=1, max_length=3000)],
+        markdown: Annotated[str, Field(max_length=3000)],
     ) -> dict[str, object]:
-        """Replace the design brief with a concise Markdown specification preserving confirmed requirements and open decisions."""
+        """Update the shared project brief with confirmed requirements and open decisions."""
+        return write_brief(markdown)
+
+    def write_brief(markdown):
+        if (path / "brief-contract.json").is_file():
+            raise ValueError("Update the brief before freezing this turn's CAD checks")
+        state = workflow_save_notes(
+            WorkflowNotes(
+                project=context.project,
+                branch=context.branch,
+                notes=markdown,
+                expected_version=expected_workflow_version(),
+            )
+        )
+        write_pin(state)
         result = {"brief": markdown}
         save(path, "brief.json", result)
         return result
+
+    @server.tool()
+    def restore_project_brief(
+        step: Annotated[str, Field(pattern=r"^workflow:[0-9a-f]{32}$")],
+    ) -> dict[str, object]:
+        """Restore the notes from a historical brief update explicitly requested by the user."""
+        state = workflow_read(project)
+        snapshot = next(
+            (
+                row
+                for row in state.get("steps", [])
+                if row["id"] == step and row["title"] == "Project brief updated"
+            ),
+            None,
+        )
+        if snapshot is None:
+            raise ValueError("Choose a brief update from this project and branch")
+        return write_brief(snapshot["detail"])
+
+    @server.tool()
+    def remove_project_reference(
+        id: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")],
+    ) -> dict[str, object]:
+        """Detach a named reference only when the user explicitly asks for its removal."""
+        state = workflow_attachment_remove(
+            AttachmentRemove(
+                project=context.project,
+                branch=context.branch,
+                id=id,
+            )
+        )
+        write_pin(state)
+        return {"remaining": [row["filename"] for row in state["attachments"]]}
 
     @server.tool()
     def clarify_design(
@@ -597,6 +663,11 @@ def profile(path: Path):
             raise ValueError("The requirements for this turn are already frozen") from error
         finally:
             temporary.unlink(missing_ok=True)
+        save(
+            path,
+            "brief-contract-version.json",
+            {"version": workflow_read(project)["brief_version"]},
+        )
         return {"checks": len(contract.checks), "status": "recorded"}
 
     def stage(request, label, tradeoffs=None, *, phase=None):
@@ -618,7 +689,19 @@ def profile(path: Path):
             request = request.model_copy(
                 update={"metadata": metadata.model_copy(update={"title": title})}
             )
-        brief = read_turn(path)
+        restoring = isinstance(request, Restore)
+        brief = None if restoring else read_turn(path)
+        checked_brief_version = workflow_read(project)["brief_version"]
+        contract_version = path / "brief-contract-version.json"
+        if (
+            not restoring
+            and contract_version.is_file()
+            and json.loads(contract_version.read_text())["version"] != checked_brief_version
+        ):
+            raise ValueError(
+                "The project brief changed after these checks were frozen. Start another turn."
+            )
+
         last_checkpoint = max(
             path.glob("iteration-*.json"), key=lambda file: file.stat().st_mtime_ns, default=None
         )
@@ -648,6 +731,8 @@ def profile(path: Path):
             "issues": result["issues"],
             "ready": result["can_commit"],
             "review_mode": result["review_mode"],
+            "brief_version": checked_brief_version,
+            **({"kind": "restore"} if restoring else {}),
             **({"brief_checks": result["brief_checks"]} if "brief_checks" in result else {}),
             **({"mass_review": result["mass_review"]} if "mass_review" in result else {}),
             **({"kind": "electromechanical"} if isinstance(request, ElectromechanicalPlan) else {}),
@@ -707,18 +792,37 @@ def profile(path: Path):
 
     @server.tool()
     def estimate_viewed_parts(
-        run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")],
+        run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")] | None = None,
     ) -> dict[str, object]:
-        """Read the part list and live-backed pricing for a result staged in this turn."""
-        from .project_parts import LocalPartsRequest, desktop_parts
+        """Refresh the part list and pricing of the CAD open in Chat or staged this turn."""
+        from .project_parts import result_parts, stored_result
 
-        receipts = list(path.glob(f"*-{run}.json"))
-        if not receipts:
-            raise ValueError("Stage the CAD in this turn before estimating its parts")
-        result = desktop_parts(LocalPartsRequest(run=run))
-        if result["project"] != context.project:
-            raise ValueError("Choose an estimate from the current project")
-        return result
+        target = run or context.viewed_run
+        if not target or (target != context.viewed_run and not any(path.glob(f"*-{target}.json"))):
+            raise ValueError("Open this project's CAD before estimating its parts")
+        root, manifest = stored_result(target)
+        result = result_parts(root, manifest, refresh=False)
+        if (result["project"], manifest.get("branch", "main")) != (context.project, context.branch):
+            raise ValueError("Choose an estimate from the current project and branch")
+        return result_parts(root, manifest, refresh=True)
+
+    @server.tool()
+    def restore_revision(
+        revision: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")],
+    ) -> dict[str, object]:
+        """Preview an explicitly requested earlier CAD revision. The user must apply it."""
+        if context.base is None or revision == context.base:
+            raise ValueError("Choose an earlier revision while attached to the current branch head")
+        return stage(
+            Restore(
+                project=context.project,
+                branch=context.branch,
+                base=context.base,
+                revision=revision,
+                key="restore-" + uuid4().hex,
+            ),
+            "Restore revision " + revision[:8],
+        )
 
     @server.tool()
     def change_preview(

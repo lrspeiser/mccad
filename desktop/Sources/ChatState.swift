@@ -7,8 +7,9 @@ struct CADChatMessage: Codable, Identifiable {
     let role: String
     var text: String
     var iteration: CADIteration? = nil
+    var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, iteration }
+    enum CodingKeys: String, CodingKey { case role, text, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -81,6 +82,7 @@ struct CADChatOption: Codable, Identifiable {
     let tradeoffs: Tradeoffs?
     let review_mode: String?
     let brief_checks: BriefReview?
+    let brief_version: Int?
 
     var canApply: Bool {
         ready && (brief_checks?.status == "passed" || review_mode == "geometry")
@@ -137,6 +139,9 @@ struct CADChatHistory: Codable {
     var turn: String?
     var messages: [CADChatMessage] = []
     var options: [CADChatOption] = []
+    var optionsTurn: String?
+
+    var proposalTurn: String? { optionsTurn ?? turn }
     var applied: String?
     var needsExport: Bool?
     var questions: [CADDesignQuestion]?
@@ -197,6 +202,7 @@ final class CADChatState: ObservableObject {
     @Published private(set) var history: CADChatHistory
     @Published private(set) var projects: [CADChatProject]
     @Published private(set) var presentation: CADChatPresentation?
+    @Published private(set) var reviewedEstimate: ProjectEstimate?
     @Published private(set) var status: String?
     @Published private(set) var error: String?
     @Published private(set) var running = false
@@ -241,6 +247,7 @@ final class CADChatState: ObservableObject {
         if let revision, history.revision != revision {
             history.revision = revision
             history.options = []
+            history.optionsTurn = nil
             history.applied = nil
             history.needsExport = nil
             history.questions = nil
@@ -288,19 +295,6 @@ final class CADChatState: ObservableObject {
         send(answers, provider: provider, model: model, clearDraft: false, answering: true)
     }
 
-    func analyzeBrief() {
-        guard !running else { return }
-        let request: JSONObject = [
-            "action": "prompt", "provider": "codex", "workflow_review": true,
-            "turn": UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: ""),
-            "text": "Structure the saved project brief and compare the proposed approaches.",
-            "context": ["project": history.project, "branch": history.key.branch],
-        ]
-        guard launch(request, stoppable: true, initialStatus: "Reviewing project references") else { return }
-        history.messages.append(CADChatMessage(role: "user", text: "Structure the saved project brief."))
-        persist()
-    }
-
     func send(provider: CADChatProvider, model: String, viewing: String?,
               selected: String? = nil, edge: CADTopologyReference? = nil) {
         send(draft, provider: provider, model: model, clearDraft: true, viewing: viewing,
@@ -321,6 +315,7 @@ final class CADChatState: ObservableObject {
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         if let base = history.revision { context["base"] = base }
+        if let viewing { context["viewed_run"] = viewing }
         if let part = selected ?? history.selection { context["selection"] = part }
         if let topology = edge ?? (selected == nil ? history.topology : nil) {
             context["topology"] = topology.context
@@ -334,21 +329,20 @@ final class CADChatState: ObservableObject {
         }
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
-        if let brief = history.brief { packet["brief"] = brief }
+        if let brief = history.brief { packet["brief"] = String(brief.prefix(3000)) }
         if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
         if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
-        if history.applied == nil, let previous = history.turn {
+        if history.applied == nil, let previous = history.proposalTurn {
             let choice = history.options.first { $0.id == viewing }
                 ?? (history.options.count == 1 ? history.options.first : nil)
-            if let choice, choice.kind != "electromechanical" {
+            if let choice, choice.kind != "electromechanical", choice.kind != "restore" {
                 packet["candidate"] = ["turn": previous, "option": choice.id, "revision": choice.revision]
             }
         }
         guard launch(packet, stoppable: true, initialStatus: "Starting " + provider.title) else { return }
 
+        if !history.options.isEmpty && history.optionsTurn == nil { history.optionsTurn = history.turn }
         history.turn = turn
-        history.options = []
-        history.applied = nil
         messages.append(CADChatMessage(role: "user", text: text))
         history.messages = messages
         if clearDraft { draft = "" }
@@ -374,6 +368,7 @@ final class CADChatState: ObservableObject {
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         history.turn = turn
         history.options = []
+        history.optionsTurn = nil
         history.applied = nil
         history.needsExport = nil
         persist()
@@ -406,7 +401,7 @@ final class CADChatState: ObservableObject {
               option.canApply || (history.applied == option.id && history.needsExport == true),
               history.applied == nil || (history.applied == option.id && history.needsExport == true),
               history.options.contains(where: { $0.id == option.id }),
-              let turn = history.turn else { return }
+              let turn = history.proposalTurn else { return }
         launch(["action": "apply", "turn": turn, "option": option.id], stoppable: false)
     }
 
@@ -424,8 +419,8 @@ final class CADChatState: ObservableObject {
         process.terminate()
     }
 
-    func updateBrief(_ markdown: String) {
-        guard markdown.count <= 3000 else { return }
+    private func updateBrief(_ markdown: String) {
+        guard markdown.count <= 16_000 else { return }
         history.brief = markdown
         persist()
     }
@@ -442,7 +437,7 @@ final class CADChatState: ObservableObject {
 
     private func readBrief(project: String, branch: String) -> String? {
         guard let file = briefFile(project: project, branch: branch),
-              let value = try? String(contentsOf: file, encoding: .utf8), value.count <= 3000 else { return nil }
+              let value = try? String(contentsOf: file, encoding: .utf8), value.count <= 16_000 else { return nil }
         return value
     }
 
@@ -537,7 +532,8 @@ final class CADChatState: ObservableObject {
             status = message["text"] as? String
         case "delta":
             guard let text = message["text"] as? String else { return }
-            if let last = history.messages.indices.last, history.messages[last].role == "assistant" {
+            if let last = history.messages.indices.last, history.messages[last].role == "assistant",
+               history.messages[last].iteration == nil {
                 history.messages[last].text += text
             } else {
                 history.messages.append(CADChatMessage(role: "assistant", text: text))
@@ -559,6 +555,10 @@ final class CADChatState: ObservableObject {
             planAccount = account
             if !account.models.isEmpty && !account.models.contains(where: { $0.id == planModel }) {
                 planModel = account.models[0].id
+            }
+        case "parts_estimate":
+            if let value = message["estimate"], let bytes = try? JSONSerialization.data(withJSONObject: value) {
+                reviewedEstimate = try? JSONDecoder().decode(ProjectEstimate.self, from: bytes)
             }
         case "brief":
             if let markdown = message["text"] as? String { updateBrief(markdown) }
@@ -588,6 +588,12 @@ final class CADChatState: ObservableObject {
                   let option = try? JSONDecoder().decode(CADChatOption.self, from: encoded),
                   !history.options.contains(where: { $0.id == option.id })
             else { return }
+            if history.optionsTurn != history.turn {
+                history.options = []
+                history.optionsTurn = history.turn
+                history.applied = nil
+                history.needsExport = nil
+            }
             history.options.append(option)
             presentation = CADChatPresentation(id: option.id, iteration: nil)
             if history.revision == nil && history.title == nil {
@@ -603,6 +609,9 @@ final class CADChatState: ObservableObject {
         case "published":
             history.needsExport = false
             history.messages.append(CADChatMessage(role: "assistant", text: "Revision saved with STEP and GLB files."))
+            if let run = message["run"] as? String {
+                presentation = CADChatPresentation(id: run, iteration: nil)
+            }
             persist()
         case "cancelled":
             status = "Stopped"

@@ -387,6 +387,7 @@ def definition():
         ("/v2/design/checkpoints/preview", "designIterationPreview", "ChangePreview"),
         ("/v2/design/review/preview", "designReviewPreview", "ChangePreview"),
         ("/v2/design/preview/read", "designPreviewRead", "OperationResult"),
+        ("/v2/projects/timeline", "projectTimeline", "OperationResult"),
         ("/v2/projects/chat/list", "projectChatList", "OperationResult"),
         ("/v2/projects/chat/read", "projectChatRead", "OperationResult"),
         ("/v2/viewer/open", "viewerOpen", "OperationResult"),

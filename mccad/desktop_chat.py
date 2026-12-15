@@ -288,13 +288,17 @@ async def local_turn(request, session):
 def apply(request: Apply):
     folder = turn_path(request.turn)
     context = Context.model_validate_json((folder / "context.json").read_bytes())
-    if workflow_read(WorkflowProject(project=context.project, branch=context.branch)).get(
-        "decision"
-    ):
-        raise ValueError("Answer the pending design decision before applying this draft")
+    workflow = workflow_read(WorkflowProject(project=context.project, branch=context.branch))
     option = json.loads((folder / f"option-{request.option}.json").read_text())
     _, manifest, _, _ = verified_manifest(option["handle"])
-    if (folder / "brief-scope.json").is_file():
+    restoring = manifest.get("restored_from") and manifest.get("review_mode") == "geometry"
+    if workflow.get("decision") and not restoring:
+        raise ValueError("Answer the pending design decision before applying this draft")
+    if not restoring and option.get("brief_version") not in {None, workflow["brief_version"]}:
+        raise ValueError(
+            "The project brief changed. Ask CAD Chat to recheck this option before applying it."
+        )
+    if (folder / "brief-scope.json").is_file() and not restoring:
         if manifest.get("brief_checks", {}).get("status") != "passed":
             raise ValueError(
                 "BRIEF_CHECKS: resolve the failed or unverified requirements before applying"
@@ -354,48 +358,48 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     project = WorkflowProject(project=request.context.project, branch=request.context.branch)
     pending = workflow_read(project).get("decision")
-    if pending and request.answer_question:
+    answer_question = request.answer_question if isinstance(request, Prompt) else None
+    if pending and answer_question:
         updated = workflow_decision(
             WorkflowDecision(
                 project=project.project,
                 branch=project.branch,
-                expected_prompt=request.answer_question,
+                expected_prompt=answer_question,
                 answer=request.text,
             )
         )
         emit("question_resolved", prompt=pending["prompt"])
         pending = updated.get("decision")
-    elif request.answer_question:
+    elif answer_question:
         # Local histories from before shared questions remain answerable.
-        emit("question_resolved", prompt=request.answer_question)
+        emit("question_resolved", prompt=answer_question)
     if pending:
         save(path, "pending-question.json", pending)
-        dialogue = "Pending design decision: " + pending["prompt"]
-        request = request.model_copy(update={"brief": (dialogue + "\n" + request.brief)[:3000]})
+        if isinstance(request, Prompt):
+            dialogue = "Pending design decision: " + pending["prompt"]
+            request = request.model_copy(update={"brief": (dialogue + "\n" + request.brief)[:3000]})
     workflow = None
     if agent:
-        identity = WorkflowProject(project=request.context.project, branch=request.context.branch)
-        if request.workflow_review:
-            if request.provider != "codex":
-                raise ValueError("Use ChatGPT via Codex to structure this brief and its pictures")
-            workflow = review_inputs(identity)
+        verified = workflow_read(project)
+        save(path, "workflow-pin.json", {"expected_version": verified["version"]})
+        if request.provider == "codex":
+            workflow = review_inputs(project)
             data, _ = workflow
-            if not (data["notes"].strip() or data["sources"]):
-                raise ValueError("Add brief notes or references before structuring the brief")
             save(path, "workflow-pin.json", {"expected_version": data["version"]})
-        else:
-            verified = workflow_read(identity)
-            parts = [request.brief]
-            if verified["review"] and verified["review_brief_version"] == verified["brief_version"]:
-                parts.append(
-                    "Structured workflow requirements: "
-                    + json.dumps(
-                        verified["review"]["requirements"],
-                        ensure_ascii=False,
-                    )
+            if request.workflow_review and not (data["notes"].strip() or data["sources"]):
+                raise ValueError("Add brief notes or references before structuring the brief")
+        elif request.workflow_review:
+            raise ValueError("Use ChatGPT via Codex to structure this brief and its pictures")
+        parts = [verified["notes"] or request.brief]
+        if verified["review"] and verified["review_brief_version"] == verified["brief_version"]:
+            parts.append(
+                "Structured workflow requirements: "
+                + json.dumps(
+                    verified["review"]["requirements"],
+                    ensure_ascii=False,
                 )
-            parts.append(verified["notes"])
-            request = request.model_copy(update={"brief": "\n\n".join(parts).strip()[:3000]})
+            )
+        request = request.model_copy(update={"brief": "\n\n".join(parts).strip()[:3000]})
 
     commentary = []
 

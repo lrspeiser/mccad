@@ -1,7 +1,7 @@
 import SwiftUI
 
-struct ProjectEstimate: Decodable {
-    struct Item: Decodable, Identifiable {
+struct ProjectEstimate: Decodable, Equatable {
+    struct Item: Decodable, Equatable, Identifiable {
         let id: String
         let item: String
         let quantity: Int
@@ -41,6 +41,13 @@ final class ProjectPartsState: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var error: String?
     private var requestID = UUID()
+
+    func show(_ answer: ProjectEstimate) {
+        requestID = UUID()
+        estimate = answer
+        loading = false
+        error = nil
+    }
 
     func open(_ run: String?) async {
         let ticket = UUID()
@@ -87,6 +94,7 @@ struct ProjectPartsPane: View {
     let run: String?
     let selected: String?
     let highlight: ([String]) -> Void
+    let askRefresh: () -> Void
     @State private var selectedItem: String?
 
     var body: some View {
@@ -95,11 +103,9 @@ struct ProjectPartsPane: View {
                 Text("Parts & cost").font(.headline)
                 Spacer()
                 if run != nil {
-                    Button("Refresh", systemImage: "arrow.clockwise") {
-                        Task { await parts.open(run) }
-                    }.labelStyle(.iconOnly)
-                    .accessibilityLabel("Refresh vendor prices")
-                    .disabled(parts.loading)
+                    Button("Refresh in Chat", systemImage: "bubble.left", action: askRefresh)
+                        .buttonStyle(.link).controlSize(.small)
+                        .disabled(parts.loading)
                 }
             }
             if parts.loading { ProgressView("Updating parts and prices…").controlSize(.small) }

@@ -139,3 +139,4 @@ workflow_decision,available,Current,Project,write,APP-03,Ask one question after 
 project_parts,available,Current,Sourcing,read,BUY-02,Read CAD parts and refresh exact storefront offers for a signed result.
 workflow_activity_append,available,Current,Project,write,APP-03,Link an external agent update and signed CAD to project chat.
 workflow_focus,available,Current,Viewer,local,APP-03,Open a workflow panel on the connected Mac.
+project_timeline,available,Current,Project,read,APP-03,Read checkpoints options workflow changes and accepted revisions.

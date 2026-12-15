@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 enum WorkflowTab: String, CaseIterable, Identifiable {
     case brief = "Brief"
@@ -8,6 +7,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
     case cad = "Checks"
     case parts = "Parts & cost"
     case release = "Files"
+    case history = "History"
 
     var id: Self { self }
     init?(panel: String) {
@@ -17,6 +17,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
         case "checks": self = .cad
         case "parts": self = .parts
         case "files": self = .release
+        case "history": self = .history
         default: return nil
         }
     }
@@ -28,6 +29,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
         case .cad: "checkmark.shield"
         case .parts: "shippingbox"
         case .release: "folder"
+        case .history: "clock.arrow.circlepath"
         }
     }
 }
@@ -35,28 +37,26 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
 struct WorkflowPane: View {
     let tab: WorkflowTab
     @ObservedObject var workflow: WorkflowState
-    let chatBusy: Bool
-    let analyze: () -> Void
+    let ask: (String) -> Void
+    let options: [CADChatOption]
+    let items: [ReviewItem]
+    let visibleRun: String?
+    let applied: String?
     let view: (String) -> Void
     let chatBrief: String?
     let parts: ProjectPartsPane
     let files: AnyView
+    let history: HistoryPane
     let vendorFit: VendorFitSummary?
     let highlight: ([String]) -> Void
-    @State private var pickingFile = false
 
     private var concepts: [WorkflowConcept] { workflow.document.review?.concepts ?? [] }
-    private let docx = UTType(filenameExtension: "docx") ?? .data
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                if let error = workflow.error {
-                    Label(error, systemImage: "exclamationmark.triangle")
-                        .font(.callout).foregroundStyle(.red)
-                }
-                if workflow.document.reviewNeedsUpdate && tab != .brief {
-                    Label("The brief changed. Refresh the structured review before relying on these plans.",
+                if workflow.document.reviewNeedsUpdate && (tab == .concepts || tab == .cad || tab == .release) {
+                    Label("The brief changed. Ask Chat to refresh this review.",
                           systemImage: "arrow.trianglehead.clockwise").font(.caption).foregroundStyle(.orange)
                 }
                 switch tab {
@@ -75,46 +75,26 @@ struct WorkflowPane: View {
                 case .release:
                     files
                     if !concepts.isEmpty { release }
+                case .history: history
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
         }
         .textSelection(.enabled)
-        .fileImporter(isPresented: $pickingFile, allowedContentTypes: [.plainText, .pdf, .png, .jpeg, docx]) {
-            switch $0 {
-            case .success(let url): workflow.attach(url)
-            case .failure(let error): workflow.error = error.localizedDescription
-            }
-        }
     }
 
     private var brief: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Project brief").font(.headline)
-            TextEditor(text: $workflow.notes)
-                .font(.body)
-                .frame(minHeight: 95)
-                .scrollContentBackground(.hidden)
-                .background(.background, in: RoundedRectangle(cornerRadius: 6))
-                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary) }
-                .accessibilityLabel("Project brief notes")
-            HStack {
-                Button("Save notes") { workflow.save() }
-                    .disabled(!workflow.unsaved || workflow.busy || workflow.notes.count > 16_000)
-                if workflow.error != nil && workflow.unsaved { Button("Reload notes") { workflow.reloadNotes() } }
-                Button("Add file", systemImage: "paperclip") { pickingFile = true }.disabled(workflow.busy)
-                Button("Paste picture", systemImage: "photo") { workflow.pastePicture() }.disabled(workflow.busy)
-            }.controlSize(.small)
-            HStack {
-                Spacer()
-                Button("Structure brief") { analyze() }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!workflow.canAnalyze || chatBusy)
-                    .help("Send saved notes, document text, and pictures to ChatGPT via Codex")
-            }.controlSize(.small)
-            if workflow.unsaved { Text("Unsaved notes").font(.caption).foregroundStyle(.secondary) }
-            if workflow.notes.count > 16_000 { Text("Keep notes under 16,000 characters.").font(.caption).foregroundStyle(.red) }
+            let notes = workflow.document.notes.isEmpty ? (chatBrief ?? "") : workflow.document.notes
+            if notes.isEmpty {
+                Text("Describe the goal and requirements in Chat.").foregroundStyle(.secondary)
+            } else {
+                Text(notes).font(.callout)
+            }
+            Button("Update brief in Chat", systemImage: "bubble.left") { ask("Update the project brief to ") }
+                .buttonStyle(.link).controlSize(.small)
             ForEach(workflow.document.attachments) { file in
                 HStack {
                     if file.media_type.hasPrefix("image/"), let picture = NSImage(contentsOf: file.localFile) {
@@ -126,13 +106,7 @@ struct WorkflowPane: View {
                     }
                     Spacer()
                     Button("Open") { NSWorkspace.shared.open(file.localFile) }
-                    Button("Detach") { workflow.detach(file) }.disabled(workflow.busy)
                 }.controlSize(.small)
-            }
-            if let chatBrief, workflow.document.review == nil, !chatBrief.isEmpty {
-                DisclosureGroup("Working requirements from chat") {
-                    Text(chatBrief).font(.callout)
-                }
             }
             if let review = workflow.document.review {
                 Divider()
@@ -154,18 +128,98 @@ struct WorkflowPane: View {
     }
 
     private var conceptList: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let links = workflow.document.evidence
+        let optionRuns = Set(options.map(\.id))
+        let linkedRuns = Set(links.values.map(\.run))
+        let alternateActivity = (workflow.document.activity ?? []).filter {
+            $0.destination == .concepts && $0.run.map { !optionRuns.contains($0) && !linkedRuns.contains($0) } == true
+        }
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Design options").font(.headline)
             if let summary = workflow.document.review?.summary { Text(summary).font(.callout) }
-            designCards { concept in
-                Text(concept.approach)
-                detail("Load path", concept.load_path)
-                if !concept.benefits.isEmpty { Text("Benefits").font(.subheadline.bold()); lines(concept.benefits) }
-                if !concept.tradeoffs.isEmpty { Text("Tradeoffs").font(.subheadline.bold()); lines(concept.tradeoffs) }
-                if let cad = workflow.document.evidence[concept.id] {
-                    Button("View CAD", systemImage: "cube") { view(cad.run) }.controlSize(.small)
+            if options.isEmpty && concepts.isEmpty && alternateActivity.isEmpty {
+                Text("Ask Chat to generate alternatives. Their CAD previews and tradeoffs will appear here.")
+                    .foregroundStyle(.secondary)
+            }
+            Button("Compare designs in Chat", systemImage: "bubble.left") {
+                ask("Compare distinct design options and show the CAD and tradeoffs for each.")
+            }.buttonStyle(.link).controlSize(.small)
+            ForEach(options) { option in
+                let concept = concepts.first { links[$0.id]?.run == option.id }
+                optionCard(title: concept?.name ?? option.label, run: option.id) {
+                    if let concept { conceptDetails(concept) }
+                    Text(option.mass_g.formatted(.number.precision(.fractionLength(1))) + " g modeled")
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    let status = option.brief_checks?.status
+                    if applied == option.id {
+                        Label("Applied", systemImage: "checkmark.seal").font(.caption)
+                    } else if let version = option.brief_version, version != workflow.document.brief_version,
+                              option.kind != "restore" {
+                        Label("Brief changed · recheck in Chat", systemImage: "clock.arrow.circlepath")
+                            .font(.caption).foregroundStyle(.orange)
+                    } else if option.canApply {
+                        Label("Checked", systemImage: "checkmark.circle").font(.caption)
+                    } else {
+                        Label(status == "failed" ? "Failed requirements" : "Draft · review needed",
+                              systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange)
+                    }
+                    if !option.issues.isEmpty { Text("\(option.issues.count) fit issues").font(.caption) }
+                    if let tradeoffs = option.tradeoffs, concept == nil {
+                        if !tradeoffs.pros.isEmpty { detail("Benefits", tradeoffs.pros.joined(separator: " · ")) }
+                        if !tradeoffs.cons.isEmpty { detail("Tradeoffs", tradeoffs.cons.joined(separator: " · ")) }
+                    }
+                    if let checks = option.brief_checks, !checks.checks.isEmpty {
+                        DisclosureGroup("Requirement checks") {
+                            ForEach(checks.checks.indices, id: \.self) { index in
+                                let check = checks.checks[index]
+                                Text(check.label + " · " + check.status.capitalized + "\n" + check.detail)
+                                    .font(.caption)
+                            }
+                        }
+                    }
                 }
             }
+            ForEach(concepts.filter { links[$0.id].map { !optionRuns.contains($0.run) } ?? true }) { concept in
+                optionCard(title: concept.name, run: links[concept.id]?.run) {
+                    conceptDetails(concept)
+                    if links[concept.id] == nil {
+                        Label("Concept · CAD pending", systemImage: "lightbulb").font(.caption)
+                        Button("Request CAD in Chat") { ask("Build the CAD option for " + concept.name + ".") }
+                            .buttonStyle(.link).controlSize(.small)
+                    }
+                }
+            }
+            ForEach(alternateActivity) { event in
+                optionCard(title: "Agent option", run: event.run) { Text(event.text) }
+            }
         }
+    }
+
+    private func conceptDetails(_ concept: WorkflowConcept) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(concept.approach)
+            detail("Load path", concept.load_path)
+            if !concept.benefits.isEmpty { detail("Benefits", concept.benefits.joined(separator: " · ")) }
+            if !concept.tradeoffs.isEmpty { detail("Tradeoffs", concept.tradeoffs.joined(separator: " · ")) }
+        }
+    }
+
+    private func optionCard<Details: View>(title: String, run: String?, @ViewBuilder details: () -> Details) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            if let run, let item = items.first(where: { $0.id == run }) {
+                Button { view(run) } label: { OptionThumbnail(item: item) }
+                    .buttonStyle(.plain).accessibilityLabel("View " + title)
+            }
+            Text(title).font(.callout.weight(.semibold))
+            details()
+            if let run {
+                Button(run == visibleRun ? "Viewing CAD" : "View CAD", systemImage: "cube") { view(run) }
+                    .disabled(run == visibleRun).controlSize(.small)
+            }
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 7))
     }
 
     private var cadList: some View {
@@ -237,7 +291,7 @@ struct WorkflowPane: View {
     private func designCards<Content: View>(@ViewBuilder _ content: @escaping (WorkflowConcept) -> Content) -> some View {
         VStack(alignment: .leading, spacing: 11) {
             if concepts.isEmpty {
-                Text("Structure the brief to create this review.").foregroundStyle(.secondary)
+                Text("Ask Chat to review the brief for this project.").foregroundStyle(.secondary)
             }
             ForEach(concepts) { concept in
                 VStack(alignment: .leading, spacing: 7) {
