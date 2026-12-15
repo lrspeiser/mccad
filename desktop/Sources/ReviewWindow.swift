@@ -151,7 +151,7 @@ struct ReviewWindow: View {
         .sheet(isPresented: Binding(get: { state.problem != nil },
                                     set: { if !$0 { state.problem = nil } })) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("McCAD review").font(.headline)
+                Text("Outpace CAD review").font(.headline)
                 ScrollView {
                     Text(state.problem ?? "")
                         .textSelection(.enabled)
@@ -230,7 +230,7 @@ struct ReviewWindow: View {
             Image(systemName: "cube.transparent")
                 .font(.system(size: 25, weight: .medium)).foregroundStyle(accent)
             VStack(alignment: .leading, spacing: 2) {
-                Text("McCAD").font(.system(size: 19, weight: .semibold))
+                Text("Outpace CAD").font(.system(size: 19, weight: .semibold))
                 Text("Design review").foregroundStyle(.secondary).font(.caption)
             }
             Spacer()
@@ -1186,7 +1186,7 @@ struct ReviewWindow: View {
             }.font(.caption)
         }
         if state.evidence.features.isEmpty {
-            Text("This bundle contains imported geometry. Feature order is available for McCAD-generated models.")
+            Text("This bundle contains imported geometry. Feature order is available for Outpace CAD-generated models.")
                 .font(.subheadline).foregroundStyle(.secondary)
         } else {
             ForEach(state.evidence.features) { feature in
@@ -1409,7 +1409,7 @@ struct ReviewWindow: View {
     private var connectionSheet: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Connect your agent").font(.title2.weight(.semibold))
-            Text("Add this local MCP server to your chat client. Your agent and this window will use the same McCAD workspace.")
+            Text("Add this local MCP server to your chat client. Your agent and this window will use the same Outpace CAD workspace.")
                 .foregroundStyle(.secondary)
             ScrollView {
                 Text(AppPaths.agentConfig).font(.system(.caption, design: .monospaced))

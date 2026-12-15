@@ -71,7 +71,7 @@ struct CADChatPane: View {
                                     Text(step.text).font(.caption).foregroundStyle(.secondary)
                                         .textSelection(.enabled)
                                 } else {
-                                    Text(message.role == "user" ? "You" : "McCAD")
+                                    Text(message.role == "user" ? "You" : "Outpace CAD")
                                         .font(.caption.bold()).foregroundStyle(.secondary)
                                     Text(message.text).font(.callout).textSelection(.enabled)
                                 }

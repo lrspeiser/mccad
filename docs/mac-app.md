@@ -1,6 +1,6 @@
-# McCAD for Mac
+# Outpace CAD for Mac
 
-McCAD for Mac is a native review window for the local CAD engine and an MCP-capable chat client. Install one app on an Apple silicon Mac. The app bundles the Rust model compiler, Python, OCCT/CadQuery, MuJoCo, structural meshing and solver tools, and the MCP server. The included robot designs work offline. The vendor-detail option uses the separately pinned WCP STEP.
+Outpace CAD for Mac is a native review window for the local CAD engine and an MCP-capable chat client. Install one app on an Apple silicon Mac. The app bundles the Rust model compiler, Python, OCCT/CadQuery, MuJoCo, structural meshing and solver tools, and the MCP server. The included robot designs work offline. The vendor-detail option uses the separately pinned WCP STEP.
 
 ## Share a native project
 
@@ -8,7 +8,7 @@ Choose **Save project…** while viewing an accepted native revision. The .mccad
 
 ## Work in CAD Chat
 
-Click **New** in the left **Projects** sidebar. McCAD adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation.
+Click **New** in the left **Projects** sidebar. Outpace CAD adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation.
 
 **ChatGPT via Codex** uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex or ChatGPT for Mac and sign into Codex first. Sends use the account's plan and share your brief, recent conversation and scoped CAD tool results with OpenAI. The app checks for ChatGPT sign-in before using this engine. [Codex installation](https://developers.openai.com/codex/quickstart) · [Chat provider status](chat-providers.md)
 
@@ -20,21 +20,21 @@ With **Follow agent** on, the viewer shows the agent’s working CAD as it is ge
 
 Press Return to send and Shift-Return to add a line. The composer scrolls to follow the cursor in long drafts. Use **Transcript → Copy chat** for the whole conversation or **Select chat text…** to copy across several messages. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
 
-For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat gives each question its own answer area. Click a recommended or alternative answer, or type directly into **Type your own answer**. Choose **Send answers** to reply to the set. Open **Requirements** to review, edit or copy the Markdown brief. McCAD keeps the brief for each local project and branch and supplies it to subsequent chat turns.
+For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat gives each question its own answer area. Click a recommended or alternative answer, or type directly into **Type your own answer**. Choose **Send answers** to reply to the set. Open **Requirements** to review, edit or copy the Markdown brief. Outpace CAD keeps the brief for each local project and branch and supplies it to subsequent chat turns.
 
 Ask for up to six variants to compare. Scroll the **Design options** cards to see signed CAD previews, mass differences and the agent's tradeoffs. Use **View** to open a variant in the viewport, then **Apply** once you have chosen it.
 
 ## Connect your chat
 
-Open **Connect agent** to copy the local MCP configuration for an external chat client. It launches the app executable with the `--mcp` argument. McCAD's native window opens results automatically while **Follow agent** is on.
+Open **Connect agent** to copy the local MCP configuration for an external chat client. It launches the app executable with the `--mcp` argument. Outpace CAD's native window opens results automatically while **Follow agent** is on.
 
 An [opt-in ChatGPT plan pilot](chat-providers.md#try-the-private-local-chatgpt-pilot) adds browser sign-in and plan-backed model selection for an eligible local build. Live account verification remains open. The [primary CAD roadmap](roadmap.md) covers the viewer and editor features needed for daily use.
 
-The engine and viewer share the same McCAD workspace under `~/Library/Application Support/McCAD/Workspace`. A local MCP session can use `desktop_present` to bring a signed viewer bundle forward and highlight specific occurrences. Use `desktop_context` to read the user's selection, translation and possible overlap candidates. The MCP configuration includes the installed app path. Copy the configuration again after moving the app.
+The engine and viewer share the same Outpace CAD workspace under `~/Library/Application Support/McCAD/Workspace`. A local MCP session can use `desktop_present` to bring a signed viewer bundle forward and highlight specific occurrences. Use `desktop_context` to read the user's selection, translation and possible overlap candidates. The MCP configuration includes the installed app path. Copy the configuration again after moving the app.
 
 Try this prompt once the client is connected.
 
-> Build a WCP X2 cargo robot for a 240 × 160 × 110 mm case weighing 4 kg. Compare a light platform with one limited to 0.35 mm sag. Present both versions in McCAD and highlight the payload platform.
+> Build a WCP X2 cargo robot for a 240 × 160 × 110 mm case weighing 4 kg. Compare a light platform with one limited to 0.35 mm sag. Present both versions in Outpace CAD and highlight the payload platform.
 
 The agent can publish alternatives as revisions or as separate projects. Use **Projects** to switch between native models or open **CAD results** to review the two embedded robot examples and earlier results.
 
@@ -76,15 +76,15 @@ Pass the previous checkpoint’s signed handle to capture the change in each occ
 
 ## Automatic updates
 
-Install McCAD 0.19.2 or later once to enable updates. McCAD checks the signed release feed at launch and hourly while its window is open. It downloads updates in the background and installs them when you quit. Use **McCAD → Check for Updates…** for an immediate check, or **McCAD → Settings** to change automatic checks and installs. Projects and chat history live in the separate workspace under Application Support.
+Install Outpace CAD 0.19.2 or later once to enable updates. Outpace CAD checks the signed release feed at launch and hourly while its window is open. It downloads updates in the background and installs them when you quit. Use **Outpace CAD → Check for Updates…** for an immediate check, or **Outpace CAD → Settings** to change automatic checks and installs. Projects and chat history live in the separate workspace under Application Support.
 
-The signing Mac publishes a notarized ZIP to GitHub Releases and a signed [appcast](../desktop/updates/appcast.xml) to the repository. Sparkle checks the feed and archive signatures with a public key embedded in McCAD. The private update key stays in Keychain under the Sparkle account `com.mccad.desktop`. [Sparkle update publishing](https://sparkle-project.org/documentation/publishing/)
+The signing Mac publishes a notarized ZIP to GitHub Releases and a signed [appcast](../desktop/updates/appcast.xml) to the repository. Sparkle checks the feed and archive signatures with a public key embedded in Outpace CAD. The private update key stays in Keychain under the Sparkle account `com.mccad.desktop`. [Sparkle update publishing](https://sparkle-project.org/documentation/publishing/)
 
 To publish a new version:
 
-1. Increase `CFBundleShortVersionString` and `CFBundleVersion` in `desktop/Info.plist`. Build with the Apple Developer ID, notarize the app, and keep the final `McCAD.zip` and its checksum.
-2. Generate and verify the feed with `python3 desktop/mac-appcast.py /path/to/release/McCAD.zip`. Run this on the signing Mac with the McCAD Sparkle key available.
-3. Publish the GitHub release under `mac-v<CFBundleShortVersionString>` with the same `McCAD.zip` and checksum. Verify the download and commit the signed `desktop/updates/appcast.xml` to `main` after the archive is available.
+1. Increase `CFBundleShortVersionString` and `CFBundleVersion` in `desktop/Info.plist`. Build with the Apple Developer ID, notarize the app, and keep the final `Outpace-CAD.zip` and its checksum.
+2. Generate and verify the feed with `python3 desktop/mac-appcast.py /path/to/release/Outpace-CAD.zip`. Run this on the signing Mac with the Outpace CAD Sparkle key available.
+3. Publish the GitHub release under `mac-v<CFBundleShortVersionString>` with the same `Outpace-CAD.zip` and checksum. Verify the download and commit the signed `desktop/updates/appcast.xml` to `main` after the archive is available.
 
 ## Inspect a revision
 
@@ -92,7 +92,7 @@ Use the viewport's **View** menu to show the CAD edges of a selected occurrence 
 
 Drag the model to orbit, scroll to zoom and click a body or its occurrence in the sidebar. The inspector shows signed design checks, model feature order and supplier quantities. Use **Open CAD** to install a local STEP, IGES or BREP through the bundled importer. Supplier links open the store in your browser.
 
-Translate or hide a selected occurrence to inspect service space. The viewer colors bounding-box candidates in orange and the selection in cyan. Click **Copy change** to give your agent the precise occurrence and CAD-axis offsets. The viewer move is a reversible preview. The agent can use existing McCAD tools to check the exact geometry and publish a new revision. Physical validation stays part of the engineering review.
+Translate or hide a selected occurrence to inspect service space. The viewer colors bounding-box candidates in orange and the selection in cyan. Click **Copy change** to give your agent the precise occurrence and CAD-axis offsets. The viewer move is a reversible preview. The agent can use existing Outpace CAD tools to check the exact geometry and publish a new revision. Physical validation stays part of the engineering review.
 
 ## Recorded pilot
 
@@ -103,14 +103,14 @@ The pilot test generated a robot through the bundled MCP server and opened it in
 Use an Apple silicon Mac with Xcode command line tools, Rust and uv. The builder resolves the locked runtime and packages it alongside the app. Provide your Developer ID identity through the environment for a distribution-style signature. Code signing keys stay in the system Keychain. [Apple signing guidance](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/) · [uv managed Python](https://docs.astral.sh/uv/guides/install-python/)
 
 ```sh
-MCCAD_MAC_SIGN_ID='Developer ID Application: …' /bin/bash desktop/build-mac.sh /absolute/path/McCAD.app
-codesign --verify --deep --strict /absolute/path/McCAD.app
-/absolute/path/McCAD.app/Contents/MacOS/McCAD --engine-check
-/absolute/path/McCAD.app/Contents/MacOS/McCAD --viewer-check
-uv run --locked python desktop/smoke.py /absolute/path/McCAD.app /absolute/path/smoke-workspace
+MCCAD_MAC_SIGN_ID='Developer ID Application: …' /bin/bash desktop/build-mac.sh "/absolute/path/Outpace CAD.app"
+codesign --verify --deep --strict "/absolute/path/Outpace CAD.app"
+"/absolute/path/Outpace CAD.app/Contents/MacOS/McCAD" --engine-check
+"/absolute/path/Outpace CAD.app/Contents/MacOS/McCAD" --viewer-check
+uv run --locked python desktop/smoke.py "/absolute/path/Outpace CAD.app" /absolute/path/smoke-workspace
 ```
 
-[Download McCAD for Apple silicon](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.4) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside McCAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
+[Mac releases](https://github.com/lrspeiser/mccad/releases) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside Outpace CAD. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion

@@ -84,7 +84,7 @@ def report_item(event, emit):
     tool = item.get("tool")
     if event["type"] == "item.started":
         emit("tool_start", tool=tool)
-        emit("status", text=LABELS.get(tool, "Running a McCAD tool"))
+        emit("status", text=LABELS.get(tool, "Running a Outpace CAD tool"))
     elif event["type"] == "item.completed":
         emit("tool_finish", tool=tool, outcome=item.get("status"))
         result = item.get("result") or {}
@@ -126,7 +126,7 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
 
     history = json.dumps([message.model_dump() for message in request.history], ensure_ascii=False)
     prompt = (
-        instructions(request) + "\nUse the McCAD tools directly. "
+        instructions(request) + "\nUse the Outpace CAD tools directly. "
         "Leave Apply to the user. "
         "Earlier chat messages and the new user brief follow.\n"
         f"{history}\n\n{request.text}"

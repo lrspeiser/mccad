@@ -32,8 +32,8 @@ def title_of(spec, info):
 class SheetWriter:
     def __init__(self, destination, source, pages):
         self.c = Canvas(str(destination), pagesize=(PAGE_W, PAGE_H), invariant=1)
-        self.c.setTitle("McCAD reviewed geometry")
-        self.c.setAuthor("McCAD")
+        self.c.setTitle("Outpace CAD reviewed geometry")
+        self.c.setAuthor("Outpace CAD")
         self.source = source
         self.pages = pages
         self.page = 0
@@ -57,7 +57,7 @@ class SheetWriter:
         self.page += 1
         self.c.setFillColor(TEAL)
         self.c.rect(0, PAGE_H - 10, PAGE_W, 10, fill=1, stroke=0)
-        self.text(MARGIN, PAGE_H - 43, "McCAD  /  ENGINEERING DRAWING", 12, ink=TEAL, bold=True)
+        self.text(MARGIN, PAGE_H - 43, "Outpace CAD  /  ENGINEERING DRAWING", 12, ink=TEAL, bold=True)
         available = RIGHT - MARGIN - stringWidth(subtitle, "Helvetica", 12) - 35
         name_size = min(28, available / max(1, stringWidth(name, "Helvetica-Bold", 1)))
         self.text(MARGIN, PAGE_H - 88, name, name_size, bold=True)

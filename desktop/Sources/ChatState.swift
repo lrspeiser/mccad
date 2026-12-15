@@ -159,7 +159,7 @@ struct CADChatHistory: Codable {
     }
 
     var transcript: String {
-        var entries = messages.map { ($0.role == "user" ? "You" : "McCAD") + "\n" + $0.text }
+        var entries = messages.map { ($0.role == "user" ? "You" : "Outpace CAD") + "\n" + $0.text }
         if let questionText { entries.append("Design questions\n" + questionText) }
         return entries.joined(separator: "\n\n")
     }

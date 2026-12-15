@@ -680,7 +680,7 @@ final class ReviewState: ObservableObject {
         guard let active, let part else { return }
         let numbers = delta.map { $0.formatted(.number.precision(.fractionLength(0...2))) }.joined(separator: ", ")
         let description = """
-        Use McCAD’s desktop_context to inspect my current selection. Review \(active.title) at \(active.revision ?? active.id).
+        Use Outpace CAD’s desktop_context to inspect my current selection. Review \(active.title) at \(active.revision ?? active.id).
         Check a translation of occurrence \(part) by [\(numbers)] mm in CAD X, Y, Z. Run the exact CAD fit check and present the new revision if the change passes.
         """
         putOnClipboard(description)

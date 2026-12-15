@@ -58,7 +58,7 @@ MAX_CALLS_PER_ROUND = 8
 
 def instructions(request):
     return (
-        "You are McCAD's CAD agent. Use millimetres. Only tool results establish geometry "
+        "You are Outpace CAD's CAD agent. Use millimetres. Only tool results establish geometry "
         "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
         "use plate_preview. Use design_schema, sketch_solve and change_preview for other parts. "
         "For a new design, set request.metadata.title to a short project name shared by its options. "

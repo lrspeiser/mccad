@@ -24,7 +24,7 @@ struct DesktopApp: App {
     }
 
     private var designWindow: some Scene {
-        WindowGroup("McCAD") { ReviewWindow(chat: chat) }
+        WindowGroup("Outpace CAD") { ReviewWindow(chat: chat) }
             .defaultSize(width: 1260, height: 800)
     }
 }
@@ -40,7 +40,7 @@ struct DesktopApp: App {
         case "--team-mcp":
             runPython(["-m", "mccad.team_client"] + command.dropFirst())
         case "--chat":
-            guard let app = Bundle.main.executableURL else { fail("Missing McCAD executable.") }
+            guard let app = Bundle.main.executableURL else { fail("Missing Outpace CAD executable.") }
             runPython(["-m", "mccad.desktop_chat", app.path])
         case "--chat-mcp":
             guard command.count == 2 else { fail("Provide a CAD chat turn ID.") }
@@ -73,7 +73,7 @@ struct DesktopApp: App {
         let runtime = engine.appendingPathComponent("Python")
         let python = runtime.appendingPathComponent("bin/python3.12")
         guard FileManager.default.isExecutableFile(atPath: python.path) else {
-            fail("The bundled McCAD runtime is missing.")
+            fail("The bundled Outpace CAD runtime is missing.")
         }
         do { try AppPaths.ensureWorkspace() }
         catch { fail(error.localizedDescription) }

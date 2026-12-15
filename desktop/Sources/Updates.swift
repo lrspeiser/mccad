@@ -45,7 +45,7 @@ struct UpdateSettings: View {
             Toggle("Download and install updates automatically", isOn: Binding(
                 get: { updates.installsAutomatically }, set: updates.setAutomaticInstall))
                 .disabled(!updates.checksAutomatically)
-            Text("McCAD installs downloaded updates when you quit.")
+            Text("Outpace CAD installs downloaded updates when you quit.")
                 .foregroundStyle(.secondary)
             Button("Check for Updates…", action: updates.check)
                 .disabled(!updates.canCheck)

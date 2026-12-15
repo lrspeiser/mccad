@@ -58,7 +58,7 @@ class AccountStore:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError as exc:
-                raise ValueError("Another McCAD window is managing the ChatGPT account.") from exc
+                raise ValueError("Another Outpace CAD window is managing the ChatGPT account.") from exc
             yield
 
     def read(self, name):
@@ -224,7 +224,7 @@ async def authorize(client, store, emit):
             pass
         try:
             line = "200 OK" if valid else "400 Bad Request"
-            body = b"\nReturn to McCAD for the sign-in result." if valid else b"\nInvalid callback."
+            body = b"\nReturn to Outpace CAD for the sign-in result." if valid else b"\nInvalid callback."
             writer.write(
                 f"HTTP/1.1 {line}\r\nCache-Control: no-store\r\nConnection: close\r\n"
                 "Referrer-Policy: no-referrer\r\nContent-Type: text/plain; charset=utf-8\r\n"
@@ -274,7 +274,7 @@ async def authorize(client, store, emit):
     id_token = string_field(data, "id_token")
     verified = await identity(client, id_token, result["client_id"], nonce)
     if current and verified["subject"] != current["subject"]:
-        raise ValueError("Choose the ChatGPT account already registered with McCAD.")
+        raise ValueError("Choose the ChatGPT account already registered with Outpace CAD.")
     account = (
         verified
         | token_fields(data)
@@ -364,7 +364,7 @@ async def manage_account(action, emit, client, store):
             revoke_confirmed = await disconnect(client, store)
             emit("account", connected=False, has_session=False, models=[])
             if not revoke_confirmed:
-                emit("error", text="Signed out on this Mac. Revoke McCAD in ChatGPT Settings.")
+                emit("error", text="Signed out on this Mac. Revoke the app in ChatGPT Settings.")
             return
         saved = store.read("account.json") or {}
         emit("account", connected=False, has_session=bool(saved.get("refresh_token")), models=[])

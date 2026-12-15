@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
-output=${1:-"$repo/.tools/mac-build/dist/McCAD.app"}
+output=${1:-"$repo/.tools/mac-build/dist/Outpace CAD.app"}
 mkdir -p "$(dirname "$output")"
 output="$(cd "$(dirname "$output")" && pwd)/$(basename "$output")"
 if [[ -e "$output" ]]; then
@@ -46,7 +46,7 @@ if ! cmp -s "$stage/model.json" "$repo/contracts/model.json"; then
     printf 'The built model schema differs from contracts/model.json.\n' >&2
     exit 1
 fi
-app="$stage/McCAD.app"
+app="$stage/Outpace CAD.app"
 resources="$app/Contents/Resources"
 engine="$resources/Engine"
 mkdir -p "$app/Contents/MacOS" "$engine/target/release" "$engine/crates/model" "$resources/Samples"
