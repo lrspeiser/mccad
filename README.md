@@ -1,20 +1,20 @@
-# Outpace CAD
+# Outpace
 
-[outpace.is](https://outpace.is/) · **[Download Outpace CAD for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.8/Outpace-CAD.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.8 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.8)
+[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.8/Outpace-CAD.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.8 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.8)
 
-Describe a part or assembly in chat. Outpace CAD builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
+Describe a part or assembly in chat. Outpace builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
 
 [Watch a design go from blank project to STEP](examples/milestones/40-project-setup.mp4) · [Try a sample project](examples/sensor-fixture.mccad) · [Browse all examples](EXAMPLES.md)
 
 ## Make your first part
 
-1. **Install the app.** Unzip the download, move Outpace CAD to Applications and open it. The viewer and CAD engine run on your Mac. You do not need to host a server.
+1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.8 ZIP contains `Outpace CAD.app`. The viewer and CAD engine run on your Mac. You do not need to host a server.
 2. **Choose how to start.** To look around offline, open the [sensor fixture](examples/sensor-fixture.mccad) with **Open CAD**. To design in chat, install [Codex](https://developers.openai.com/codex/quickstart), sign in with ChatGPT and choose **ChatGPT via Codex**. Each send shares relevant design context with OpenAI and uses your plan.
 3. **Start a project.** Choose **New** in Projects. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
 
 > Make an 80 × 45 × 8 mm rectangular plate from 6061-T6 aluminum. Put a 6 mm through-hole at the center, 40 mm from the left edge and 22.5 mm from the bottom. Show me the preview and verify the dimensions.
 
-4. **Inspect the result.** Choose **View**, drag to orbit and scroll to zoom. Check the plate dimensions, bore diameter and material. If a check fails, ask Outpace CAD to explain the mismatch. An open check means the result still needs evidence.
+4. **Inspect the result.** Choose **View**, drag to orbit and scroll to zoom. Check the plate dimensions, bore diameter and material. If a check fails, ask Outpace to explain the mismatch. An open check means the result still needs evidence.
 5. **Try a revision.** Ask for the change below. Choose **Apply** on the option you want once its required checks pass. **Show STEP** reveals the exported solid in Finder. **Save project…** keeps the editable design and revision history in a portable `.mccad` file.
 
 > Enlarge only the hole to 8 mm. Keep it centered, preserve the outline and thickness, and tell me how the mass changed.
@@ -48,11 +48,11 @@ Start a project and describe the change in chat. The project drawer keeps the br
 
 > Lay the battery flat. Keep the same frame and motor positions. Show the old and new designs side by side, highlight interference, and measure motor clearance from the floor.
 
-While Outpace CAD works, send another message with **Queue**. Choose **Stop** to end the current turn and pause pending messages. Use **Checks** to compare the previous model with the preview. Open **History** to inspect a rejected fit. In **Electrical**, choose **Show wires** or select one link to see its planned path. A wire overlay shows the intended connections. Inspect physical routing separately.
+While Outpace works, send another message with **Queue**. Choose **Stop** to end the current turn and pause pending messages. Use **Checks** to compare the previous model with the preview. Open **History** to inspect a rejected fit. In **Electrical**, choose **Show wires** or select one link to see its planned path. A wire overlay shows the intended connections. Inspect physical routing separately.
 
 > Keep the design unchanged. Review the saved power and CAN plan, list any missing inputs for voltage drop, and ask me for the first one.
 
-For a review question, asking Outpace CAD to use the saved result can save more time than switching models. [See the model timings, a worked voltage-drop example and the MCP requests](https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/engineering-review.md).
+For a review question, asking Outpace to use the saved result can save more time than switching models. [See the model timings, a worked voltage-drop example and the MCP requests](https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/engineering-review.md).
 
 ## Work with other people or an agent
 

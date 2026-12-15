@@ -35,4 +35,4 @@ uv run --locked python -m examples.project_transfer out/sensor-handoff
   out/sensor-handoff out/sensor-handoff/replay.mp4
 ```
 
-Use an empty demonstration directory. To test the signed app's bundled MCP service, append `--app-executable /path/to/McCAD.app/Contents/MacOS/McCAD` to the first command. The app executable also accepts `--project open FILE`, `--project open FILE --as NEW_PROJECT` and `--project save PROJECT REVISION FILE`.
+Use an empty demonstration directory. To test the signed app's bundled MCP service, append `--app-executable /path/to/Outpace.app/Contents/MacOS/McCAD` to the first command. The app executable also accepts `--project open FILE`, `--project open FILE --as NEW_PROJECT` and `--project save PROJECT REVISION FILE`.

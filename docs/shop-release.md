@@ -32,4 +32,4 @@ Sign the bytes from `mccad.release.approval_message(challenge, reviewer, excepti
 
 The ZIP carries the exact packet manifest, preflight and approval receipts and the released files. To verify it elsewhere, recompute the SHA-256 of `packet-manifest.json` and compare it with the signed challenge, check every file against that manifest, and verify the approval using the reviewer's public key from your own trust registry. Verify the scope and acknowledgements before relying on that approval.
 
-Run `python -m examples.shop_release /path/to/empty-workspace` to reproduce the demo. Add `--app-executable /Applications/McCAD.app/Contents/MacOS/McCAD` to use the bundled engine. The example writes a temporary public-key registry and uses an in-memory signing key for its demonstration workspace.
+Run `python -m examples.shop_release /path/to/empty-workspace` to reproduce the demo. Add `--app-executable /Applications/Outpace.app/Contents/MacOS/McCAD` to use the bundled engine. The example writes a temporary public-key registry and uses an in-memory signing key for its demonstration workspace.

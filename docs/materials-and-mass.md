@@ -24,4 +24,4 @@ Known-density occurrences contribute to the subtotal. When density or solid geom
 
 The locked density updates revision properties and native BOM mass. The BOM flags a conflicting make grade, stock SKU or finish. For structural analysis, a native material with complete elastic properties can supply the default density, Young's modulus and Poisson ratio. A material with incomplete elastic properties needs explicit case inputs. [Purchasing workflow](vendor-bom.md) · [Static analysis workflow](structural-analysis.md)
 
-Run `python -m examples.material_fixture /path/to/empty-workspace` to reproduce the MCP sequence. Add `--app-executable /Applications/McCAD.app/Contents/MacOS/McCAD` to run against the packaged app.
+Run `python -m examples.material_fixture /path/to/empty-workspace` to reproduce the MCP sequence. Add `--app-executable /Applications/Outpace.app/Contents/MacOS/McCAD` to run against the packaged app.

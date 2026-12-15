@@ -182,7 +182,7 @@ def test_plan_registration_refresh_and_revoke(tmp_path):
                 ]
                 first_host = request_params["ext_agent_host_id"]
                 assert (store.directory / "account.json").stat().st_mode & 0o777 == 0o600
-                with pytest.raises(ValueError, match="Another Outpace CAD window"), store.locked():
+                with pytest.raises(ValueError, match="Another Outpace window"), store.locked():
                     pass
                 for override in ({"nonce": "wrong"}, {"aud": "wrong"}, {"exp": 0}):
                     bad = jwt.encode(

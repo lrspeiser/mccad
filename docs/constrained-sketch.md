@@ -31,4 +31,4 @@ uv run --locked python -m examples.constraint_path out/arc-guide
   out/arc-guide out/arc-guide/replay.mp4
 ```
 
-Use an empty workspace. The [film setup](milestones.md#reproduce-the-film) is optional. To replay through a signed Mac app's bundled MCP engine, append `--app-executable /path/to/McCAD.app/Contents/MacOS/McCAD` to the first command.
+Use an empty workspace. The [film setup](milestones.md#reproduce-the-film) is optional. To replay through a signed Mac app's bundled MCP engine, append `--app-executable /path/to/Outpace.app/Contents/MacOS/McCAD` to the first command.

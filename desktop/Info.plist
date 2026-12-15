@@ -4,8 +4,8 @@
 <dict>
     <key>CFBundleExecutable</key><string>McCAD</string>
     <key>CFBundleIdentifier</key><string>com.mccad.desktop</string>
-    <key>CFBundleName</key><string>Outpace CAD</string>
-    <key>CFBundleDisplayName</key><string>Outpace CAD</string>
+    <key>CFBundleName</key><string>Outpace</string>
+    <key>CFBundleDisplayName</key><string>Outpace</string>
     <key>CFBundleIconFile</key><string>OutpaceCAD.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.19.8</string>
@@ -24,7 +24,7 @@
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
-            <key>CFBundleTypeName</key><string>Outpace CAD Project</string>
+            <key>CFBundleTypeName</key><string>Outpace Project</string>
             <key>CFBundleTypeRole</key><string>Editor</string>
             <key>LSHandlerRank</key><string>Owner</string>
             <key>LSItemContentTypes</key><array><string>com.mccad.project</string></array>
@@ -34,7 +34,7 @@
     <array>
         <dict>
             <key>UTTypeIdentifier</key><string>com.mccad.project</string>
-            <key>UTTypeDescription</key><string>Outpace CAD Project</string>
+            <key>UTTypeDescription</key><string>Outpace Project</string>
             <key>UTTypeConformsTo</key><array><string>public.archive</string></array>
             <key>UTTypeTagSpecification</key>
             <dict>

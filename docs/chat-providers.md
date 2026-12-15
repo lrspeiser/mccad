@@ -19,7 +19,7 @@ Implement billing through a user-configured API or enterprise provider as a sepa
 OpenAI's eligibility rules apply to the build and account. On an eligible personal Mac, launch the installed app with the pilot flag. [OpenAI eligibility and usage](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt)
 
 ```sh
-MCCAD_CHATGPT_LOCAL_PILOT=1 /path/to/McCAD.app/Contents/MacOS/McCAD
+MCCAD_CHATGPT_LOCAL_PILOT=1 /path/to/Outpace.app/Contents/MacOS/McCAD
 ```
 
 1. In **CAD Chat**, choose **ChatGPT plan**, then **Continue with ChatGPT**. Sign in and approve the requested plan access in your browser.

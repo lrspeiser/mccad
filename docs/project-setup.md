@@ -36,4 +36,4 @@ uv run --locked python -m examples.configuration_fixture out/configuration-fixtu
 uv run python -m examples.project_setup --output /tmp/mccad-project-setup
 ```
 
-Pass `--app /Applications/McCAD.app/Contents/MacOS/McCAD` to use the bundled engine. The replay sets an 8 mm minimum service gap and approves a revision to 12 mm while the project is blank. It builds two 66 mm wide plates and measures a 9 mm gap. After a typed edit makes both plates 60 mm wide, STEP readback verifies two valid solids with 15 mm between them. The final `.mccad` archive retains all four revisions, including the blank origin.
+Pass `--app /Applications/Outpace.app/Contents/MacOS/McCAD` to use the bundled engine. The replay sets an 8 mm minimum service gap and approves a revision to 12 mm while the project is blank. It builds two 66 mm wide plates and measures a 9 mm gap. After a typed edit makes both plates 60 mm wide, STEP readback verifies two valid solids with 15 mm between them. The final `.mccad` archive retains all four revisions, including the blank origin.

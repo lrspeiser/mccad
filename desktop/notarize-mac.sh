@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# != 2 || -z "${MCCAD_MAC_NOTARY_PROFILE:-}" ]]; then
-    printf 'Set MCCAD_MAC_NOTARY_PROFILE and pass the signed Outpace CAD.app and its release output directory.\n' >&2
+    printf 'Set MCCAD_MAC_NOTARY_PROFILE and pass the signed Outpace.app and its release output directory.\n' >&2
     exit 2
 fi
 app=$1
@@ -49,12 +49,12 @@ fi
 /usr/bin/xcrun stapler staple "$app"
 /usr/bin/xcrun stapler validate "$app"
 /usr/sbin/spctl --assess --type execute --verbose=4 "$app"
-/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$staging/Outpace-CAD.zip"
-/usr/bin/ditto -x -k "$staging/Outpace-CAD.zip" "$staging/extracted"
+/usr/bin/ditto -c -k --sequesterRsrc --keepParent "$app" "$staging/Outpace.zip"
+/usr/bin/ditto -x -k "$staging/Outpace.zip" "$staging/extracted"
 extracted="$staging/extracted/$(basename "$app")"
 /usr/bin/codesign --verify --deep --strict "$extracted"
 /usr/bin/xcrun stapler validate "$extracted"
 /usr/sbin/spctl --assess --type execute --verbose=4 "$extracted"
-(cd "$staging" && /usr/bin/shasum -a 256 Outpace-CAD.zip > Outpace-CAD.zip.sha256)
-mv "$staging/Outpace-CAD.zip" "$staging/Outpace-CAD.zip.sha256" "$out/"
-printf '%s/Outpace-CAD.zip\n' "$out"
+(cd "$staging" && /usr/bin/shasum -a 256 Outpace.zip > Outpace.zip.sha256)
+mv "$staging/Outpace.zip" "$staging/Outpace.zip.sha256" "$out/"
+printf '%s/Outpace.zip\n' "$out"

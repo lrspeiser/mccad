@@ -6,7 +6,7 @@ McCAD runs three-dimensional linear-elastic cases on a solid occurrence from an 
 
 ## Run the cantilever example
 
-From a checkout with the `fea` extra installed, run `python -m examples.structural_bench /path/to/empty-workspace`. To run against the Mac app's packaged MCP server, add `--app-executable /Applications/McCAD.app/Contents/MacOS/McCAD`. The replay builds and accepts both model revisions, runs both mesh settings on each revision and writes their tool receipts to `trace.json`.
+From a checkout with the `fea` extra installed, run `python -m examples.structural_bench /path/to/empty-workspace`. To run against the Mac app's packaged MCP server, add `--app-executable /Applications/Outpace.app/Contents/MacOS/McCAD`. The replay builds and accepts both model revisions, runs both mesh settings on each revision and writes their tool receipts to `trace.json`.
 
 | 80 N cantilever load | 6 mm arm | 12 mm arm |
 | --- | ---: | ---: |

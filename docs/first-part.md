@@ -16,7 +16,7 @@ After the [local install](revisions.md#install), choose an empty demo workspace.
 uv run --locked python -m examples.first_part out/optical-locator
 ```
 
-Add `--app-executable /path/to/McCAD.app/Contents/MacOS/McCAD` to use the bundled Mac engine. With the app running against the same `MCCAD_OUT`, you can inspect the preview and final model in the window. The script keeps account credentials and signing keys out of the export. Use `artifact_read` to transfer individual files from a running workspace.
+Add `--app-executable /path/to/Outpace.app/Contents/MacOS/McCAD` to use the bundled Mac engine. With the app running against the same `MCCAD_OUT`, you can inspect the preview and final model in the window. The script keeps account credentials and signing keys out of the export. Use `artifact_read` to transfer individual files from a running workspace.
 
 | Step | MCP | HTTP |
 |---|---|---|

@@ -92,7 +92,7 @@ async def ollama_turn(request, session, emit):
             "type": "function",
             "function": {
                 "name": "cad_tool_schema",
-                "description": "Look up the full parameter schema for one Outpace CAD tool.",
+                "description": "Look up the full parameter schema for one Outpace tool.",
                 "parameters": {
                     "type": "object",
                     "properties": {"name": {"type": "string"}},
@@ -162,7 +162,7 @@ async def ollama_turn(request, session, emit):
                                 "role": "user",
                                 "content": (
                                     request.text
-                                    + "\nStart with a Outpace CAD tool call. Read the pinned "
+                                    + "\nStart with an Outpace tool call. Read the pinned "
                                     "revision for an edit or stage a checked preview for a new design. "
                                     "If an engineering decision is missing, call clarify_design."
                                 ),

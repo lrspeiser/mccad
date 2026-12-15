@@ -157,7 +157,7 @@ def finder_open(app, executable, out, archive, revision):
                     check(built["solids"] == 2, "Finder did not open both folded guard solids")
                     return {"revision": revision, "solids": built["solids"], "run": state["run"]}
             time.sleep(0.25)
-        raise RuntimeError("Launch Services did not open the archive in the Outpace CAD viewer")
+        raise RuntimeError("Launch Services did not open the archive in the Outpace viewer")
     finally:
         for pid in app_processes(executable):
             try:

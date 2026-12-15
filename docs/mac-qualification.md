@@ -25,9 +25,9 @@ The rendered models come from the checked viewer outputs for the original, clash
 Build the current candidate with a Developer ID Application signature. Use separate, previously built app bundles and fresh output directories. The recipe uses the named credentials already stored by `notarytool` in the Mac Keychain. Rerunning notarization with the same app signature and output directory waits on the recorded submission.
 
 ```sh
-MCCAD_MAC_NOTARY_PROFILE='profile-name' /bin/bash desktop/notarize-mac.sh /path/to/current/McCAD.app /path/to/release
-uv run --locked python -m desktop.qualify /path/to/previous/McCAD.app /path/to/current/McCAD.app /path/to/offline-check
-uv run --locked python -m examples.team_review --app /path/to/current/McCAD.app/Contents/MacOS/McCAD --output /path/to/team-check
+MCCAD_MAC_NOTARY_PROFILE='profile-name' /bin/bash desktop/notarize-mac.sh /path/to/current/Outpace.app /path/to/release
+uv run --locked python -m desktop.qualify /path/to/previous/McCAD.app /path/to/current/Outpace.app /path/to/offline-check
+uv run --locked python -m examples.team_review --app /path/to/current/Outpace.app/Contents/MacOS/McCAD --output /path/to/team-check
 .tools/film/bin/python -m examples.film.mac_pilot /path/to/offline-check /path/to/mac-pilot.mp4
 ```
 

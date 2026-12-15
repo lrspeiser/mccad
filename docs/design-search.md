@@ -84,4 +84,4 @@ uv sync --extra fea
 uv run python -m examples.study_search --output /tmp/mccad-support-study
 ```
 
-For a packaged Apple silicon app, pass `--app /path/to/McCAD.app/Contents/MacOS/McCAD`. The comparison reconnects after submission to verify that the desktop MCP process can exit while the jobs continue.
+For a packaged Apple silicon app, pass `--app /path/to/Outpace.app/Contents/MacOS/McCAD`. The comparison reconnects after submission to verify that the desktop MCP process can exit while the jobs continue.

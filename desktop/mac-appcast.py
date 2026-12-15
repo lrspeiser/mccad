@@ -1,4 +1,4 @@
-"""Sign an Outpace CAD update ZIP and produce its signed Sparkle appcast."""
+"""Sign an Outpace update ZIP and produce its signed Sparkle appcast."""
 
 import argparse
 import plistlib
@@ -37,11 +37,11 @@ def sign_release(archive, output):
         names = release.namelist()
         candidates = [
             f"{bundle}/Contents/Info.plist"
-            for bundle in ("Outpace CAD.app", "McCAD.app")
+            for bundle in ("Outpace.app", "Outpace CAD.app", "McCAD.app")
             if f"{bundle}/Contents/Info.plist" in names
         ]
         if len(candidates) != 1:
-            raise ValueError("The ZIP must contain one Outpace CAD app bundle.")
+            raise ValueError("The ZIP must contain one Outpace app bundle.")
         metadata = plistlib.loads(release.read(candidates[0]))
     source_metadata = plistlib.loads((DESKTOP / "Info.plist").read_bytes())
     if (
@@ -53,7 +53,7 @@ def sign_release(archive, output):
         or not metadata.get("SUVerifyUpdateBeforeExtraction")
     ):
         raise ValueError(
-            "The ZIP does not contain Outpace CAD with the production signing configuration."
+            "The ZIP does not contain Outpace with the production signing configuration."
         )
     version = metadata["CFBundleShortVersionString"]
     build = int(metadata["CFBundleVersion"])
@@ -71,11 +71,11 @@ def sign_release(archive, output):
     xml.register_namespace("sparkle", FEED_NS)
     feed = xml.Element("rss", {"version": "2.0"})
     channel = xml.SubElement(feed, "channel")
-    xml.SubElement(channel, "title").text = "Outpace CAD for Mac"
+    xml.SubElement(channel, "title").text = "Outpace for Mac"
     xml.SubElement(channel, "link").text = RELEASE_URL
     xml.SubElement(channel, sparkle("bundleIdentifier")).text = BUNDLE
     item = xml.SubElement(channel, "item")
-    xml.SubElement(item, "title").text = f"Outpace CAD {version}"
+    xml.SubElement(item, "title").text = f"Outpace {version}"
     xml.SubElement(item, "link").text = f"{RELEASE_URL}/tag/mac-v{version}"
     xml.SubElement(item, "pubDate").text = format_datetime(datetime.now(UTC), usegmt=True)
     xml.SubElement(item, sparkle("version")).text = str(build)
@@ -103,7 +103,7 @@ def sign_release(archive, output):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("archive", type=Path, help="The final notarized Outpace-CAD.zip")
+    cli.add_argument("archive", type=Path, help="The final notarized Outpace.zip")
     cli.add_argument("--output", type=Path, default=DESKTOP / "updates" / "appcast.xml")
     args = cli.parse_args()
     sign_release(args.archive.resolve(), args.output.resolve())

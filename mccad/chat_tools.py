@@ -251,7 +251,7 @@ def profile(path: Path):
 
     @server.tool()
     def motion_run(request: MotionCase) -> dict[str, object]:
-        """Check mate travel on the attached revision and open signed evidence in Outpace CAD."""
+        """Check mate travel on the attached revision and open signed evidence in Outpace."""
         check_motion_context(request)
         result = run_native_motion(request)
         desktop_present(Present(handle=result["handle"]))
@@ -275,7 +275,7 @@ def profile(path: Path):
 
     @server.tool()
     def geometry_measure(request: GeometryMeasure) -> dict[str, object]:
-        """Measure checked CAD on the attached revision and present a published report in Outpace CAD."""
+        """Measure checked CAD on the attached revision and present a published report in Outpace."""
         check_native_context(request)
         result = measure_geometry(request)
         bundle = result.pop("bundle", None)
@@ -475,7 +475,7 @@ def profile(path: Path):
 
     @server.tool()
     def thermal_run(request: RunThermal) -> dict[str, object]:
-        """Solve the thermal plan on two meshes and show the temperature field in Outpace CAD."""
+        """Solve the thermal plan on two meshes and show the temperature field in Outpace."""
         check_thermal_context(request.plan)
         result = run_thermal(request)
         desktop_present(Present(handle=result["handle"]))

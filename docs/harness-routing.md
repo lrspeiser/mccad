@@ -26,4 +26,4 @@ Pass the checked harness handle, two distinct wire IDs, a source voltage and a r
 
 The sensor harness demo authors its guard and enclosure, imports and moves the KiCad connector, and tests three cable options. The direct cable hits the guard. A detour with 2 mm bends fails the 4 mm requirement. The 4 mm detour clears with a 68.13 mm centerline and 1.50 mm nearest modeled gap. Its 5 V, 15 Ω DC example has a 15.8 mV wire drop.
 
-Reproduce it with `python -m examples.harness_route /path/to/empty-workspace --ngspice`. Use `--app-executable /Applications/McCAD.app/Contents/MacOS/McCAD` for the bundled engine. The demonstration uses declared crimp and contact inputs.
+Reproduce it with `python -m examples.harness_route /path/to/empty-workspace --ngspice`. Use `--app-executable /Applications/Outpace.app/Contents/MacOS/McCAD` for the bundled engine. The demonstration uses declared crimp and contact inputs.

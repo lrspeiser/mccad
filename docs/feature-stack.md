@@ -38,4 +38,4 @@ uv run --locked python -m examples.feature_stack out/counterbore-fixture
   out/counterbore-fixture out/counterbore-fixture/replay.mp4
 ```
 
-Use a new workspace. The replay accepts `--app-executable /path/to/McCAD.app/Contents/MacOS/McCAD` to test the bundled Mac MCP server. See the [film setup](milestones.md#reproduce-the-film) for rendering.
+Use a new workspace. The replay accepts `--app-executable /path/to/Outpace.app/Contents/MacOS/McCAD` to test the bundled Mac MCP server. See the [film setup](milestones.md#reproduce-the-film) for rendering.

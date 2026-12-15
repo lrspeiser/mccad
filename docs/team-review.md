@@ -37,7 +37,7 @@ Team mode uses a separate project store under `$MCCAD_OUT/.team`. To migrate a l
 {
   "mcpServers": {
     "mccad-team": {
-      "command": "/Applications/McCAD.app/Contents/MacOS/McCAD",
+      "command": "/Applications/Outpace.app/Contents/MacOS/McCAD",
       "args": ["--team-mcp"],
       "env": {
         "MCCAD_TEAM_URL": "https://cad.example.net:8765",

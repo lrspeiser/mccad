@@ -24,9 +24,9 @@ Create previews through the normal CAD editing tools and use `change_commit` to 
 Run a signed McCAD window in the test workspace, then run the replay against the same workspace.
 
 ```sh
-MCCAD_OUT=/tmp/mccad-compare /Applications/McCAD.app/Contents/MacOS/McCAD
+MCCAD_OUT=/tmp/mccad-compare /Applications/Outpace.app/Contents/MacOS/McCAD
 uv run python -m examples.viewer_review --output /tmp/mccad-compare \
-  --app /Applications/McCAD.app/Contents/MacOS/McCAD --wait-for-viewer
+  --app /Applications/Outpace.app/Contents/MacOS/McCAD --wait-for-viewer
 ```
 
 The replay opens the accepted fixture, compares an 82 mm plate preview with a 60 mm repair, and highlights the two occurrences behind the **2,016 mm³** interference. It checks the shared camera and section through live receipts, applies the repaired preview, and reopens two valid STEP solids separated by **15 mm**. The exported project includes the original accepted design and its repair.
