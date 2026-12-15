@@ -1,6 +1,6 @@
 # Outpace CAD
 
-[outpace.is](https://outpace.is/) · **[Download the previous Mac pilot ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.7/McCAD.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.7 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.7)
+[outpace.is](https://outpace.is/) · **[Download Outpace CAD for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.8/Outpace-CAD.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.8 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.8)
 
 Describe a part or assembly in chat. Outpace CAD builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
 
@@ -8,7 +8,7 @@ Describe a part or assembly in chat. Outpace CAD builds a 3D model, checks the g
 
 ## Make your first part
 
-1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.7 pilot is bundled under its previous name, McCAD. The viewer and CAD engine run on your Mac. You do not need to host a server.
+1. **Install the app.** Unzip the download, move Outpace CAD to Applications and open it. The viewer and CAD engine run on your Mac. You do not need to host a server.
 2. **Choose how to start.** To look around offline, open the [sensor fixture](examples/sensor-fixture.mccad) with **Open CAD**. To design in chat, install [Codex](https://developers.openai.com/codex/quickstart), sign in with ChatGPT and choose **ChatGPT via Codex**. Each send shares relevant design context with OpenAI and uses your plan.
 3. **Start a project.** Choose **New** in Projects. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
 
@@ -40,7 +40,7 @@ Give the agent dimensions, units, intended loads and fixed interfaces when you k
 
 **The Mac download** includes the local engine, viewer, project chat, editable previews, STEP export and an MCP connector. Open **Connect agent** to copy the configuration for an external chat client. Turn on **Follow agent** to see new CAD in the window. [Mac guide](docs/mac-app.md) · [Troubleshooting chat](docs/chat-providers.md)
 
-**[The development branch](https://github.com/lrspeiser/mccad/tree/mccad-workspace-cost)** adds the project drawer, shared brief, options, checks, vendor pricing, history and live CAD progress. Its newer work includes queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. These changes are separate from the 0.19.7 download. [See the X2i design and its limitations](https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/x2i-workspace-qualification.md)
+**[The development branch](https://github.com/lrspeiser/mccad/tree/mccad-workspace-cost)** adds the project drawer, shared brief, options, checks, vendor pricing, history and live CAD progress. Its newer work includes queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. These changes are separate from the 0.19.8 download. [See the X2i design and its limitations](https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/x2i-workspace-qualification.md)
 
 ### Try the newer workflow on the development branch
 

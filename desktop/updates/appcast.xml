@@ -2,20 +2,20 @@
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
-    <title>McCAD for Mac</title>
+    <title>Outpace CAD for Mac</title>
     <link>https://github.com/lrspeiser/mccad/releases</link>
     <sparkle:bundleIdentifier>com.mccad.desktop</sparkle:bundleIdentifier>
     <item>
-      <title>McCAD 0.19.7</title>
-      <link>https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.7</link>
-      <pubDate>Mon, 14 Dec 2026 20:31:04 GMT</pubDate>
-      <sparkle:version>26</sparkle:version>
-      <sparkle:shortVersionString>0.19.7</sparkle:shortVersionString>
+      <title>Outpace CAD 0.19.8</title>
+      <link>https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.8</link>
+      <pubDate>Tue, 15 Dec 2026 17:30:09 GMT</pubDate>
+      <sparkle:version>27</sparkle:version>
+      <sparkle:shortVersionString>0.19.8</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.7/McCAD.zip" length="479592846" type="application/octet-stream" sparkle:edSignature="/oRdDO1UhekjuxAnS8HrPxJJszTw4oLvnm9nnI9EqA/U5RGtcwm5z9apzkf3luS1wYhgL6yDqLIPM6LoUgE4Aw=="></enclosure>
+      <enclosure url="https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.8/Outpace-CAD.zip" length="490318562" type="application/octet-stream" sparkle:edSignature="XgMNL1pPkpSXhLuufQdkl/DAg7Xe47VPFwFesnRyiLK4FanXgksqjc2xehV+YEnmGEE83Bo0t6avYyEI3vNdCA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: rkbGvBIh3buxVkyGUNzJJ0bNzuYwCbMbVNbv7q8bukd7ZN3R1r2oSM88EJZSFkv/8oKlOOSRLe0gKGbkflKzAA==
-length: 1229
+edSignature: XQ5d7NLHutYbia5O0nHfrPyHi6nyKUS493fKieiOyIQ06T39PxGkerrufObSS9xGrkDiNmIeC7nWumgp3X2fDA==
+length: 1247
 -->

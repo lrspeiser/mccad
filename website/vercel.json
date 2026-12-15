@@ -1,11 +1,3 @@
 {
-  "framework": null,
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{"type": "host", "value": "www.outpace.is"}],
-      "destination": "https://outpace.is/:path*",
-      "permanent": true
-    }
-  ]
+  "framework": null
 }

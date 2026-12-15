@@ -1,6 +1,6 @@
-# McCAD example library
+# Outpace CAD example library
 
-[Download McCAD and start a project](README.md) · [Mac guide](docs/mac-app.md) · [Developer setup](#run-locally)
+[Download Outpace CAD and start a project](README.md) · [Mac guide](docs/mac-app.md) · [Developer setup](#run-locally)
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
