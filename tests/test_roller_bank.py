@@ -69,3 +69,33 @@ def test_bank_registration_and_clear_start():
         )
     with pytest.raises(ValidationError, match="layout"):
         BankStudy(**args, replay_layout="a")
+
+
+def test_angled_wheel_geometry_and_calibration():
+    from mccad.roller_recovery import match, speed_fit
+    from mccad.roller_requests import AngledWheel, DriveProgram, RailSearch
+    from mccad.roller_scene import wheel
+
+    body = cq.Solid.makeCylinder(20, 30, (10, 20, 30), (0, 3, 4))
+    spec = AngledWheel(instance="hub", hub_mm=40, ratio=-0.6, free_axis=0.8)
+    r, d = wheel(body, spec, np.eye(3), np.array([10, 20, 30]))
+    assert r["axis"] == pytest.approx([0, 0.6, 0.8])
+    assert r["diameter_mm"] == pytest.approx(40)
+    assert d["center"] == pytest.approx([0, 0.009, 0.012])
+    assert d["free_axis"] == pytest.approx(0.8)
+    with pytest.raises(ValueError, match="hub"):
+        wheel(body, spec.model_copy(update={"hub_mm": 10}), np.eye(3), np.zeros(3))
+    assert speed_fit([[1, 0.8], [2, 1.6], [3, 2.4]])["gain"] == pytest.approx(0.8)
+    assert not match({"resumed_intervals_s": [], "gap_s": 7}, 7, 1)
+    assert match({"resumed_intervals_s": [[2, 9]]}, 7, 0.1)
+    with pytest.raises(ValidationError, match="increasing"):
+        DriveProgram(name="Reverse", changes=[[0.3, 0], [0.1, 1]])
+    with pytest.raises(ValidationError, match="nominal"):
+        RailSearch(
+            handle="f" * 32 + "." + "e" * 64,
+            rails=[{"stations_mm": [[0, 1, 2], [4, 1, 2]]}],
+            bottom_mm=12,
+            height_mm=20,
+            thickness_mm=4,
+            wheel_scales=[-1.0],
+        )

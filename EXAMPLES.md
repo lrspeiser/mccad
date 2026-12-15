@@ -6,6 +6,8 @@ These examples span several releases. Each replay or dataset shows a specific bu
 
 ## Video tracking and CAD diagnosis
 
+**Investigate a feed interruption.** [Compare continuous drive with a pause](examples/milestones/88-drive-interruptions.mp4), [screen new guides against installed CAD](examples/milestones/89-guide-clearance.mp4) and [replay a failure at smaller time steps](docs/roller-recovery.md).
+
 **Check an installed roller bank.** [Measure the STEP surfaces](examples/milestones/86-roller-survey.mp4), [compare guide options](examples/milestones/87-roller-table.mp4) and [reproduce the study through MCP](docs/roller-bank.md).
 
 [83 · Multi-camera recovery](examples/milestones/83-stereo-recovery.mp4) · [84 · Stacked loads](examples/milestones/84-spatial-transfer.mp4) · [85 · Drive controls](examples/milestones/85-roller-controls.mp4) · [Run the two synthetic product studies](docs/spatial-contact.md)

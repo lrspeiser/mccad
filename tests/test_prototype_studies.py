@@ -255,6 +255,43 @@ def test_roller_table_http(tmp_path, monkeypatch):
         assert (
             survey["handle"] not in (tmp_path / "v2" / study["run"] / "settings.json").read_text()
         )
+        case = bank["roller_recovery"] | {
+            "handle": survey["handle"],
+            "material_handle": material["handle"],
+        }
+        call("roller/recovery", case | {"handle": contact["handle"]}, 422)
+        recovery = call("roller/recovery", case)
+        assert len(recovery["summary"]["scores"]) == 2
+        assert recovery["summary"]["material"] == "synthetic"
+        assert "recovery.mp4" in recovery["sha256"]
+        proposal = bank["roller_redesign"] | {"handle": recovery["handle"]}
+        design = call("roller/redesign", proposal)
+        assert design["summary"]["simulated_candidates"] >= 3
+        assert {"fit.json", "guides.mp4", "redesign.mp4", "scores.csv"} <= design["sha256"].keys()
+        assert design["summary"]["lead"] + ".step" in design["sha256"]
+        assert all(
+            r["eventual"] + r["lost"] + r["remaining"] == r["attempts"]
+            for r in design["summary"]["scores"]
+        )
+        replay_request = {
+            "handle": recovery["handle"],
+            "index": 0,
+            "design_handle": design["handle"],
+        }
+        call("roller/replay", replay_request | {"index": 500}, 422)
+        replay = call("roller/replay", replay_request)
+        assert "resolution.mp4" in replay["sha256"]
+        assert len(replay["summary"]["scores"]) == 8
+        assert (
+            design["handle"] not in (tmp_path / "v2" / replay["run"] / "settings.json").read_text()
+        )
+        blocked = call(
+            "roller/redesign",
+            proposal | {"bottom_mm": 0, "rails": [{"stations_mm": [[0, 55, 55], [38, 55, 55]]}]},
+        )
+        assert not blocked["summary"]["finalists"] and not any(
+            f.endswith(".step") for f in blocked["sha256"]
+        )
         review = call(
             "video/signals",
             signals() | {"handle": initial["handle"], "window": {"start_s": 1, "end_s": 4}},

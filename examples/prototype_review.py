@@ -21,6 +21,9 @@ async def run(args):
         "guide_study",
         "material_identify",
         "roller_survey",
+        "roller_recovery",
+        "roller_redesign",
+        "roller_replay",
         "roller_compare",
         "transfer_3d",
         "transfer_redesign",
@@ -43,6 +46,13 @@ async def run(args):
         )
     if "roller_compare" in spec and not {"roller_survey", "transfer_3d"} <= spec.keys():
         raise ValueError("A roller comparison requires a CAD survey and a 3D transfer reference")
+    if (
+        ("roller_redesign" in spec or "roller_replay" in spec)
+        and "roller_recovery" not in spec
+        or "roller_recovery" in spec
+        and "roller_survey" not in spec
+    ):
+        raise ValueError("Run roller_survey before recovery, then redesign")
     folder = args.output.resolve()
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     env = None if args.exe else {"PYTHONPATH": os.getenv("PYTHONPATH", "")}
@@ -103,10 +113,28 @@ async def run(args):
         if "roller_compare" in spec:
             if "replay_layout" in spec["roller_compare"]:
                 spec["roller_compare"]["track_handle"] = source_handle
-            await stage(
+            comparison = await stage(
                 "roller_compare",
                 spec["roller_compare"] | {"handle": reference, "survey_handle": survey},
             )
+        if "roller_recovery" in spec:
+            scenario = spec["roller_recovery"] | {"handle": survey}
+            if "material_identify" in spec and "material" not in scenario:
+                scenario["material_handle"] = material
+            if "gap_s" not in scenario and "roller_compare" in spec:
+                scenario["reference_handle"] = comparison
+                if "replay_layout" in spec["roller_compare"]:
+                    scenario["track_handle"] = source_handle
+            run_handle = await stage("roller_recovery", scenario)
+            if "roller_redesign" in spec:
+                design = await stage(
+                    "roller_redesign", spec["roller_redesign"] | {"handle": run_handle}
+                )
+            if "roller_replay" in spec:
+                replay = spec["roller_replay"] | {"handle": run_handle}
+                if "roller_redesign" in spec:
+                    replay["design_handle"] = design
+                await stage("roller_replay", replay)
         if "drive_redesign" in spec:
             await stage("drive_redesign", spec["drive_redesign"])
 

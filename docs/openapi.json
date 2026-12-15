@@ -1067,6 +1067,150 @@
         }
       }
     },
+    "/v2/roller/replay": {
+      "post": {
+        "operationId": "rollerReplay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolutionStudy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/roller/recovery": {
+      "post": {
+        "operationId": "rollerRecovery",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recovery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/roller/redesign": {
+      "post": {
+        "operationId": "rollerRedesign",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RailSearch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/roller/compare": {
       "post": {
         "operationId": "rollerCompare",
@@ -9156,6 +9300,45 @@
         "title": "AngleLock",
         "type": "object"
       },
+      "AngledWheel": {
+        "additionalProperties": false,
+        "properties": {
+          "instance": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Instance",
+            "type": "string"
+          },
+          "hub_mm": {
+            "description": "Diameter of a coaxial cylindrical feature, used to find the installed axis",
+            "exclusiveMinimum": 0,
+            "maximum": 5000,
+            "title": "Hub Mm",
+            "type": "number"
+          },
+          "ratio": {
+            "description": "Signed speed ratio about the measured axis. Positive drives the +X shaft top toward +Y.",
+            "maximum": 8,
+            "minimum": -8,
+            "title": "Ratio",
+            "type": "number"
+          },
+          "free_axis": {
+            "default": 0,
+            "description": "Fraction of tangential shaft-direction friction released by passive rollers",
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Free Axis",
+            "type": "number"
+          }
+        },
+        "required": [
+          "instance",
+          "hub_mm",
+          "ratio"
+        ],
+        "title": "AngledWheel",
+        "type": "object"
+      },
       "Arc": {
         "additionalProperties": false,
         "properties": {
@@ -13340,6 +13523,37 @@
           "values"
         ],
         "title": "DriveMate",
+        "type": "object"
+      },
+      "DriveProgram": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "changes": {
+            "description": "Seconds after first passage and new speed multiplier, held until next change",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "changes"
+        ],
+        "title": "DriveProgram",
         "type": "object"
       },
       "DriveSpec": {
@@ -22647,6 +22861,171 @@
         "title": "Quantity",
         "type": "object"
       },
+      "Rail": {
+        "additionalProperties": false,
+        "properties": {
+          "stations_mm": {
+            "description": "Local [downstream y, min x, max x] at each station along a rail",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 12,
+            "minItems": 2,
+            "title": "Stations Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "stations_mm"
+        ],
+        "title": "Rail",
+        "type": "object"
+      },
+      "RailSearch": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "description": "Signed roller_recovery result with baseline and common trials",
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "rails": {
+            "items": {
+              "$ref": "#/components/schemas/Rail"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Rails",
+            "type": "array"
+          },
+          "bottom_mm": {
+            "maximum": 100000,
+            "minimum": -100000,
+            "title": "Bottom Mm",
+            "type": "number"
+          },
+          "height_mm": {
+            "maximum": 3000,
+            "minimum": 0.2,
+            "title": "Height Mm",
+            "type": "number"
+          },
+          "thickness_mm": {
+            "maximum": 100,
+            "minimum": 0.2,
+            "title": "Thickness Mm",
+            "type": "number"
+          },
+          "clearance_mm": {
+            "default": 1.0,
+            "exclusiveMinimum": 0,
+            "maximum": 50,
+            "title": "Clearance Mm",
+            "type": "number"
+          },
+          "candidates": {
+            "default": 200,
+            "maximum": 400,
+            "minimum": 3,
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "finalists": {
+            "default": 3,
+            "maximum": 6,
+            "minimum": 1,
+            "title": "Finalists",
+            "type": "integer"
+          },
+          "validation_seed": {
+            "anyOf": [
+              {
+                "maximum": 200000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Validation Seed"
+          },
+          "loss_penalty": {
+            "default": 1,
+            "description": "Exit-equivalent penalty per loss during search",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "Loss Penalty",
+            "type": "number"
+          },
+          "wheel_scales": {
+            "description": "Training only. Test changes to angled wheel speeds and signs, including nominal 1.",
+            "items": {
+              "maximum": 2,
+              "minimum": -2,
+              "type": "number"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Wheel Scales",
+            "type": "array"
+          },
+          "training_blocks": {
+            "default": 1,
+            "maximum": 5,
+            "minimum": 1,
+            "title": "Training Blocks",
+            "type": "integer"
+          },
+          "search_s": {
+            "default": 4,
+            "exclusiveMinimum": 0,
+            "maximum": 20,
+            "title": "Search S",
+            "type": "number"
+          },
+          "seed": {
+            "default": 10438,
+            "maximum": 100000000,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "validation_blocks": {
+            "default": 6,
+            "maximum": 32,
+            "minimum": 2,
+            "title": "Validation Blocks",
+            "type": "integer"
+          },
+          "shifts_mm": {
+            "description": "Lateral installation offsets for fit and flow checks",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Shifts Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "rails",
+          "bottom_mm",
+          "height_mm",
+          "thickness_mm"
+        ],
+        "title": "RailSearch",
+        "type": "object"
+      },
       "Ratio": {
         "additionalProperties": false,
         "properties": {
@@ -22907,6 +23286,278 @@
           "revision"
         ],
         "title": "Recheck",
+        "type": "object"
+      },
+      "Recovery": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "description": "roller_survey result",
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "reference_handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional roller_compare result with an observed interruption and the same survey",
+            "title": "Reference Handle"
+          },
+          "track_handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Track Handle"
+          },
+          "gap_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 30,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gap S"
+          },
+          "tolerance_s": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 5,
+            "title": "Tolerance S",
+            "type": "number"
+          },
+          "origin_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "across": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Across",
+            "type": "array"
+          },
+          "forward": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Forward",
+            "type": "array"
+          },
+          "wheels": {
+            "items": {
+              "$ref": "#/components/schemas/AngledWheel"
+            },
+            "maxItems": 16,
+            "title": "Wheels",
+            "type": "array"
+          },
+          "boundaries": {
+            "description": "Stationary STEP bodies for triangle contact",
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+              "type": "string"
+            },
+            "maxItems": 48,
+            "title": "Boundaries",
+            "type": "array"
+          },
+          "region_mm": {
+            "description": "Local lower and upper center limits. Leaving the box counts as a loss.",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Region Mm",
+            "type": "array"
+          },
+          "queue_mm": {
+            "description": "Local box which must stay occupied between two accepted exits",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Queue Mm",
+            "type": "array"
+          },
+          "gate_mm": {
+            "description": "Local outlet x, downstream y, x half width, low z and high z",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "title": "Gate Mm",
+            "type": "array"
+          },
+          "material": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Compliance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "material_handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Material Handle"
+          },
+          "drive_samples": {
+            "description": "Optional [commanded, measured] line speeds in m/s to fit a common forward gain",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 200,
+            "title": "Drive Samples",
+            "type": "array"
+          },
+          "layouts": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Layouts",
+            "type": "array"
+          },
+          "speeds_m_s": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 4,
+              "type": "number"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Speeds M S",
+            "type": "array"
+          },
+          "programs": {
+            "items": {
+              "$ref": "#/components/schemas/DriveProgram"
+            },
+            "maxItems": 4,
+            "title": "Programs",
+            "type": "array"
+          },
+          "repeats": {
+            "default": 5,
+            "maximum": 40,
+            "minimum": 1,
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "seed": {
+            "default": 48967,
+            "maximum": 100000000,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "duration_s": {
+            "default": 14,
+            "exclusiveMinimum": 0,
+            "maximum": 40,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "deadline_s": {
+            "default": 10,
+            "exclusiveMinimum": 0,
+            "maximum": 40,
+            "title": "Deadline S",
+            "type": "number"
+          },
+          "step_ms": {
+            "default": 1,
+            "maximum": 1.25,
+            "minimum": 0.25,
+            "title": "Step Ms",
+            "type": "number"
+          },
+          "torque_nm": {
+            "default": 0.7,
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Torque Nm",
+            "type": "number"
+          },
+          "roller_mass_kg": {
+            "default": 0.2,
+            "exclusiveMinimum": 0.001,
+            "maximum": 80,
+            "title": "Roller Mass Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "handle",
+          "origin_mm",
+          "across",
+          "forward",
+          "region_mm",
+          "queue_mm",
+          "gate_mm",
+          "layouts",
+          "speeds_m_s"
+        ],
+        "title": "Recovery",
         "type": "object"
       },
       "RectangularPocket": {
@@ -23829,6 +24480,58 @@
           "radius_mm"
         ],
         "title": "Reserve",
+        "type": "object"
+      },
+      "ResolutionStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "description": "Original signed roller_recovery result",
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "design_handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Supply a related roller_redesign result to replay a held-out load",
+            "title": "Design Handle"
+          },
+          "index": {
+            "description": "Zero-based release index in the study",
+            "maximum": 100000,
+            "minimum": 0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional CAD-clear finalist. Defaults to the training leader.",
+            "title": "Candidate"
+          }
+        },
+        "required": [
+          "handle",
+          "index"
+        ],
+        "title": "ResolutionStudy",
         "type": "object"
       },
       "ResolveComment": {

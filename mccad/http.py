@@ -244,6 +244,14 @@ from .robot_hybrid import RobotHybrid, robot_hybrid_preview
 from .robot_inputs import RobotHistory, robot_inputs
 from .robot_systems import Inventory, MountCheck, robot_mount_check, robot_subsystems
 from .robot_video import VideoReview, robot_video_review
+from .roller_requests import (
+    RailSearch,
+    Recovery,
+    ResolutionStudy,
+    roller_recovery,
+    roller_redesign,
+    roller_replay,
+)
 from .roller_studies import BankStudy, Survey, roller_compare, roller_survey
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
@@ -320,6 +328,9 @@ COMMANDS = {
     "/v2/robots/motion/pose": (Repose, robot_motion_pose),
     "/v2/robots/motion/compare": (Comparison, robot_motion_compare),
     "/v2/roller/survey": (Survey, roller_survey),
+    "/v2/roller/replay": (ResolutionStudy, roller_replay),
+    "/v2/roller/recovery": (Recovery, roller_recovery),
+    "/v2/roller/redesign": (RailSearch, roller_redesign),
     "/v2/roller/compare": (BankStudy, roller_compare),
     "/v2/material/identify": (CompressionTest, material_identify),
     "/v2/transfer/3d": (Transfer3D, transfer_3d),

@@ -18,6 +18,14 @@ fn main() {
         }
         return;
     }
+    if command.as_deref() == Some("--contact-scene") {
+        print_result(
+            serde_json::from_reader(io::stdin().lock().take(32_000_000))
+                .map_err(|e| e.to_string())
+                .and_then(contact::scene),
+        );
+        return;
+    }
     let input = io::stdin().lock().take(1_048_577);
     if command.as_deref() == Some("--contact-3d") {
         print_result(

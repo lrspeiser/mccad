@@ -1,6 +1,9 @@
 //! Explicit, dissipative soft-sphere contact in SI units. No imposed centerline motion.
+mod surface;
 use serde::{Deserialize, Serialize};
 use std::ops::{Add, Mul, Neg, Sub};
+use surface::Node;
+pub use surface::scene;
 
 #[derive(Clone, Copy, Default, Serialize, Deserialize, Debug)]
 struct V(f64, f64, f64);
@@ -49,6 +52,11 @@ impl V {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Drum {
+    #[serde(default)]
+    axis: Option<V>,
+    #[serde(default)]
+    free_axis: f64,
+
     center: V,
     radius: f64,
     half: f64,
@@ -58,7 +66,14 @@ struct Drum {
 #[serde(deny_unknown_fields)]
 struct Bank {
     drums: Vec<Drum>,
-    // The local X axis is parallel to all shafts. Local Y points downstream.
+    // A program starts on the first accepted exit. Times are relative seconds.
+    #[serde(default)]
+    program: Vec<[f64; 2]>,
+    #[serde(default)]
+    queue: Option<[V; 2]>,
+    #[serde(default)]
+    wall_bottom: f64,
+
     entry_velocity: V,
     lower: V,
     upper: V,
@@ -134,6 +149,10 @@ pub struct Outcome {
     drum_contact_s: Vec<f64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     drum_peak_n: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    surface_s: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    drive_trace: Vec<(f64, f64, Vec<f64>)>,
     trace: Vec<TraceFrame>,
 }
 struct Segment {
@@ -201,7 +220,11 @@ impl Case {
             normal,
         }
     }
+    #[cfg(test)]
     fn run(&self) -> Result<Outcome, String> {
+        self.simulate(&[])
+    }
+    fn simulate(&self, surfaces: &[Node]) -> Result<Outcome, String> {
         let d = self.diameter;
         let r = d / 2.;
         let dt = self.dt;
@@ -228,10 +251,22 @@ impl Case {
             && (drums.is_empty()
                 || drums.len() > 48
                 || self.crown != 0.
-                || drums.iter().any(|r| r.radius <= 0. || r.half <= 0.))
+                || drums.iter().any(|r| {
+                    r.radius <= 0.
+                        || r.half <= 0.
+                        || !(0.0..=1.).contains(&r.free_axis)
+                        || r.axis.is_some_and(|v| (v.norm() - 1.).abs() > 1e-7)
+                }))
         {
             return Err("Invalid roller bank".into());
         }
+        let bottom = self.bank.as_ref().map_or(0., |b| b.wall_bottom);
+        let queue = self.bank.as_ref().and_then(|b| b.queue);
+        let program = self.bank.as_ref().map_or(&[][..], |b| b.program.as_slice());
+        let mut first = None;
+        let mut command = 1.;
+        let mut key = 0;
+        let mut cache = vec![vec![(V::default(), 0.); surfaces.len()]; n];
         let goals: Vec<_> = drums
             .iter()
             .map(|r| -self.speed * r.ratio / r.radius)
@@ -270,6 +305,8 @@ impl Case {
             drum_contact_s: vec![0.; drums.len()],
             drum_peak_n: vec![0.; drums.len()],
             trace: vec![],
+            surface_s: vec![0.; surfaces.len()],
+            drive_trace: vec![],
         };
         let mut alive = vec![true; n];
         let inertia = 0.4 * self.mass * r * r;
@@ -298,6 +335,13 @@ impl Case {
             let t = step as f64 * dt;
             let mut load = 0.;
             torques.fill(0.);
+            if let Some(start) = first {
+                while key < program.len() && t - start + 1e-10 >= program[key][0] {
+                    command = program[key][1];
+                    key += 1;
+                }
+            }
+            let mut surface_hits = 0u64;
             let mut drum_hits = 0u64;
             let mut occupied = false;
             let mut pulse = false;
@@ -314,6 +358,7 @@ impl Case {
                 {
                     alive[j] = false;
                     out.exits[j] = Some(t);
+                    first.get_or_insert(t);
                     pulse = true;
                     continue;
                 }
@@ -337,10 +382,19 @@ impl Case {
                     alive[j] = false;
                     continue;
                 }
-                occupied |= b.p.0 >= -r
-                    && b.p.0 <= self.outlet + self.half_width
-                    && b.p.1 < self.finish
-                    && b.p.1.abs() < 1.2 * d;
+                occupied |= if let Some([lo, hi]) = queue {
+                    b.p.0 >= lo.0
+                        && b.p.0 <= hi.0
+                        && b.p.1 >= lo.1
+                        && b.p.1 <= hi.1
+                        && b.p.2 >= lo.2
+                        && b.p.2 <= hi.2
+                } else {
+                    b.p.0 >= -r
+                        && b.p.0 <= self.outlet + self.half_width
+                        && b.p.1 < self.finish
+                        && b.p.1.abs() < 1.2 * d
+                };
                 if out.contact_s[0] > 0. {
                     out.rebound = out.rebound.max((b.p.2 - r).max(0.));
                 }
@@ -351,7 +405,13 @@ impl Case {
                 b.f = V(0., 0., -9.81 * self.mass);
                 b.tau = V::default();
                 b.indent = 0.;
-                let mut apply = |delta: V, extra: f64, u: V, spin: V, kind: usize| -> V {
+                let mut apply = |delta: V,
+                                 extra: f64,
+                                 u: V,
+                                 spin: V,
+                                 kind: usize,
+                                 free: Option<(V, f64)>|
+                 -> V {
                     let dist = delta.norm();
                     let penetration = r + extra - dist;
                     if penetration <= 0. {
@@ -359,13 +419,22 @@ impl Case {
                     }
                     let normal = delta.unit();
                     let arm = normal * (-(r - penetration).max(0.));
-                    let h = self.response(
+                    let mut h = self.response(
                         penetration,
                         normal,
                         b.v + b.w.cross(arm) - u,
                         b.w - spin,
                         false,
                     );
+                    if let Some((axis, fraction)) = free {
+                        // Reduce axial traction in the tangent plane only.
+                        let tangent = axis - normal * axis.dot(normal);
+                        if tangent.dot(tangent) > 1e-8 {
+                            h.force = h.force
+                                - tangent
+                                    * (fraction * tangent.dot(h.force) / tangent.dot(tangent));
+                        }
+                    }
                     hits[kind] = true;
                     b.f = b.f + h.force;
                     b.tau = b.tau + arm.cross(h.force) + h.moment;
@@ -404,34 +473,67 @@ impl Case {
                             }
                         }
                     }
-                    apply(delta, 0., belt, V::default(), 0);
+                    apply(delta, 0., belt, V::default(), 0, None);
+                }
+                for (i, node) in surfaces.iter().enumerate() {
+                    // A distance lower bound remains valid until the particle moves by the margin.
+                    let cached = &mut cache[j][i];
+                    let shift = b.p - cached.0;
+                    if shift.dot(shift) < cached.1 {
+                        continue;
+                    }
+                    let reach = r * 1.2;
+                    let delta = node.query(b.p, reach);
+                    let margin = delta.map_or(reach, V::norm) - r;
+                    *cached = (b.p, margin.max(0.).powi(2));
+                    if let Some(q) = delta
+                        && margin < 0.
+                    {
+                        apply(q, 0., V::default(), V::default(), 1, None);
+                        surface_hits |= 1u64 << i;
+                    }
                 }
                 for wall in &walls {
-                    if b.p.2 <= self.height + r {
-                        let delta = wall_delta(b.p, wall, self.height, self.thickness / 2.);
+                    if b.p.2 <= bottom + self.height + r {
+                        let delta = wall_delta(
+                            b.p - V(0., 0., bottom),
+                            wall,
+                            self.height,
+                            self.thickness / 2.,
+                        );
                         if delta.dot(delta) < r * r {
-                            apply(delta, 0., V::default(), V::default(), 1);
+                            apply(delta, 0., V::default(), V::default(), 1, None);
                         }
                     }
                 }
                 // Finite, flat-ended rollers from CAD. No background bed force.
                 for (i, drum) in drums.iter().enumerate() {
                     let q = b.p - drum.center;
-                    if q.0.abs() > drum.half + r
-                        || q.1 * q.1 + q.2 * q.2 > (r + drum.radius).powi(2)
-                    {
+                    let dir = drum.axis.unwrap_or(V(1., 0., 0.));
+                    let axial = q.dot(dir);
+                    if axial.abs() > drum.half + r {
                         continue;
                     }
-                    let axis = V(q.0.clamp(-drum.half, drum.half), 0., 0.);
-                    let radial = V(0., q.1, q.2);
+                    let radial = q - dir * axial;
+                    if radial.dot(radial) > (r + drum.radius).powi(2) {
+                        continue;
+                    }
+                    let axis = dir * axial.clamp(-drum.half, drum.half);
                     let arm = radial.unit() * drum.radius.min(radial.norm());
                     let delta = q - axis - arm;
                     if delta.dot(delta) >= r * r {
                         continue;
                     }
-                    let spin = V(speeds[i], 0., 0.);
-                    let force = apply(delta, 0., spin.cross(arm), spin, 2);
-                    torques[i] -= arm.cross(force).0;
+                    let spin = dir * speeds[i];
+                    let force = apply(
+                        delta,
+                        0.,
+                        spin.cross(arm),
+                        spin,
+                        2,
+                        Some((dir, drum.free_axis)),
+                    );
+                    torques[i] -= arm.cross(force).dot(dir);
                     drum_hits |= 1u64 << i;
                     out.drum_peak_n[i] = out.drum_peak_n[i].max(force.norm());
                 }
@@ -448,7 +550,7 @@ impl Case {
                     let radial = V(0., delta.1, delta.2);
                     let arm = radial.unit() * self.roller_radius.min(radial.norm());
                     let spin = V(omega, 0., 0.);
-                    let force = apply(delta - arm, 0., spin.cross(arm), spin, 2);
+                    let force = apply(delta - arm, 0., spin.cross(arm), spin, 2, None);
                     load -= arm.cross(force).0;
                 }
             }
@@ -504,6 +606,9 @@ impl Case {
             let ended = alive.iter().all(|v| !*v);
             if self.record && (frame != last_frame || ended || step == steps) {
                 last_frame = frame;
+                if queue.is_some() {
+                    out.drive_trace.push((t, command, speeds.clone()));
+                }
                 out.trace.push((
                     t,
                     angle,
@@ -517,6 +622,11 @@ impl Case {
             if ended || step == steps {
                 break;
             }
+            for i in 0..surfaces.len() {
+                if surface_hits & (1 << i) != 0 {
+                    out.surface_s[i] += dt;
+                }
+            }
             for (sum, present) in out.contact_s.iter_mut().zip(hits) {
                 if present {
                     *sum += dt;
@@ -528,7 +638,8 @@ impl Case {
                 }
                 let j = (0.5 * self.roller_mass.unwrap_or(self.mass) * drum.radius * drum.radius)
                     .max(1e-7);
-                let drive = ((goals[i] - speeds[i]) * j / 0.012).clamp(-self.torque, self.torque);
+                let drive =
+                    ((command * goals[i] - speeds[i]) * j / 0.012).clamp(-self.torque, self.torque);
                 speeds[i] += (drive + torques[i]) * dt / j;
                 if goals[i].abs() > 1e-6 {
                     out.roller_min_ratio = out.roller_min_ratio.min(speeds[i] / goals[i]);
@@ -562,10 +673,13 @@ impl Case {
     }
 }
 pub fn batch(cases: Vec<Case>) -> Result<Vec<Outcome>, String> {
+    compute(cases, &[])
+}
+fn compute(cases: Vec<Case>, surfaces: &[Node]) -> Result<Vec<Outcome>, String> {
     if cases.is_empty() || cases.len() > 160 || cases.iter().filter(|x| x.record).count() > 8 {
         return Err("Limit 160 cases and 8 traces".into());
     }
-    cases.iter().map(Case::run).collect()
+    cases.iter().map(|c| c.simulate(surfaces)).collect()
 }
 #[cfg(test)]
 mod tests {
@@ -627,7 +741,12 @@ mod tests {
         c.speed = 0.25;
         c.torque = 1.;
         c.bank = Some(Bank {
+            program: vec![],
+            wall_bottom: 0.,
+            queue: None,
             drums: vec![Drum {
+                axis: None,
+                free_axis: 0.,
                 center: V(0., 0., -0.02),
                 radius: 0.02,
                 half: 0.04,
@@ -647,6 +766,44 @@ mod tests {
         assert_eq!(missed.drum_contact_s[0], 0.);
         assert_eq!(missed.lost, 1);
     }
+    #[test]
+    fn tilted_tread_and_program_clock() {
+        let mut c = ball();
+        c.drop = 0.;
+        c.torque = 1.;
+        c.speed = 0.4;
+        c.duration = 0.16;
+        c.finish = 0.3;
+        c.positions = vec![V(0., 0., 0.049), V(0., 0.31, 0.05)];
+        c.bank = Some(Bank {
+            drums: vec![Drum {
+                center: V(0., 0., -0.02),
+                axis: Some(V(0., 1., 0.)),
+                half: 0.13,
+                free_axis: 0.,
+                radius: 0.02,
+                ratio: 1.,
+            }],
+            queue: Some([V(-0.1, -0.2, -0.1), V(0.1, 0.3, 0.2)]),
+            gate_z: [0., 0.2],
+            upper: V(1., 1., 1.),
+            lower: V(-1., -1., -1.),
+            program: vec![[0.05, -1.], [0.1, 1.]],
+            entry_velocity: V::default(),
+            wall_bottom: 0.,
+        });
+        let r = c.run().unwrap();
+        assert_eq!(r.exits[1], Some(0.));
+        assert!(r.drive_trace.iter().any(|(_, cmd, _)| *cmd < 0.));
+        assert!(r.trace[1].2[0].unwrap().0.0 < 0.);
+        assert!(r.resumed_intervals_s.is_empty());
+        c.positions.pop();
+        let r = c.run().unwrap();
+        assert!(r.drive_trace.iter().all(|(_, cmd, _)| *cmd == 1.));
+        c.bank.as_mut().unwrap().drums[0].axis = Some(V(0., 0., 0.));
+        assert!(c.run().is_err());
+    }
+
     #[test]
     fn finite_drum_and_spill() {
         let mut c = ball();

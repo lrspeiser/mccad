@@ -10,6 +10,8 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 
 ## New in the development build
 
+**Investigate a feed interruption.** [Compare continuous drive with a pause](examples/milestones/88-drive-interruptions.mp4), [screen new guides against installed CAD](examples/milestones/89-guide-clearance.mp4) and [replay a failure at smaller time steps](docs/roller-recovery.md).
+
 **Check an installed roller bank.** [Measure the STEP surfaces](examples/milestones/86-roller-survey.mp4), [compare guide options](examples/milestones/87-roller-table.mp4) and [reproduce the study through MCP](docs/roller-bank.md).
 
 **Check a design against motion.** [Watch three cameras recover a missing marker](examples/milestones/83-stereo-recovery.mp4), [test a stacked load](examples/milestones/84-spatial-transfer.mp4) or [compare roller heights](examples/milestones/85-roller-controls.mp4). [Run the examples and inspect the STEP options](docs/spatial-contact.md).

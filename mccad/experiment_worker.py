@@ -6,6 +6,7 @@ from pathlib import Path
 from .dynamic_studies import DYNAMIC_TYPES
 from .experiments import _TYPES
 from .packages import save
+from .roller_requests import RailSearch, Recovery, ResolutionStudy
 from .roller_studies import BankStudy, Survey
 
 
@@ -19,6 +20,12 @@ def run(root, kind):
         cv.setRNGSeed(43)
     if kind == "roller-survey":
         from .roller_measure import measure as handler
+    elif kind == "roller-replay":
+        from .roller_recovery import replay as handler
+    elif kind == "roller-recovery":
+        from .roller_recovery import recovery as handler
+    elif kind == "roller-redesign":
+        from .roller_search import redesign as handler
     elif kind == "roller-compare":
         from .roller_trials import compare as handler
     elif kind == "guide-observe":
@@ -39,9 +46,17 @@ def run(root, kind):
         from .drive_trade import search as handler
     elif kind == "stereo-reconstruct":
         from .multiview import reconstruct as handler
-    cfg = (_TYPES | DYNAMIC_TYPES | {"roller-survey": Survey, "roller-compare": BankStudy})[
-        kind
-    ].model_validate_json((root / "input.json").read_bytes())
+    cfg = (
+        _TYPES
+        | DYNAMIC_TYPES
+        | {
+            "roller-replay": ResolutionStudy,
+            "roller-recovery": Recovery,
+            "roller-redesign": RailSearch,
+            "roller-survey": Survey,
+            "roller-compare": BankStudy,
+        }
+    )[kind].model_validate_json((root / "input.json").read_bytes())
     save(root, "summary.json", handler(cfg, root))
 
 

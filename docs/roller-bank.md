@@ -4,6 +4,8 @@
 
 The 0.19.21 development engine can replace an assumed drive surface with a set of parallel rollers measured from a STEP assembly. The tools run through local MCP, the Mac preview's MCP process, authenticated HTTP and the team gateway.
 
+The [recovery and redesign tools](roller-recovery.md) add angled wheels, selected installed surfaces, speed schedules, assembled clearance checks and trial replay to the workflow.
+
 ## Try a six-roller table
 
 Use the checkout with Rust, uv, FFmpeg and ffprobe installed. Choose new output paths.
