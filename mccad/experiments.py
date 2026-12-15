@@ -184,7 +184,7 @@ def experiment(cfg, kind):
         if (root / "invalid.json").exists():
             raise ValueError(json.loads((root / "invalid.json").read_bytes())["detail"])
         request = cfg.model_dump(exclude={"handle"})
-        for key in ("passages", "track_handle", "material_handle"):
+        for key in ("passages", "track_handle", "material_handle", "survey_handle"):
             if key in request:
                 ref = request.pop(key)
                 if ref:

@@ -192,6 +192,7 @@ from .robot_hybrid import robot_hybrid_preview
 from .robot_inputs import robot_inputs
 from .robot_systems import robot_mount_check, robot_subsystems
 from .robot_video import robot_video_review
+from .roller_studies import roller_compare, roller_survey
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -236,6 +237,8 @@ server.tool()(robot_mount_check)
 server.tool()(robot_articulate)
 server.tool()(robot_motion_pose)
 server.tool()(robot_motion_compare)
+server.tool()(roller_survey)
+server.tool()(roller_compare)
 server.tool()(material_identify)
 server.tool()(transfer_3d)
 server.tool()(stereo_reconstruct)

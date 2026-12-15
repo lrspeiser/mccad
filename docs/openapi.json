@@ -1019,6 +1019,102 @@
         }
       }
     },
+    "/v2/roller/survey": {
+      "post": {
+        "operationId": "rollerSurvey",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Survey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/roller/compare": {
+      "post": {
+        "operationId": "rollerCompare",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BankStudy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/material/identify": {
       "post": {
         "operationId": "materialIdentify",
@@ -9772,6 +9868,168 @@
         "title": "BOMInputs",
         "type": "object"
       },
+      "BankStudy": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "description": "Signed transfer_3d study supplying the frozen outlines, product and event",
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "survey_handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Survey Handle",
+            "type": "string"
+          },
+          "track_handle": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Track Handle"
+          },
+          "replay_layout": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Replay Layout"
+          },
+          "origin_mm": {
+            "description": "Assembly point mapped to the two-dimensional guide origin at the lower wall edge",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Origin Mm",
+            "type": "array"
+          },
+          "across": {
+            "description": "Unit vector along the roller axes and incoming guide tangent",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Across",
+            "type": "array"
+          },
+          "forward": {
+            "description": "Unit vector toward the outlet, perpendicular to across. Across cross forward is up.",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Forward",
+            "type": "array"
+          },
+          "layouts": {
+            "items": {
+              "$ref": "#/components/schemas/Entry"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Layouts",
+            "type": "array"
+          },
+          "speeds_m_s": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 4,
+              "type": "number"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Speeds M S",
+            "type": "array"
+          },
+          "repeats": {
+            "default": 6,
+            "maximum": 36,
+            "minimum": 1,
+            "title": "Repeats",
+            "type": "integer"
+          },
+          "duration_s": {
+            "default": 15,
+            "maximum": 40,
+            "minimum": 1,
+            "title": "Duration S",
+            "type": "number"
+          },
+          "deadline_s": {
+            "default": 10,
+            "exclusiveMinimum": 0,
+            "maximum": 40,
+            "title": "Deadline S",
+            "type": "number"
+          },
+          "step_ms": {
+            "default": 1,
+            "maximum": 1.25,
+            "minimum": 0.25,
+            "title": "Step Ms",
+            "type": "number"
+          },
+          "seed": {
+            "default": 61423,
+            "maximum": 200000000,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "wall_shift_mm": {
+            "description": "Longitudinal installation offsets of both guide walls relative to fixed shafts and exit",
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Wall Shift Mm",
+            "type": "array"
+          },
+          "torque_nm": {
+            "default": 0.7,
+            "exclusiveMinimum": 0,
+            "maximum": 500,
+            "title": "Torque Nm",
+            "type": "number"
+          },
+          "roller_mass_kg": {
+            "default": 0.2,
+            "exclusiveMinimum": 0.001,
+            "maximum": 80,
+            "title": "Roller Mass Kg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "handle",
+          "survey_handle",
+          "origin_mm",
+          "across",
+          "forward",
+          "layouts",
+          "speeds_m_s"
+        ],
+        "title": "BankStudy",
+        "type": "object"
+      },
       "Beam": {
         "additionalProperties": false,
         "description": "Proposed pair of solid rails. N, mm, MPa. Illustrative material inputs only.",
@@ -13678,6 +13936,56 @@
           "release_z_m"
         ],
         "title": "Entrant",
+        "type": "object"
+      },
+      "Entry": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "centers_mm": {
+            "description": "Initial sphere centers in assembly coordinates",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "title": "Centers Mm",
+            "type": "array"
+          },
+          "velocity_m_s": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Velocity M S",
+            "type": "array"
+          },
+          "jitter_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Jitter Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "centers_mm",
+          "velocity_m_s"
+        ],
+        "title": "Entry",
         "type": "object"
       },
       "Envelope": {
@@ -24680,6 +24988,57 @@
         "title": "Rocker",
         "type": "object"
       },
+      "Roller": {
+        "additionalProperties": false,
+        "properties": {
+          "instance": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,200}$",
+            "title": "Instance",
+            "type": "string"
+          },
+          "group": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _-]{0,24}$",
+            "title": "Group",
+            "type": "string"
+          },
+          "diameter_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 5000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional prior to select an outside tread diameter within 0.05 mm",
+            "title": "Diameter Mm"
+          },
+          "min_land_mm": {
+            "default": 2,
+            "exclusiveMinimum": 0,
+            "maximum": 3000,
+            "title": "Min Land Mm",
+            "type": "number"
+          },
+          "ratio": {
+            "description": "Surface velocity relative to commanded line speed. Positive moves the top toward local +Y.",
+            "maximum": 8,
+            "minimum": -8,
+            "title": "Ratio",
+            "type": "number"
+          }
+        },
+        "required": [
+          "instance",
+          "group",
+          "ratio"
+        ],
+        "title": "Roller",
+        "type": "object"
+      },
       "Route": {
         "additionalProperties": false,
         "properties": {
@@ -27476,6 +27835,39 @@
           "region"
         ],
         "title": "SurfaceSupport",
+        "type": "object"
+      },
+      "Survey": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "rollers": {
+            "items": {
+              "$ref": "#/components/schemas/Roller"
+            },
+            "maxItems": 48,
+            "minItems": 1,
+            "title": "Rollers",
+            "type": "array"
+          },
+          "diameter_mm": {
+            "description": "Round product diameter to check against opposing surfaces",
+            "exclusiveMinimum": 0,
+            "maximum": 2000,
+            "title": "Diameter Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "rollers",
+          "diameter_mm"
+        ],
+        "title": "Survey",
         "type": "object"
       },
       "Sweep": {

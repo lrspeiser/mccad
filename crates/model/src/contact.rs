@@ -48,7 +48,27 @@ impl V {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct Drum {
+    center: V,
+    radius: f64,
+    half: f64,
+    ratio: f64,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Bank {
+    drums: Vec<Drum>,
+    // The local X axis is parallel to all shafts. Local Y points downstream.
+    entry_velocity: V,
+    lower: V,
+    upper: V,
+    gate_z: [f64; 2],
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Case {
+    #[serde(default)]
+    bank: Option<Bank>,
     diameter: f64,
     mass: f64,
     force_10: f64,
@@ -110,6 +130,10 @@ pub struct Outcome {
     spill_s: Vec<Option<f64>>,
     roller_min_ratio: f64,
     contact_s: [f64; 4],
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    drum_contact_s: Vec<f64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    drum_peak_n: Vec<f64>,
     trace: Vec<TraceFrame>,
 }
 struct Segment {
@@ -199,13 +223,31 @@ impl Case {
         {
             return Err("Invalid contact problem".into());
         }
+        let drums = self.bank.as_ref().map_or(&[][..], |b| b.drums.as_slice());
+        if self.bank.is_some()
+            && (drums.is_empty()
+                || drums.len() > 48
+                || self.crown != 0.
+                || drums.iter().any(|r| r.radius <= 0. || r.half <= 0.))
+        {
+            return Err("Invalid roller bank".into());
+        }
+        let goals: Vec<_> = drums
+            .iter()
+            .map(|r| -self.speed * r.ratio / r.radius)
+            .collect();
+        let mut speeds = goals.clone();
+        let mut torques = vec![0.; drums.len()];
         let walls: Vec<_> = self.walls.iter().map(|w| segments(w)).collect();
         let mut particles: Vec<_> = self
             .positions
             .iter()
             .map(|p| Body {
                 p: *p + V(0., 0., self.drop),
-                v: V(self.initial, 0., 0.),
+                v: self
+                    .bank
+                    .as_ref()
+                    .map_or(V(self.initial, 0., 0.), |bank| bank.entry_velocity),
                 mark: V(0., 0., 1.),
                 ..Body::default()
             })
@@ -225,6 +267,8 @@ impl Case {
             spill_s: vec![None; n],
             roller_min_ratio: 1.,
             contact_s: [0.; 4],
+            drum_contact_s: vec![0.; drums.len()],
+            drum_peak_n: vec![0.; drums.len()],
             trace: vec![],
         };
         let mut alive = vec![true; n];
@@ -253,6 +297,8 @@ impl Case {
         for step in 0..=steps {
             let t = step as f64 * dt;
             let mut load = 0.;
+            torques.fill(0.);
+            let mut drum_hits = 0u64;
             let mut occupied = false;
             let mut pulse = false;
             let mut hits = [false; 4];
@@ -262,19 +308,30 @@ impl Case {
                 }
                 if b.p.1 >= self.finish
                     && (b.p.0 - self.outlet).abs() <= self.half_width
-                    && b.p.2 < self.height + r
+                    && self.bank.as_ref().map_or(b.p.2 < self.height + r, |bank| {
+                        b.p.2 >= bank.gate_z[0] && b.p.2 <= bank.gate_z[1]
+                    })
                 {
                     alive[j] = false;
                     out.exits[j] = Some(t);
                     pulse = true;
                     continue;
                 }
-                if b.p.0 < left
-                    || b.p.0 > right
-                    || b.p.1 < -0.94 * d
-                    || b.p.1 > self.finish + 0.47 * d
-                    || b.p.2 > 7. * d
-                {
+                let outside = if let Some(bank) = &self.bank {
+                    b.p.0 < bank.lower.0
+                        || b.p.1 < bank.lower.1
+                        || b.p.2 < bank.lower.2
+                        || b.p.0 > bank.upper.0
+                        || b.p.1 > bank.upper.1
+                        || b.p.2 > bank.upper.2
+                } else {
+                    b.p.0 < left
+                        || b.p.0 > right
+                        || b.p.1 < -0.94 * d
+                        || b.p.1 > self.finish + 0.47 * d
+                        || b.p.2 > 7. * d
+                };
+                if outside {
                     out.spill_s[j] = Some(t);
                     out.lost += 1;
                     alive[j] = false;
@@ -329,7 +386,7 @@ impl Case {
                     },
                     0.,
                 ) * self.speed;
-                if b.p.2 < r {
+                if self.bank.is_none() && b.p.2 < r {
                     let mut delta = V(0., 0., b.p.2.max(1e-9));
                     if self.cutout && self.crown > 0. {
                         let open =
@@ -356,6 +413,27 @@ impl Case {
                             apply(delta, 0., V::default(), V::default(), 1);
                         }
                     }
+                }
+                // Finite, flat-ended rollers from CAD. No background bed force.
+                for (i, drum) in drums.iter().enumerate() {
+                    let q = b.p - drum.center;
+                    if q.0.abs() > drum.half + r
+                        || q.1 * q.1 + q.2 * q.2 > (r + drum.radius).powi(2)
+                    {
+                        continue;
+                    }
+                    let axis = V(q.0.clamp(-drum.half, drum.half), 0., 0.);
+                    let radial = V(0., q.1, q.2);
+                    let arm = radial.unit() * drum.radius.min(radial.norm());
+                    let delta = q - axis - arm;
+                    if delta.dot(delta) >= r * r {
+                        continue;
+                    }
+                    let spin = V(speeds[i], 0., 0.);
+                    let force = apply(delta, 0., spin.cross(arm), spin, 2);
+                    torques[i] -= arm.cross(force).0;
+                    drum_hits |= 1u64 << i;
+                    out.drum_peak_n[i] = out.drum_peak_n[i].max(force.norm());
                 }
                 if self.crown > 0. {
                     let axis = V(
@@ -444,6 +522,18 @@ impl Case {
                     *sum += dt;
                 }
             }
+            for (i, drum) in drums.iter().enumerate() {
+                if drum_hits & (1 << i) != 0 {
+                    out.drum_contact_s[i] += dt;
+                }
+                let j = (0.5 * self.roller_mass.unwrap_or(self.mass) * drum.radius * drum.radius)
+                    .max(1e-7);
+                let drive = ((goals[i] - speeds[i]) * j / 0.012).clamp(-self.torque, self.torque);
+                speeds[i] += (drive + torques[i]) * dt / j;
+                if goals[i].abs() > 1e-6 {
+                    out.roller_min_ratio = out.roller_min_ratio.min(speeds[i] / goals[i]);
+                }
+            }
             let motor =
                 ((target - omega) * roller_inertia / 0.012).clamp(-self.torque, self.torque);
             omega += (motor + load) * dt / roller_inertia;
@@ -482,6 +572,7 @@ mod tests {
     use super::*;
     fn ball() -> Case {
         Case {
+            bank: None,
             diameter: 0.1,
             mass: 0.1,
             force_10: 22.,
@@ -528,6 +619,33 @@ mod tests {
         assert!(c.run().unwrap().rebound > refined.rebound);
         c.force_10 *= 2.;
         assert!(c.run().unwrap().max_indentation < refined.max_indentation);
+    }
+    #[test]
+    fn bank_does_not_invent_support() {
+        let mut c = ball();
+        c.drop = 0.;
+        c.speed = 0.25;
+        c.torque = 1.;
+        c.bank = Some(Bank {
+            drums: vec![Drum {
+                center: V(0., 0., -0.02),
+                radius: 0.02,
+                half: 0.04,
+                ratio: 1.,
+            }],
+            entry_velocity: V::default(),
+            lower: V(-1., -1., -0.1),
+            upper: V(1., 1., 1.),
+            gate_z: [0., 0.2],
+        });
+        let driven = c.run().unwrap();
+        assert_eq!(driven.contact_s[0], 0.);
+        assert!(driven.drum_contact_s[0] > 0.);
+        assert!(driven.drum_peak_n[0] > 0.);
+        c.positions[0].0 = 0.2;
+        let missed = c.run().unwrap();
+        assert_eq!(missed.drum_contact_s[0], 0.);
+        assert_eq!(missed.lost, 1);
     }
     #[test]
     fn finite_drum_and_spill() {

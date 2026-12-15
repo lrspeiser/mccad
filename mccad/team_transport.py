@@ -44,6 +44,8 @@ EDIT = {
     "robot_articulate": "/v2/robots/articulate",
     "robot_motion_pose": "/v2/robots/motion/pose",
     "robot_motion_compare": "/v2/robots/motion/compare",
+    "roller_survey": "/v2/roller/survey",
+    "roller_compare": "/v2/roller/compare",
     "material_identify": "/v2/material/identify",
     "transfer_3d": "/v2/transfer/3d",
     "stereo_reconstruct": "/v2/stereo/reconstruct",

@@ -329,6 +329,8 @@ def definition():
         ("/v2/robots/articulate", "robotArticulate", "OperationResult"),
         ("/v2/robots/motion/pose", "robotMotionPose", "OperationResult"),
         ("/v2/robots/motion/compare", "robotMotionCompare", "OperationResult"),
+        ("/v2/roller/survey", "rollerSurvey", "OperationResult"),
+        ("/v2/roller/compare", "rollerCompare", "OperationResult"),
         ("/v2/material/identify", "materialIdentify", "OperationResult"),
         ("/v2/transfer/3d", "transfer3D", "OperationResult"),
         ("/v2/stereo/reconstruct", "stereoReconstruct", "OperationResult"),

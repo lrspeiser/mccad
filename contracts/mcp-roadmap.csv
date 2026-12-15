@@ -164,6 +164,8 @@ robot_articulate,available,Current,Design studies,artifact,OPT-01,"Screen intake
 robot_motion_pose,available,Current,Design studies,artifact,OPT-01,"Export a sampled intake pose"
 robot_motion_compare,available,Current,Design studies,read,OPT-01,"Compare articulated robot traces"
 material_identify,available,Current,Design studies,artifact,OPT-01,"Fit contact laws from compression and rebound tests"
+roller_survey,available,Current,Design studies,artifact,OPT-01,"Extract and check installed roller contact geometry."
+roller_compare,available,Current,Design studies,artifact,OPT-01,"Compare guides with measured roller contacts and inspect installed clearances."
 transfer_3d,available,Current,Design studies,artifact,OPT-01,"Compare 3D transport with actual trajectories"
 stereo_reconstruct,available,Current,Design studies,artifact,OPT-01,"Triangulate registered camera tracks"
 transfer_redesign,available,Current,Design studies,artifact,OPT-01,"Search motion and roller hardware options"

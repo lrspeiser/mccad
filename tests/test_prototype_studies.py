@@ -226,6 +226,35 @@ def test_roller_table_http(tmp_path, monkeypatch):
         )
         assert "proposal.step" in redesign["sha256"] and "bed-check.mp4" in redesign["sha256"]
         assert redesign["summary"]["controls"][-1]["label"] == "bed alone"
+        from examples.roller_table import build, requests
+        from mccad.imports import AssemblyReview, install
+        from mccad.imports import review as catalog
+
+        cad = tmp_path / "table.step"
+        build(cad)
+        digest = install(cad)
+        bank = requests(catalog(AssemblyReview(source=digest))["items"])
+        survey = call("roller/survey", bank["roller_survey"] | {"source": digest})
+        assert survey["summary"]["measured"] == 6
+        assert survey["summary"]["opposing_pairs"][0]["land_gap_mm"] == pytest.approx(28)
+        assert "survey.mp4" in survey["sha256"] and "contacts.step" in survey["sha256"]
+        pair = bank["roller_compare"] | {
+            "handle": contact["handle"],
+            "survey_handle": survey["handle"],
+        }
+        call("roller/compare", pair | {"survey_handle": initial["handle"]}, 422)
+        study = call("roller/compare", pair)
+        assert {"comparison.mp4", "fit.mp4", "mounting.json", "reference-review.step"} <= study[
+            "sha256"
+        ].keys()
+        assert study["summary"]["initial"]["min_initial_guide_clearance_mm"] > 0
+        assert all(
+            r["attempts"] == r["eventual"] + r["remaining"] + r["lost"]
+            for r in study["summary"]["nominal"]
+        )
+        assert (
+            survey["handle"] not in (tmp_path / "v2" / study["run"] / "settings.json").read_text()
+        )
         review = call(
             "video/signals",
             signals() | {"handle": initial["handle"], "window": {"start_s": 1, "end_s": 4}},

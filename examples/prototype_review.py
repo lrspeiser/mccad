@@ -20,6 +20,8 @@ async def run(args):
         "guide_observe",
         "guide_study",
         "material_identify",
+        "roller_survey",
+        "roller_compare",
         "transfer_3d",
         "transfer_redesign",
         "drive_redesign",
@@ -39,6 +41,8 @@ async def run(args):
         raise ValueError(
             "Run guide_study before transfer_3d and transfer_3d before transfer_redesign"
         )
+    if "roller_compare" in spec and not {"roller_survey", "transfer_3d"} <= spec.keys():
+        raise ValueError("A roller comparison requires a CAD survey and a 3D transfer reference")
     folder = args.output.resolve()
     folder.mkdir(mode=0o700, parents=True, exist_ok=False)
     env = None if args.exe else {"PYTHONPATH": os.getenv("PYTHONPATH", "")}
@@ -51,8 +55,17 @@ async def run(args):
         if args.step:
             source = await register(call, args.step, "step")
             await call("cad_import", source)
-            target = task if method == "video_rig" else task["cad"]
-            if target.setdefault("source", source["sha256"]) != source["sha256"]:
+            targets = [task] if method == "video_rig" else [task["cad"]] if task.get("cad") else []
+            if "roller_survey" in spec:
+                targets.append(spec["roller_survey"])
+            if not targets:
+                raise ValueError(
+                    "Choose video registration or a roller survey for the uploaded STEP"
+                )
+            if any(
+                target.setdefault("source", source["sha256"]) != source["sha256"]
+                for target in targets
+            ):
                 raise ValueError("STEP revision differs from configuration")
 
         async def stage(name, params):
@@ -85,6 +98,15 @@ async def run(args):
             reference = await stage("transfer_3d", simulation)
             if "transfer_redesign" in spec:
                 await stage("transfer_redesign", spec["transfer_redesign"] | {"handle": reference})
+        if "roller_survey" in spec:
+            survey = await stage("roller_survey", spec["roller_survey"])
+        if "roller_compare" in spec:
+            if "replay_layout" in spec["roller_compare"]:
+                spec["roller_compare"]["track_handle"] = source_handle
+            await stage(
+                "roller_compare",
+                spec["roller_compare"] | {"handle": reference, "survey_handle": survey},
+            )
         if "drive_redesign" in spec:
             await stage("drive_redesign", spec["drive_redesign"])
 

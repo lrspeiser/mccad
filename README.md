@@ -10,6 +10,8 @@ Describe a part or assembly in chat. McCAD builds a 3D model, checks the geometr
 
 ## New in the development build
 
+**Check an installed roller bank.** [Measure the STEP surfaces](examples/milestones/86-roller-survey.mp4), [compare guide options](examples/milestones/87-roller-table.mp4) and [reproduce the study through MCP](docs/roller-bank.md).
+
 **Check a design against motion.** [Watch three cameras recover a missing marker](examples/milestones/83-stereo-recovery.mp4), [test a stacked load](examples/milestones/84-spatial-transfer.mp4) or [compare roller heights](examples/milestones/85-roller-controls.mp4). [Run the examples and inspect the STEP options](docs/spatial-contact.md).
 
 **Compare a design change with a bench test.** [Match a moving fixture to STEP](examples/milestones/80-registered-links.mp4), [align motor data](examples/milestones/81-telemetry.mp4) and [compare guide shapes](examples/milestones/82-guide-trials.mp4). [Run both examples through MCP](docs/prototype-studies.md).
