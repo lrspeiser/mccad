@@ -52,6 +52,8 @@ While McCAD works, send another message with **Queue**. Choose **Stop** to end t
 
 > Keep the design unchanged. Review the saved power and CAN plan, list any missing inputs for voltage drop, and ask me for the first one.
 
+For a review question, asking McCAD to use the saved result can save more time than switching models. [See the model timings, a worked voltage-drop example and the MCP requests](https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/engineering-review.md).
+
 ## Work with other people or an agent
 
 - **Share an editable design** with a [portable project](docs/portable-projects.md). Use [branches and merge](docs/branch-merge.md) for independent edits or [private team review](docs/team-review.md) for shared access and approvals.

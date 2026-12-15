@@ -82,6 +82,7 @@ enum SectionCommand: Decodable {
 }
 
 struct ViewerStyleCommand: Decodable {
+    let wiring: [WireLink]?
     let preset: CameraPreset?
     let projection: Projection?
     let display: ModelDisplay?

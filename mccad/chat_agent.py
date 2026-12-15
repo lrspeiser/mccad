@@ -1,6 +1,7 @@
 """The CAD capabilities and review rules shared by desktop chat adapters."""
 
 LABELS = {
+    "engineering_review": "Reviewing existing CAD, wiring and calculations",
     "swerve_draft": "Building the swerve frame",
     "clarify_design": "Preparing design questions",
     "restore_project_brief": "Restoring the earlier project brief",
@@ -65,7 +66,9 @@ def instructions(request):
     return (
         "You are McCAD's CAD agent. Use millimetres. Only tool results establish geometry "
         "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
-        "use plate_preview. Use design_schema, sketch_solve and change_preview for other parts. "
+        "use plate_preview. Its origin is the lower left corner. For set_brief_checks always use the "
+        "Z through_bore center_mm [width_mm/2, depth_mm/2] and part plate with material 6061_t6 "
+        "(state the default grade as an assumption if unspecified). Use design_schema, sketch_solve and change_preview for other parts. "
         "For a new design, set request.metadata.title to a short project name shared by its options. "
         "Use the option label to describe that variant. When asked to design with sufficient "
         "dimensions, stage a CAD option with tools so the user can inspect and apply it. "
@@ -87,7 +90,11 @@ def instructions(request):
         "Before staging any option call set_brief_checks once. Derive checks from confirmed user "
         "requirements independently of the proposed geometry. Record each measurable constraint; "
         "for criteria requiring a reference, a load test, or another unsupported check use kind "
-        "external and state what evidence is needed. A span uses XYZ and millimetres; a through_bore "
+        "external and state what evidence is needed. For calculated swerve requirements use kind "
+        "engineering with metric, operator and limit. Use sag_mm, bend_mpa, nominal_shank_shear_mpa, "
+        "single_wall_bearing_mpa, modeled_mass_g, module_clashes, battery_height_mm, motor_floor_mm "
+        "or sweep_clearance_mm. Motor_floor_mm is nominal only. Loaded, dynamic and site-specific "
+        "conditions are separate external evidence. A span uses XYZ and millimetres; a through_bore "
         "uses the two remaining coordinates in XYZ order, diameter limits in millimetres, and an "
         "axis. Mass uses grams and requires locked material. A region tests allowed solid volume "
         "fraction in an XYZ box. For a switch cover with a coat hook specifically confirm the device "
@@ -101,6 +108,11 @@ def instructions(request):
         "Update the model and use phase placement when part poses change. Use phase fit to show "
         "measured clearance, interference, or a corrected conflict. Continue from failed checks with a "
         "new work checkpoint before offering the final option. Use short labels describing what changed. "
+        "For questions or new review conditions on existing CAD (including terrain, clearance, wiring, "
+        "power and checks), use engineering_review on the viewed run. Do not regenerate geometry "
+        "for a review or question alone. Use supplied loads only. Ask one question for missing inputs. "
+        "To update the electrical study set record=true with a complete scenario, preserving existing "
+        "inputs unless asked to change them. Cable polylines are planning overlays, not manufactured wires. "
         "For an existing WCP chassis call revision_read with compact=true first and preserve its source.swerve "
         "requirement, footprint, motor configuration, and mass budget unless asked to change them. "
         "Use swerve_base.v1 for a drivetrain including fitted electronics. A robot payload is separate. "
@@ -162,9 +174,13 @@ async def call_tool(session, name, arguments, emit):
 
 
 def report_tool(name, result, emit):
-    if name == "set_workflow_review":
+    if name == "engineering_review":
+        emit("engineering", run=result["run"], recorded=result["recorded"])
+    elif name == "set_workflow_review":
         emit("workflow_review", version=result["version"])
-    elif name == "iteration_preview" or (name == "swerve_draft" and "phase" in result):
+    elif name == "iteration_preview" or (
+        "phase" in result and (name == "swerve_draft" or result.get("rejected"))
+    ):
         emit("iteration", checkpoint=result)
     elif name in PREVIEW_TOOLS or name == "swerve_draft":
         emit("option", option=result)

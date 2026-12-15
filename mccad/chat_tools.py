@@ -18,6 +18,13 @@ from .change import preview
 from .chat_iterations import Phase, describe_step
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
+from .design_review import (
+    ReviewRequest,
+    Scenario,
+    local_handle,
+)
+from .design_review import project as scope_project
+from .design_review import review as review_design
 from .design_workflow import (
     AttachmentRemove,
     DesignDecision,
@@ -721,13 +728,30 @@ def profile(path: Path):
                 phase=phase,
                 previous=previous,
                 label=label,
+                compared_to=context.viewed_run,
             )
+        if result.get("rejected"):
+            phase = "fit"
+            label = result["label"]
         if phase:
             checkpoint = describe_step(result, phase, label)
+            if result.get("rejected"):
+                checkpoint.update(rejected=result["rejected"], issues=result["issues"][:40])
             save(path, f"iteration-{result['run']}.json", checkpoint | {"handle": result["handle"]})
             return checkpoint
         option = {
             "id": result["run"],
+            **(
+                {"plate_grade": "6061-T6"}
+                if isinstance(request, Write)
+                and request.source
+                and is_plate(getattr(request.source, "graph", None) or {})
+                and request.metadata
+                and request.metadata.materials
+                and "plate" in request.metadata.materials.parts
+                and request.metadata.materials.parts["plate"].material.id == "6061_t6"
+                else {}
+            ),
             "label": label,
             **({"design_title": title} if title else {}),
             **({"tradeoffs": tradeoffs.model_dump()} if tradeoffs else {}),
@@ -801,6 +825,39 @@ def profile(path: Path):
         return stage(request, label)
 
     @server.tool()
+    def engineering_review(
+        scenario: Scenario | None = None,
+        record: bool = False,
+        run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")] | None = None,
+        compare_in_viewer: bool = False,
+        show_wiring: bool | None = None,
+    ) -> dict[str, object]:
+        """Read the existing CAD without rebuilding. Supply a complete scenario to model cables, power or terrain. Record only requested changes."""
+        from .project_parts import stored_result
+
+        target = run or context.viewed_run
+        if not target or (target != context.viewed_run and not any(path.glob(f"*-{target}.json"))):
+            raise ValueError("Open the project's CAD result before review")
+        root, manifest = stored_result(target)
+        if scope_project(root, manifest) != (context.project, context.branch):
+            raise ValueError("Open a result on this project branch")
+        result = review_design(
+            ReviewRequest(
+                handle=local_handle(target),
+                scenario=scenario,
+                record=record,
+                compare_in_viewer=compare_in_viewer,
+                show_wiring=show_wiring,
+            )
+        )
+        if result["electrical"]:
+            result["electrical"]["links"] = [
+                {k: v for k, v in x.items() if k != "points_mm"}
+                for x in result["electrical"]["links"]
+            ]
+        return result | {"recorded": record}
+
+    @server.tool()
     def estimate_viewed_parts(
         run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")] | None = None,
     ) -> dict[str, object]:
@@ -860,11 +917,19 @@ def profile(path: Path):
         label: str,
         tradeoffs: OptionTradeoffs | None = None,
     ) -> dict[str, object]:
-        """Preview a dimensioned aluminum plate with one centered through hole, in millimetres."""
+        """6061-T6 plate. Origin is lower left. Check plate material 6061_t6 and Z bore at [width_mm/2,depth_mm/2]."""
+        from .material_data import ALUMINUM, MaterialLock, MaterialPlan
+
+        intent = ProjectIntent(title=f"Aluminum plate · {width_mm:g} × {depth_mm:g} mm")
         if context.base:
             design = read(Read(project=context.project, revision=context.base))
             if not is_plate(design["source"].get("graph", {})):
                 raise ValueError("Use a feature edit to change this attached design")
+            intent = ProjectIntent.model_validate(design.get("metadata") or {})
+        materials = intent.materials or MaterialPlan()
+        if "plate" in materials.parts and materials.parts["plate"].material.id != ALUMINUM.id:
+            raise ValueError("Use an explicit feature edit to preserve the assigned plate material")
+        materials.parts.setdefault("plate", MaterialLock(material=ALUMINUM))
         plate = Plate(
             width_mm=width_mm, depth_mm=depth_mm, thickness_mm=thickness_mm, hole_mm=hole_mm
         )
@@ -875,11 +940,7 @@ def profile(path: Path):
                 base=context.base,
                 key=uuid4().hex,
                 source=plate_source(plate),
-                metadata=(
-                    None
-                    if context.base
-                    else ProjectIntent(title=f"Aluminum plate · {width_mm:g} × {depth_mm:g} mm")
-                ),
+                metadata=intent.model_copy(update={"materials": materials}),
             ),
             label,
             tradeoffs,

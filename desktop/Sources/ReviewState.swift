@@ -612,6 +612,7 @@ final class ReviewState: ObservableObject {
     }
 
     func closeComparison() {
+        requested = []
         comparison = nil
         baselineHidden.removeAll()
         baselineHighlights.removeAll()
@@ -881,6 +882,7 @@ extension ReviewState {
                 }
                 redraw()
             } else if command.action == .style, let style = command.style {
+                if let links = style.wiring { scene.showWires(links) }
                 if let names = style.hidden {
                     guard Set(names).isSubset(of: Set(scene.names)) else {
                         throw ReviewError.invalid("An occurrence is missing from the displayed model.")

@@ -1,6 +1,6 @@
 # MCP hook inventory
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 109 headless hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 129 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
@@ -8,11 +8,12 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised
 | Exchange and delivery | `artifact_register`, `cad_import`, `cad_export`, `cad_heal`, `cad_validate_exchange`, `assembly_review`, `assembly_match`, `artifact_read`, `artifact_manifest`, `drawing_plan`, `drawing_generate`, `fabrication_packet` | Broader surface and solid repair, artifact manifest discovery, more CAD formats, GD&T and process-specific shop packets. |
 | Assembly and motion | `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_tree`, `assembly_solve`, `assembly_mate_plan`, `assembly_check_fit`, `assembly_sweep`, `design_motion`, `motion_case_plan`, `motion_run` | Closed-loop mates, tolerance analysis and service access. |
 | Design studies and jobs | `design_synthesize`, `study_screen`, `candidate_build`, `enclosure_sweep`, `study_define`, `study_submit`, `study_results`, `study_materialize`, `job_status`, `job_list`, `job_events`, `job_cancel`, `job_retry`, `assembly_job_start`, `assembly_job_query`, `assembly_job_cancel` | GPU meshing, remote workers, broader architecture generation and unified job queries. |
-| Catalog and procurement | `catalog_list`, `equipment_catalog`, `catalog_search`, `catalog_part_get`, `catalog_offer`, `catalog_lock`, `bom_generate`, `bom_compare`, `order_list_export` | Supplier geometry retrieval, broader interface matching and account-qualified availability. |
+| Catalog and procurement | `catalog_list`, `equipment_catalog`, `catalog_search`, `catalog_part_get`, `catalog_offer`, `catalog_lock`, `bom_generate`, `bom_compare`, `order_list_export`, `project_parts` | Supplier geometry retrieval, broader interface matching and account-qualified availability. |
 | Materials and mass | `material_lookup`, `material_assign`, `mass_properties` | Broader materials and stock with manufacturing-process evidence. |
 | Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `thermal_case_plan`, `thermal_run`, `thermal_result`, `evidence_add`, `evidence_read`, `release_preflight`, `issue_list`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, more solver adapters and managed team release workflows. |
 | Viewer | `desktop_context`, `desktop_present`, `viewer_open`, `viewer_context`, `viewer_highlight`, `viewer_compare`, `viewer_set_view`, `viewer_measure_selection` | Persistent topology selection, broader overlays and richer comparison controls. |
-| Electronics | `eda_import`, `eda_design_read`, `eda_plan`, `eda_validate`, `mcad_ecad_check`, `eda_export`, `harness_plan`, `electromechanical_plan`, `electromechanical_commit` | General schematic and layout editing, branched harnesses and broader simulation. |
+| Engineering review | `engineering_review` | More clearance profiles and automatic reevaluation of changed interfaces. |
+| Electronics | `circuit_power_budget`, `eda_import`, `eda_design_read`, `eda_plan`, `eda_validate`, `mcad_ecad_check`, `eda_export`, `harness_plan`, `electromechanical_plan`, `electromechanical_commit` | General schematic and layout editing, branched harnesses and broader simulation. |
 | CAM and team sharing | `cam_setup_plan`, `cam_simulate`, `cam_post`, `project_members`, `project_access_update`, `review_comment`, `audit_list`, `team_session`, `team_checkout` | Additional machining and controller profiles, in-app team review and service backup and restore. |
 
 The `status` and `milestone` columns separate live capabilities from proposed work. `roadmap_ids` ties each row to a requirement. `effect` identifies what a call can do. `variant` marks existing tools whose effect depends on the operation input.
@@ -38,9 +39,11 @@ The [Mac pilot guide](mac-app.md) shows the current connection and viewer behavi
 
 The [blank project walkthrough](project-setup.md) exercises capability discovery, requirement editing, signed approval, creation of the first solids and STEP readback through one MCP workspace. Use `project_configure` to bind named parameters to dimensions and stage exact geometry for named configurations. `model_tree` reports the bindings on their owning features.
 
+Use `engineering_review` on a signed result to inspect geometry changes, calculations and planned wires. Use `circuit_power_budget` for a standalone voltage-drop case. [Example requests](engineering-review.md#call-the-engine)
+
 Use `electromechanical_plan` to stage a connector move with the linked CAD, harness and electrical outputs. `electromechanical_commit` applies the signed package after explicit approval. Model-based CAD Chat can stage the same option in the attached project. [Synchronized electronics workflow](electromechanical.md)
 
-The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `model_tree`, `feature_plan`, `project_configure`, `geometry_query`, `geometry_measure`, `reference_resolve`, `change_preview`, `assembly_tree`, `assembly_solve`, `motion_case_plan`, `motion_run`, `material_lookup`, `material_assign`, `mass_properties`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `drawing_plan`, `drawing_generate`, `fabrication_packet`, `release_preflight`, `mcad_ecad_check`, `harness_plan`, `simulation_export`, `joint_check`, `catalog_search`, `catalog_part_get`, `catalog_lock`, `bom_generate` and `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.
+The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `model_tree`, `feature_plan`, `project_configure`, `geometry_query`, `geometry_measure`, `reference_resolve`, `change_preview`, `assembly_tree`, `assembly_solve`, `motion_case_plan`, `motion_run`, `material_lookup`, `material_assign`, `mass_properties`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `drawing_plan`, `drawing_generate`, `fabrication_packet`, `release_preflight`, `mcad_ecad_check`, `harness_plan`, `simulation_export`, `joint_check`, `catalog_search`, `catalog_part_get`, `catalog_lock`, `bom_generate` `engineering_review` and `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.
 
 ## Design studies
 

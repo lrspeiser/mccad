@@ -20,6 +20,7 @@ from .brief_checks import (
     evidence,
     report,
 )
+from .engineering import EngineeringLimit, evaluate, metrics, screens
 from .packages import save, sha
 
 AXES = "xyz"
@@ -227,6 +228,14 @@ def run(root):
             else "The exported STEP lacks valid solid geometry.",
         )
     ]
+
+    def read(name):
+        file = root / name
+        return json.loads(file.read_bytes()) if file.is_file() else {}
+
+    values = metrics(read)
+    engineering = screens(read, values)
+    checks.extend(engineering)
     if not contract or not any(
         not isinstance(check, ExternalEvidence) for check in contract.checks
     ):
@@ -234,7 +243,9 @@ def run(root):
             evidence(
                 "Brief acceptance criteria",
                 "unverified",
-                "The turn has no measurable acceptance criteria.",
+                "The brief still needs independently measurable acceptance criteria."
+                if not engineering
+                else "Calculated design screens do not close the remaining external requirements.",
             )
         )
     if valid:
@@ -247,7 +258,10 @@ def run(root):
         bores = {}
         for check in contract.checks if contract else ():
             try:
-                checks.append(measure(shape, check, props, locks, bores))
+                if isinstance(check, EngineeringLimit):
+                    checks.append(evaluate(check, values))
+                else:
+                    checks.append(measure(shape, check, props, locks, bores))
             except (ValueError, RuntimeError):
                 checks.append(
                     evidence(check.label, "unverified", "The exact CAD measurement failed.")

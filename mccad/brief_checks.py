@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .api import worker
+from .engineering import EngineeringLimit
 from .material_data import MaterialID
 from .packages import save
 from .validation import Strict
@@ -78,7 +79,7 @@ class ExternalEvidence(Strict):
 
 
 Check = Annotated[
-    Span | Mass | Region | ThroughBore | MaterialAssignment | ExternalEvidence,
+    Span | Mass | Region | ThroughBore | MaterialAssignment | EngineeringLimit | ExternalEvidence,
     Field(discriminator="kind"),
 ]
 

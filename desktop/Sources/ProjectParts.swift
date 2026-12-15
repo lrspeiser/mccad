@@ -208,6 +208,7 @@ struct VendorFitSummary: Decodable {
     }
 
     struct Ground: Decodable {
+        let pan_floor_mm: Double
         let motor_floor_mm: Double
         let motor_below_pan_mm: Double
         let motor_clearances_mm: [String: Double]
@@ -240,6 +241,7 @@ struct VendorFitPane: View {
             if let ground = fit.ground {
                 Divider()
                 Text("Ground clearance").font(.headline)
+                MotorSideView(ground: ground)
                 Text(String(format: "%.2f mm above the modeled floor", ground.motor_floor_mm))
                 Text(String(format: "%.2f mm below the pan", ground.motor_below_pan_mm))
                 Button("Highlight motor housings") { highlight(ground.motor_clearances_mm.keys.sorted()) }

@@ -90,6 +90,7 @@ def read_project_chat(request: ProjectChatRead):
         "project": request.project,
         "branch": request.branch,
         "messages": messages,
+        "queued_count": len(chat.get("pending") or []),
         "next_offset": next_offset,
         **{
             key: chat[key]

@@ -38,9 +38,12 @@ from .chat_iterations import (
     read_design_preview,
     review_design,
 )
+from .circuit_review import PowerCase, power_budget
 from .delivery import BundleRef, FabricationPacket
 from .delivery import artifact_manifest as list_artifacts
 from .delivery import fabrication_packet as build_packet
+from .design_review import ReviewRequest
+from .design_review import review as read_engineering
 from .design_search import (
     MaterializeCandidate,
     StudyDefinition,
@@ -218,6 +221,18 @@ def catalog_offer(request: CatalogOffer) -> dict[str, object]:
 def catalog_lock(request: CatalogLock) -> dict[str, object]:
     """Preview revision-specific make, buy and stockroom assignments for accepted native parts."""
     return lock_catalog(request)
+
+
+@server.tool()
+async def engineering_review(request: ReviewRequest) -> dict[str, object]:
+    """Compare signed CAD to its prior revision, inspect fit, electrical links, power and terrain. Record only an explicit scenario."""
+    return await asyncio.to_thread(read_engineering, request)
+
+
+@server.tool()
+def circuit_power_budget(request: PowerCase) -> dict[str, object]:
+    """Calculate a constant-current DC budget from explicit load and resistance assumptions."""
+    return power_budget(request)
 
 
 @server.tool(name="project_parts")

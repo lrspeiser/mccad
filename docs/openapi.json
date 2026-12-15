@@ -3898,6 +3898,102 @@
         }
       }
     },
+    "/v2/engineering/review": {
+      "post": {
+        "operationId": "engineeringReview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/electrical/power": {
+      "post": {
+        "operationId": "circuitPowerBudget",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PowerCase"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/parts/estimate": {
       "post": {
         "operationId": "projectPartsEstimate",
@@ -6782,6 +6878,7 @@
                   "brief",
                   "options",
                   "checks",
+                  "electrical",
                   "parts",
                   "files",
                   "history"
@@ -6836,6 +6933,7 @@
               "brief",
               "options",
               "checks",
+              "electrical",
               "parts",
               "files",
               "history"
@@ -7982,6 +8080,314 @@
           "sku"
         ],
         "title": "CatalogOffer",
+        "type": "object"
+      },
+      "Cable": {
+        "additionalProperties": false,
+        "description": "Points run from source to sink in assembly coordinates, in mm.",
+        "properties": {
+          "net": {
+            "enum": [
+              "power",
+              "return",
+              "signal",
+              "data",
+              "CAN0"
+            ],
+            "title": "Net",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "sink": {
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "Sink",
+            "type": "string"
+          },
+          "cable": {
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "Cable",
+            "type": "string"
+          },
+          "points_mm": {
+            "items": {
+              "items": {
+                "maximum": 100000,
+                "minimum": -100000,
+                "type": "number"
+              },
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            },
+            "maxItems": 64,
+            "minItems": 2,
+            "title": "Points Mm",
+            "type": "array"
+          },
+          "channel": {
+            "default": "",
+            "maxLength": 32,
+            "title": "Channel",
+            "type": "string"
+          },
+          "protection": {
+            "default": "",
+            "maxLength": 70,
+            "title": "Protection",
+            "type": "string"
+          },
+          "slack_mm": {
+            "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Slack Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "net",
+          "source",
+          "sink",
+          "cable",
+          "points_mm"
+        ],
+        "title": "Cable",
+        "type": "object"
+      },
+      "Load": {
+        "additionalProperties": false,
+        "properties": {
+          "device": {
+            "maxLength": 90,
+            "minLength": 1,
+            "title": "Device",
+            "type": "string"
+          },
+          "current_a": {
+            "maximum": 100000.0,
+            "minimum": 0,
+            "title": "Current A",
+            "type": "number"
+          },
+          "loop_mohm": {
+            "description": "Total outward and return path resistance including contacts for this branch.",
+            "maximum": 1000000.0,
+            "minimum": 0,
+            "title": "Loop Mohm",
+            "type": "number"
+          },
+          "min_v": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 10000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Min V"
+          }
+        },
+        "required": [
+          "device",
+          "current_a",
+          "loop_mohm"
+        ],
+        "title": "Load",
+        "type": "object"
+      },
+      "PowerCase": {
+        "additionalProperties": false,
+        "properties": {
+          "source_v": {
+            "exclusiveMinimum": 0,
+            "maximum": 10000.0,
+            "title": "Source V",
+            "type": "number"
+          },
+          "common_mohm": {
+            "description": "Shared supply and return, including source resistance if applicable",
+            "maximum": 1000000.0,
+            "minimum": 0,
+            "title": "Common Mohm",
+            "type": "number"
+          },
+          "current_limit_a": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 100000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Current Limit A"
+          },
+          "loads": {
+            "items": {
+              "$ref": "#/components/schemas/Load"
+            },
+            "maxItems": 128,
+            "minItems": 1,
+            "title": "Loads",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source_v",
+          "common_mohm",
+          "loads"
+        ],
+        "title": "PowerCase",
+        "type": "object"
+      },
+      "Scenario": {
+        "additionalProperties": false,
+        "properties": {
+          "terrain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Terrain"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cables": {
+            "items": {
+              "$ref": "#/components/schemas/Cable"
+            },
+            "maxItems": 128,
+            "title": "Cables",
+            "type": "array"
+          },
+          "power": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PowerCase"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "Scenario",
+        "type": "object"
+      },
+      "Terrain": {
+        "additionalProperties": false,
+        "properties": {
+          "tire_deflection_mm": {
+            "maximum": 500,
+            "minimum": 0,
+            "title": "Tire Deflection Mm",
+            "type": "number"
+          },
+          "flex_mm": {
+            "maximum": 500,
+            "minimum": 0,
+            "title": "Flex Mm",
+            "type": "number"
+          },
+          "obstacle_mm": {
+            "maximum": 5000,
+            "minimum": 0,
+            "title": "Obstacle Mm",
+            "type": "number"
+          },
+          "crest_break_deg": {
+            "description": "Total direction change at a symmetric sharp crest in the travel direction.",
+            "exclusiveMaximum": 120,
+            "minimum": 0,
+            "title": "Crest Break Deg",
+            "type": "number"
+          }
+        },
+        "required": [
+          "tire_deflection_mm",
+          "flex_mm",
+          "obstacle_mm",
+          "crest_break_deg"
+        ],
+        "title": "Terrain",
+        "type": "object"
+      },
+      "ReviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Baseline"
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Scenario"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "record": {
+            "default": false,
+            "title": "Record",
+            "type": "boolean"
+          },
+          "compare_in_viewer": {
+            "default": false,
+            "title": "Compare In Viewer",
+            "type": "boolean"
+          },
+          "show_wiring": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Show Wiring"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "ReviewRequest",
         "type": "object"
       },
       "ProjectPartsRequest": {
@@ -18237,6 +18643,7 @@
             "items": {
               "discriminator": {
                 "mapping": {
+                  "engineering": "#/components/schemas/EngineeringLimit",
                   "external": "#/components/schemas/ExternalEvidence",
                   "mass": "#/components/schemas/Mass",
                   "material": "#/components/schemas/MaterialAssignment",
@@ -18263,6 +18670,9 @@
                   "$ref": "#/components/schemas/MaterialAssignment"
                 },
                 {
+                  "$ref": "#/components/schemas/EngineeringLimit"
+                },
+                {
                   "$ref": "#/components/schemas/ExternalEvidence"
                 }
               ]
@@ -18277,6 +18687,65 @@
           "checks"
         ],
         "title": "Contract",
+        "type": "object"
+      },
+      "EngineeringLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "engineering",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "metric": {
+            "enum": [
+              "sag_mm",
+              "bend_mpa",
+              "nominal_shank_shear_mpa",
+              "single_wall_bearing_mpa",
+              "module_clashes",
+              "battery_height_mm",
+              "motor_floor_mm",
+              "sweep_clearance_mm",
+              "modeled_mass_g",
+              "brace_sag_mm",
+              "radio_post_mm",
+              "breaker_post_mm",
+              "step_verified_solids",
+              "mount_axes",
+              "dxf_readback"
+            ],
+            "title": "Metric",
+            "type": "string"
+          },
+          "operator": {
+            "enum": [
+              "<=",
+              ">=",
+              "=="
+            ],
+            "title": "Operator",
+            "type": "string"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "metric",
+          "operator",
+          "limit"
+        ],
+        "title": "EngineeringLimit",
         "type": "object"
       },
       "ExternalEvidence": {

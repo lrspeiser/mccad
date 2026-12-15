@@ -19,7 +19,11 @@ from .revisions import Materialize
 def main():
     request = json.load(sys.stdin)
     action = request.pop("action")
-    if action == "parts":
+    if action == "engineering":
+        from .design_review import LocalReview, local_review
+
+        result = local_review(LocalReview.model_validate(request))
+    elif action == "parts":
         from .project_parts import LocalPartsRequest, desktop_parts
 
         result = desktop_parts(LocalPartsRequest.model_validate(request))

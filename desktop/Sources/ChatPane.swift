@@ -12,6 +12,7 @@ struct CADChatPane: View {
     let edgeTitle: String?
     let visibleRun: String?
     let select: (String, CADIteration?) -> Void
+    @ObservedObject var engineering: EngineeringState
     let openProjectSection: (WorkflowTab) -> Void
     let activity: [WorkflowActivityRow]
     @ObservedObject var workflow: WorkflowState
@@ -34,7 +35,9 @@ struct CADChatPane: View {
         return text + (text.isEmpty ? "" : "\n\n") + "Error\n" + error
     }
 
-    private var selectedModel: String { chat.planModel }
+    @AppStorage("codexModelChoice") private var codexModel = ""
+    private var selectedModel: String { provider == .codex ? codexModel : chat.planModel }
+    private var queueing: Bool { chat.running || !chat.history.queue.isEmpty }
 
     private var canStartTurn: Bool {
         !chat.running && (provider != .chatgpt ||
@@ -43,7 +46,7 @@ struct CADChatPane: View {
     }
 
     private var canSend: Bool {
-        canStartTurn && !workflow.busy && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        (canStartTurn || chat.running) && !workflow.busy && chat.draft.utf8.count <= 4000 && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func send() {
@@ -68,7 +71,12 @@ struct CADChatPane: View {
                         ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
                             threadRow(row)
                         }
-                        if let question = chat.history.questions?.first { questionCard(question) }
+                        if let question = chat.history.questions?.first {
+                            if chat.running {
+                                Label("Open decision · " + question.prompt, systemImage: "questionmark.circle")
+                                    .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            } else { questionCard(question) }
+                        }
                         if !chat.history.options.isEmpty {
                             Button("Open Options (\(chat.history.options.count))", systemImage: "square.on.square") {
                                 openProjectSection(.concepts)
@@ -103,6 +111,7 @@ struct CADChatPane: View {
                 .onChange(of: chat.error) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.questionText) { _, _ in reader.scrollTo("chat-end") }
             }
+            if !chat.history.queue.isEmpty { ChatQueueBar(chat: chat) }
             if chat.running {
                 ChatProgress(status: chat.status ?? "Working", progress: chat.progress)
             }
@@ -175,7 +184,15 @@ struct CADChatPane: View {
             HStack {
                 Text("CAD Chat").font(.headline)
                 Spacer()
-                Text(provider.title).font(.caption).foregroundStyle(.secondary)
+                if provider == .codex {
+                    Picker("ChatGPT via Codex", selection: $codexModel) {
+                        Text("Codex default").tag("")
+                        Text("Terra · low").tag("gpt-6.1-terra")
+                        Text("Luna · low").tag("gpt-6-luna")
+                        Text("Sol · low").tag("gpt-6.2-sol")
+                    }.labelsHidden().fixedSize().controlSize(.small)
+                    .help("ChatGPT via Codex. Changes apply to the next message.")
+                } else { Text(provider.title).font(.caption).foregroundStyle(.secondary) }
                 Menu {
                     Button("Copy chat") { putOnClipboard(transcript) }.disabled(transcript.isEmpty)
                     Button("Select chat text…") { showTranscript = true }.disabled(transcript.isEmpty)
@@ -258,6 +275,12 @@ struct CADChatPane: View {
         let stale = !restoring && option.brief_version.map { $0 != workflow.document.brief_version } == true
         return VStack(alignment: .leading, spacing: 6) {
             Text(option.label).font(.callout.weight(.semibold))
+            if let review = engineering.review, review.run == option.id, review.baseline != nil {
+                Button("Compare before and after", systemImage: "rectangle.split.2x1") {
+                    openProjectSection(.cad)
+                    Task { await engineering.load(review.run, compare: true) }
+                }.buttonStyle(.link)
+            }
             if chat.history.applied == option.id {
                 if chat.history.needsExport == true {
                     Button("Retry export") { chat.apply(option) }.disabled(chat.running)
@@ -308,14 +331,14 @@ struct CADChatPane: View {
                     openProjectSection(.brief)
                 }.buttonStyle(.link).controlSize(.small)
             }
-            Text("Send shares relevant chat, references and CAD context with OpenAI.")
+            Text(chat.draft.utf8.count > 4000 ? "Message too long. Limit 4,000 UTF-8 bytes." : queueing ? "Queued messages use the next available design and share context with OpenAI." : "Send shares relevant chat, references and CAD context with OpenAI.")
                 .font(.caption).foregroundStyle(.secondary)
             CADPromptInput(text: $chat.draft, submit: send)
                 .frame(height: 60)
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text("Describe a design, change, or project update")
+                        Text(queueing ? "Add a follow-up…" : "Describe a design, change, or project update")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }
@@ -332,7 +355,7 @@ struct CADChatPane: View {
                 if chat.canStop {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }
                 }
-                Button("Send", systemImage: "arrow.up", action: send)
+                Button(queueing ? "Queue" : "Send", systemImage: queueing ? "text.badge.plus" : "arrow.up", action: send)
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
                     .disabled(!canSend)

@@ -382,6 +382,8 @@ def definition():
         ("/v2/workflow/activity", "workflowActivityAppend", "OperationResult"),
         ("/v2/workflow/focus", "workflowFocus", "OperationResult"),
         ("/v2/workflow/decision", "workflowDecision", "OperationResult"),
+        ("/v2/engineering/review", "engineeringReview", "OperationResult"),
+        ("/v2/electrical/power", "circuitPowerBudget", "OperationResult"),
         ("/v2/parts/estimate", "projectPartsEstimate", "OperationResult"),
         ("/v2/workflow/evidence", "workflowLinkEvidence", "OperationResult"),
         ("/v2/design/checkpoints/preview", "designIterationPreview", "ChangePreview"),

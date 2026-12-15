@@ -36,6 +36,7 @@ struct ReviewWindow: View {
     @State private var historyBuild: UUID?
     @State private var historyError: String?
 
+    @StateObject private var engineering = EngineeringState()
     @StateObject private var parts = ProjectPartsState()
     @State private var vendorFit: VendorFitSummary?
     @State private var showInspector = false
@@ -72,7 +73,7 @@ struct ReviewWindow: View {
                             edge: state.topology, edgeTitle: state.pickedEdge?.title,
                             visibleRun: state.active?.id,
                             select: { reviewingHistory = false; state.openRun($0, iteration: $1) },
-                            openProjectSection: openProjectSection,
+                            engineering: engineering, openProjectSection: openProjectSection,
                             activity: workflow.document.activity ?? [],
                             workflow: workflow, reviewingHistory: reviewingHistory)
                     .frame(width: 340)
@@ -83,6 +84,9 @@ struct ReviewWindow: View {
         .textSelection(.enabled)
         .background(Color(nsColor: .windowBackgroundColor))
         .frame(minWidth: 1020, minHeight: 650)
+        .task(id: (state.active?.id ?? "") + chat.engineeringRefresh) {
+            await engineering.load(state.active?.sample == false ? state.active?.id : nil)
+        }
         .task(id: pricingRun) { await parts.open(pricingRun) }
         .onChange(of: chat.reviewedEstimate) { _, estimate in
             if let estimate, estimate.run == pricingRun { parts.show(estimate) }
@@ -275,7 +279,10 @@ struct ReviewWindow: View {
                                                 highlight: state.highlight, askRefresh: {
                                                     prepareChat("Refresh vendor prices for the CAD in view.")
                                                 }),
-                         files: AnyView(projectFiles), history: historyPane, vendorFit: vendorFit,
+                         files: AnyView(projectFiles), history: historyPane,
+                         engineering: EngineeringPanel(state: engineering, run: state.active?.id, electrical: workflowTab == .electrical,
+                                                       ask: prepareChat, highlight: state.highlight, wires: { state.model?.showWires($0) }),
+                         vendorFit: vendorFit,
                          highlight: state.highlight)
         }
         .background(.quaternary.opacity(0.10))

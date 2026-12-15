@@ -28,6 +28,7 @@ CHAT_TOOL_NAMES = frozenset(
         "resolve_design_question",
         "swerve_draft",
         "estimate_viewed_parts",
+        "engineering_review",
         "change_preview",
         "design_schema",
         "drawing_generate",

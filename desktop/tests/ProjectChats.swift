@@ -92,6 +92,21 @@ enum ProjectChatsCheck {
         record["base"] = draft
         try JSONSerialization.data(withJSONObject: record).write(to: file)
         precondition(saved.history.restoredPreview(in: [preview]) == nil)
+        saved.draft = "Check the material"
+        saved.enqueue(provider:.codex, model:"gpt-6.1-terra")
+        saved.draft = "Compare the mass"
+        saved.enqueue(provider:.codex, model:"")
+        let queued = CADChatState(workspace:workspace)
+        precondition(queued.queuePaused && queued.history.queue.map(\.text) == ["Check the material", "Compare the mass"])
+        precondition(queued.history.queue[0].model == "gpt-6.1-terra")
+        queued.openProject(branch)
+        precondition(queued.history.queue.isEmpty)
+        queued.openProject(legacy.key)
+        precondition(queued.history.queue.count == 2)
+        queued.removeQueued(queued.history.queue[0].id,edit:true)
+        precondition(queued.draft == "Check the material")
+        queued.removeQueued(queued.history.queue[0].id)
+        precondition(queued.history.queue.isEmpty)
         print("Project chats: legacy migration, separate drafts and branches, switch, and relaunch passed.")
     }
 }

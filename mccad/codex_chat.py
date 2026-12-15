@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import shutil
+import signal
 import sys
 from pathlib import Path
 
@@ -26,7 +27,12 @@ def codex_binary():
     raise ValueError("Install Codex or ChatGPT for Mac, then sign into Codex with ChatGPT.")
 
 
-def cli_arguments(path, turn, executable, workspace, images=(), workflow_only=False):
+FAST_MODELS = ("gpt-6.1-terra", "gpt-6-luna", "gpt-6.2-sol")
+
+
+def cli_arguments(path, turn, executable, workspace, images=(), workflow_only=False, model=None):
+    if model and model not in FAST_MODELS:
+        raise ValueError("Choose a supported Codex model or use Codex default.")
     command = executable or sys.executable
     args = ["--chat-mcp", turn] if executable else ["-m", "mccad.chat_tools", turn]
     config = {
@@ -43,12 +49,15 @@ def cli_arguments(path, turn, executable, workspace, images=(), workflow_only=Fa
         # A detailed drivetrain reimport alone can exceed a minute.
         "mcp_servers.mccad.tool_timeout_sec": 1200,
     }
+    if model:
+        config["model_reasoning_effort"] = "low"
     if executable is None:
         config["mcp_servers.mccad.env.PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
     flags = [arg for key, value in config.items() for arg in ("-c", f"{key}={json.dumps(value)}")]
     return [
         "exec",
         "--json",
+        *(["--model", model] if model else []),
         "--ephemeral",
         "--ignore-user-config",
         "--ignore-rules",
@@ -167,17 +176,24 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
             "in acceptance criteria when those sources establish them. Saved input follows.\n"
             + json.dumps(inputs, ensure_ascii=False)
         )
-    emit("status", text="ChatGPT · Starting Codex")
+    emit("status", text="Starting " + (request.model or "ChatGPT via Codex"))
     child = await asyncio.create_subprocess_exec(
         binary,
         *cli_arguments(
-            path, request.turn, executable, workspace, images, workflow_only=request.workflow_review
+            path,
+            request.turn,
+            executable,
+            workspace,
+            images,
+            workflow_only=request.workflow_review,
+            model=request.model,
         ),
         env=env,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.DEVNULL,
         limit=4 * 1024 * 1024,
+        start_new_session=True,
     )
     try:
         child.stdin.write(prompt.encode())
@@ -209,5 +225,12 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
         raise ValueError("ChatGPT through Codex timed out.") from exc
     finally:
         if child.returncode is None:
-            child.terminate()
-            await child.wait()
+            # Cancel only this isolated turn, including its MCP process and kernel workers.
+            try:
+                os.killpg(child.pid, signal.SIGTERM)
+                await asyncio.wait_for(child.wait(), 3)
+            except TimeoutError:
+                os.killpg(child.pid, signal.SIGKILL)
+                await child.wait()
+            except ProcessLookupError:
+                await child.wait()

@@ -76,6 +76,17 @@ def collect_issues(root, manifest):
             (row["a"], row["b"]),
             {"volume_mm3": row["volume_mm3"]},
         )
+    for collision in manifest.get("issues", []):
+        if collision["code"] == "MODULE_INTERFERENCE":
+            add(
+                "MODULE_INTERFERENCE",
+                "geometry",
+                "Frame intersects vendor module",
+                "vendor-fit.json",
+                "Move the conflicting parts and repeat the vendor check.",
+                collision["occurrences"],
+                {"volume_mm3": collision["volume_mm3"]},
+            )
     repair = report_file(root, manifest, "repair-report.json", {})
     for row in repair.get("results", ()):
         if row["status"] == "blocked":

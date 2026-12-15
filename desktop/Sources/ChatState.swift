@@ -127,7 +127,17 @@ struct CADQuestionAnswer: Codable, Equatable {
     }
 }
 
+struct QueuedPrompt: Codable, Identifiable {
+    var id = UUID()
+    let text: String
+    let provider: String
+    let model: String
+}
+
 struct CADChatHistory: Codable {
+    var pending: [QueuedPrompt]?
+    var queue: [QueuedPrompt] { pending ?? [] }
+
     var project = "design-" + UUID().uuidString.prefix(12).lowercased()
     var title: String?
     var isDraft: Bool?
@@ -238,7 +248,9 @@ final class CADChatState: ObservableObject {
     @Published private(set) var presentation: CADChatPresentation?
     @Published private(set) var reviewedEstimate: ProjectEstimate?
     @Published private(set) var status: String?
+    @Published private(set) var engineeringRefresh = ""
     @Published private(set) var progress = ChatTurnProgress()
+    @Published private(set) var queuePaused = true
     private var stopRequested = false
     private var receivedDone = false
     @Published private(set) var error: String?
@@ -315,6 +327,7 @@ final class CADChatState: ObservableObject {
 
     private func switchHistory(to saved: CADChatHistory) {
         history = saved
+        queuePaused = true
         draft = saved.composerText ?? ""
         presentation = nil
         error = nil
@@ -343,8 +356,59 @@ final class CADChatState: ObservableObject {
 
     func send(provider: CADChatProvider, model: String, viewing: String?,
               selected: String? = nil, edge: CADTopologyReference? = nil) {
+        if running || !history.queue.isEmpty {
+            enqueue(provider: provider, model: model)
+            return
+        }
         send(draft, provider: provider, model: model, clearDraft: true, viewing: viewing,
              selected: selected, edge: edge)
+    }
+
+    func enqueue(provider: CADChatProvider, model: String) {
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.utf8.count <= 4000 else { return }
+        if history.queue.isEmpty { queuePaused = !running || stopRequested }
+        history.pending = history.queue + [QueuedPrompt(text: text, provider: provider.rawValue, model: model)]
+        draft = ""
+        if !persist() { queuePaused = true }
+    }
+
+    func removeQueued(_ id: UUID, edit: Bool = false) {
+        guard let row = history.queue.first(where: { $0.id == id }) else { return }
+        if edit {
+            guard draft.isEmpty else { return }
+            draft = row.text
+        }
+        history.pending = history.queue.filter { $0.id != id }
+        persist()
+    }
+
+    func pauseQueue() { queuePaused = true }
+
+    func resumeQueue() {
+        guard !history.queue.isEmpty else { return }
+        queuePaused = false
+        if !running { dispatchNext() }
+    }
+
+    private func dispatchNext() {
+        guard !running, !queuePaused, let row = history.queue.first else { return }
+        guard let provider = CADChatProvider(rawValue: row.provider),
+              CADChatProvider.available.contains(provider) else {
+            error = "The queued chat provider is unavailable. Edit and resend the message."
+            queuePaused = true
+            return
+        }
+        // Resolve the new candidate after the preceding turn. Never re-use a transient part pick.
+        let prior = history.pending
+        history.pending = Array(history.queue.dropFirst())
+        send(row.text, provider: provider, model: row.model, clearDraft: false, viewing: history.viewedRun)
+        if !running {
+            history.pending = prior
+            queuePaused = true
+            if error == nil { error = "Check the selected chat account before resuming." }
+            persist()
+        }
     }
 
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
@@ -377,7 +441,7 @@ final class CADChatState: ObservableObject {
                                    "provider": provider.rawValue, "history": recent]
         if let brief = history.brief { packet["brief"] = String(brief.prefix(3000)) }
         if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
-        if provider != .codex { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
+        if !model.isEmpty { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         if history.applied == nil, let previous = history.proposalTurn {
             if let choice = history.pendingOption(viewing: viewing ?? history.viewedRun),
                choice.kind != "electromechanical", choice.kind != "restore" {
@@ -460,6 +524,7 @@ final class CADChatState: ObservableObject {
     func stop() {
         guard running, canStop, let process, process.isRunning else { return }
         stopRequested = true
+        queuePaused = true
         status = "Stopping"
         canStop = false
         process.terminate()
@@ -569,7 +634,11 @@ final class CADChatState: ObservableObject {
                 } else if self.error == nil && (!self.receivedDone || child.terminationReason != .exit || child.terminationStatus != 0) {
                     self.error = "McCAD stopped before finishing. Open Show trace for details."
                 }
-                self.persist()
+                if self.stopRequested || self.error != nil || self.progress.failed > 0 ||
+                   (self.progress.hasPreview && self.history.options.count > 1) {
+                    self.queuePaused = true
+                }
+                if self.persist() { self.dispatchNext() } else { self.queuePaused = true }
             }
         }
         return true
@@ -577,6 +646,8 @@ final class CADChatState: ObservableObject {
 
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "engineering":
+            if message["recorded"] as? Bool == true { engineeringRefresh = UUID().uuidString }
         case "trace":
             history.traceID = message["id"] as? String
             persist()

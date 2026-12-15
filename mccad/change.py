@@ -13,6 +13,7 @@ from .assembly_edit import Handle
 from .brief_checks import review
 from .delivery import signed_bytes
 from .packages import build_record, publish, save, verified_manifest
+from .rejected import clashes
 from .revision_merge import MergeConflict
 from .revisions import Command, Conflict, Merge, Project, Sha, commit, trial_record
 from .study import digest
@@ -50,7 +51,14 @@ def placement_changes(before, after):
 
 
 def preview(
-    request: Command, *, brief=None, chat_review=False, phase=None, previous=None, label=None
+    request: Command,
+    *,
+    brief=None,
+    chat_review=False,
+    phase=None,
+    previous=None,
+    label=None,
+    compared_to=None,
 ):
     record = trial_record(request)
     prior_run, prior_placements = previous_preview(request, previous) if previous else (None, {})
@@ -58,16 +66,14 @@ def preview(
     revision = digest(record)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
-        result = build_record(root, record)
-        props = json.loads((root / "properties.json").read_text())
-        issues = [
-            {
-                "code": "SOLID_INTERFERENCE",
-                "occurrences": [clash["a"], clash["b"]],
-                "volume_mm3": clash["volume_mm3"],
-            }
-            for clash in props["interferences"][:40]
-        ]
+        result = build_record(root, record, keep_failed=True)
+        issues = clashes(root)
+        result["interference_count"] = len(issues)
+        if compared_to:
+            result["compared_to"] = compared_to
+        if result.get("rejected"):
+            phase = "fit"
+            label = "Rejected · " + ", ".join(result["rejected"])[:110]
         verification = (
             review(root, *brief, wireframe=phase == "wireframe") if brief is not None else None
         )

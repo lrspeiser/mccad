@@ -220,7 +220,7 @@ def verified_record(request: Materialize):
     return record
 
 
-def build_record(root, record, verify_spice=False):
+def build_record(root, record, verify_spice=False, *, keep_failed=False):
     source = record["source"]
     if not record["plan"]["placements"]:
         if verify_spice:
@@ -275,7 +275,9 @@ def build_record(root, record, verify_spice=False):
                 reasons.append(
                     f"corner {first['corner']} body {first['body']} intersects frame solid {first['frame_index']}"
                 )
-            raise ValueError("Swerve revision failed verification. " + ", ".join(reasons))
+            if not keep_failed:
+                raise ValueError("Swerve revision failed verification. " + ", ".join(reasons))
+            built["rejected"] = reasons
     if not (root / "robot.glb").is_file():
         worker("model_view", root)
     return built

@@ -52,7 +52,10 @@ from .chat_iterations import (
     read_design_preview,
     review_design,
 )
+from .circuit_review import PowerCase, power_budget
 from .delivery import BundleRef, FabricationPacket, artifact_manifest, fabrication_packet
+from .design_review import ReviewRequest
+from .design_review import review as read_engineering
 from .design_search import (
     MaterializeCandidate,
     StudyDefinition,
@@ -263,6 +266,8 @@ COMMANDS = {
     "/v2/catalog/part": (ProductKey, catalog_part_get),
     "/v2/catalog/lock": (CatalogLock, catalog_lock),
     "/v2/catalog/offer": (CatalogOffer, catalog_offer),
+    "/v2/engineering/review": (ReviewRequest, read_engineering),
+    "/v2/electrical/power": (PowerCase, power_budget),
     "/v2/parts/estimate": (ProjectPartsRequest, project_parts),
     "/v2/bom/generate": (BOM, bom_generate),
     "/v2/bom/compare": (CompareBOM, bom_compare),

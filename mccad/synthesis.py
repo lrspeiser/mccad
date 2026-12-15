@@ -212,6 +212,11 @@ def synthesize(request: Synthesize):
                 ]
                 # Completion time never decides which candidate is selected.
                 results = [future.result() for future in pending]
+            from .rejected import retain
+
+            for trial_result, folder, _, details in results:
+                if trial_result["failed"]:
+                    trial_result["checkpoint"] = retain(request, trial_result, folder, details)
             report["attempts"].extend(r[0] for r in results)
             winner = next((r for r in results if not r[0]["failed"]), None)
             if winner is None:

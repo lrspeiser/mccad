@@ -140,3 +140,5 @@ project_parts,available,Current,Sourcing,read,BUY-02,Read CAD parts and refresh 
 workflow_activity_append,available,Current,Project,write,APP-03,Link an external agent update and signed CAD to project chat.
 workflow_focus,available,Current,Viewer,local,APP-03,Open a workflow panel on the connected Mac.
 project_timeline,available,Current,Project,read,APP-03,Read checkpoints options workflow changes and accepted revisions.
+engineering_review,available,Current,Engineering,variant,APP-03 OPT-01,"Compare signed CAD revisions and inspect measured checks, electrical plans, power cases and terrain assumptions."
+circuit_power_budget,available,Current,Electrical,read,ECAD-01,Calculate constant-current voltage drop and losses from explicit inputs.

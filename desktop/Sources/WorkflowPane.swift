@@ -5,6 +5,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
     case brief = "Brief"
     case concepts = "Options"
     case cad = "Checks"
+    case electrical = "Electrical"
     case parts = "Parts & cost"
     case release = "Files"
     case history = "History"
@@ -15,6 +16,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
         case "brief": self = .brief
         case "options": self = .concepts
         case "checks": self = .cad
+        case "electrical": self = .electrical
         case "parts": self = .parts
         case "files": self = .release
         case "history": self = .history
@@ -27,6 +29,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
         case .brief: "doc.text"
         case .concepts: "square.on.square"
         case .cad: "checkmark.shield"
+        case .electrical: "bolt.horizontal.circle"
         case .parts: "shippingbox"
         case .release: "folder"
         case .history: "clock.arrow.circlepath"
@@ -47,6 +50,7 @@ struct WorkflowPane: View {
     let parts: ProjectPartsPane
     let files: AnyView
     let history: HistoryPane
+    let engineering: EngineeringPanel
     let vendorFit: VendorFitSummary?
     let highlight: ([String]) -> Void
 
@@ -62,13 +66,15 @@ struct WorkflowPane: View {
                 switch tab {
                 case .brief: brief
                 case .concepts: conceptList
+                case .electrical: engineering
                 case .cad:
+                    engineering
                     if let vendorFit { VendorFitPane(fit: vendorFit, highlight: highlight) }
                     if !concepts.isEmpty {
                         cadList
                         DisclosureGroup("Manufacturing plans") { manufacturing }
                         DisclosureGroup("Failure & validation") { failures }
-                    } else if vendorFit == nil {
+                    } else if vendorFit == nil && visibleRun == nil {
                         Text("Open a result to inspect fit, geometry, or analysis.").foregroundStyle(.secondary)
                     }
                 case .parts: parts

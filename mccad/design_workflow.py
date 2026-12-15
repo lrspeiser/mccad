@@ -172,7 +172,7 @@ def workflow_decision(request):
 
 
 class WorkflowFocus(WorkflowProject):
-    panel: Literal["brief", "options", "checks", "parts", "files", "history"]
+    panel: Literal["brief", "options", "checks", "electrical", "parts", "files", "history"]
 
 
 def workflow_focus(request):
@@ -185,7 +185,9 @@ class WorkflowActivity(WorkflowProject):
     id: Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
     text: str = Field(min_length=1, max_length=2000)
     kind: Literal["request", "agent"] = "agent"
-    section: Literal["brief", "options", "checks", "parts", "files", "history"] | None = None
+    section: (
+        Literal["brief", "options", "checks", "electrical", "parts", "files", "history"] | None
+    ) = None
     handle: Handle | None = None
 
 

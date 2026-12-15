@@ -105,3 +105,45 @@ struct ChatProgress: View {
         .background(Color.accentColor.opacity(0.08))
     }
 }
+
+struct ChatQueueBar: View {
+    @ObservedObject var chat: CADChatState
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Button {
+                    expanded.toggle()
+                } label: {
+                    Label("\(chat.history.queue.count) queued", systemImage: expanded ? "chevron.down" : "chevron.right")
+                }.buttonStyle(.plain)
+                Spacer()
+                if chat.queuePaused {
+                    Button("Resume") { chat.resumeQueue() }
+                } else {
+                    Button("Pause queue") { chat.pauseQueue() }
+                }
+            }
+            if expanded {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(chat.history.queue) { row in
+                            HStack {
+                                Text(row.text).lineLimit(2).help(row.text)
+                                    .textSelection(.enabled)
+                                Spacer()
+                                Button("Edit") { chat.removeQueued(row.id, edit: true) }.disabled(!chat.draft.isEmpty)
+                                Button("Remove", systemImage: "xmark") { chat.removeQueued(row.id) }
+                                    .labelStyle(.iconOnly).help("Remove from queue")
+                            }
+                        }
+                    }
+                }.frame(height: min(102, CGFloat(chat.history.queue.count) * 42))
+            } else if let next = chat.history.queue.first {
+                Text(next.text).lineLimit(1).foregroundStyle(.secondary).help(next.text)
+            }
+        }.font(.caption).controlSize(.small).padding(.horizontal, 12).padding(.vertical, 7)
+        .frame(maxWidth: .infinity, alignment: .leading).background(.quaternary)
+    }
+}

@@ -92,3 +92,11 @@ The default layout stays upright. The detailed fitted X2i report exposes `ground
 | Retrieve a STEP, drawing or other signed output | `artifact_read` | `/v2/artifact` |
 
 Use `module: "x2i"`, `include_vendor_step: true`, and `outfit: true` in a `swerve_base.v1` requirement for this configuration. A local installation can provision the vendor STEP with `python -m mccad.wcp --module x2i`.
+
+## Reviewing subsequent changes
+
+The [development review workflow](engineering-review.md) retains completed rejected trials automatically. In a regression test, we deliberately moved the brace centerlines back to ±127 mm on the newer design. This produced four vendor-module collisions and eight additional internal conflicts. The resulting 584-solid model remained available for inspection without changing the accepted revision. The original low-profile design and the deliberate failure are different trials.
+
+The corrected fitted model has 34 planned links and 13 proposed CAN addresses. The [electrical example](engineering-review.md#plan-wiring-and-estimate-voltage-drop) shows how to review the plan and test assumed loads. The plan does not verify connector positions, cable bend radii or the loaded system.
+
+A later four-screw drop-out tray preview contained 207 solids. The comparison used the preceding low-profile layout. The tray preview lacked the full vendor fit, wiring anchors and structural reports. All three checks reopened. A lighter representation of the assembly cannot inherit the 584-solid fit result. Refit the vendor geometry and regenerate evidence on the new assembly before using those numbers.
