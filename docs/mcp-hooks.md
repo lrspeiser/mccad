@@ -2,10 +2,11 @@
 
 [Check a revised design](validation-cycle.md) covers saved specifications, review history, swept electrical branches, machining replay and desktop scene selection.
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 203 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 203 generally available hooks, ten desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
+| [Files](design-studio.md#start-fresh-and-restore-projects) and [libraries](distribution-sharing.md) | `viewer_files`, `viewer_libraries` | Restore projects, request a confirmed purge, inspect library sizes and prepare for offline use. |
 | [Design Studio](design-studio.md) | `studio_chat`, `studio_history`, `studio_control` | Local stdio for chat, queued edits, marker strokes, revision history, background STEP status, retry, cancellation and replay. |
 | KitBot Lab | [`kitbot_trial`](kitbot.md) | Return the frozen task, check a model proposal or solve the grid without a provider call. |
 | Unlabeled assemblies | [`mechanism_recognize`, `mechanism_review`, `mechanism_video`](mechanisms.md) | Extend geometric hypotheses to confirmed motion with independent evidence. |
