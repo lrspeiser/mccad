@@ -8,8 +8,8 @@
     <key>CFBundleDisplayName</key><string>Outpace</string>
     <key>CFBundleIconFile</key><string>OutpaceCAD.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.19.36</string>
-    <key>CFBundleVersion</key><string>57</string>
+    <key>CFBundleShortVersionString</key><string>0.19.37</string>
+    <key>CFBundleVersion</key><string>58</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
     <key>NSHighResolutionCapable</key><true/>

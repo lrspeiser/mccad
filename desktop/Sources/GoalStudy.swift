@@ -151,7 +151,7 @@ struct GoalStudyReview: View {
                 if r.id==s.finalists.first?.id, let step=selected.checkpoint {
                     Button("View layout"){ open(step) }
                 } else if current {
-                    Button("Ask to view"){ ask("Show the flow layout for candidate "+r.id+" in this study.") }
+                    Button("Generate blocking diagram"){ ask("Show the flow layout for candidate "+r.id+" in this study.") }
                 }
             }.font(.caption.weight(.medium)).controlSize(.small)
             Text(r.name).font(.body.weight(.medium))

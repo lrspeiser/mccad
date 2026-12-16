@@ -41,6 +41,7 @@ enum UnitsCheck {
           edit('opening',565.15);
           const before = geometry();
           check(cards().length === 2 && before.includes('data-stage'), 'missing concept views');
+          check(document.querySelectorAll('[data-opening]').length === 2, 'missing opening reference');
           $('imperial').click();
           check(geometry() === before, 'unit switch changed concept geometry');
           check($('opening').value === '22.25', 'incorrect inch conversion');
@@ -48,6 +49,7 @@ enum UnitsCheck {
           for(const view of views) {
             $(view).click();
             check(geometry().includes('<svg') && !/NaN|Infinity/.test(geometry()), 'invalid diagram');
+            check($('diagramLabel').hidden === (view === 'concept'), 'ambiguous diagram type');
             check(identity() === candidates, 'lost selection');
           }
           $('metric').click();

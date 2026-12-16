@@ -15,6 +15,7 @@ const startPlan = () => ({
   ],
   choice: "",
 });
+let references = [];
 let plan = startPlan(),
   file = "",
   s = {},
@@ -148,7 +149,7 @@ function goals() {
     title(
       "New design",
       "What should this product accomplish?",
-      "Rank the outcomes that matter. Mark the limits every option must meet.",
+      "Rank the outcomes. We’ll check the environment before designing.",
     ) +
       '<div class="split"><div class="panel pad"><div class="mission"><h3>Product goal</h3><textarea rows="2" id="mission" maxlength="600" placeholder="Describe the user, the job and the operating conditions.">' +
       esc(plan.mission) +
@@ -156,7 +157,9 @@ function goals() {
       (plan.objectives.length >= 10 ? "disabled" : "") +
       ">＋ Add objective</button></div>" +
       rows +
-      '<div class="end"><span class="sub">Use the arrows to change the order.</span><button id="brief">Continue in chat →</button></div></div>' +
+      '<div class="row priority"><button id="attach" class="quiet">＋ Add reference</button><span class="sub" id="references">' +
+      esc(references.join(" · ") || "Optional · manual, sketch or photo") +
+      '</span></div><div class="end"><span class="sub">Sends goals and references to the selected model.</span><button class="primary" id="brief">Check environment →</button></div></div>' +
       '<div class="source panel pad">' +
       asset() +
       '<h2>Check an existing design</h2><p>Inspect a single STEP solid for openings into a larger bore. Compare changes before choosing a design.</p><div class="row"><button id="choose">' +
@@ -202,6 +205,13 @@ function goals() {
       throw new Error("Add a product goal and at least one objective.");
     return g;
   };
+  bind("attach", () => action("Adding reference", async () => {
+    const reply = await call("attach");
+    if (reply.filename) {
+      if (!references.includes(reply.filename)) references.push(reply.filename);
+      $("references").textContent = references.join(" · ");
+    }
+  }));
   bind("brief", async () => {
     try {
       await call("brief", { goals: prepare() });
@@ -735,7 +745,9 @@ bind("chat", () => call("chat").catch(fail));
 bind("files", () => call("reviews").catch(fail));
 call("initial")
   .then((init) => {
-    if (init.mission) plan = init;
+    const { references: files, ...saved } = init;
+    references = files || [];
+    if (saved.mission) plan = saved;
     goals();
     document.body.dataset.ready = "yes";
   })

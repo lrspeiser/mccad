@@ -45,6 +45,8 @@ svg{width:100%;display:block;overflow:visible}
 .fit.empty{color:#b4cbce;background:#1a333c}
 [hidden]{display:none!important}
 #viewHint{margin-left:auto}
+#diagramLabel{color:#ffd18b;font-size:12px;font-weight:600;letter-spacing:.55px;text-transform:uppercase}
+.blocking article svg{background:repeating-linear-gradient(0deg,#28404470 0 1px,transparent 1px 16px),repeating-linear-gradient(90deg,#28404470 0 1px,transparent 1px 16px),#091c27;border:1px dashed #50767b;border-radius:6px}
 #cards select{font-size:12px;margin-top:8px}
 #cards details{font-size:13px;padding-bottom:0}
 .bar{margin:12px 0}
@@ -74,7 +76,7 @@ label{display:inline-flex;gap:6px;align-items:center}
  <div role="group" id="units" aria-label="Measurements"><button id="metric" aria-pressed="true">Metric</button> <button id="imperial" aria-pressed="false">Imperial</button></div>
 </header>
 <section aria-live="polite">
- <h1 id="headline"></h1>
+ <span id="diagramLabel" hidden>Blocking diagram · space only</span><h1 id="headline"></h1>
  <p id="difference" class="sub"></p>
  <p id="warning"></p>
 </section>
@@ -232,6 +234,16 @@ function conceptView(row,k,L,W,H,deck){
   }
   x-=gap
  }
+ if(deck!=null && dims.opening!=null){
+  const z=dims.opening,fit=deck+row.totals.height_mm<=z,color=fit?'#80eed8':'#ff986c';
+  const plane=[[0,-w/2,z],[l,-w/2,z],[l,w/2,z],[0,w/2,z]];
+  const [x,y]=project(plane[0]),anchor=Math.max(16,y-14);
+  const name=trench&&z===study.opening?'TRENCH':'LIMIT';
+  svg+=`<g data-opening="height"><polygon points="${plane.map(point).join(' ')}" fill="${color}" fill-opacity=".075" stroke="${color}" stroke-width="1.5" stroke-dasharray="5 4"/>
+   <path d="M${x} ${y} L${x} ${anchor-4} H8" fill="none" stroke="${color}" stroke-width="1.2"/>
+   <rect x="5" y="${anchor-13}" rx="4" width="62" height="18" fill="#0b161b"/>
+   <text x="36" y="${anchor}" font-size="12" font-weight="700" fill="${color}" text-anchor="middle">${name}</text></g>`;
+ }
  chart.innerHTML=`<svg viewBox="0 0 412 334" role="img" aria-label="Illustrative concept with ${row.parts.inlet.lanes} intake lanes, ${row.parts.storage.capacity} storage positions and ${row.parts.outlet.lanes} outlets">${svg}</svg>`;
  return chart
 }
@@ -282,7 +294,7 @@ function profile(row,k,L,H,deck,opening){
  const top=row.totals.height_mm+deck;
  if(opening!=null){
   let y=base-opening*s;
-  svg+=`<path d="M6 ${y} H406" stroke="#fff" stroke-width="1.4" stroke-dasharray="6 5"/><text x="5" y="20" fill="#bfd2d4" font-size="14">Opening ${length(opening)}</text><text x="407" y="20" text-anchor="end" fill="${opening>=top?'#73efd3':'#ffae82'}" font-size="15" font-weight="600">${length(Math.abs(opening-top))} ${opening>=top?'clear':'over'}</text>`
+  svg+=`<defs><pattern id="hatch${k}" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 7L7 0" stroke="#f2bf69" stroke-width="2"/></pattern></defs><rect x="6" y="${y-10}" width="400" height="10" fill="url(#hatch${k})" opacity=".66"/><path d="M6 ${y} H406" stroke="#fff" stroke-width="1.4" stroke-dasharray="6 5"/><text x="5" y="20" fill="#bfd2d4" font-size="14">Opening ${length(opening)}</text><text x="407" y="20" text-anchor="end" fill="${opening>=top?'#73efd3':'#ffae82'}" font-size="15" font-weight="600">${length(Math.abs(opening-top))} ${opening>=top?'clear':'over'}</text>`
  }
  svg+=`<text x="206" y="200" text-anchor="middle" fill="#b5ced1" font-size="14">${length(row.totals.length_mm)}  ·  Flow →</text>`;
  chart.innerHTML=`<svg viewBox="0 0 412 209" aria-hidden="true">${svg}</svg>`;
@@ -321,8 +333,8 @@ function card(row,k,L,W,H,deck,opening){
  choose.open=changing===k;
  box.append(choose);
  if(host){
-  const wrap=make('div',null,'buttons'),ask=make('button','Develop '+letter+' in chat','primary');
-  ask.onclick=()=>post('draft',row);const blocks=make('button','3D blocks');
+  const wrap=make('div',null,'buttons'),ask=make('button','Generate CAD · '+letter,'primary');
+  ask.onclick=()=>post('generate',row);const blocks=make('button','Blocking diagram');
   blocks.onclick=()=>post('blocks',row);
   wrap.append(ask,blocks);box.append(wrap)
  }else{
@@ -338,7 +350,7 @@ function render(){
 
  const [a,b]=ids.map(id=>rows.find(r=>r.id===id)),{deck,opening}=dims;
  const L=Math.max(a.totals.length_mm,b.totals.length_mm),W=Math.max(a.totals.width_mm,b.totals.width_mm);
- const H=Math.max(...[a,b].map(r=>r.totals.height_mm+(deck??0)),view==='side'&&deck!=null?opening??0:0);
+ const H=Math.max(...[a,b].map(r=>r.totals.height_mm+(deck??0)),view!=='top'&&deck!=null?opening??0:0);
  const diff=mean(b)-mean(a), h=b.totals.height_mm-a.totals.height_mm, cap=b.parts.storage.capacity-a.parts.storage.capacity;
  const changed=phases.filter(s=>JSON.stringify(a.parts[s])!==JSON.stringify(b.parts[s]));
  const stored=cap===0?'':(cap>0?'B':'A')+' holds '+n(Math.abs(cap))+(robot?' more balls':' more items');
@@ -347,9 +359,11 @@ function render(){
  set('headline',[output,stored].filter(Boolean).join(' · '));
  const heightLimit=opening!=null&&deck!=null;
  const route=heightLimit&&(a.totals.height_mm+deck<=opening)!==(b.totals.height_mm+deck<=opening)
-   ?'Only '+(a.totals.height_mm+deck<=opening?'A':'B')+' fits below '+length(opening)+'.':'';
- set('difference',[route,taller?taller+'.':'',!route&&changed.length===1?'Only '+changed[0]+' changes.':''].filter(Boolean).join(' '));
- set('viewHint',view==='concept'?'Concept sketch · estimated':'Scaled envelopes · estimated');
+   ?'Only '+(a.totals.height_mm+deck<=opening?'A':'B')+' clears the nominal height of '+length(opening)+'.':'';
+ set('difference',[route|| (heightLimit ? (trench&&opening===study.opening?'Trench':'Opening')+' · '+length(opening)+' high.':''),taller?taller+'.':'',!route&&changed.length===1?'Only '+changed[0]+' changes.':''].filter(Boolean).join(' '));
+ $('diagramLabel').hidden=view==='concept';
+ $('cards').classList.toggle('blocking',view!=='concept');
+ set('viewHint',view==='concept'?'Concept sketch · estimated':'Blocking diagram · space only');
  set('clearanceHint',heightLimit?'Diagram only. The simulation stays unchanged.':'Enter a deck height and a positive opening.');
  set('testLabel',heightLimit?'Check clearance · '+length(opening)+' opening':'Check clearance');
  $('cards').replaceChildren(card(a,0,L,W,H,deck,opening),card(b,1,L,W,H,deck,opening));

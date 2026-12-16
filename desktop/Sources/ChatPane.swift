@@ -21,6 +21,7 @@ struct CADChatPane: View {
     var startMarkup:(()->Void)? = nil
     var compareLayouts: (() -> Void)? = nil
     var openAssembly: (() -> Void)? = nil
+    var environment: (() -> Void)? = nil
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -67,15 +68,18 @@ struct CADChatPane: View {
                 .sheet(item:$goalArea) { area in
                     GoalStudio(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
                         visible:sameProjectSelection ? visibleRun : nil,current:sameProjectSelection ? active : nil,area:area,
-                        open:{select($0,nil)},section:openProjectSection,sketch:startMarkup)
+                        open:{select($0,nil)},section:openProjectSection,sketch:startMarkup,environment:environment)
                 }
-            if !placementMode && (compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
+            if !placementMode && (environment != nil || compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
                 HStack {
+                    if let environment {
+                        Button("Environment",systemImage:"map",action:environment)
+                    }
                     if let compareLayouts {
-                        Button("Compare layouts", systemImage:"rectangle.split.2x1", action:compareLayouts)
+                        Button("View comparison", systemImage:"rectangle.split.2x1", action:compareLayouts)
                             .buttonStyle(.borderedProminent).accessibilityIdentifier("compare-layouts")
                     }
-                    if chat.history.options.isEmpty, let count = workflow.document.review?.concepts.count, count > 0 {
+                    if compareLayouts == nil, chat.history.options.isEmpty, let count = workflow.document.review?.concepts.count, count > 0 {
                         Button("Options (\(count))",systemImage:"square.on.square") {
                             openProjectSection(.concepts)
                         }
@@ -98,7 +102,7 @@ struct CADChatPane: View {
                         }
                         if let studies=chat.history.flowStudies, !studies.isEmpty {
                             GoalStudyCard(studies: studies, base: chat.history.revision, select: select, ask: { text in
-                                chat.draft += (chat.draft.isEmpty ? "" : "\n") + text
+                                _ = chat.goalTurn(.compare,text:text,provider:provider,model:selectedModel,viewing:sameProjectSelection ? visibleRun:nil)
                             })
                         }
                         if let question = chat.history.questions?.first {
@@ -347,8 +351,11 @@ struct CADChatPane: View {
                 }
             } else {
                 if stale {
-                    Text("The brief changed. Ask Chat to recheck this option.").font(.caption)
-                        .foregroundStyle(.orange)
+                    Text("This option uses an earlier brief.").font(.caption).foregroundStyle(.orange)
+                    Button("Recheck option",systemImage:"arrow.clockwise") {
+                        _ = chat.goalTurn(.revise,text:"Recheck option " + option.label + " against the current brief. Stage a fresh preview for review.",
+                                          provider:provider,model:selectedModel,viewing:option.id)
+                    }.disabled(!canStartTurn || queueing || workflow.busy || reviewingHistory)
                 } else if restoring {
                     Text("Create a new CAD revision from this earlier design.").font(.caption)
                         .foregroundStyle(.secondary)

@@ -84,6 +84,8 @@ struct OutpaceIdentity: View {
 
     var body: some View {
         HStack(spacing: 6) {
+            Image(nsImage: NSApplication.shared.applicationIconImage).resizable().scaledToFit()
+                .frame(width:30,height:30).accessibilityHidden(true)
             Text("Outpace").font(.headline)
             Text(Self.version).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 .accessibilityIdentifier("app-version")

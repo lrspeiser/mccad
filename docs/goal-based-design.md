@@ -1,10 +1,10 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.34. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.37. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
 
 ## 1. Decide what success means
 
-Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Continue in chat** to save this brief and prepare a comparison request. Press Send to submit it. In the chat header, choose **Goal Based Design** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
+Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Add reference** for a manual, sketch or photo. Choose **Check environment** to send the goals and project references to the selected model. In the chat header, choose **Goal Based Design** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
 
 Separate limits that rule out a concept from preferences. Name the test and its units next to each objective. Use the arrows to rank objectives, highest first. All required limits must pass. The ranking guides choices among feasible options.
 
@@ -15,6 +15,18 @@ Separate limits that rule out a concept from preferences. Name the test and its 
 | 3 | Reduce moving mass | Compare mass at equal payload and speed | No |
 
 The accepted goals stay with this local design chat. Changing them makes previous options stale. If your user can tolerate a slower recovery cycle, adjust the test before requesting new options.
+
+### Review the operating environment
+
+Outpace draws the sequence of use and asks one question before creating alternatives. For example, the height of a passage matters only if the product must go through it. Decide whether that route is required before setting a maximum height.
+
+Expand **Limits and sources** to inspect the quoted text, page and units. Verify OCR readings. An unknown dimension stays unknown until someone supplies evidence. Use **Recheck environment** inside the warning after changing the brief or attaching a reference. A matching choice stays selected for review.
+
+Pick a direction or type your own. **Generate comparisons** sends the decision immediately using your selected model. It leaves any separate draft in Chat alone. If important inputs are missing, ask for a qualitative comparison and identify the next measurement before generating CAD.
+
+The following short version of the [operating review prompt](../mccad/operating_context.py) also works as a project kickoff.
+
+> Show where, by whom and in what sequence the product is used. Rank constraints by which ones could rule out a whole approach. For each limit, state when it applies and show evidence in the original units. If there is no manual, mark missing measurements unknown and tell me how to obtain the most important one. Keep preferences separate from requirements. Ask me the one question that changes the most design decisions. Give two or three answers with a concrete tradeoff for each. Wait for my direction before proposing geometry.
 
 ### Review a single existing STEP from the start page
 
@@ -28,7 +40,7 @@ This is a separate design decision for the selected STEP, independent of the nat
 
 ## 2. Compare options and mark up the work
 
-**Compare options** requests distinct approaches under the same goals. Inspect the tradeoffs, assumptions and test evidence in **Options**. Select a preferred direction or describe one. **Build preview** stages the candidate. Use **View CAD** to examine it. A missing check is unverified. An old preview or a required goal without passing evidence blocks normal approval. Check that each measurement actually represents your requirement.
+**Generate comparisons** requests distinct approaches under the same goals. Inspect the tradeoffs, assumptions and test evidence in **Options**. Select a preferred direction or describe one. **Generate CAD** requests a preview of the candidate. Use **View CAD** to examine it. A missing check is unverified. An old preview or a required goal without passing evidence blocks normal approval. Check that each measurement actually represents your requirement.
 
 Open **Mark up** and choose a PDF, an image or an attached reference. Use the pen, oval, arrow, box or line. Page changes keep marks on their original page while the sheet is open. Choose **Attach page** for each page you want to keep before changing documents or closing. The saved attachment is a flattened PNG. Type an instruction such as “Move this hole 8 mm toward the nearest edge and preserve the spacing of the other three.” **Send page & preview** attaches the current page and sends the request to chat. The original drawing stays intact. Use **Draw on CAD** for the existing linked sketch workflow.
 
@@ -38,7 +50,7 @@ For a design from scratch, attach requirements with **Attach document or image**
 
 ### Compare layouts
 
-When a flow study has at least two retested layouts, the placement preview opens a side-by-side comparison. Click **Compare layouts** near the top of CAD Chat to get back to it. The **Options** panel lists the written proposals even before there are detailed CAD alternatives.
+When a flow study has at least two retested layouts, the placement preview opens a side-by-side comparison. Click **View comparison** near the top of CAD Chat to get back to it. The **Options** panel lists the written proposals even before there are detailed CAD alternatives.
 
 Start with **Concept**. The illustrations use the study’s stage sizes and lane counts. The frame, wheels, belts and hardware are illustrative. Confirm the mechanical design in CAD before building. **Check clearance** changes the assumed deck and opening for both options.
 
@@ -46,7 +58,7 @@ Use the ruler in the window toolbar or **Outpace → Settings → Measurements**
 
 Use **Side** to compare height and **Top** to see the number of parallel lanes. The blocks reserve space for proposed modules. They contain no detailed mechanisms. In Side and Top, circles show one layer of a spherical product. Capacity is an input assumption. Delivered counts come from the simulated rate over one modeled interval. They do not predict scoring accuracy.
 
-Use **Change layout** to compare different finalists. Expand **Parts & tradeoffs** to see the underlying proposal. **3D blocks** opens its saved placement if one exists. **Develop in chat** adds a request to the composer for review. Edit it and press Send to continue. No change is automatically applied.
+Use **Change layout** to compare different finalists. Expand **Parts & tradeoffs** to see the underlying proposal. **Blocking diagram** opens a saved space reservation. The dashed plane in Concept and hatched line in Side show the nominal opening when both the opening and deck height are known. Check width, tolerances and movement separately. **Generate CAD** immediately sends the selected layout to the model. You decide whether to apply any resulting preview.
 
 Use the Mac MCP tool `viewer_goal_compare` with `project`, `branch` and the saved study `handle` to retrieve the same comparison as a standalone HTML document. It can include the project's concept notes and assumptions. Keep the file private. The optional `deck_mm` and `opening_mm` values control the clearance diagram. Outpace can prefill an unambiguous deck datum and opening from the study text. Verify both before use. Changing them does not rerun the model.
 

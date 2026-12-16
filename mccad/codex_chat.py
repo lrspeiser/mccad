@@ -8,7 +8,7 @@ import signal
 import sys
 from pathlib import Path
 
-from .chat_agent import LABELS, PLACEMENT_LABELS, instructions, report_tool
+from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS, instructions, report_tool
 
 
 def codex_binary():
@@ -33,7 +33,15 @@ FAST_MODELS = ("gpt-6.1-terra", "gpt-6-luna", "gpt-6.2-sol")
 
 
 def cli_arguments(
-    path, turn, executable, workspace, images=(), workflow_only=False, model=None, placement=False
+    path,
+    turn,
+    executable,
+    workspace,
+    images=(),
+    workflow_only=False,
+    model=None,
+    placement=False,
+    discovery=False,
 ):
     model = model or DEFAULT_MODEL
     if model != DEFAULT_MODEL and model not in FAST_MODELS:
@@ -54,6 +62,8 @@ def cli_arguments(
         # A detailed drivetrain reimport alone can exceed a minute.
         "mcp_servers.mccad.tool_timeout_sec": 1200,
     }
+    if discovery:
+        config["mcp_servers.mccad.enabled_tools"] = list(DISCOVERY_LABELS)
     if placement:
         config["mcp_servers.mccad.enabled_tools"] = list(PLACEMENT_LABELS)
         if directory := os.environ.get("MCCAD_STUDIO_DIR"):
@@ -104,7 +114,7 @@ def report_item(event, emit):
     tool = item.get("tool")
     if event["type"] == "item.started":
         emit("tool_start", tool=tool)
-        label = (LABELS | PLACEMENT_LABELS).get(tool, "Running an Outpace tool")
+        label = (LABELS | PLACEMENT_LABELS | DISCOVERY_LABELS).get(tool, "Running an Outpace tool")
         if tool == "swerve_draft":
             phase = (
                 (item.get("arguments") or {}).get("phase")
@@ -197,6 +207,7 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
             workflow_only=request.workflow_review,
             model=request.model,
             placement=request.context.placement is not None,
+            discovery=request.context.goal_task == "discover",
         ),
         env=env,
         stdin=asyncio.subprocess.PIPE,

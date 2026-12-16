@@ -17,15 +17,26 @@ struct LayoutComparison: View {
     let key: CADProjectKey
     let models: [ReviewItem]
     let open: (String) -> Void
-    let draft: (String) -> Void
+    let generate: (String) -> Void
+    let canGenerate: Bool
     @State private var page: String?
     @State private var issue: String?
     @State private var notice: String?
+    @State private var missingDiagram: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let notice {
-                Text(notice).foregroundStyle(OutpacePalette.teal).padding(9)
+                HStack {
+                    Text(notice).foregroundStyle(OutpacePalette.teal)
+                    if let id = missingDiagram {
+                        Button("Generate blocking diagram") {
+                            missingDiagram = nil
+                            self.notice = nil
+                            generate("Create a blocking diagram only for saved layout \(id). Use the saved study dimensions. Label it space only and keep it in preview.")
+                        }.disabled(!canGenerate)
+                    }
+                }.padding(9)
             }
             if let page {
                 ComparisonWebPage(measures: measures, html: page, action: handle)
@@ -50,15 +61,18 @@ struct LayoutComparison: View {
 
     private func handle(_ action: String, _ candidate: String) {
         guard let row = study.summary.finalists.first(where: { $0.id == candidate }) else { return }
+        missingDiagram = nil
         switch action {
-        case "draft":
-            draft("Develop layout \(row.id) (\(row.name)) into a working mechanism. Start with the limiting stage. Use our goals and references. Show actual parts, interfaces and a way to test them. Ask me one question at a time when a choice affects the design. Use \(DisplayUnits.preferred.rawValue) units. Preview before applying.")
-            notice = "Draft ready in chat. Review and send."
+        case "generate":
+            guard canGenerate else {notice = "Finish the current action first."; return}
+            notice = nil
+            generate("Develop layout \(row.id) (\(row.name)) into a working mechanism. Start with the limiting stage. Use our goals and references. Show actual parts, interfaces and a way to test them. Ask me one question at a time when a choice affects the design. Use \(DisplayUnits.preferred.rawValue) units. Preview before applying.")
         case "blocks":
             if let model = models.first(where: { $0.layoutCandidate(in: study, project: key) == row.id }) {
                 open(model.id)
             } else {
-                notice = "This finalist has no saved 3D layout. Ask chat to preview layout " + row.id + "."
+                missingDiagram = row.id
+                notice = "No blocking diagram is saved for layout " + row.id + "."
             }
         default: break
         }

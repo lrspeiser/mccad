@@ -128,7 +128,10 @@ class Canvas(Strict):
 
 class Context(Strict):
     design_goals: DesignGoals | None = Field(default=None, exclude_if=lambda value: value is None)
-    goal_task: Literal["plan", "compare", "build", "test", "revise"] | None = Field(
+    operating_choice: str | None = Field(
+        default=None, max_length=900, exclude_if=lambda value: value is None
+    )
+    goal_task: Literal["discover", "plan", "compare", "build", "test", "revise"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     sketch: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -615,6 +618,15 @@ def profile(path: Path):
         return workflow_pdf_search(
             PDFSearch(**project.model_dump(), id=id, query=query, page=page, offset=offset)
         )
+
+    if context.goal_task == "discover":
+        from .operating_context import register as register_discovery
+
+        discovery = FastMCP("outpace-discovery")
+        discovery.tool()(read_project_workflow)
+        discovery.tool()(search_project_pdf)
+        register_discovery(discovery, project, path)
+        return discovery
 
     @server.tool()
     def link_concept_preview(

@@ -209,7 +209,7 @@ final class ReviewState: ObservableObject {
             comparison = nil
             baselineHidden = []
             baselineHighlights = []
-            display = item.iterationPhase == "wireframe" ? .wireframe : .solid
+            display = (item.isFlowLayout || item.iterationPhase == "wireframe") ? .wireframe : .solid
             if display == .wireframe {
                 let file = item.folder.appendingPathComponent("wireframe.json")
                 if let data = try? item.checkedFile(file),

@@ -223,7 +223,12 @@ final class WorkflowState: ObservableObject {
         } catch { self.error = error.localizedDescription }
     }
 
-    private static func read(_ key: CADProjectKey) -> Data? {
+    nonisolated static func briefVersion(_ key: CADProjectKey) -> Int? {
+        guard let data = read(key) else { return nil }
+        return (try? JSONDecoder().decode(WorkflowDocument.self, from:data))?.brief_version
+    }
+
+    private nonisolated static func read(_ key: CADProjectKey) -> Data? {
         let file = AppPaths.workspace.appendingPathComponent("workflows.sqlite")
         guard FileManager.default.fileExists(atPath: file.path) else { return nil }
         var db: OpaquePointer?

@@ -65,7 +65,7 @@ private func goalMM(_ value:Double) -> String {
 }
 
 enum GoalTask: String {
-    case plan, compare, build, test, revise
+    case discover, plan, compare, build, test, revise
 }
 
 enum GoalArea: String, CaseIterable, Identifiable {
@@ -92,6 +92,7 @@ struct GoalStudio: View {
     let open: (String) -> Void
     let section: (WorkflowTab) -> Void
     let sketch: (() -> Void)?
+    let environment: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @State private var openingReview = false
     let current: ReviewItem?
@@ -103,7 +104,8 @@ struct GoalStudio: View {
     private let key: CADProjectKey
     private let scenarios = ["Geometry & fit","Tool access","Motion & clearance","Strength","Thermal","Throughput"]
     init(chat:CADChatState,workflow:WorkflowState,provider:CADChatProvider,model:String,visible:String?,
-         current:ReviewItem?=nil,area:GoalArea,open:@escaping (String)->Void,section:@escaping (WorkflowTab)->Void,sketch:(()->Void)?) {
+         current:ReviewItem?=nil,area:GoalArea,open:@escaping (String)->Void,section:@escaping (WorkflowTab)->Void,sketch:(()->Void)?, environment:(()->Void)? = nil) {
+        self.environment = environment
         self.current=current; self.chat=chat; self.workflow=workflow; self.provider=provider; self.model=model; self.visible=visible
         self.open=open;self.section=section;self.sketch=sketch;key=chat.history.key
         var initial=chat.history.goalBrief ?? GoalBrief()
@@ -114,6 +116,14 @@ struct GoalStudio: View {
         _area=State(initialValue:area)
     }
     private var locked:Bool { chat.running || !chat.history.queue.isEmpty || workflow.busy || chat.history.key != key }
+    private var needsEnvironment: Bool {
+        let history = chat.history
+        if plan != history.goalBrief { return history.revision == nil }
+        if let review = history.operatingReview {
+            return review.answer == nil || review.brief_version != workflow.document.brief_version
+        }
+        return history.revision == nil && history.options.isEmpty && history.flowStudies?.isEmpty != false
+    }
     private func save() -> Bool {
         guard plan.valid else { problem="Enter the mission and each objective. Use up to 600 characters for the mission, 220 per objective or test and 300 for the direction.";return false }
         guard chat.saveGoals(plan) else { problem=chat.error ?? "Wait for the current chat turn to finish.";return false }
@@ -191,11 +201,20 @@ struct GoalStudio: View {
                             }
                         }
                         Spacer()
-                        if area == .goals || area == .options {
-                            Button("Compare options") { launch(.compare,"Compare two distinct options under these ranked goals. Show the tradeoffs and tests, and stage editable previews when the brief is sufficient.") }
+                        if needsEnvironment && (area == .goals || area == .options) {
+                            if let environment, plan == chat.history.goalBrief,
+                               chat.history.operatingReview?.brief_version == workflow.document.brief_version {
+                                Button("Review decision") { dismiss(); environment() }.buttonStyle(.borderedProminent)
+                            } else {
+                                Button("Check environment") {
+                                    launch(.discover,"Check the operating environment and the decision that most affects this design.")
+                                }.buttonStyle(.borderedProminent)
+                            }
+                        } else if area == .goals || area == .options {
+                            Button("Generate comparisons") { launch(.compare,"Compare two distinct options under these ranked goals. Show the tradeoffs and tests, and stage editable previews when the brief is sufficient.") }
                         }
-                        if area != .pages {
-                            Button("Build preview") { launch(.build,"Build the preferred design against my ranked objectives. Verify the result and stage a reversible preview.") }
+                        if area != .pages && !needsEnvironment {
+                            Button("Generate CAD") { launch(.build,"Build the preferred design against my ranked objectives. Verify the result and stage a reversible preview.") }
                                 .buttonStyle(.borderedProminent)
                         }
                     }.disabled(locked)
@@ -254,7 +273,18 @@ struct GoalStudio: View {
     @ViewBuilder private var choices:some View {
         Text("Compare directions").font(.title3.bold())
         if let review=workflow.document.review {
-            if workflow.document.reviewNeedsUpdate { Text("The brief changed. Refresh these concepts before deciding.").foregroundStyle(.orange) }
+            if workflow.document.reviewNeedsUpdate {
+                Text("These concepts use an earlier brief.").foregroundStyle(.orange)
+                if needsEnvironment {
+                    Button("Recheck environment") {
+                        launch(.discover,"Review the current operating conditions and the next decision.")
+                    }.disabled(locked)
+                } else {
+                    Button("Refresh comparison") {
+                        launch(.compare,"Update the saved concepts against the latest brief and show the tradeoffs.")
+                    }.disabled(locked)
+                }
+            }
             ForEach(review.concepts) { concept in
                 GroupBox {
                     VStack(alignment:.leading,spacing:6) {

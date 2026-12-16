@@ -142,6 +142,7 @@ struct QueuedPrompt: Codable, Identifiable {
 struct CADChatHistory: Codable {
     var goalBrief: GoalBrief?
     var proposedGoals: GoalBrief?
+    var operatingReview: OperatingReview?
     var lastReview: GoalReview?
     var sketch: String?
     var flowStudies: [GoalStudy]?
@@ -403,11 +404,24 @@ final class CADChatState: ObservableObject {
     func saveGoals(_ plan:GoalBrief?) -> Bool {
         guard !running,history.queue.isEmpty,plan?.valid != false else {return false}
         let original=history
+        if history.goalBrief != plan { history.operatingReview = nil }
         history.goalBrief=plan
         if let plan,history.proposedGoals==plan {history.proposedGoals=nil}
         guard persist() else {history=original;return false}
         return true
     }
+    @discardableResult
+    func confirmOperatingChoice(_ report: OperatingReview, answer: String, version: Int) -> Bool {
+        guard !running, history.queue.isEmpty, report.brief_version == version,
+              !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, answer.count <= 300 else {return false}
+        let previous = history
+        var confirmed = report
+        confirmed.answer = answer
+        history.operatingReview = confirmed
+        if !persist() { history = previous; return false }
+        return true
+    }
+
     func clearGoalProposal(){ history.proposedGoals=nil;persist() }
 
     func reviewImage(turn:String?,run:String,overlay:Bool=false)->URL?{
@@ -416,6 +430,12 @@ final class CADChatState: ObservableObject {
     }
     func goalTurn(_ task:GoalTask,text:String,provider:CADChatProvider,model:String,viewing:String?)->Bool{
         guard !running,history.queue.isEmpty,placement==nil else{return false}
+        guard CADChatProvider.available.contains(provider),
+              provider != .chatgpt || (planAccount?.connected == true &&
+              planAccount?.models.contains(where: { $0.id == model }) == true) else {
+            error = "Connect a chat account and select a model."
+            return false
+        }
         send(text,provider:provider,model:model,clearDraft:false,viewing:viewing,goalTask:task)
         return running
     }
@@ -515,7 +535,16 @@ final class CADChatState: ObservableObject {
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         if let goals=history.goalBrief, placement==nil {context["design_goals"]=goals.packet}
-        if let goalTask { context["goal_task"]=goalTask.rawValue }
+        let needsDecision = placement == nil && history.goalBrief != nil && history.revision == nil &&
+            history.options.isEmpty && history.flowStudies?.isEmpty != false && history.operatingReview?.decision == nil
+        let discover = goalTask == .discover || (needsDecision && !answering && newSketch == nil &&
+            (goalTask == nil || goalTask == .compare || goalTask == .build))
+        if discover { context["goal_task"] = "discover" }
+        else if let goalTask { context["goal_task"]=goalTask.rawValue }
+        if !discover, let report = history.operatingReview, let decision = report.decision,
+           (WorkflowState.briefVersion(history.key) ?? 0) == report.brief_version {
+            context["operating_choice"] = decision
+        }
         if let sketch = newSketch ?? history.sketch { context["sketch"] = sketch }
         let canvas = canvasContext?(history.key)
         if let canvas { context["canvas"] = canvas }
@@ -776,6 +805,23 @@ final class CADChatState: ObservableObject {
 
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "operating_choice_saved":
+            guard let previous = message["previous"] as? Int,
+                  let current = message["version"] as? Int,
+                  current > previous, current - previous == 1,
+                  history.operatingReview?.brief_version == previous,
+                  history.operatingReview?.answer != nil else { return }
+            history.operatingReview?.brief_version = current
+            persist()
+        case "operating_context":
+            guard let value = message["report"], let bytes = try? JSONSerialization.data(withJSONObject:value),
+                  let report = try? JSONDecoder().decode(OperatingReview.self,from:bytes),
+                  report.steps.count == 3, report.choices.count >= 2 else {
+                error = "Could not read the decision card. Please retry."
+                return
+            }
+            history.operatingReview = report
+            persist()
         case "goal_proposal":
             guard let value=message["goals"], let bytes=try? JSONSerialization.data(withJSONObject:value),
                   let plan=try? JSONDecoder().decode(GoalBrief.self,from:bytes),plan.valid else {return}

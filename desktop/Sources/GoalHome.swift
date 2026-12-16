@@ -102,6 +102,13 @@ actor GoalMCP {
     try send(["jsonrpc": "2.0", "method": "notifications/initialized"])
   }
 
+  func attachReference(project:String, branch:String, name:String, bytes:Data) throws -> JSONObject {
+    defer { close() }
+    try launch(["--mcp"])
+    return try call("workflow_attach",["request":["project":project, "branch":branch, "filename":name,
+                                                    "content":bytes.base64EncodedString()]])
+  }
+
   /// A separate, short-lived client. Only the comparison document reaches the web view.
   func comparison(study: GoalStudy, project: CADProjectKey) throws -> String {
     defer { close() }
@@ -128,12 +135,16 @@ actor GoalMCP {
 struct GoalHome: NSViewRepresentable {
   let measures: DisplayUnits
   let saved: GoalBrief?
+  let project: CADProjectKey
+  let references: [String]
   let store: (GoalBrief) -> Bool
   let go: (Bool) -> Void
 
   @MainActor final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     var lastUnits = DisplayUnits.metric
     var saved: GoalBrief?
+    var project: CADProjectKey?
+    var references: [String] = []
     var store: ((GoalBrief) -> Bool)?
     var go: ((Bool) -> Void)?
     #if OUTPACE_JOURNEY
@@ -149,6 +160,12 @@ struct GoalHome: NSViewRepresentable {
     func makePage() -> WKWebView {
       let config = WKWebViewConfiguration()
       config.userContentController.addUserScript(lastUnits.bootstrap)
+      if let icon = NSApplication.shared.applicationIconImage,
+         let data = icon.tiffRepresentation, let bitmap = NSBitmapImageRep(data: data),
+         let png = bitmap.representation(using: .png, properties: [:]) {
+        let script = "document.getElementById('appLogo').src='data:image/png;base64,\(png.base64EncodedString())'"
+        config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+      }
       config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "goals")
       let page = WKWebView(frame: .zero, configuration: config)
       page.underPageBackgroundColor = NSColor(OutpacePalette.surface)
@@ -191,7 +208,25 @@ struct GoalHome: NSViewRepresentable {
     private func perform(_ name: String, _ args: JSONObject) async throws -> JSONObject {
       switch name {
       case "initial":
-        return saved?.packet ?? [:]
+        var initial = saved?.packet ?? [:]
+        initial["references"] = references
+        return initial
+      case "attach":
+        guard let project else { throw ReviewError.invalid("Open a project first.") }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.pdf, .plainText, .png, .jpeg]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let file=panel.url else { return [:] }
+        let start = file.startAccessingSecurityScopedResource()
+        defer { if start {file.stopAccessingSecurityScopedResource()} }
+        guard let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize, size <= 8*1024*1024 else {
+          throw ReviewError.invalid("Choose a reference up to 8 MB.")
+        }
+        let name = file.lastPathComponent
+        _ = try await GoalMCP().attachReference(project:project.project,branch:project.branch,
+                                                name:name,bytes:Data(contentsOf:file))
+        references.append(name)
+        return ["filename":name]
       case "choose":
         let chosen: URL?
         func selectFile() -> URL? {
@@ -257,6 +292,8 @@ struct GoalHome: NSViewRepresentable {
   func makeNSView(context: Context) -> WKWebView {
     let b = context.coordinator
     b.lastUnits = measures
+    b.project = project
+    b.references = references
     b.saved = saved
     b.store = store
     b.go = go

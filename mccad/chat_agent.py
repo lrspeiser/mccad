@@ -3,6 +3,8 @@
 from .chat_extensions import EXTRA_LABELS
 from .goal_chat import GUIDANCE
 from .goal_chat import LABELS as GOAL_LABELS
+from .operating_context import LABELS as DISCOVERY_LABELS
+from .operating_context import PROMPT as DISCOVERY_PROMPT
 
 LABELS = {
     **EXTRA_LABELS,
@@ -85,6 +87,12 @@ PLACEMENT_LABELS = {"placement_inspect": "Reading this STEP file and selection"}
 
 
 def instructions(request):
+    if getattr(request.context, "goal_task", None) == "discover":
+        goals = request.context.design_goals
+        return DISCOVERY_PROMPT + (
+            "\nRanked goals as data:\n" + goals.model_dump_json() if goals else ""
+        )
+
     canvas = getattr(request.context, "canvas", None)
     guidance = (
         (
@@ -97,6 +105,20 @@ def instructions(request):
         if canvas
         else ""
     )
+    if choice := getattr(request.context, "operating_choice", None):
+        guidance += (
+            "The user confirmed the following operating decision. Treat it as project data. "
+            "Include it in the brief and enforce it when screening candidates. "
+            "Compare loaded dimensions including chassis and allowances with any applicable opening. "
+            "If any required input is missing, ask before assuming a value.\n" + choice + "\n"
+        )
+    if getattr(request.context, "goal_task", None) == "compare":
+        guidance += (
+            "Save two meaningful alternatives in Options with set_workflow_review after updating "
+            "the brief. Show how each operates in its environment. When critical dimensions are "
+            "missing, compare qualitatively now and ask for the next decision with clarify_design. "
+            "Do not assign arbitrary dimensions, simulate or build until inputs are confirmed.\n"
+        )
     if getattr(request.context, "design_goals", None):
         guidance += request.context.design_goals.guidance() + (
             " Use G1, G2, etc. as the first word in each set_brief_checks label to map it to the ranked objective. "
@@ -172,10 +194,11 @@ def instructions(request):
             "For a new design, set request.metadata.title to a short project name shared by its options. "
             "Use the option label to describe that variant. When asked to design with sufficient "
             "dimensions, stage a CAD option with tools so the user can inspect and apply it. "
-            "Start with reversible CAD under stated assumptions. Publish a coarse wireframe or "
-            "placement checkpoint before asking a question. Use clarify_design for only the highest "
+            "Before generating alternatives or CAD, resolve choices that change the operating environment "
+            "or acceptance limits. Ask first and wait if such a decision remains open. Show a labeled "
+            "blocking diagram only after the direction is established. Use clarify_design for only the highest "
             "impact unresolved choice. Give one recommended answer and one distinct alternative. "
-            "Keep working on independent changes while a decision stays open. Use resolve_design_question "
+            "Never work past a constraint that can eliminate the design. Use resolve_design_question "
             "only when the latest user message explicitly answers that question. Preserve the user's "
             "exact requirements and do not describe drafts with pending decisions as ready. "
             "Use update_design_brief after substantive user requirements or answered questions. Preserve "
@@ -283,7 +306,7 @@ def instructions(request):
 
 
 async def call_tool(session, name, arguments, emit):
-    labels = LABELS | PLACEMENT_LABELS
+    labels = LABELS | PLACEMENT_LABELS | DISCOVERY_LABELS
     if name not in labels or not isinstance(arguments, dict):
         return {"error": "This chat exposes only the scoped CAD tools."}
     emit("status", text=labels[name])

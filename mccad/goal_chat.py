@@ -19,7 +19,9 @@ LABELS = {
 }
 GUIDANCE = (
     "For a goal to maximize item throughput, handle a flow of products, or design a robot to process "
-    "balls, start with design_optimize. This tool makes a placement checkpoint itself. It replaces "
+    "balls, identify the operating sequence and route, applicable limits and success measure FIRST. "
+    "If an unresolved decision changes the feasible designs, call clarify_design and stop. "
+    "After the direction is clear use design_optimize. This tool makes a placement checkpoint itself. It replaces "
     "set_brief_checks and iteration_preview for this early system study only. Do not hand-rank "
     "designs. Use the user goal, create distinct plausible engineering choices at each stage "
     "with compact names and explicit estimated inputs, aim at hundreds of layout combinations "
@@ -29,8 +31,7 @@ GUIDANCE = (
     "Include sphere_diameter_mm for spherical items and state the assumed diameter. Supply exact quarter-second mission times. "
     "Treat every default as illustrative. Include plausible stop and restart uncertainty. "
     "Cycle starts empty and collects, travels, then unloads. Continuous feeds and exits concurrently. "
-    "Burst starts preloaded. If ambiguous, state a provisional mode and after the run ask one "
-    "high impact question via clarify_design. Respect explicit timing, constraints and objectives. "
+    "Burst starts preloaded. Resolve consequential ambiguity before running. Respect explicit timing, constraints and objectives. "
     "For changes to a previous throughput study use decision_explain then decision_reconsider with "
     "only changed fields. For a different layout use goal_layout with a finalist ID. "
     "Do not report a stable optimum when status is ranking_changed or step_warning is true. "

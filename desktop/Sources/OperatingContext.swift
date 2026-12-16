@@ -1,0 +1,183 @@
+import SwiftUI
+
+/// The app renders bounded data, never provider-supplied drawing code.
+struct OperatingReview: Codable, Equatable {
+    struct Limit: Codable, Equatable {
+        let label, kind, basis, condition: String
+        var quote: String?
+        var filename: String?
+        var page: Int?
+        var mm: Double?
+        var degrees: Double?
+        func value(_ units: DisplayUnits) -> String {
+            if let mm { return units.length(mm) }
+            if let degrees { return degrees.formatted() + "°" }
+            return basis == "unknown" ? "Unknown" : condition
+        }
+        var source: String {
+            if let filename, let page { return "\(filename) · p. \(page)" + (basis == "ocr" ? " · OCR, verify" : "") }
+            switch basis {
+            case "user": return "Your input"
+            case "assumption": return "Assumption"
+            case "brief": return "Saved brief · verify"
+            default: return "Needs input"
+            }
+        }
+    }
+    struct Choice: Codable, Equatable {
+        let label, consequence: String
+    }
+    let job, scene: String
+    let steps: [String]
+    let limits: [Limit]
+    let question: String
+    let choices: [Choice]
+    var brief_version: Int
+    var answer: String?
+    var decision: String? {
+        guard let answer else { return nil }
+        let facts = limits.map { $0.label + " " + $0.value(.metric) + " (" + $0.source + ")" }
+        return String(([question, answer] + facts).joined(separator: "\n").prefix(900))
+    }
+
+    // Older studies have no discovery receipt. Only use explicitly labelled values
+    // from that project's saved brief. Never infer a field size from the season.
+    static func legacy(_ history: CADChatHistory, _ document: WorkflowDocument) -> Self? {
+        guard let plan = history.goalBrief, history.flowStudies?.isEmpty == false else { return nil }
+        let text = document.notes.isEmpty ? history.brief ?? "" : document.notes
+        guard plan.summary.localizedCaseInsensitiveContains("trench"),
+              text.localizedCaseInsensitiveContains("trench") else { return nil }
+        var items = [Limit]()
+        func capture(_ expression: String, _ label: String, _ kind: String, _ condition: String) {
+            guard let re=try? NSRegularExpression(pattern:expression,options:.caseInsensitive),
+                  let first=re.firstMatch(in:text,range:NSRange(text.startIndex...,in:text)),
+                  let r=Range(first.range(at:1),in:text), let value=Double(text[r]), value.isFinite, value>0,
+                  let q=Range(first.range,in:text) else {return}
+            items.append(Limit(label:label,kind:kind,basis:"brief",condition:condition,
+                               quote:String(text[q]),mm:kind=="slope" ? nil:value,degrees:kind=="slope" ? value:nil))
+        }
+        capture(#"trench opening[^.\n]{0,35}[\d.]+ mm wide by ([\d.]+) mm tall"#,"Trench height","height","Check the loaded robot and allow for tolerances.")
+        capture(#"trench opening[^\d\n]{0,35}([\d.]+) mm wide"#,"Opening width","width","Check bumpers and alignment.")
+        capture(#"([\d.]+) mm FUEL sphere"#,"Ball diameter","diameter","Check the feed path with worn balls.")
+        capture(#"BUMP has ([\d.]+)°"#,"Ramp","slope","Test traction and ground clearance.")
+        capture(#"HUB front lip[^\d\n]{0,30}([\d.]+) mm"#,"Hub lip","target_height","Check the scoring path.")
+        return Self(job:plan.mission,scene:"robot_field",steps:["Collect","Cross the field","Score"],
+            limits:items,question:"Does the robot need to fit under the trench?",
+            choices:[Choice(label:"Require the trench route",consequence:"Keep the robot low, including its load."),
+                     Choice(label:"Allow a detour",consequence:"Make room for more balls. Test the longer route and ramp.")],
+            brief_version:document.brief_version)
+    }
+}
+
+struct OperatingCard: View {
+    let report: OperatingReview
+    let canGenerate: Bool
+    let stale: Bool
+    let submit: (String) -> Void
+    let refresh: (String) -> Void
+    let previousChoice: String?
+    var compare: (() -> Void)?
+    @State private var picked: String?
+    @State private var custom = ""
+    @AppStorage(DisplayUnits.key) private var units = DisplayUnits.metric
+    private var selection: String {
+        let input = custom.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !input.isEmpty { return input }
+        if let chosen = picked ?? report.answer { return chosen }
+        return report.choices.first { $0.label == previousChoice }?.label ?? ""
+    }
+    private var accent: Color { OutpacePalette.teal }
+
+    private var recheck: some View {
+        Button("Recheck environment",systemImage:"arrow.clockwise") { refresh(selection) }
+            .buttonStyle(.borderedProminent)
+            .disabled(!canGenerate)
+            .help("Review current goals and references with the selected model")
+            .accessibilityIdentifier("recheck-environment")
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:15) {
+                HStack {
+                    Label("Operating environment",systemImage:"map").font(.title3.bold())
+                    Spacer()
+                    if !stale {
+                        Button("Recheck",systemImage:"arrow.clockwise") { refresh(selection) }
+                            .disabled(!canGenerate).help("Read the current goals and references again")
+                    }
+                }
+                if stale {
+                    VStack(alignment:.leading,spacing:8) {
+                        Label("The project changed since this review.", systemImage:"exclamationmark.triangle")
+                            .font(.headline).foregroundStyle(.orange)
+                        Text("You can still pick a direction. Check the latest brief and references before generating comparisons.")
+                            .font(.callout).fixedSize(horizontal:false,vertical:true)
+                        recheck
+                    }.padding(12).frame(maxWidth:.infinity,alignment:.leading)
+                        .background(.orange.opacity(0.09),in:RoundedRectangle(cornerRadius:10))
+                }
+                Text(report.job).foregroundStyle(.secondary).font(.callout)
+                OperatingScene(report:report)
+                Text(report.question).font(.title3.bold()).fixedSize(horizontal:false,vertical:true)
+                VStack(spacing:7) {
+                    ForEach(report.choices.indices,id:\.self) { i in
+                        let choice=report.choices[i]
+                        let selected=selection==choice.label
+                        Button {
+                            picked=choice.label
+                            custom=""
+                        } label: {
+                            HStack(spacing:12) {
+                                Image(systemName:selected ? "checkmark.circle.fill":"circle")
+                                    .foregroundStyle(selected ? accent:.secondary)
+                                VStack(alignment:.leading,spacing:3) {
+                                    Text(choice.label).font(.body.weight(.semibold))
+                                    Text(choice.consequence).font(.callout).foregroundStyle(.secondary)
+                                }.fixedSize(horizontal:false,vertical:true)
+                                Spacer(minLength:0)
+                            }.padding(12)
+                            .background(selected ? accent.opacity(0.1):Color.white.opacity(0.035),in:RoundedRectangle(cornerRadius:10))
+                            .overlay { RoundedRectangle(cornerRadius:10).stroke(selected ? accent:Color.white.opacity(0.13)) }
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityIdentifier("operating-choice-\(i)")
+                    }
+                }.disabled(!canGenerate)
+                TextField("Or give your own direction",text:$custom).textFieldStyle(.roundedBorder)
+                    .disabled(!canGenerate)
+                HStack {
+                    if let compare {Button("View saved comparison",action:compare)}
+                    Spacer()
+                    if stale {
+                        recheck.controlSize(.large)
+                    } else {
+                        Button("Generate comparisons") { submit(selection) }
+                            .disabled(!canGenerate || selection.isEmpty || selection.count>300)
+                            .buttonStyle(.borderedProminent).controlSize(.large)
+                            .accessibilityIdentifier("generate-after-choice")
+                    }
+                }
+                if custom.count>300 {Text("Keep the direction under 301 characters.").foregroundStyle(.orange)}
+                DisclosureGroup("Limits and sources (\(report.limits.count))") {
+                    ForEach(report.limits.indices,id:\.self) { i in
+                        let item=report.limits[i]
+                        VStack(alignment:.leading,spacing:4) {
+                            HStack {
+                                Text(item.label).bold()
+                                Spacer()
+                                if item.mm != nil || item.degrees != nil || item.basis=="unknown" {
+                                    Text(item.value(units)).foregroundStyle(item.basis=="unknown" ? .orange:accent)
+                                }
+                            }
+                            Text(item.condition).font(.callout)
+                            if let quote=item.quote,!quote.isEmpty { Text("“"+quote+"”").textSelection(.enabled).font(.caption) }
+                            Text(item.source).font(.caption).foregroundStyle(.secondary)
+                        }.padding(.vertical,6)
+                    }
+                }
+            }.padding(20).frame(maxWidth:940)
+        }
+        .frame(maxWidth:.infinity,maxHeight:.infinity)
+        .background(OutpacePalette.surface)
+    }
+}

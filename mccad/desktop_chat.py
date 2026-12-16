@@ -428,6 +428,11 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
     agent = isinstance(request, Prompt) and request.provider != "demo"
+    discovery = request.context.goal_task == "discover"
+    if discovery and (
+        not agent or request.context.placement or request.workflow_review or request.answer_question
+    ):
+        raise ValueError("Review the operating context with a connected design chat")
     if pin := request.context.placement:
         if not agent or request.workflow_review or request.candidate or request.answer_question:
             raise ValueError("A STEP file supports inspection questions only")
@@ -500,6 +505,21 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     workflow = None
     if agent:
         verified = workflow_read(project)
+        if discovery:
+            goals = request.context.design_goals
+            user_text = [*user_messages, request.text]
+            if goals:
+                user_text += [
+                    goals.mission,
+                    goals.choice,
+                    *(o.outcome for o in goals.objectives),
+                    *(o.test for o in goals.objectives),
+                ]
+            save(
+                path,
+                "discovery-input.json",
+                {"brief_version": verified["brief_version"], "text": "\n".join(user_text)},
+            )
         save(path, "workflow-pin.json", {"expected_version": verified["version"]})
         if request.provider == "codex":
             workflow = review_inputs(project)
@@ -609,6 +629,34 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     if not agent:
         return
+    if discovery:
+        report = path / "operating-context.json"
+        if not report.is_file():
+            raise ValueError(
+                "No decision card was returned. Retry the context review or clarify the operating conditions."
+            )
+        card = json.loads(report.read_bytes())
+        if card["brief_version"] != workflow_read(project)["brief_version"]:
+            raise ValueError("References changed. Review the operating context again.")
+        emit("operating_context", report=card)
+        emit("delta", text=card["question"])
+        return
+    # Confirming a direction can save that same answer into project notes.
+    # Rebase only a single write receipted by this turn, never a changed source.
+    brief_receipt = path / "brief.json"
+    if (
+        request.context.goal_task == "compare"
+        and request.context.operating_choice
+        and brief_receipt.is_file()
+    ):
+        current = workflow_read(project)
+        previous = verified["brief_version"]
+        if (
+            current["brief_version"] == previous + 1
+            and current["attachments"] == verified["attachments"]
+            and current["notes"] == json.loads(brief_receipt.read_bytes())["brief"]
+        ):
+            emit("operating_choice_saved", previous=previous, version=current["brief_version"])
     # Read the staged receipts, even if a provider failed to relay one of the tool results.
     options = [json.loads(item.read_text()) for item in sorted(path.glob("option-*.json"))]
     if study_path.is_file():
