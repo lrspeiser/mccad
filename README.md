@@ -1,6 +1,6 @@
 # Outpace
 
-[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.32/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.32 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.32)
+[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.33/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.33 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.33)
 
 Describe a part or assembly in chat. Outpace builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
 
@@ -8,13 +8,23 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
+## Share a design with a teammate in 0.19.33
+
+Open a saved native design and click **Share** beside the canvas. Create a private GitHub repository, invite a teammate by GitHub username and approve their Mac after comparing device fingerprints. **Sync now** exchanges the saved CAD history and brief notes. Sharing brief attachments is optional. Chat stays local.
+
+For direct transfers, install Grotto on both Macs. When a teammate is offline, an encrypted copy stays in the private GitHub repository for their next sync. If you both edit, Outpace preserves both versions. Automatic sync is opt-in while the project is open and idle.
+
+This experimental feature needs [GitHub CLI](https://cli.github.com/) and GitHub connectivity. It works on native main-branch designs up to 32 MiB per encrypted snapshot. The walkthrough uses two clients on one Mac. Physical Mac-to-Mac testing remains open.
+
+[Watch the sharing walkthrough](examples/milestones/98-project-sharing.mp4) · [Set up sharing, review access and use MCP or HTTP](docs/distribution-sharing.md#share-a-native-project-in-outpace-01933)
+
 ## A smaller download and Empty Trash in 0.19.32
 
 The Mac installer is now a 138 MiB ZIP. Outpace fetches engineering libraries from GitHub when you first need them. For example, making a STEP file downloads about 212 MiB of geometry tools. To prepare for offline work, choose **••• → Engineering Libraries** and download the tools you need. All six libraries together are about 368 MiB to download. The app checks the files before using them. No GitHub account is required.
 
 To permanently remove local project data, choose **Files → Trash → Empty Trash…**. Check every name before confirming on your Mac. This deletes the listed entries, including associated chats, revisions, sketches and unshared attachments. Original files outside Outpace, shared sources and engineering libraries stay in place. There is no undo.
 
-[Watch Empty Trash and Engineering Libraries](examples/milestones/97-files-libraries.mp4) · [Read about downloads, costs and proposed sharing](docs/distribution-sharing.md)
+[Watch Empty Trash and Engineering Libraries](examples/milestones/97-files-libraries.mp4) · [Read about downloads, costs and sharing](docs/distribution-sharing.md)
 
 ## A clean workspace in 0.19.31
 
@@ -68,7 +78,7 @@ Change a teal dimension in any view and press Return. Outpace rebuilds the previ
 
 ## Make your first part
 
-1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.32 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
+1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.33 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
 2. **Choose how to start.** To try a project, open the [sensor fixture](examples/sensor-fixture.mccad) with **Open CAD**. To design in chat, install [Codex](https://developers.openai.com/codex/quickstart), sign in with ChatGPT and choose **ChatGPT via Codex**. Each send shares relevant design context with OpenAI and uses your plan.
 3. **Start a project.** Choose **Files → New**. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
 
