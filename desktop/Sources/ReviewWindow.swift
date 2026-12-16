@@ -3,7 +3,7 @@ import SwiftUI
 import SceneKit
 import CryptoKit
 
-private let accent = Color(red: 0.045, green: 0.44, blue: 0.47)
+private let accent = OutpacePalette.teal
 
 enum Inspector: String, CaseIterable, Identifiable {
     case issues = "Checks", features = "Features", mates = "Mates", motion = "Motion", joint = "Fasteners", analysis = "Analysis", thermal = "Thermal", mass = "Mass", delivery = "Delivery", electronics = "Electronics", harness = "Harness", order = "Buy list"
@@ -178,6 +178,7 @@ struct ReviewWindow: View {
     @StateObject private var engineering = EngineeringState()
     @StateObject private var parts = ProjectPartsState()
     @State private var vendorFit: VendorFitSummary?
+    @State private var bypassGoals: CADProjectKey?
     @State private var showInspector = false
     @State private var dimensionEdit: SketchDimensionEdit?
     @State private var mateEdit: MatePositionEdit?
@@ -429,9 +430,25 @@ struct ReviewWindow: View {
         }
     }
 
+    private var startWithGoals:Bool {
+        bypassGoals != chat.history.key && chat.history.revision == nil &&
+        chat.history.messages.isEmpty && chat.history.options.isEmpty && state.active == nil &&
+        !workspace.drawingMode && !chat.running && chat.history.sketch == nil &&
+        chat.history.queue.isEmpty
+    }
+
     private var editors: some View {
         ZStack {
-            designContent.workspacePage(workspace.page == .design)
+            if startWithGoals {
+                GoalHome(saved:chat.history.goalBrief,store:{ chat.saveGoals($0) },go:{ withBrief in
+                    if withBrief,let plan=chat.history.goalBrief,chat.draft.isEmpty {
+                        chat.draft="Compare two directions for this goal and explain the tradeoffs. "+plan.mission
+                    }
+                    bypassGoals=chat.history.key
+                }).id(chat.history.key).workspacePage(workspace.page == .design)
+            } else {
+                designContent.workspacePage(workspace.page == .design)
+            }
             HStack(spacing: 0) {
                 DesignStudio(workspace: workspace, assembly: true)
                     .id(workspace.storageRevision)
@@ -502,7 +519,7 @@ struct ReviewWindow: View {
                                 select: { reviewingHistory = false; state.openRun($0, iteration: $1) },
                                 engineering: engineering, openProjectSection: openProjectSection,
                                 activity: workflow.document.activity ?? [],
-                                workflow: workflow, reviewingHistory: reviewingHistory)
+                                workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)})
                         .frame(width: 340)
                 }
             }
@@ -1263,7 +1280,7 @@ struct ReviewWindow: View {
 
     private var singleViewport: some View {
         ZStack(alignment: .top) {
-            Color(red: 0.092, green: 0.136, blue: 0.17)
+            OutpacePalette.surface
             if let model = state.model {
                 CanvasView(model: model, reset: state.cameraReset, select: state.pick,
                            cameraChanged: state.synchronizeCamera,

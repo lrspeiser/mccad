@@ -1,0 +1,253 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import WebKit
+
+enum OutpacePalette {
+  static let teal = Color(red: 0.25, green: 0.88, blue: 0.77)
+  static let surface = Color(red: 0.045, green: 0.078, blue: 0.10)
+}
+
+/// One local user session, separate from the preview-only tools granted to the model.
+actor GoalMCP {
+  private var child: Process?
+  private var reader: FileHandle?
+  private var writer: FileHandle?
+  private var buffer = Data()
+  private var ticket = 0
+  private var source: URL?
+  private var granted = false
+
+  func close() {
+    try? writer?.close()
+    try? reader?.close()
+    if child?.isRunning == true { child?.terminate() }
+    if granted { source?.stopAccessingSecurityScopedResource() }
+    child = nil
+    source = nil
+    granted = false
+    buffer.removeAll()
+  }
+
+  private func send(_ obj: JSONObject) throws {
+    guard let writer else { throw ReviewError.invalid("Choose a STEP first.") }
+    var bytes = try JSONSerialization.data(withJSONObject: obj)
+    bytes.append(10)
+    try writer.write(contentsOf: bytes)
+  }
+
+  private func rpc(_ method: String, _ params: JSONObject) throws -> JSONObject {
+    guard let reader else { throw ReviewError.invalid("Start the review first.") }
+    ticket += 1
+    try send(["jsonrpc": "2.0", "method": method, "params": params, "id": ticket])
+    while true {
+      while let end = buffer.firstIndex(of: 10) {
+        let line = buffer.prefix(upTo: end)
+        buffer.removeSubrange(...end)
+        guard let msg = try JSONSerialization.jsonObject(with: line) as? JSONObject else {
+          continue
+        }
+        guard msg["id"] as? Int == ticket else { continue }
+        if let result = msg["result"] as? JSONObject { return result }
+        let detail = (msg["error"] as? JSONObject)?["message"] as? String
+        throw ReviewError.invalid(detail ?? "MCP request failed.")
+      }
+      let chunk = reader.availableData
+      guard !chunk.isEmpty, buffer.count < 64 * 1024 * 1024 else {
+        throw ReviewError.invalid(
+          "Review engine stopped. Check the STEP and installed engineering libraries.")
+      }
+      buffer.append(chunk)
+    }
+  }
+
+  func connect(_ file: URL) throws -> URL {
+    close()
+    guard let binary = Bundle.main.executableURL else {
+      throw ReviewError.invalid("Missing app executable.")
+    }
+    let folder = AppPaths.workspace.appendingPathComponent(
+      "desktop/goal-reviews/" + UUID().uuidString)
+    source = file
+    granted = file.startAccessingSecurityScopedResource()
+    let proc = Process()
+    let input = Pipe()
+    let output = Pipe()
+    proc.executableURL = binary
+    proc.arguments = ["--goal-session", "--source", file.path, "--directory", folder.path]
+    proc.standardInput = input
+    proc.standardOutput = output
+    proc.standardError = FileHandle.standardError
+    try proc.run()
+    child = proc
+    reader = output.fileHandleForReading
+    writer = input.fileHandleForWriting
+    _ = try rpc(
+      "initialize",
+      [
+        "protocolVersion": "2025-06-18",
+        "clientInfo": ["name": "Outpace Desktop", "version": "1.0"], "capabilities": JSONObject(),
+      ])
+    try send(["jsonrpc": "2.0", "method": "notifications/initialized"])
+    let list = try rpc("tools/list", [:])["tools"] as? [JSONObject] ?? []
+    guard
+      Set(list.compactMap { $0["name"] as? String })
+        == Set(["review_step", "compare_paths", "revise_from_markup", "approve_design"])
+    else {
+      throw ReviewError.invalid("Unexpected review tools.")
+    }
+    return folder
+  }
+
+  func call(_ tool: String, _ arguments: JSONObject) throws -> JSONObject {
+    let res = try rpc("tools/call", ["name": tool, "arguments": arguments])
+    let text = (res["content"] as? [JSONObject])?.first?["text"] as? String
+    guard res["isError"] as? Bool != true, let data = res["structuredContent"] as? JSONObject else {
+      throw ReviewError.invalid(text ?? "No review result.")
+    }
+    return data
+  }
+}
+
+struct GoalHome: NSViewRepresentable {
+  let saved: GoalBrief?
+  let store: (GoalBrief) -> Bool
+  let go: (Bool) -> Void
+
+  @MainActor final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+    var saved: GoalBrief?
+    var store: ((GoalBrief) -> Bool)?
+    var go: ((Bool) -> Void)?
+    #if OUTPACE_JOURNEY
+      static var testHost: ((Bridge, WKWebView) -> Void)?
+      var pick: (() -> URL?)?
+    #endif
+    let session = GoalMCP()
+    private var pending = false
+    private var folder: URL?
+    private var file: URL?
+    private var approved = false
+
+    func makePage() -> WKWebView {
+      let config = WKWebViewConfiguration()
+      config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "goals")
+      let page = WKWebView(frame: .zero, configuration: config)
+      page.underPageBackgroundColor = NSColor(OutpacePalette.surface)
+      page.appearance = NSAppearance(named: .darkAqua)
+      let root = AppPaths.engine.appendingPathComponent("mccad/studio")
+      #if OUTPACE_JOURNEY
+        Self.testHost?(self, page)
+      #endif
+      page.loadFileURL(root.appendingPathComponent("goals.html"), allowingReadAccessTo: root)
+      return page
+    }
+    func shutdown() {
+      let client = session
+      Task { await client.close() }
+    }
+
+    func userContentController(
+      _ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
+      replyHandler: @escaping (Any?, String?) -> Void
+    ) {
+      guard message.frameInfo.isMainFrame,
+        message.frameInfo.request.url?.standardizedFileURL.path
+          == AppPaths.engine.appendingPathComponent("mccad/studio/goals.html").standardizedFileURL
+          .path,
+        let body = message.body as? JSONObject, let name = body["name"] as? String,
+        let args = body["args"] as? JSONObject, !pending
+      else {
+        replyHandler(nil, "Cannot start this request.")
+        return
+      }
+      pending = true
+      Task { @MainActor in
+        defer { pending = false }
+        do { replyHandler(try await perform(name, args), nil) } catch {
+          replyHandler(nil, error.localizedDescription)
+        }
+      }
+    }
+
+    private func perform(_ name: String, _ args: JSONObject) async throws -> JSONObject {
+      switch name {
+      case "initial":
+        return saved?.packet ?? [:]
+      case "choose":
+        let chosen: URL?
+        func selectFile() -> URL? {
+          let panel = NSOpenPanel()
+          panel.allowedContentTypes = ["step", "stp"].compactMap { UTType(filenameExtension: $0) }
+          panel.allowsMultipleSelection = false
+          return panel.runModal() == .OK ? panel.url : nil
+        }
+        #if OUTPACE_JOURNEY
+          chosen = pick == nil ? selectFile() : pick?()
+        #else
+          chosen = selectFile()
+        #endif
+        if let chosen {
+          file = chosen
+          return ["file": chosen.lastPathComponent]
+        }
+        return [:]
+      case "chat":
+        go?(false)
+        return [:]
+      case "reviews":
+        let root = AppPaths.workspace.appendingPathComponent("desktop/goal-reviews")
+        try FileManager.default.createDirectory(
+          at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        NSWorkspace.shared.open(root)
+        return [:]
+      case "reveal":
+        guard approved, let folder else {
+          throw ReviewError.invalid("Approve a design copy first.")
+        }
+        NSWorkspace.shared.activateFileViewerSelecting([
+          folder.appendingPathComponent("Approved/approved.step")
+        ])
+        return [:]
+      case "brief", "review_step":
+        guard let packet = args["goals"],
+          let data = try? JSONSerialization.data(withJSONObject: packet),
+          let goals = try? JSONDecoder().decode(GoalBrief.self, from: data), goals.valid,
+          store?(goals) == true
+        else {
+          throw ReviewError.invalid(
+            "Enter the mission and a ranked objective. Wait for any active chat to finish.")
+        }
+        saved = goals
+        if name == "brief" {
+          go?(true)
+          return [:]
+        }
+        guard let file else { throw ReviewError.invalid("Select a STEP to inspect.") }
+        approved = false
+        folder = try await session.connect(file)
+      case "compare_paths", "revise_from_markup", "approve_design": break
+      default: throw ReviewError.invalid("Unknown review command.")
+      }
+      let answer = try await session.call(name, args)
+      if name == "approve_design" { approved = answer["approved"] != nil }
+      return answer
+    }
+  }
+
+  func makeCoordinator() -> Bridge { Bridge() }
+  func makeNSView(context: Context) -> WKWebView {
+    let b = context.coordinator
+    b.saved = saved
+    b.store = store
+    b.go = go
+    return b.makePage()
+  }
+  func updateNSView(_ page: WKWebView, context: Context) {
+    context.coordinator.store = store
+    context.coordinator.go = go
+  }
+  static func dismantleNSView(_ page: WKWebView, coordinator: Bridge) {
+    page.configuration.userContentController.removeScriptMessageHandler(
+      forName: "goals", contentWorld: .page)
+    coordinator.shutdown()
+  }
+}

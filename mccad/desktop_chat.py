@@ -325,6 +325,14 @@ def apply(request: Apply):
     option = json.loads((folder / f"option-{request.option}.json").read_text())
     _, manifest, _, _ = verified_manifest(option["handle"])
     restoring = manifest.get("restored_from") and manifest.get("review_mode") == "geometry"
+    if context.design_goals and not restoring:
+        from .goal_review import evidence
+
+        if any(
+            row["required"] and row["status"] != "passed"
+            for row in evidence(context.design_goals, manifest.get("brief_checks"))
+        ):
+            raise ValueError("Recheck required design goals before applying this option")
     if workflow.get("decision") and not restoring:
         raise ValueError("Answer the pending design decision before applying this draft")
     if not restoring and option.get("brief_version") not in {None, workflow["brief_version"]}:
@@ -632,6 +640,18 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                     f"and {ground['motor_floor_mm']:.2f} mm above the nominal floor. "
                     "Loaded clearance, battery orientation and retention still need verification."
                 )
+        if request.context.design_goals:
+            for option in options:
+                if flags := option.get("geometry_review", {}).get("flags"):
+                    status.append(
+                        f"{option['label']} has {len(flags)} opening or wall findings. Review the marked views before applying."
+                    )
+                if option.get("review_unavailable"):
+                    status.append(
+                        "Detailed geometry screen unavailable. " + option["review_unavailable"]
+                    )
+            if commentary:
+                status.append(commentary[-1])
         if request.context.sketch and workflow_read(project).get("decision"):
             status.append("Draft only. Answer the open question to refine the model.")
         emit("delta", text="\n\n".join(status))

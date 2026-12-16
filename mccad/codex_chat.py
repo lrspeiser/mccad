@@ -27,14 +27,17 @@ def codex_binary():
     raise ValueError("Install Codex or ChatGPT for Mac, then sign into Codex with ChatGPT.")
 
 
+DEFAULT_MODEL = "gpt-6.3-astra"
+DEFAULT_EFFORT = "xhigh"
 FAST_MODELS = ("gpt-6.1-terra", "gpt-6-luna", "gpt-6.2-sol")
 
 
 def cli_arguments(
     path, turn, executable, workspace, images=(), workflow_only=False, model=None, placement=False
 ):
-    if model and model not in FAST_MODELS:
-        raise ValueError("Choose a supported Codex model or use Codex default.")
+    model = model or DEFAULT_MODEL
+    if model != DEFAULT_MODEL and model not in FAST_MODELS:
+        raise ValueError("Choose a supported Codex model or use the Outpace default.")
     command = executable or sys.executable
     args = ["--chat-mcp", turn] if executable else ["-m", "mccad.chat_tools", turn]
     config = {
@@ -55,15 +58,15 @@ def cli_arguments(
         config["mcp_servers.mccad.enabled_tools"] = list(PLACEMENT_LABELS)
         if directory := os.environ.get("MCCAD_STUDIO_DIR"):
             config["mcp_servers.mccad.env.MCCAD_STUDIO_DIR"] = directory
-    if model:
-        config["model_reasoning_effort"] = "low"
+    config["model_reasoning_effort"] = DEFAULT_EFFORT if model == DEFAULT_MODEL else "low"
     if executable is None:
         config["mcp_servers.mccad.env.PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
     flags = [arg for key, value in config.items() for arg in ("-c", f"{key}={json.dumps(value)}")]
     return [
         "exec",
         "--json",
-        *(["--model", model] if model else []),
+        "--model",
+        model,
         "--ephemeral",
         "--ignore-user-config",
         "--ignore-rules",
@@ -182,7 +185,7 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
             "in acceptance criteria when those sources establish them. Saved input follows.\n"
             + json.dumps(inputs, ensure_ascii=False)
         )
-    emit("status", text="Starting " + (request.model or "ChatGPT via Codex"))
+    emit("status", text="Starting " + (request.model or f"{DEFAULT_MODEL} · {DEFAULT_EFFORT}"))
     child = await asyncio.create_subprocess_exec(
         binary,
         *cli_arguments(

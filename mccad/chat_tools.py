@@ -51,6 +51,7 @@ from .eda import CheckFit
 from .eda import mcad_ecad_check as check_ecad
 from .electromechanical import ElectromechanicalPlan
 from .electromechanical import electromechanical_plan as plan_electromechanical
+from .goal_design import DesignGoals
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
 from .harness import simulation_export as export_simulation
@@ -126,6 +127,10 @@ class Canvas(Strict):
 
 
 class Context(Strict):
+    design_goals: DesignGoals | None = Field(default=None, exclude_if=lambda value: value is None)
+    goal_task: Literal["plan", "compare", "build", "test", "revise"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     sketch: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
     canvas: Canvas | None = Field(default=None, exclude_if=lambda value: value is None)
     placement: Placement | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -230,6 +235,10 @@ def profile(path: Path):
             return inspect_placement(pin, cursor, search)
 
         return server
+
+    from . import goal_review
+
+    goal_review.register(server, context, path)
 
     @server.tool()
     def design_schema() -> dict[str, object]:
@@ -857,9 +866,31 @@ def profile(path: Path):
             **({"mass_review": result["mass_review"]} if "mass_review" in result else {}),
             **({"kind": "electromechanical"} if isinstance(request, ElectromechanicalPlan) else {}),
         }
+        if context.design_goals and not restoring:
+            option["goal_evidence"] = goal_review.evidence(
+                context.design_goals, result.get("brief_checks")
+            )
+            option["ranked_goals"] = context.design_goals.model_dump()
+            if any(r["required"] and r["status"] != "passed" for r in option["goal_evidence"]):
+                option["ready"] = False
         name = f"option-{result['run']}"
         save(path, name + ".tmp", option | {"handle": result["handle"]})
         (path / (name + ".tmp")).replace(path / (name + ".json"))
+        if not restoring and context.design_goals:
+            try:
+                option["geometry_review"] = goal_review.inspect(context, path, result["run"])
+            except (
+                RuntimeError,
+                ValueError,
+                OSError,
+                ArithmeticError,
+                KeyError,
+                TypeError,
+                ImportError,
+            ) as exc:
+                option["review_unavailable"] = str(exc)[:200]
+            save(path, name + ".tmp", option | {"handle": result["handle"]})
+            (path / (name + ".tmp")).replace(path / (name + ".json"))
         return option
 
     @server.tool()

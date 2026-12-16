@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Outpace · Goal Based Design</title>
+<link rel="stylesheet" href="goals.css">
+</head><body>
+<header>
+<div class="brand"><svg width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3.4"><path d="M15 3 28 10 28 22 16 29 4 22 4 10Z"/><path d="M4 10 16 17 28 10M16 17V29M10 7 22 14"/></svg>Outpace</div>
+<div class="tag">Goal Based Design</div><nav id="track"></nav>
+<button id="chat" class="quiet">Open chat ↗</button>
+</header>
+<main id="main"></main>
+<div id="error" role="alert" hidden></div>
+<footer><span class="dot"></span><span id="status" role="status">Local workspace</span><span class="grow"></span><button class="quiet" id="files">Review files ↗</button></footer>
+<dialog id="confirmation"></dialog>
+<script src="goals.js"></script>
+</body></html>

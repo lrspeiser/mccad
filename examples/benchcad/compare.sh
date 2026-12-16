@@ -1,0 +1,49 @@
+#!/bin/bash
+# Opt-in local evaluation only. Run from a private folder outside the repository.
+set -euo pipefail
+umask 077
+BENCH=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$BENCH/../.." && pwd)
+[[ "$(uname -s)" == Darwin && -x /usr/bin/sandbox-exec ]] || { echo 'Requires macOS and sandbox-exec'; exit 1; }
+case "$PWD/" in "$REPO/"*) echo 'Choose a private results folder outside the repository.'; exit 1;; esac
+export PYTHONPATH="$REPO:$PWD/tools"
+PY="$PWD/tools/.venv/bin/python"
+cases=(T1-case00{1..5} T2-case00{1..5})
+case "${1:-help}" in
+ prepare)
+    if [[ ! -d tools ]]; then
+        git clone --branch v2.1 --depth 1 https://github.com/BenchCAD-org/benchcad-2-main.git tools
+    fi
+    [[ "$(git -C tools rev-parse HEAD)" == b3e96f65c015d5d83e5163eaf0bfa15197a6db2b ]] || { echo 'Unexpected scorer revision'; exit 1; }
+    (cd tools && uv sync --locked --python 3.12)
+    uv pip install --python "$PY" 'mcp>=1.26,<2' 'pypdf>=6,<7' 'reportlab>=4,<5' 'opencv-python-headless>=4.10,<4.14' 'huggingface_hub>=1.0'
+    npm install --prefix view_lib --ignore-scripts --no-fund --no-audit three@0.180.0 esbuild@0.25.12
+    "$PY" "$BENCH/fetch.py" public
+    "$PY" "$BENCH/stage.py" public staged
+    ;;
+ run)
+    codex login status 2>&1 | grep -q 'Logged in using ChatGPT' || { echo "ChatGPT sign-in required"; exit 1; }
+    "$PY" "$BENCH/run.py" staged runs "${cases[@]}"
+    ;;
+ status)
+    "$PY" "$BENCH/status.py"
+    ;;
+ grade)
+    "$PY" "$BENCH/watch.py" --once
+    "$PY" "$BENCH/measure.py" "${cases[@]}"
+    "$PY" "$BENCH/poses.py"
+    "$PY" "$BENCH/surface.py"
+    ;;
+ previews)
+    NODE_PATH="$PWD/view_lib/node_modules${NODE_PATH:+:$NODE_PATH}" node "$BENCH/previews.cjs"
+    bash "$BENCH/compare.sh" report
+    ;;
+ audit)
+    "$PY" "$BENCH/audit.py"
+    ;;
+ report)
+    NODE_PATH="$PWD/view_lib/node_modules" view_lib/node_modules/.bin/esbuild "$BENCH/viewer.js" --bundle --minify --outfile=viewer.min.js
+    "$PY" "$BENCH/report.py"
+    ;;
+ *) echo "Usage: bash $BENCH/compare.sh prepare|run|status|grade|audit|report|previews";;
+esac

@@ -75,6 +75,10 @@ struct CADChatOption: Codable, Identifiable {
     let id: String
     let label: String
     let revision: String
+    var ranked_goals: GoalBrief? = nil
+    var goal_evidence: [GoalEvidence]? = nil
+    var geometry_review: GoalReview? = nil
+    var review_unavailable: String? = nil
     let mass_g: Double
     let issues: [Issue]
     let ready: Bool
@@ -136,6 +140,9 @@ struct QueuedPrompt: Codable, Identifiable {
 }
 
 struct CADChatHistory: Codable {
+    var goalBrief: GoalBrief?
+    var proposedGoals: GoalBrief?
+    var lastReview: GoalReview?
     var sketch: String?
     var flowStudies: [GoalStudy]?
     var pending: [QueuedPrompt]?
@@ -378,6 +385,26 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
+    func saveGoals(_ plan:GoalBrief?) -> Bool {
+        guard !running,history.queue.isEmpty,plan?.valid != false else {return false}
+        let original=history
+        history.goalBrief=plan
+        if let plan,history.proposedGoals==plan {history.proposedGoals=nil}
+        guard persist() else {history=original;return false}
+        return true
+    }
+    func clearGoalProposal(){ history.proposedGoals=nil;persist() }
+
+    func reviewImage(turn:String?,run:String,overlay:Bool=false)->URL?{
+        guard let turn,[turn,run].allSatisfy({ $0.range(of:"^[a-f0-9]{32}$",options:.regularExpression) != nil }) else {return nil}
+        return desktopDirectory.appendingPathComponent("chats/"+turn+"/"+(overlay ? "overlay-":"review-")+run+".png")
+    }
+    func goalTurn(_ task:GoalTask,text:String,provider:CADChatProvider,model:String,viewing:String?)->Bool{
+        guard !running,history.queue.isEmpty,placement==nil else{return false}
+        send(text,provider:provider,model:model,clearDraft:false,viewing:viewing,goalTask:task)
+        return running
+    }
+
     func detachSketch() {
         guard !running, history.queue.isEmpty else { return }
         history.sketch = nil
@@ -461,7 +488,7 @@ final class CADChatState: ObservableObject {
 
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
                       viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
-                      answering: Bool = false, newSketch: String? = nil) {
+                      answering: Bool = false, newSketch: String? = nil, goalTask: GoalTask? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
@@ -472,6 +499,8 @@ final class CADChatState: ObservableObject {
 
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
+        if let goals=history.goalBrief, placement==nil {context["design_goals"]=goals.packet}
+        if let goalTask { context["goal_task"]=goalTask.rawValue }
         if let sketch = newSketch ?? history.sketch { context["sketch"] = sketch }
         let canvas = canvasContext?(history.key)
         if let canvas { context["canvas"] = canvas }
@@ -578,6 +607,10 @@ final class CADChatState: ObservableObject {
     }
 
     func apply(_ option: CADChatOption) {
+        if history.applied==nil && option.kind != "restore" && option.ranked_goals != history.goalBrief {
+            error="Your priorities changed. Recheck this option before applying it."
+            return
+        }
         guard !running,
               option.canApply || (history.applied == option.id && history.needsExport == true),
               history.applied == nil || (history.applied == option.id && history.needsExport == true),
@@ -724,6 +757,17 @@ final class CADChatState: ObservableObject {
 
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "goal_proposal":
+            guard let value=message["goals"], let bytes=try? JSONSerialization.data(withJSONObject:value),
+                  let plan=try? JSONDecoder().decode(GoalBrief.self,from:bytes),plan.valid else {return}
+            history.proposedGoals=plan
+            persist()
+        case "geometry_review":
+            guard let value=message["review"],let bytes=try? JSONSerialization.data(withJSONObject:value),
+                  var review=try? JSONDecoder().decode(GoalReview.self,from:bytes) else {return}
+            review.turn=history.turn
+            history.lastReview=review
+            persist()
         case "goal":
             guard let value=message["study"], let data=try? JSONSerialization.data(withJSONObject:value),
                   let study=try? JSONDecoder().decode(GoalStudy.self,from:data) else {

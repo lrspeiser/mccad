@@ -8,6 +8,10 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
+## Goal Based Design is the default for new designs in the Mac preview
+
+Use **⌘N** to [rank product goals, compare options and mark up drawings](docs/goal-based-design.md). The dark workspace uses teal controls. Inspect a single STEP, compare bore sections, mark up the alternative and ask Astra to revise it. Approve the checked design copy or continue in chat. The [paired drawing trials](examples/benchcad/README.md) are an optional private evaluation. These features are in the development build.
+
 ## Share a design with a teammate in 0.19.33
 
 Open a saved native design and click **Share** beside the canvas. Create a private GitHub repository, invite a teammate by GitHub username and approve their Mac after comparing device fingerprints. **Sync now** exchanges the saved CAD history and brief notes. Sharing brief attachments is optional. Chat stays local.

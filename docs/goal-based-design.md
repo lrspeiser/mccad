@@ -1,0 +1,86 @@
+# Goal Based Design
+
+**Files → New** or **⌘N** opens Goal Based Design in the Mac preview. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+
+## 1. Decide what success means
+
+Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Continue in chat** to save this brief and prepare a comparison request. Press Send to submit it. In the chat header, choose **Goal Based Design** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
+
+Separate limits that rule out a concept from preferences. Name the test and its units next to each objective. Use the arrows to rank objectives, highest first. All required limits must pass. The ranking guides choices among feasible options.
+
+| Priority | Outcome | How to tell | Required |
+| --- | --- | --- | --- |
+| 1 | Fit between the uprights | Measure overall width at most 450 mm | Yes |
+| 2 | Meet the line speed | Deliver 12 totes per minute over a stated duty cycle | Yes |
+| 3 | Reduce moving mass | Compare mass at equal payload and speed | No |
+
+The accepted goals stay with this local design chat. Changing them makes previous options stale. If your user can tolerate a slower recovery cycle, adjust the test before requesting new options.
+
+### Review a single existing STEP from the start page
+
+1. Enter the mission and at least one ranked objective. For example, put bore isolation ahead of mounting depth if keeping a cavity isolated matters most.
+2. Click **Choose a STEP file…** and **Inspect STEP**. Select a marker or **Section** to see the actual cut. An opening is a finding to investigate. It may be intentional.
+3. Check the relevant openings and choose **Compare options**. Option A preserves through access. Option B previews a flat bottom with a 1 mm center wall. The marked views come from the STEP. The initial wall thickness is a comparison setting.
+4. Click **Mark up B**, circle the wall, and describe the change and affected holes. **Send to Astra** uses Codex with GPT-6.3 Astra at extra-high reasoning. The request includes the annotated section, goals, comment, selected IDs and measurements. The model has one MCP tool to stage the requested wall thickness for the selected openings. **Rebuild locally** takes an explicit thickness without a model turn.
+5. Check all the affected sections and the resulting blind depth. **Choose A** or **Choose B** opens the decision. Review the tradeoff, confirm the checkbox and approve the design copy. The confirmation refers to that revision and its STEP hash. The app verifies the saved geometry, then **Show approved STEP in Finder** reveals the new file and decision record. The original file stays untouched. **Review files** opens the local history under the Mac workspace's desktop/goal-reviews directory.
+
+This is a separate design decision for the selected STEP, independent of the native feature history. The decision records your assessment. The measurements cover selected geometry only. Remaining sealing, fastening, stress and manufacturing requirements still need evidence. Geometry screening works on one solid and previews support centered perpendicular round openings away from the ends of a larger cylindrical bore. Use the native project tools for other tests.
+
+## 2. Compare options and mark up the work
+
+**Compare options** requests distinct approaches under the same goals. Inspect the tradeoffs, assumptions and test evidence in **Options**. Select a preferred direction or describe one. **Build preview** stages the candidate. Use **View CAD** to examine it. A missing check is unverified. An old preview or a required goal without passing evidence blocks normal approval. Check that each measurement actually represents your requirement.
+
+Open **Mark up** and choose a PDF, an image or an attached reference. Use the pen, oval, arrow, box or line. Page changes keep marks on their original page while the sheet is open. Choose **Attach page** for each page you want to keep before changing documents or closing. The saved attachment is a flattened PNG. Type an instruction such as “Move this hole 8 mm toward the nearest edge and preserve the spacing of the other three.” **Send page & preview** attaches the current page and sends the request to chat. The original drawing stays intact. Use **Draw on CAD** for the existing linked sketch workflow.
+
+Inspect the new option and its checks before choosing **Apply this option** in chat. A message, drawing or proposed brief never approves a design by itself.
+
+## 3. Test the riskiest assumption
+
+Choose **Test**, select the visible design, add the conditions and press **Run test in chat**. The agent can use the existing supported engineering tools. Results depend on the project, available geometry and solver inputs.
+
+| Test | Supply | Inspect |
+| --- | --- | --- |
+| Geometry and fit | Current solid, relevant drawing or sections, required gaps | Marked openings, wall sections, intersections, envelope and drawing alignment |
+| Tool access | Diameter, start, direction, travel in mm | Positive intersection volume along the cylindrical approach |
+| Motion | Moving component, joint, travel and required clearance | Interference along the supported path |
+| Strength | Material, supports, loads and allowable deflection | Solver status, stress samples, displacement and convergence |
+| Thermal | Materials, heat sources, cooling and limits | Temperatures and boundary assumptions |
+| Throughput | Cycle times, demand, buffers and interruptions | Bottleneck, waiting, output rate and sensitivity |
+
+A planned test or a chat explanation is insufficient evidence. Check the tool result. Unavailable cases need another method or a physical test. Inspect overlays visually. They compare uniformly fitted silhouettes to drawing ink and can miss interior features, scale errors and misregistered crops.
+
+**Review in chat** lets you ask whether a flagged opening is intentional. A through-hole drawing and a requirement for an isolated cavity can conflict. State which must take priority before revising.
+
+For a local alternative, choose **Test → Review bore openings…**. Pick a single-solid STEP or a current exported STEP. Select only the openings you want isolated. Confirm the nominal center wall in mm and press **Preview isolation**. **Save STEP and measurements…** creates a new folder with a separate STEP, before and after views and a JSON measurement record. This deterministic MCP action uses no model calls and does not apply changes. It supports centered, perpendicular holes into a larger cylindrical bore away from its ends. The preview has flat bottoms. Check thread engagement, tooling, tolerances and intended flow before accepting it. The 1 mm default is a review threshold only.
+
+The screen samples centerlines of round features. Its bounded search can skip features or report intentional ports. It cannot establish minimum wall everywhere, strength or manufacturability.
+
+## 4. Hand off the design
+
+Use **Deliver** to copy the goals, option evidence and warnings. Review **Files & exports**, **Parts & cost** and **Revision history** for the accepted revision. Confirm output units, revision and quantity. Distinguish an estimate or preview from approved files.
+
+## Local interfaces and tests
+
+The native chat profile offers `propose_design_goals` and `inspect_design_goals` over MCP. They use project and revision checks. Use labels starting with G1, G2 and so on in `set_brief_checks` to match a signed measurement to a priority. The model associates the checks with the goal, so inspect that association as well as the measurement. Unsupported evidence remains unverified. Goals are local to the project chat on this Mac.
+
+The local file reviewer accepts a single user-selected STEP and a new destination directory. Without `--isolate` it only lists findings. Review the IDs and confirm design intent before creating a separate option. The text records your decision. The selected IDs and target control the geometry.
+
+```sh
+app="/path/to/Outpace.app/Contents/MacOS/McCAD"
+"$app" --goal-preview part.step review
+"$app" --goal-preview part.step isolated --isolate H1 --wall 1.5 --message "Keep this opening separate from the main bore."
+```
+
+For development, use `python -m mccad.partition_preview` with the same arguments. Run `python -m pytest -q tests/test_goal_design.py` in the project environment and `bash desktop/verify-goal-design.sh "$(mktemp -d)"` on macOS. See [paired drawing trials](../examples/benchcad/README.md) for the separate opt-in evaluation adapter.
+
+## Repeat the Mac test
+
+The desktop connects to a scoped stdio MCP process using `McCAD --goal-session --source part.step --directory NEW_DIRECTORY`. The user tools are `review_step`, `compare_paths`, `revise_from_markup` and `approve_design`. The separate model process exposes only `preview_blind_holes`. Provide the current revision, selected hash and explicit confirmation when approving. Keep user approval tools outside any model configuration.
+
+The optional test exercises the real New Design route and captured WebKit panel. It drives the app controls as a test user and substitutes a specified STEP for the system picker. The test-only target uses a new workspace, a compatible bundled Mac runtime, Swift, ffmpeg, ffprobe and the macOS Samantha voice. The script sends one marked section to the signed-in Codex account and **automatically approves a test copy**. Use only an authorized evaluation file with the matching two 8 mm openings and a bore 8.95 mm below the entrances. Never use a production handoff directory. No benchmark data ships with the product.
+
+```sh
+bash desktop/verify-goal-journey.sh /path/to/Outpace.app "/private/test/Axle housing.step" /private/test/new-run
+```
+
+The video condenses processing waits. See the saved review.json for MCP tool timings. The test driver and synthetic pointer are excluded from normal builds.

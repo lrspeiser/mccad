@@ -1,0 +1,68 @@
+# Paired drawing trials on macOS
+
+This optional example compares the same signed-in GPT-6.3 Astra model at extra-high reasoning with and without Outpace's CAD feedback. It runs locally using the first five numbered T1 cases and first five T2 cases in the [BenchCAD Public evaluation set](https://huggingface.co/datasets/BenchCAD/benchcad-2.0-public). It never submits results. The data and comparison reports must stay out of the source tree.
+
+## Run
+
+Use a Mac with Git, uv, npm, a signed-in Codex CLI and a Hugging Face login that has accepted the Public evaluation terms. Keep the local results private and retain each canary. Never train on these files or upload the inputs, references, renders or reports. The model receives the questions and tool feedback under your account. Confirm the account is appropriate for evaluation data.
+
+From the Outpace repository root, run the following commands. The run step uses your ChatGPT plan for 20 model turns. The other steps do not call a model.
+
+```sh
+trial="$PWD/examples/benchcad/compare.sh"
+mkdir -m 700 "$HOME/outpace-drawing-trials"
+cd "$HOME/outpace-drawing-trials"
+bash "$trial" prepare
+PAIRS=3 bash "$trial" run
+bash "$trial" grade
+bash "$trial" audit
+bash "$trial" report
+open Comparison.html
+```
+
+Use `bash "$trial" status` in the results directory to inspect progress. Run skips existing attempt directories. A failed provider turn needs investigation and must stay separate from scored zeros. Use a new folder for a new experiment. The report expects the runs folder next to it for the STEP links. The viewer requires WebGL 2 and a browser with DecompressionStream.
+
+## What is tested
+
+The test user calls the example's `cad_chat` endpoint over stdio MCP. That endpoint invokes Outpace Studio's subscription launcher for both arms. It starts a fresh, ephemeral Codex process with only a case-specific MCP server, no shell or web search, the same initial PNGs and a shared plain-language brief. The initial turn uses 900 seconds and up to 24 CAD calls per arm, with no separate token limit. Calls and time are checked in the runner. Automatic Outpace feedback is part of the build call. The benchmark's rasterization, Python utilities and submit contract are shared. Stock receives CadQuery and the supplied utilities. Outpace also returns projected STEP views, dimensions, validity, through-bore checks or BOM counts and solid interference volumes, and offers component inspection. The model chooses whether to use the feedback. Outpace never receives an answer key or a grade while designing.
+
+This adapter is an experiment under examples. It does not add arbitrary Python execution to the desktop or network MCP server. The model's Python runs under a macOS sandbox profile with a dedicated environment and a writable per-arm work folder. Use a private folder and trusted input sources. The evaluator and local reviewer parse CAD outside that worker. Do not expose this example as a service or use it for untrusted tenants.
+
+The last successfully exported revision is frozen independently of later scratch files. The pinned [v2.1 scripts](https://github.com/BenchCAD-org/benchcad-2-main/tree/v2.1) score the part STEP or the supplied components and placement matrices. The assembly path uses the same reconstructed reference and candidate as the full verifier and calls its asm_v1 function directly, skipping unrelated diagnostics. Each grade stores the reference hash. The local reviewer adds unscaled spans, volume, aligned centers, positive-volume intersections and a linked 3D viewer. Center matching uses minimum distance within each part type. A symmetric rotation can preserve the same solid. Sampled distances to the matching STEP shells provide a secondary check on rotated parts.
+
+Use this for a private workflow comparison. This is a one-pass subset with a custom budget, local CadQuery 2.8 and MCP adapters. It differs from Core, Kaggle and the standard hosted benchmark harness. See the report for the [API pricing](https://developers.openai.com/api/docs/pricing) assumptions. Token-based dollars estimate standard pay-as-you-go inference. Subscription charges are separate.
+
+## Review and previews
+
+After grading, the optional audit checks the ten pairs against the staged file hashes, requested images and model flags, matching user input, logged servers, limits, token usage and reimported solids. It writes a local audit.json with SHA-256 hashes for the outputs and grades. It expects all 20 turns to have finished successfully. The count of failed MCP calls includes transport and tool errors. A Python error returned as text by a successful tool call is recorded separately in the event log.
+
+The optional previews step opens the local report with Playwright, exercises linked views and the overlays, saves Parts.png and Assemblies.png, and embeds static previews for browsers without WebGL. It requires all 30 meshes, including the references. You can point CHROMIUM to your own local browser executable.
+
+```sh
+npm install --prefix view_lib --no-fund --no-audit playwright
+view_lib/node_modules/.bin/playwright install chromium
+bash "$trial" previews
+```
+
+Case names and observations are local review annotations. To add them, write notes.json in the private results directory. Use P01 to P05 and A01 to A05 as keys, with optional name, stock, outpace and find strings for each case. Rebuild the report and previews after edits. Keep this file separate from the source and the staged inputs.
+
+A part can also have a section object in its notes. Supply a title, subtitle, window [width, height] and the reference, stock and outpace frames. Each frame has three vectors in the STEP file's native coordinate system. Use start for the top center of the window, right for its horizontal direction, and down for the perpendicular direction of the depth measurement. The reviewer cuts the STEP at this plane and computes solid intervals along the centerline. Use corresponding frames on all three models. To check a single ray from the results directory, run the following with a local STEP and coordinates in millimeters.
+
+```sh
+tools/.venv/bin/python "$(dirname "$trial")/section.py" model.step \
+  --origin 0 0 0 --direction 0 0 1 --length 100
+```
+
+## Goal Based Design trials
+
+The Outpace side receives a generic ranked drawing brief in goals.json. It prioritizes dimensioned features, functional paths and supplied components. Every successful save includes a review of the exported geometry. Part reviews sample wall sections and flag open or thin connections to larger bores. Assembly reviews compare the supplied BOM and measure overlaps. The model can spend a call on `compare_drawing` to overlay a view on a drawing crop. The interactive report links to marked views, measurement files, overlays and the model’s revision notes. These notes are separate from independent grading.
+
+For an optional unscored design change after the trial, use [Review bore openings](../../docs/goal-based-design.md) on the saved candidate. Keep that directory outside runs. To include a fourth section in the report, place the exported alternative at alternative/option.step and add the alternative frame to the private section object. The extra section does not enter the score, timing, budget or cost. Keep the original final answer unchanged.
+
+To overlap scoring with a batch, create an empty private judge directory alongside runs with a public symlink to the evaluator dataset. From judge, run the following with the same environment as the regular grader. This optional command waits for all ten pairs. It hashes both final submissions before scoring each pair and checks them again before geometry measurement.
+
+```sh
+PYTHONPATH="$repo:$PWD/../tools" ../tools/.venv/bin/python "$repo/examples/benchcad/grade_pairs.py" ../runs
+```
+
+Set `repo` to the absolute path of your Outpace source tree. Use either the regular grade command or the overlapping grader for a batch.

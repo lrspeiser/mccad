@@ -10,6 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from ..codex_chat import DEFAULT_EFFORT, DEFAULT_MODEL
 from .exports import launch as start_exports
 from .session import MODELS, root, state
 
@@ -38,7 +39,7 @@ def launch(provider, model, mcp, cwd, env):
         options.update({"mcp_servers.mccad.env." + k: v for k, v in mcp["env"].items()})
         options.update(
             {
-                "model_reasoning_effort": "high",
+                "model_reasoning_effort": DEFAULT_EFFORT if model == DEFAULT_MODEL else "high",
                 "approval_policy": "never",
                 "web_search": "disabled",
                 "mcp_servers.mccad.default_tools_approval_mode": "approve",

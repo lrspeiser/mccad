@@ -25,7 +25,8 @@ struct DesktopApp: App {
     }
 
     @SceneBuilder private var designWindow: some Scene {
-        Window("Outpace", id: "outpace") { ReviewWindow(chat: chat, workspace:workspace) }
+        Window("Outpace", id: "outpace") { ReviewWindow(chat: chat, workspace:workspace)
+            .preferredColorScheme(.dark).tint(OutpacePalette.teal).accentColor(OutpacePalette.teal) }
             .defaultSize(width: 1360, height: 865)
             .commands { WorkspaceCommands(workspace:workspace) }
     }
@@ -66,6 +67,10 @@ struct WorkspaceCommands: Commands {
             MainActor.assumeIsolated { KitBotMovie.render(command[1]) }
         case "--kitbot":
             runPython(["-m", "mccad.kitbot"] + command.dropFirst())
+        case "--goal-session":
+            runPython(["-m","mccad.goal_session"] + command.dropFirst())
+        case "--goal-preview":
+            runPython(["-m", "mccad.partition_preview"] + command.dropFirst())
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
         case "--api":
@@ -126,7 +131,7 @@ struct WorkspaceCommands: Commands {
         case nil:
             DesktopApp.main()
         default:
-            fail("Use --kitbot, --mcp, --api, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check --viewer-check, --mcp-config or --evidence-check.")
+            fail("Use --kitbot, --mcp, --api, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check, --goal-preview, --viewer-check, --mcp-config or --evidence-check.")
         }
     }
 

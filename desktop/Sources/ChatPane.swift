@@ -18,6 +18,8 @@ struct CADChatPane: View {
     @ObservedObject var workflow: WorkflowState
     let reviewingHistory: Bool
     var placementMode = false
+    var startMarkup:(()->Void)? = nil
+    @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
         CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
@@ -60,6 +62,11 @@ struct CADChatPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
+                .sheet(item:$goalArea) { area in
+                    GoalStudio(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
+                        visible:sameProjectSelection ? visibleRun : nil,current:sameProjectSelection ? active : nil,area:area,
+                        open:{select($0,nil)},section:openProjectSection,sketch:startMarkup)
+                }
             Divider()
             ScrollViewReader { reader in
                 ScrollView {
@@ -68,7 +75,7 @@ struct CADChatPane: View {
                            !chat.running && chat.error == nil {
                             Text(placementMode
                                  ? "Ask about this STEP file or select a part to inspect it. Use Move to preview and check placement changes."
-                                 : "Describe what you want to build or change.")
+                                 : "What should your design accomplish? Start with Goal Based Design to rank priorities, or describe the change here.")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                         ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
@@ -202,7 +209,7 @@ struct CADChatPane: View {
                 Spacer()
                 if provider == .codex {
                     Picker("ChatGPT via Codex", selection: $codexModel) {
-                        Text("Codex default").tag("")
+                        Text("Astra 6.3 · extra high").tag("")
                         Text("Terra · low").tag("gpt-6.1-terra")
                         Text("Luna · low").tag("gpt-6-luna")
                         Text("Sol · low").tag("gpt-6.2-sol")
@@ -223,6 +230,22 @@ struct CADChatPane: View {
                 } label: {
                     Label("Chat actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
                 }.menuStyle(.borderlessButton).fixedSize()
+            }
+            if !placementMode {
+                HStack {
+                    Button {goalArea = .goals} label:{
+                        Label(chat.history.proposedGoals == nil ? "Goal Based Design" : "Review proposed goals",systemImage:"target")
+                    }.buttonStyle(.link)
+                    Spacer()
+                    Button {goalArea = .options} label:{Image(systemName:"rectangle.split.2x1")}.help("Compare options")
+                    Button {goalArea = .pages} label:{Image(systemName:"pencil.tip")}.help("Mark up a drawing or page")
+                    Button {goalArea = .test} label:{Image(systemName:"checkmark.shield")}.help("Run a test")
+                    Button {goalArea = .output} label:{Image(systemName:"shippingbox")}.help("Deliverables")
+                }.controlSize(.small)
+                if let plan=chat.history.goalBrief {
+                    Text(plan.mission).font(.caption.weight(.medium)).lineLimit(2)
+                    Text("1 · "+(plan.objectives.first?.outcome ?? "")+"  ·  "+String(plan.objectives.count)+" goals").font(.caption).lineLimit(1).foregroundStyle(.secondary)
+                }
             }
             if provider == .chatgpt { planSettings }
             if !reviewingHistory, let active, let project = active.editableProject, let revision = active.revision,
@@ -288,9 +311,13 @@ struct CADChatPane: View {
     }
     private func optionApproval(_ option: CADChatOption) -> some View {
         let restoring = option.kind == "restore"
-        let stale = !restoring && option.brief_version.map { $0 != workflow.document.brief_version } == true
+        let stale = !restoring && (option.ranked_goals != chat.history.goalBrief || option.brief_version.map { $0 != workflow.document.brief_version } == true)
         return VStack(alignment: .leading, spacing: 6) {
             Text(option.label).font(.callout.weight(.semibold))
+            if let review=option.geometry_review,!review.flags.isEmpty {
+                Button("Review "+String(review.flags.count)+" flagged openings or walls",systemImage:"exclamationmark.triangle"){goalArea = .options}
+                    .buttonStyle(.link).foregroundStyle(.orange)
+            }
             if let review = engineering.review, review.run == option.id, review.baseline != nil {
                 Button("Compare before and after", systemImage: "rectangle.split.2x1") {
                     openProjectSection(.cad)
