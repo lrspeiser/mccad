@@ -71,6 +71,12 @@ struct WorkspaceCommands: Commands {
             runPython(["-m","mccad.goal_session"] + command.dropFirst())
         case "--goal-preview":
             runPython(["-m", "mccad.partition_preview"] + command.dropFirst())
+        case "--design-preview":
+            Task { @MainActor in
+                do { try await DesignPreview.run(); exit(0) }
+                catch { fail(error.localizedDescription) }
+            }
+            RunLoop.main.run()
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
         case "--api":

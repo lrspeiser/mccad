@@ -162,6 +162,10 @@ struct ReviewWindow: View {
     @State private var discovering = false
     @State private var comparing = false
     @State private var rememberedChoice: String?
+    @State private var operatingPick: String?
+    @State private var operatingCustom = ""
+    @State private var fieldOverview = false
+    @State private var routePair: RouteExamples?
     @State private var pendingTrash: TrashPrompt?
     private var trash: FileTrash {
         get { workspace.fileTrash }
@@ -295,7 +299,7 @@ struct ReviewWindow: View {
             progressText = LibraryManager.status
             guard !purging else { return }
             if let saved = try? FileTrash.read(), saved != trash { trash = saved }
-            state.refresh(files: handleFiles)
+            state.refresh(files: handleFiles,preview:handleDesignPreview)
             workflow.refresh()
             chat.discoverAgentProjects()
             checkSharedUpdates()
@@ -327,8 +331,19 @@ struct ReviewWindow: View {
         .onChange(of: state.workflowFocusID) { _, _ in
             if let section = state.workflowFocus { openProjectSection(section) }
         }
+        .task(id: routeStudy?.run) {
+            routePair = nil
+            guard let study = routeStudy else {return}
+            let pair = try? await GoalMCP().routeExamples(study:study,project:chat.history.key)
+            if !Task.isCancelled { routePair = pair }
+        }
         .onChange(of: chat.history.operatingReview) { _, value in
-            if let value, value.answer == nil { showSituation = true }
+            if let value, value.answer == nil {
+                fieldOverview = false
+                operatingPick = value.choices.first { $0.label == rememberedChoice }?.label
+                operatingCustom = ""
+                showSituation = true
+            }
         }
         .onChange(of: chat.running) { _, running in
             if !running { discovering = false; comparing = false }
@@ -336,6 +351,10 @@ struct ReviewWindow: View {
         .onChange(of: chat.history.key) { _, _ in
             showSituation = nil
             rememberedChoice = nil
+            operatingPick = nil
+            fieldOverview = false
+            operatingCustom = ""
+            routePair = nil
             discovering = false
             comparing = false
             requestedStudy = nil
@@ -704,7 +723,8 @@ struct ReviewWindow: View {
                              chat.adoptedPicture(revision: rev, label: label, detail: detail)
                              displayRevision(rev, historical: false)
                          }, ask: prepareChat, generate: generate, canGenerate: canGenerate,
-                         situation: situation, showContext: { showSituation = true },
+                         situation: situation, previewChoice: operatingCustom.isEmpty ? operatingPick : operatingCustom,
+                         routeExamples:routeExamples, showContext: { showSituation = true },
                          showComparison: comparableStudy == nil ? nil : compareLatest,
                          options: chat.history.options,
                          project: CADProjectKey(project: state.active?.projectID ?? chat.history.key.project,
@@ -1359,6 +1379,34 @@ struct ReviewWindow: View {
               !chat.noSelection, workflow.key == chat.history.key else {return nil}
         return chat.history.operatingReview ?? OperatingReview.legacy(chat.history,workflow.document)
     }
+    private var routeStudy: GoalStudy? {
+        guard situation?.scene == "robot_field" else {return nil}
+        return comparableStudy
+    }
+
+    private var routeExamples: RouteExamples? {
+        guard let pair = routePair, pair.run == comparableStudy?.run,
+              situation?.brief_version == workflow.document.brief_version else {return nil}
+        return pair
+    }
+
+    private func handleDesignPreview(_ command: ViewerCommand) throws -> String {
+        workflow.refresh()
+        guard canGenerate, workspace.page == .design, !workspace.drawingMode, state.comparison == nil,
+              command.project == chat.history.project, command.branch == chat.history.key.branch,
+              let report = situation, command.question == report.question,
+              command.brief_version == workflow.document.brief_version,
+              operatingCustom.isEmpty, command.choice == nil || report.choices.contains(where:{$0.label == command.choice}) else {
+            throw ReviewError.invalid("Open the matching Design and finish edits before previewing its current choices.")
+        }
+        workspace.panel = .design
+        showSituation = true
+        rememberedChoice = nil
+        fieldOverview = false
+        operatingPick = command.choice
+        return command.choice ?? report.answer ?? ""
+    }
+
     private var showingSituation: Bool {
         guard let situation, !workspace.drawingMode, state.comparison == nil else { return false }
         return showSituation ?? (situation.answer == nil && (state.active == nil || state.active?.isFlowLayout == true))
@@ -1421,7 +1469,7 @@ struct ReviewWindow: View {
         if comparing && chat.running, let report = situation {
             VStack(spacing:16) {
                 Label("Generating comparisons",systemImage:"rectangle.split.2x1").font(.title2.bold())
-                OperatingScene(report:report).frame(maxWidth:700)
+                OperatingScene(report:report,selection:report.answer,examples:routeExamples).frame(maxWidth:700)
                 if let answer = report.answer { Text(answer).font(.headline) }
                 ProgressView(chat.status ?? "Checking the tradeoffs…")
             }.padding(20).frame(maxWidth:.infinity,maxHeight:.infinity).background(OutpacePalette.surface)
@@ -1438,7 +1486,9 @@ struct ReviewWindow: View {
                               rememberedChoice = choice
                               discoverEnvironment()
                           }, previousChoice:rememberedChoice,
-                          compare:comparableStudy != nil ? compareLatest : (state.active == nil ? nil : {showSituation=false}))
+                          compare:comparableStudy != nil ? compareLatest : (state.active == nil ? nil : {showSituation=false}),
+                          picked:$operatingPick,custom:$operatingCustom,overview:$fieldOverview,
+                          examples:routeExamples,displayed:state.displayedDiagram)
                 .id(report.question + String(report.brief_version))
         } else if !workspace.drawingMode, let study = visibleStudy {
             VStack(spacing: 0) {

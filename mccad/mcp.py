@@ -1134,6 +1134,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     from .viewer import (
         viewer_compare,
         viewer_context,
+        viewer_design_preview,
         viewer_files,
         viewer_highlight,
         viewer_libraries,
@@ -1145,6 +1146,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
         viewer_goal_compare,
         viewer_open,
         viewer_context,
+        viewer_design_preview,
         viewer_files,
         viewer_libraries,
         viewer_highlight,

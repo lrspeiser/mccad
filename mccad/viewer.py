@@ -2,6 +2,7 @@
 
 import json
 import os
+import subprocess
 import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -13,6 +14,7 @@ from pydantic import Field, model_validator
 from .api import outputs
 from .assembly_edit import Handle, Instance
 from .cad_evidence import NativeCADSource
+from .design_workflow import WorkflowProject
 from .desktop_bridge import VIEW_FILES, desktop_context
 from .packages import Artifact, artifact, materialize, verified_manifest
 from .review_issues import collect_issues, report_file
@@ -39,6 +41,45 @@ class ViewerOpen(Strict):
 
 class ViewerContext(Strict):
     command: RunID | None = None
+
+
+class DesignPreview(WorkflowProject):
+    choice: str | None = Field(default=None, min_length=1, max_length=55)
+    image: bool = False
+    show: bool = False
+
+
+def viewer_design_preview(request: DesignPreview) -> dict[str, object]:
+    """List current Design choices, or preview an exact choice label. image returns the native
+    diagram as png_base64. show selects in the open viewer. Omit choice to restore the
+    saved direction. No generation, model call or project mutation.
+    """
+    executable = os.environ.get("MCCAD_EXECUTABLE")
+    if not executable:
+        raise ValueError("Use Outpace for Mac to preview Design options.")
+    proc = subprocess.run(
+        [executable, "--design-preview"],
+        check=False,
+        input=request.model_dump_json(exclude={"show"}),
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    if proc.returncode:
+        raise ValueError(proc.stderr.strip()[-300:] or "Cannot preview this choice")
+    data = json.loads(proc.stdout)
+    if request.show:
+        data.update(
+            enqueue(
+                "design_preview",
+                project=request.project,
+                branch=request.branch,
+                choice=request.choice,
+                brief_version=data["brief_version"],
+                question=data["question"],
+            )
+        )
+    return data
 
 
 class ViewerHighlight(Strict):

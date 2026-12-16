@@ -109,6 +109,18 @@ actor GoalMCP {
                                                     "content":bytes.base64EncodedString()]])
   }
 
+  func routeExamples(study: GoalStudy, project: CADProjectKey) throws -> RouteExamples? {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("viewer_goal_compare", ["request": [
+      "handle": study.handle, "project": project.project, "branch": project.branch
+    ]])
+    guard result["run"] as? String == study.run,
+          result["base"] as? String == study.base,
+          let pair = result["route_examples"] as? JSONObject else { return nil }
+    return try JSONDecoder().decode(RouteExamples.self, from: JSONSerialization.data(withJSONObject:pair))
+  }
+
   /// A separate, short-lived client. Only the comparison document reaches the web view.
   func comparison(study: GoalStudy, project: CADProjectKey) throws -> String {
     defer { close() }

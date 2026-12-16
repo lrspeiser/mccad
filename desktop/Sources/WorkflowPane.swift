@@ -55,6 +55,8 @@ struct WorkflowPane: View {
     let generate: (GoalTask,String) -> Void
     let canGenerate: Bool
     let situation: OperatingReview?
+    let previewChoice: String?
+    let routeExamples: RouteExamples?
     let showContext: () -> Void
     let showComparison: (() -> Void)?
     let options: [CADChatOption]
@@ -191,7 +193,7 @@ struct WorkflowPane: View {
             if let situation {
                 Button(action:showContext) {
                     VStack(alignment:.leading,spacing:7) {
-                        OperatingScene(report:situation,compact:true)
+                        OperatingScene(report:situation,compact:true,selection:previewChoice,examples:routeExamples)
                         Label("View environment",systemImage:"map")
                     }
                 }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)

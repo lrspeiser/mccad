@@ -4,6 +4,8 @@ import SwiftUI
 struct OperatingScene: View {
     let report: OperatingReview
     var compact = false
+    var selection: String?
+    var examples: RouteExamples?
     @AppStorage(DisplayUnits.key) private var units = DisplayUnits.metric
     private let teal = OutpacePalette.teal
     private let gold = Color(red: 1, green: 0.74, blue: 0.35)
@@ -16,7 +18,37 @@ struct OperatingScene: View {
         return row.value(units)
     }
 
+    private var choice: OperatingReview.Choice? {
+        report.choices.first { $0.label == (selection ?? report.answer) }
+    }
+    private var focus: Int? {
+        if let focus = choice?.focus_step { return focus }
+        return choice?.path == nil ? nil : 2
+    }
+
     var body: some View {
+        VStack(spacing:0) {
+            if let choice, choice.path != nil, field,
+               (report.question+" "+report.limits.map(\.label).joined()).localizedCaseInsensitiveContains("trench") {
+                RouteDiagram(report:report,choice:choice,examples:examples,units:units,compact:compact)
+            } else {
+                overview
+                if let choice, !compact {
+                    HStack(spacing:8) {
+                        Image(systemName:"arrow.triangle.branch")
+                        Text(choice.label+" · "+choice.consequence).font(.callout.weight(.medium))
+                            .fixedSize(horizontal:false,vertical:true)
+                        Spacer(minLength:0)
+                    }.foregroundStyle(teal).padding(10).background(teal.opacity(0.10))
+                }
+            }
+        }
+        .background(Color(red:0.047,green:0.105,blue:0.14))
+        .clipShape(RoundedRectangle(cornerRadius:14))
+        .overlay { RoundedRectangle(cornerRadius:14).stroke(plate) }
+    }
+
+    private var overview: some View {
         VStack(spacing: 0) {
             Canvas { c, size in
                 let ratio = size.width / 720
@@ -34,12 +66,10 @@ struct OperatingScene: View {
                     if index>0 { Image(systemName:"arrow.right").font(.caption).foregroundStyle(.secondary) }
                     Text(label).font(.callout.weight(.medium)).multilineTextAlignment(.center)
                         .lineLimit(2).frame(maxWidth:.infinity)
+                        .foregroundStyle(focus == index+1 ? teal : Color.primary)
                 }
             }.padding(.vertical,10).background(plate.opacity(0.38)) }
         }
-        .background(Color(red:0.047,green:0.105,blue:0.14))
-        .clipShape(RoundedRectangle(cornerRadius:14))
-        .overlay { RoundedRectangle(cornerRadius:14).stroke(plate) }
         .accessibilityElement(children:.combine)
         .accessibilityLabel(([report.job] + report.steps + report.limits.map { $0.label + " " + $0.value(units) }).joined(separator:", "))
     }
@@ -142,7 +172,9 @@ struct OperatingScene: View {
         for i in 0..<3 {
             let x=CGFloat(114+i*246), color=[blue,teal,gold][i]
             let circle=Path(ellipseIn:CGRect(x:x-57,y:50,width:114,height:114))
-            c.fill(circle,with:.color(color.opacity(0.09)))
+            let selected = focus == i+1
+            c.fill(circle,with:.color(color.opacity(selected ? 0.3:0.09)))
+            if selected { c.stroke(Path(ellipseIn:CGRect(x:x-64,y:43,width:128,height:128)),with:.color(teal),lineWidth:3) }
             c.stroke(circle,with:.color(color),lineWidth:1.5)
             var image=c.resolve(Image(systemName:icons[i]))
             image.shading = .color(color)

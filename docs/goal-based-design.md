@@ -1,6 +1,6 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.37. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.38. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
 
 ## 1. Decide what success means
 
@@ -21,6 +21,10 @@ The accepted goals stay with this local design chat. Changing them makes previou
 Outpace draws the sequence of use and asks one question before creating alternatives. For example, the height of a passage matters only if the product must go through it. Decide whether that route is required before setting a maximum height.
 
 Expand **Limits and sources** to inspect the quoted text, page and units. Verify OCR readings. An unknown dimension stays unknown until someone supplies evidence. Use **Recheck environment** inside the warning after changing the brief or attaching a reference. A matching choice stays selected for review.
+
+Click a direction to preview it on the diagram immediately. **Field overview** returns to the surrounding field. The **Saved** badge marks the confirmed direction. Clicking another choice previews it locally and leaves the saved brief and CAD alone.
+
+For a trench route, the diagram can show a low hopper passing under the nominal opening. A detour shows the ramp and potential storage gain. The figures come from two saved study layouts with matching intake, transfer, outlet, ball diameter and opening. The deck height is an estimate. A side view shows just one layer of the load. Check loaded width, bounce, pitch, tolerances and travel time separately. When evidence is missing the diagram stays qualitative.
 
 Pick a direction or type your own. **Generate comparisons** sends the decision immediately using your selected model. It leaves any separate draft in Chat alone. If important inputs are missing, ask for a qualitative comparison and identify the next measurement before generating CAD.
 

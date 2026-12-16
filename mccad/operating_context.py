@@ -36,7 +36,9 @@ Use a short verbatim quote from the PDF page or user's text containing that dime
 Use 'unknown' and omit dimension if absent. Without a manual work from the stated situation,
 show the unknowns, and suggest one measurement or observation that would resolve the largest one.
 4. Ask ONE question which most changes feasible solutions. Offer two or three distinct choices in
-the user's terms. For each, give one consequence or sacrifice. Do not elevate 'ideally' to a hard
+the user's terms. For each, give one consequence or sacrifice. Mark the affected focus_step
+(1 to 3). For a travel decision use route "crossing" if passage is required, "detour" if it
+can be skipped, or "both" if the product must support both. Otherwise omit route. Do not elevate 'ideally' to a hard
 constraint or choose for the user. If everything consequential is settled, ask the user to confirm
 the governing test or revise it. Stay within the scope of the ranked goals.
 Call present_operating_context exactly once successfully. Stop there. No part proposals, CAD,
@@ -70,6 +72,8 @@ class Limit(Strict):
 class Choice(Strict):
     label: str = Field(min_length=1, max_length=55)
     consequence: str = Field(min_length=1, max_length=150)
+    route: Literal["crossing", "detour", "both"] | None = None
+    focus_step: int | None = Field(default=None, ge=1, le=3)
 
 
 class Situation(Strict):

@@ -107,6 +107,41 @@ def compare_data(request):
     }
 
 
+def route_examples(data):
+    """Find a controlled storage comparison across one nominal overhead limit."""
+    deck, opening = data["deck"], data["opening"]
+    if deck is None or opening is None or not data["mission"].get("sphere_diameter_mm"):
+        return None
+
+    def sample(row):
+        return {
+            "id": row["id"],
+            "capacity": row["parts"]["storage"]["capacity"],
+            "height": row["totals"]["height_mm"] + deck,
+        }
+
+    # Only show a storage tradeoff when the rest of the machine is identical.
+    ranked = sorted(data["layouts"], key=lambda row: row["id"] != data["initial"][0])
+    for low in ranked:
+        a = sample(low)
+        if a["height"] >= opening:
+            continue
+        for high in ranked:
+            b = sample(high)
+            if b["height"] <= opening or b["capacity"] <= a["capacity"]:
+                continue
+            if all(low["parts"][k] == high["parts"][k] for k in STAGES if k != "storage"):
+                return {
+                    "run": data["run"],
+                    "deck": deck,
+                    "opening": opening,
+                    "diameter": data["mission"]["sphere_diameter_mm"],
+                    "low": a,
+                    "high": b,
+                }
+    return None
+
+
 def viewer_goal_compare(request: CompareLayouts) -> dict[str, object]:
     """Return a self-contained, offline HTML comparison of a project's pinned flow finalists.
     Optional deck and overhead opening dimensions in mm are scenario inputs only.
@@ -118,5 +153,6 @@ def viewer_goal_compare(request: CompareLayouts) -> dict[str, object]:
         "run": data["run"],
         "base": data["base"],
         "initial": data["initial"],
+        "route_examples": route_examples(data),
         "html": view.read_text(encoding="utf8").replace("/*STUDY*/", payload),
     }

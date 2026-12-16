@@ -68,6 +68,7 @@ geometry_measure,available,M1,Modeling,read,APP-02 CAD-08,"Return point and surf
 reference_resolve,available,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
 tolerance_evaluate,available,M2,Analysis,artifact,CAD-08,Evaluate pinned affine tolerance stacks with exact bounds and documented process distributions.
 viewer_open,desktop_only,M1,Viewer,view,APP-02 APP-03,Show an authorized project and revision or a staged preview in an existing viewer.
+viewer_design_preview,desktop_only,M1,Viewer,view,APP-01 APP-02,"List or preview an operating choice on the active design and export its native diagram without committing the selection."
 viewer_goal_compare,desktop_only,M1,Viewer,read,APP-01 APP-02,"Compare verified flow finalists at a shared scale and show the underlying assumptions."
 viewer_libraries,desktop_only,M1,Viewer,write,APP-01 APP-02,"Inspect first-use libraries and prefetch a pinned library for offline use."
 viewer_files,desktop_only,M1,Viewer,write,APP-01 APP-02,"List the Mac Files sidebar, move one or all entries to Outpace Trash and restore them or request permanent removal with in-app confirmation."

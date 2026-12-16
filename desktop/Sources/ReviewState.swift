@@ -22,6 +22,13 @@ struct ProjectNameConflict: Identifiable {
 
 final class ReviewState: ObservableObject {
     weak var workspace: OutpaceWorkspace?
+    private var designDiagram: [String:String]?
+
+    func displayedDiagram(_ info:[String:String]?) {
+        designDiagram = info
+        publishContext()
+    }
+
     @Published private(set) var openedFileID: String?
     @Published private(set) var options: [ReviewItem] = []
     @Published private(set) var active: ReviewItem?
@@ -133,7 +140,8 @@ final class ReviewState: ObservableObject {
         publishContext()
     }
 
-    func refresh(followResults: Bool = true, files: ((ViewerCommand) throws -> Void)? = nil) {
+    func refresh(followResults: Bool = true, files: ((ViewerCommand) throws -> Void)? = nil,
+                 preview: ((ViewerCommand) throws -> String)? = nil) {
         do { try AppPaths.ensureWorkspace() }
         catch { problem = error.localizedDescription; return }
         let previous = Dictionary(uniqueKeysWithValues: options.map { ($0.folder, $0) })
@@ -179,7 +187,7 @@ final class ReviewState: ObservableObject {
                   let first = current.first(where: { !$0.iteration && isFocused($0) }) {
             choose(first)
         }
-        receiveViewerCommands(live, library: files)
+        receiveViewerCommands(live, library: files, preview:preview)
         publishContext()
     }
 
@@ -822,6 +830,9 @@ final class ReviewState: ObservableObject {
         if let workspace {
             var viewport = state["viewport"] as? JSONObject ?? [:]
             viewport["panel"] = workspace.panel?.id ?? "collapsed"
+            if workspace.page == .design, !workspace.drawingMode, let designDiagram {
+                viewport["design_diagram"] = designDiagram
+            }
             viewport["unread"] = workspace.unread
             viewport["recent_changes"] = workspace.visibleChanges
             state["viewport"] = viewport
@@ -941,7 +952,8 @@ final class ReviewState: ObservableObject {
 }
 
 extension ReviewState {
-    private func receiveViewerCommands(_ live: [ReviewItem], library: ((ViewerCommand) throws -> Void)?) {
+    private func receiveViewerCommands(_ live: [ReviewItem], library: ((ViewerCommand) throws -> Void)?,
+                                       preview: ((ViewerCommand) throws -> String)?) {
         let directory = AppPaths.workspace.appendingPathComponent("desktop/commands")
         let files = (try? FileManager.default.contentsOfDirectory(at: directory,
                      includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
@@ -955,12 +967,15 @@ extension ReviewState {
         }
         for (file, command) in pending.sorted(by: { $0.1.created < $1.1.created }).prefix(24) {
             if command.action == .library && library == nil { continue }
+            if command.action == .design_preview && preview == nil { continue }
             var receipt: JSONObject = ["id": command.id, "action": command.action.rawValue, "status": "applied"]
             do {
                 guard command.created + 600 >= Date().timeIntervalSince1970 else {
                     throw ReviewError.invalid("This viewer command expired before the workspace opened.")
                 }
-                if command.action == .library {
+                if command.action == .design_preview, let preview {
+                    receipt["selected"] = try preview(command)
+                } else if command.action == .library {
                     try library?(command)
                     if command.operation == "empty_trash" { receipt["status"] = "awaiting_confirmation" }
                 }
@@ -1008,6 +1023,7 @@ extension ReviewState {
             return item
         }
         switch command.action {
+        case .design_preview: throw ReviewError.invalid("Design preview is unavailable.")
         case .library: throw ReviewError.invalid("Files is unavailable.")
         case .workflow:
             guard let project = command.project, let panel = command.panel.flatMap(WorkflowTab.init(panel:)),

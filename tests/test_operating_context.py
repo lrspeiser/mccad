@@ -143,3 +143,81 @@ def test_choice_save_only_rebases_its_own_brief_edit(tmp_path, monkeypatch, chan
     asyncio.run(desktop_chat.run(request, None))
     receipts = [data for name, data in events if name == "operating_choice_saved"]
     assert receipts == ([{"previous": 0, "version": 1}] if change == "choice" else [])
+
+
+def test_route_examples_use_one_storage_change_only():
+    from mccad.goal_compare import route_examples
+
+    def layout(key, height, count, inlet):
+        return {
+            "id": key,
+            "totals": {"height_mm": height},
+            "parts": {
+                "inlet": inlet,
+                "storage": {"capacity": count},
+                "transfer": "transfer",
+                "outlet": "outlet",
+            },
+        }
+
+    data = {
+        "deck": 100,
+        "opening": 550,
+        "mission": {"sphere_diameter_mm": 150},
+        "run": "study",
+        "initial": ["a", "b"],
+        "layouts": [layout("a", 420, 9, "belts"), layout("b", 610, 20, "rollers")],
+    }
+    assert route_examples(data) is None
+    data["layouts"].append(layout("c", 610, 18, "belts"))
+    sample = route_examples(data)
+    assert sample["low"] == {"id": "a", "height": 520, "capacity": 9}
+    assert sample["high"] == {"id": "c", "height": 710, "capacity": 18}
+    assert route_examples(data | {"deck": None}) is None
+    assert route_examples(data | {"opening": 710}) is None
+    assert route_examples(data | {"opening": 520}) is None
+    assert route_examples(data | {"mission": {}}) is None
+
+
+def test_choice_metadata_is_optional_and_bounded():
+    choice = discovery.Choice(label="Alternative", consequence="Longer journey")
+    assert choice.route is None
+    for key, val in [("route", "not_a_route"), ("focus_step", 0), ("focus_step", 4)]:
+        with pytest.raises(ValueError):
+            discovery.Choice.model_validate(choice.model_dump() | {key: val})
+
+
+def test_design_preview_requests_are_scoped(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from mccad import viewer
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    monkeypatch.delenv("MCCAD_EXECUTABLE", raising=False)
+    req = viewer.DesignPreview(project="cart", choice="Long way")
+    with pytest.raises(ValueError, match="Mac"):
+        viewer.viewer_design_preview(req)
+
+    monkeypatch.setenv("MCCAD_EXECUTABLE", "/Test/Outpace")
+
+    def app(cmd, **kw):
+        assert cmd == ["/Test/Outpace", "--design-preview"]
+        assert json.loads(kw["input"]) == {
+            "project": "cart",
+            "branch": "main",
+            "choice": "Long way",
+            "image": False,
+        }
+        return SimpleNamespace(
+            returncode=0, stdout=json.dumps({"question": "Route?", "brief_version": 7})
+        )
+
+    monkeypatch.setattr(viewer.subprocess, "run", app)
+    assert "command" not in viewer.viewer_design_preview(req)
+    assert not viewer.mailbox().exists()
+    shown = viewer.viewer_design_preview(req.model_copy(update={"show": True}))
+    item = json.loads((viewer.mailbox() / (shown["command"] + ".json")).read_bytes())
+    assert (item["choice"], item["question"], item["brief_version"]) == ("Long way", "Route?", 7)
+    assert item["action"] == "design_preview"
+    with pytest.raises(ValueError):
+        viewer.DesignPreview(project="cart", choice="Long way", submit=True)

@@ -26,6 +26,19 @@ struct OperatingReview: Codable, Equatable {
     }
     struct Choice: Codable, Equatable {
         let label, consequence: String
+        var route: Route?
+        var focus_step: Int?
+        enum Route: String, Codable { case crossing, detour, both }
+        var path: Route? {
+            if let route { return route }
+            // Only migrate known labels on older cards. Do not guess from order or prose.
+            switch label.lowercased() {
+            case "require the trench route", "require the trench crossing": return .crossing
+            case "allow a detour", "require the bump crossing and keep the trench optional": return .detour
+            case "require both routes": return .both
+            default: return nil
+            }
+        }
     }
     let job, scene: String
     let steps: [String]
@@ -63,8 +76,8 @@ struct OperatingReview: Codable, Equatable {
         capture(#"HUB front lip[^\d\n]{0,30}([\d.]+) mm"#,"Hub lip","target_height","Check the scoring path.")
         return Self(job:plan.mission,scene:"robot_field",steps:["Collect","Cross the field","Score"],
             limits:items,question:"Does the robot need to fit under the trench?",
-            choices:[Choice(label:"Require the trench route",consequence:"Keep the robot low, including its load."),
-                     Choice(label:"Allow a detour",consequence:"Make room for more balls. Test the longer route and ramp.")],
+            choices:[Choice(label:"Require the trench route",consequence:"Keep the robot low, including its load.",route:.crossing),
+                     Choice(label:"Allow a detour",consequence:"Make room for more balls. Check traction and trip time.",route:.detour)],
             brief_version:document.brief_version)
     }
 }
@@ -77,8 +90,23 @@ struct OperatingCard: View {
     let refresh: (String) -> Void
     let previousChoice: String?
     var compare: (() -> Void)?
-    @State private var picked: String?
-    @State private var custom = ""
+    @Binding var picked: String?
+    @Binding var custom: String
+    @Binding var overview: Bool
+    let examples: RouteExamples?
+    let displayed: ([String:String]?) -> Void
+
+    private var diagramState: [String:String] {
+        let choice = overview ? nil : report.choices.first { $0.label==selection }
+        var info = ["selected":choice?.label ?? "", "units":units.rawValue]
+        if let path = choice?.path {
+            info["route"] = path.rawValue
+            if let examples,examples.matches(report) {
+                info["layout"] = path == .detour ? examples.high.id : examples.low.id
+            }
+        }
+        return info
+    }
     @AppStorage(DisplayUnits.key) private var units = DisplayUnits.metric
     private var selection: String {
         let input = custom.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -102,6 +130,11 @@ struct OperatingCard: View {
                 HStack {
                     Label("Operating environment",systemImage:"map").font(.title3.bold())
                     Spacer()
+                    if report.choices.contains(where: { $0.label == selection }) {
+                        Button(overview ? "Show choice" : (report.scene == "robot_field" ? "Field overview" : "Overview")) {
+                            overview.toggle()
+                        }
+                    }
                     if !stale {
                         Button("Recheck",systemImage:"arrow.clockwise") { refresh(selection) }
                             .disabled(!canGenerate).help("Read the current goals and references again")
@@ -118,13 +151,16 @@ struct OperatingCard: View {
                         .background(.orange.opacity(0.09),in:RoundedRectangle(cornerRadius:10))
                 }
                 Text(report.job).foregroundStyle(.secondary).font(.callout)
-                OperatingScene(report:report)
+                OperatingScene(report:report,selection:overview ? "" : selection,examples:examples)
+                    .onChange(of:diagramState,initial:true) { _, value in displayed(value) }
+                    .onDisappear { displayed(nil) }
                 Text(report.question).font(.title3.bold()).fixedSize(horizontal:false,vertical:true)
                 VStack(spacing:7) {
                     ForEach(report.choices.indices,id:\.self) { i in
                         let choice=report.choices[i]
                         let selected=selection==choice.label
                         Button {
+                            overview=false
                             picked=choice.label
                             custom=""
                         } label: {
@@ -132,7 +168,14 @@ struct OperatingCard: View {
                                 Image(systemName:selected ? "checkmark.circle.fill":"circle")
                                     .foregroundStyle(selected ? accent:.secondary)
                                 VStack(alignment:.leading,spacing:3) {
-                                    Text(choice.label).font(.body.weight(.semibold))
+                                    HStack {
+                                        Text(choice.label).font(.body.weight(.semibold))
+                                        if choice.label == report.answer {
+                                            Text("Saved").font(.caption.bold()).foregroundStyle(.secondary)
+                                        } else if selected {
+                                            Text("Preview").font(.caption.bold()).foregroundStyle(accent)
+                                        }
+                                    }
                                     Text(choice.consequence).font(.callout).foregroundStyle(.secondary)
                                 }.fixedSize(horizontal:false,vertical:true)
                                 Spacer(minLength:0)
@@ -140,7 +183,7 @@ struct OperatingCard: View {
                             .background(selected ? accent.opacity(0.1):Color.white.opacity(0.035),in:RoundedRectangle(cornerRadius:10))
                             .overlay { RoundedRectangle(cornerRadius:10).stroke(selected ? accent:Color.white.opacity(0.13)) }
                             .contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityIdentifier("operating-choice-\(i)")
+                        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : []).accessibilityIdentifier("operating-choice-\(i)")
                     }
                 }.disabled(!canGenerate)
                 TextField("Or give your own direction",text:$custom).textFieldStyle(.roundedBorder)
