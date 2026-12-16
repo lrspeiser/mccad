@@ -42,7 +42,7 @@ extension SketchPad {
             let raw = (values[k] ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
             if k == "diameter" && newDrawing && raw.isEmpty { continue }
             guard let n=Double(raw.replacingOccurrences(of:",",with:".")),n.isFinite else {
-                problem="Enter a number in millimeters for " + k
+                problem="Enter a number for " + k
                 return
             }
             if newDrawing || Double(values[k] ?? "") != drivers[feature]?[k] { numbers[k]=n }
@@ -127,6 +127,7 @@ extension BoardImages {
 }
 
 struct DrivingRow: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var pad:SketchPad
     let rebuild:()->Void
     var body:some View {
@@ -150,12 +151,12 @@ struct DrivingRow: View {
                         ForEach(pad.sortedKeys,id:\.self) { key in
                             HStack(spacing:4) {
                                 Text(key == "diameter" ? "Ø" : key.capitalized).font(.callout)
-                                TextField("mm",text:Binding(get:{pad.values[key] ?? ""},set:{pad.values[key]=$0}))
+                                LengthField(placeholder:measures.symbol,mm:Binding(get:{pad.values[key] ?? ""},set:{pad.values[key]=$0}))
                                     .textFieldStyle(.roundedBorder).frame(width:60).onSubmit(rebuild)
-                                    .accessibilityLabel(key + " in millimeters")
+                                    .accessibilityLabel(key + " in " + measures.symbol)
                             }
                         }
-                        Text("mm").foregroundStyle(.secondary)
+                        Text(measures.symbol).foregroundStyle(.secondary)
                     }
                 }
                 Button(pad.newDrawing ? "Build solid" : "Update CAD",action:rebuild)

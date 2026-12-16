@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 /// A separate, user-selected solid. No access to Apply, project history, or reference geometry.
 struct OpeningReview: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     struct Review: Decodable {
         let before: GoalReview
         let alternative: Alternative?
@@ -146,13 +147,13 @@ struct OpeningReview: View {
                                 if on {selected.insert(flag.id)} else {selected.remove(flag.id)}
                                 result = nil
                             })) {
-                                Text(flag.title + "  ·  " + flag.entry.map { $0.formatted() }.joined(separator:", "))
+                                Text(flag.title + "  ·  " + flag.entry.map(measures.number).joined(separator:", ") + " " + measures.symbol)
                             }.disabled(flag.kind != "open_into_bore" || report.partial)
                         }
                         if !selected.isEmpty {
                             HStack {
-                                Text("Center wall in mm")
-                                TextField("mm",value:$target,format:.number).frame(width:82)
+                                Text("Center wall in " + measures.symbol)
+                                TextField(measures.symbol,value:Binding(get:{target / measures.scale},set:{target = $0 * measures.scale}),format:.number.precision(.fractionLength(0...5))).frame(width:82)
                                     .onChange(of:target) { _,_ in result = nil }
                                 Button("Preview isolation"){preview()}.disabled(!target.isFinite || target <= 0)
                                 Spacer()
@@ -162,7 +163,7 @@ struct OpeningReview: View {
                         if let result, let alt = review?.alternative {
                             Divider()
                             ForEach(alt.measurements) { row in
-                                Text(row.id + " · Depth " + row.depth_mm.formatted() + " mm · Measured wall " + row.center_material_mm.formatted() + " mm")
+                                Text(row.id + " · Depth " + measures.length(row.depth_mm) + " · Measured wall " + measures.length(row.center_material_mm))
                             }
                             Button("Save STEP and measurements…"){export(result)}.buttonStyle(.borderedProminent)
                         }

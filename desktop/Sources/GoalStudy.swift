@@ -78,12 +78,7 @@ struct GoalStudyCard: View {
                     .font(.headline)
                 Text(latest.base != base ? "Earlier CAD revision" : s.headline)
                     .font(.callout.weight(.medium))
-                Text("\(s.generated) layouts · \(s.eligible) eligible · \(s.simulated) simulated")
-                    .foregroundStyle(.secondary)
-                if let r = s.finalists.first {
-                    Text(r.name)
-                    Text("Retest mean \(goalNumber(r.holdout.mean)) \(s.item)/s · estimated")
-                }
+                Text("\(s.simulated) simulated · \(s.finalists.count) finalists").foregroundStyle(.secondary)
                 Button("Simulation results & assumptions…") { showing = latest }
                     .controlSize(.small)
             }
@@ -100,6 +95,7 @@ struct GoalStudyCard: View {
 }
 
 struct GoalStudyReview: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     let studies: [GoalStudy]
     @State var selected: GoalStudy
     let base: String?
@@ -160,8 +156,8 @@ struct GoalStudyReview: View {
             }.font(.caption.weight(.medium)).controlSize(.small)
             Text(r.name).font(.body.weight(.medium))
             rates(r)
-            Text(["length_mm","width_mm","height_mm"].compactMap { r.totals[$0].map(goalNumber) }.joined(separator:" × ")
-                 + " mm   ·   \(goalNumber(r.totals["mass_kg"] ?? 0)) kg   ·   \(goalNumber(r.totals["watts"] ?? 0)) W   ·   Cost \(goalNumber(r.totals["cost"] ?? 0))   ·   \(r.id)")
+            Text(measures.sizes(["length_mm","width_mm","height_mm"].compactMap { r.totals[$0] })
+                 + "   ·   \(measures.mass(r.totals["mass_kg"] ?? 0))   ·   \(goalNumber(r.totals["watts"] ?? 0)) W   ·   Cost \(goalNumber(r.totals["cost"] ?? 0))   ·   \(r.id)")
                 .font(.caption).foregroundStyle(.secondary)
         }.padding(10).background(Color.secondary.opacity(0.07),in:RoundedRectangle(cornerRadius:8))
     }
@@ -202,7 +198,7 @@ struct GoalStudyReview: View {
             }
             Text("Inputs and limits").font(.headline)
             Text("Supply \(goalNumber(s.mission.supply_per_s))/s · \(s.mission.staging_slots) staging slots · yield \(goalNumber(100*s.mission.yield_fraction))% · speed loss up to \(goalNumber(100*s.mission.speed_spread))%")
-            if let d=s.mission.sphere_diameter_mm { Text("Assumed sphere diameter \(goalNumber(d)) mm") }
+            if let d=s.mission.sphere_diameter_mm { Text("Assumed sphere diameter \(measures.length(d))") }
             ForEach(s.limits.keys.sorted(),id:\.self) { k in
                 Text(k.replacingOccurrences(of:"_",with:" ")+" ≤ "+goalNumber(s.limits[k] ?? 0)+" · \(s.violations[k] ?? 0) rejected")
             }

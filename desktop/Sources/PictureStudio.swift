@@ -18,8 +18,8 @@ struct PictureCheck: Decodable {
     let checks: [String: Bool]
 
     var detail: String {
-        String(format: "%.1f%% projected overlap · %d of %d openings · %.2f mm wide",
-               iou * 100, matched_openings, expected_openings, width_mm)
+        String(format: "%.1f%% projected overlap · %d of %d openings · %@ wide",
+               iou * 100, matched_openings, expected_openings, DisplayUnits.preferred.length(width_mm))
     }
 }
 
@@ -33,6 +33,7 @@ struct PictureDraft: Decodable {
 }
 
 struct PictureStudio: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     let project: CADProjectKey
     let base: String?
     let file: WorkflowFile?
@@ -156,8 +157,8 @@ struct PictureStudio: View {
                 Text("Three views").tag("three")
             }.pickerStyle(.segmented).onChange(of: mode) { _, _ in editView = "Top" }
             HStack {
-                TextField("Overall width (mm)", text: $width)
-                if mode == "flat" { TextField("Thickness (mm)", text: $thickness) }
+                LengthField(placeholder: "Overall width (" + measures.symbol + ")", mm: $width)
+                if mode == "flat" { LengthField(placeholder: "Thickness (" + measures.symbol + ")", mm: $thickness) }
                 Picker("Density", selection: $material) {
                     Text("Plastic · 1200").tag(1200)
                     Text("Aluminum · 2700").tag(2700)

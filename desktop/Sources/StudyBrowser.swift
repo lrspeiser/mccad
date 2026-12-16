@@ -10,6 +10,7 @@ struct StudyRow: Identifiable, Equatable {
     let mass: Double?
     let score: Double?
     let summary: String
+    let dimension: Double?
 
     init?(run: String, manifest: JSONObject) {
         guard let trial = manifest["search_trial"] as? JSONObject,
@@ -27,16 +28,20 @@ struct StudyRow: Identifiable, Equatable {
         let checks = trial["checks"] as? [JSONObject] ?? []
         let rows = checks.filter { ($0["metric"] as? String)?.hasPrefix("gap_mm.") == true }
         if let gap = rows.compactMap({ $0["actual"] as? Double }).min() {
-            summary = String(format: "%.2f mm gap", gap)
+            dimension = gap
+            summary = "gap"
         } else if let lift = (trial["objectives"] as? JSONObject)?["lift_mm"] as? Double {
-            summary = String(format: "%.1f mm lift", lift)
+            dimension = lift
+            summary = "lift"
         } else {
+            dimension = nil
             summary = "\(checks.count) checks"
         }
     }
 }
 
 struct StudyBrowser: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     let rows: [StudyRow]
     let current: String?
     let view: (String) -> Void
@@ -89,8 +94,8 @@ struct StudyBrowser: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(row.architecture + " · " + row.candidate.prefix(6)).font(.caption.bold())
                             HStack {
-                                if let mass = row.mass { Text(String(format: "%.2f g", mass)) }
-                                Text(row.summary)
+                                if let mass = row.mass { Text(measures.mass(mass / 1000)) }
+                                Text((row.dimension.map { measures.length($0) + " " } ?? "") + row.summary)
                             }.font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 2)

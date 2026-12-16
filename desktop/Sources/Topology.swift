@@ -28,7 +28,7 @@ struct CADReviewEdge: Decodable {
 
     var title: String {
         if geometry == "CIRCLE", let radius_mm {
-            return "Circular edge · Ø" + (2 * radius_mm).formatted(.number.precision(.fractionLength(0...3))) + " mm"
+            return "Circular edge · Ø" + DisplayUnits.preferred.length(2 * radius_mm)
         }
         return geometry.capitalized + " edge"
     }

@@ -126,11 +126,13 @@ actor GoalMCP {
 }
 
 struct GoalHome: NSViewRepresentable {
+  let measures: DisplayUnits
   let saved: GoalBrief?
   let store: (GoalBrief) -> Bool
   let go: (Bool) -> Void
 
   @MainActor final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
+    var lastUnits = DisplayUnits.metric
     var saved: GoalBrief?
     var store: ((GoalBrief) -> Bool)?
     var go: ((Bool) -> Void)?
@@ -146,6 +148,7 @@ struct GoalHome: NSViewRepresentable {
 
     func makePage() -> WKWebView {
       let config = WKWebViewConfiguration()
+      config.userContentController.addUserScript(lastUnits.bootstrap)
       config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "goals")
       let page = WKWebView(frame: .zero, configuration: config)
       page.underPageBackgroundColor = NSColor(OutpacePalette.surface)
@@ -253,12 +256,17 @@ struct GoalHome: NSViewRepresentable {
   func makeCoordinator() -> Bridge { Bridge() }
   func makeNSView(context: Context) -> WKWebView {
     let b = context.coordinator
+    b.lastUnits = measures
     b.saved = saved
     b.store = store
     b.go = go
     return b.makePage()
   }
   func updateNSView(_ page: WKWebView, context: Context) {
+    if context.coordinator.lastUnits != measures {
+      context.coordinator.lastUnits = measures
+      measures.apply(to: page)
+    }
     context.coordinator.store = store
     context.coordinator.go = go
   }

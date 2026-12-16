@@ -263,6 +263,22 @@ function part(markers) {
     "</div></div>"
   );
 }
+
+let mmPerUnit = window.outpaceUnits === "imperial" ? 25.4 : 1;
+let lengthSuffix = mmPerUnit === 1 ? " mm" : " in";
+const lengthNumber = (value, digits = 2) => num(value / mmPerUnit, mmPerUnit === 1 ? digits : digits + 2);
+window.setOutpaceUnits = (units) => {
+  const wall = $("wall");
+  const edited = wall && wall.value !== wall.defaultValue;
+  const mm = edited && wall.value !== "" ? Number(wall.value) * mmPerUnit : null;
+  mmPerUnit = units === "imperial" ? 25.4 : 1;
+  lengthSuffix = mmPerUnit === 1 ? " mm" : " in";
+  if ($("cutB")) {
+    options();
+    if (edited) $("wall").value = mm === null ? "" : String(mm / mmPerUnit);
+  } else if ($("result")) decision();
+  else if ($("cut")) review();
+};
 function paint(id, b, ink = false) {
   const el = $(id),
     v = b ? s.alternative[feature] : s.views[feature];
@@ -325,10 +341,10 @@ function paint(id, b, ink = false) {
   ctx.textAlign = "center";
   ctx.font = "600 27px -apple-system, sans-serif";
   ctx.fillStyle = "#c0d2d3";
-  ctx.fillText("Ø" + num(active().diameter_mm) + " mm", w / 2, top - 29);
+  ctx.fillText("Ø" + lengthNumber(active().diameter_mm) + lengthSuffix, w / 2, top - 29);
   ctx.font = "500 26px -apple-system, sans-serif";
   ctx.fillStyle = "#9cb8bc";
-  ctx.fillText("Ø" + num(active().bore_mm) + " mm bore", w / 2, Math.min(h - 16, end + 91));
+  ctx.fillText("Ø" + lengthNumber(active().bore_mm) + lengthSuffix + " bore", w / 2, Math.min(h - 16, end + 91));
   if (ink)
     for (const path of [...strokes, ...(line ? [line] : [])]) {
       ctx.beginPath();
@@ -360,11 +376,11 @@ function review() {
         "><b>" +
         esc(f.id) +
         "</b> Ø" +
-        num(f.diameter_mm) +
-        ' mm</label><span class="sub">' +
-        f.entry.map((v) => num(v, 1)).join(", ") +
-        ' mm</span><span class="warn">' +
-        (f.kind === "open_into_bore" ? "Open to bore" : num(f.center_material_mm) + " mm wall") +
+        lengthNumber(f.diameter_mm) +
+        lengthSuffix + '</label><span class="sub">' +
+        f.entry.map((v) => lengthNumber(v, 1)).join(", ") +
+        lengthSuffix + '</span><span class="warn">' +
+        (f.kind === "open_into_bore" ? "Open to bore" : lengthNumber(f.center_material_mm) + lengthSuffix + " wall") +
         "</span>" +
         (s.views[f.id] ? '<button data-hole="' + esc(f.id) + '" class="quiet">Section ↗</button>' : "") +
         "</div>",
@@ -390,13 +406,13 @@ function review() {
       (s.partial ? "Partial screen" : n ? "Open path" : "Review") +
       "</span></div>" +
       (feature
-        ? '<canvas class="section" id="cut"></canvas><div class="description"><h2 class="warn">0.00 mm wall</h2><p>The Ø' +
-          num(active().diameter_mm) +
-          " mm opening reaches the Ø" +
-          num(active().bore_mm) +
-          " mm bore after " +
-          num(active().distance_to_bore_mm) +
-          " mm.</p><h3>Should this path stay open?</h3><p>Keep the opening for access or flow. Leave a wall if the bore must stay isolated.</p></div>"
+        ? '<canvas class="section" id="cut"></canvas><div class="description"><h2 class="warn">0.00' + lengthSuffix + ' wall</h2><p>The Ø' +
+          lengthNumber(active().diameter_mm) +
+          lengthSuffix + " opening reaches the Ø" +
+          lengthNumber(active().bore_mm) +
+          lengthSuffix + " bore after " +
+          lengthNumber(active().distance_to_bore_mm) +
+          lengthSuffix + ".</p><h3>Should this path stay open?</h3><p>Keep the opening for access or flow. Leave a wall if the bore must stay isolated.</p></div>"
         : '<div class="description">' +
           (s.issues.length
             ? "Check the measured material before revising."
@@ -419,7 +435,7 @@ function review() {
       '<p class="sub">' +
       (s.partial ? "Partial screen. " : "") +
       (n > keys.length ? "Only the first 12 paths can be compared. " : "") +
-      "The 1 mm starting wall is a review setting. Verify the intended function and remaining thread depth.</p>",
+      "The " + lengthNumber(1) + lengthSuffix + " starting wall is a review setting. Verify the intended function and remaining thread depth.</p>",
   );
   paint("cut", false);
   bind("change", goals);
@@ -446,7 +462,7 @@ function review() {
 }
 async function build(wall) {
   await action("Building option B and reimporting the STEP", async () => {
-    if (!Number.isFinite(wall) || wall <= 0) throw new Error("Use a positive wall in mm.");
+    if (!Number.isFinite(wall) || wall <= 0) throw new Error("Use a positive wall thickness.");
     s = await call("compare_paths", { selected: chosen, revision: s.revision, wall_mm: wall });
     if (!chosen.includes(feature)) feature = chosen[0];
     clearDraft();
@@ -477,14 +493,14 @@ function card(b) {
     '" class="section"></canvas><div class="measure"><div><div class="meta">Center wall</div><strong class="' +
     (b ? "teal" : "warn") +
     '">' +
-    (b ? num(m.center_material_mm) : "0.00") +
-    ' mm</strong></div><div><div class="meta">' +
+    (b ? lengthNumber(m.center_material_mm) : "0.00") +
+    lengthSuffix + '</strong></div><div><div class="meta">' +
     (b ? "Blind depth" : "Depth to bore") +
     "</div><strong>" +
-    num(b ? m.depth_mm : active().distance_to_bore_mm) +
-    " mm</strong></div></div>" +
+    lengthNumber(b ? m.depth_mm : active().distance_to_bore_mm) +
+    lengthSuffix + "</strong></div></div>" +
     '<div class="feature"><span class="sub">' +
-    (b ? "Loses " + num(m.center_material_mm) + " mm of depth" : "Preserves through access") +
+    (b ? "Loses " + lengthNumber(m.center_material_mm) + lengthSuffix + " of depth" : "Preserves through access") +
     '</span><button id="choose' +
     o +
     '" class="' +
@@ -535,9 +551,9 @@ function options() {
       '<div class="row"><input id="comment" maxlength="1200" aria-label="Feedback for Astra" placeholder="Circle a feature on B and describe what to change…" value="' +
       esc(comment) +
       '"><button class="primary" id="send">Send to Astra ↑</button></div></div>' +
-      '<div class="end"><span class="sub">Astra receives the marked section, goals and measurements. Only you can approve.</span><div class="row compact"><label>Wall <input type="number" id="wall" step="0.1" min="0.01" value="' +
-      num(measurement().center_material_mm) +
-      '">mm</label><button id="local">Rebuild locally</button></div></div>',
+      '<div class="end"><span class="sub">Astra receives the marked section, goals and measurements. Only you can approve.</span><div class="row compact"><label>Wall <input type="number" id="wall" step="any" min="0" value="' +
+      lengthNumber(measurement().center_material_mm) +
+      '">' + lengthSuffix + '</label><button id="local">Rebuild locally</button></div></div>',
   );
   paint("cutA", false);
   paint("cutB", true, true);
@@ -622,7 +638,8 @@ function options() {
       options();
     }),
   );
-  bind("local", () => build(Number($("wall").value)));
+  bind("local", () => build($("wall").value === $("wall").defaultValue
+    ? measurement().center_material_mm : Number($("wall").value) * mmPerUnit));
   bind("back", review);
   bind("chooseA", () => confirmChoice("A"));
   bind("chooseB", () => confirmChoice("B"));
@@ -643,10 +660,10 @@ function confirmChoice(o) {
     "</p><p>" +
     (b
       ? "Keep " +
-        num(measurement().center_material_mm) +
-        " mm of material at each selected hole. Confirm the shorter " +
-        num(measurement().depth_mm) +
-        " mm depth is acceptable."
+        lengthNumber(measurement().center_material_mm) +
+        lengthSuffix + " of material at each selected hole. Confirm the shorter " +
+        lengthNumber(measurement().depth_mm) +
+        lengthSuffix + " depth is acceptable."
       : "Preserve the openings into the main bore.") +
     "</p>" +
     "<p>Priority 1 · " +
@@ -698,9 +715,9 @@ function decision() {
             '<div class="row"><b>' +
             m.id +
             "</b><span>" +
-            (b ? num(m.depth_mm) + " mm deep" : "Through") +
+            (b ? lengthNumber(m.depth_mm) + lengthSuffix + " deep" : "Through") +
             '</span><b class="teal">' +
-            (b ? num(m.center_material_mm) + " mm wall" : "Open") +
+            (b ? lengthNumber(m.center_material_mm) + lengthSuffix + " wall" : "Open") +
             "</b></div>",
         )
         .join("") +

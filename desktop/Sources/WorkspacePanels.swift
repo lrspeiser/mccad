@@ -95,7 +95,7 @@ struct PlacementInfo: Decodable {
         let overlaps: Int
         let meets: Bool
         var detail: String {
-            overlaps == 0 ? String(format: "%.2f mm gap", gap) : "\(overlaps) possible overlaps"
+            overlaps == 0 ? DisplayUnits.preferred.length(gap) + " gap" : "\(overlaps) possible overlaps"
         }
     }
     struct Study: Decodable {
@@ -127,6 +127,7 @@ struct PlacementInfo: Decodable {
 }
 
 struct PlacementPanel: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var workspace: OutpaceWorkspace
     let panel: WorkspacePanel
     @State private var search = ""
@@ -238,7 +239,7 @@ struct PlacementPanel: View {
                             ForEach((inspection?.moves ?? []).reversed()) { move in
                                 Divider()
                                 Text(move.name).fontWeight(.medium)
-                                Text(String(format: "Moved %.2f mm", move.mm)).monospacedDigit()
+                                Text("Moved " + measures.length(move.mm)).monospacedDigit()
                             }
                             Divider()
                             Label("Original STEP", systemImage: "cube")
@@ -274,13 +275,13 @@ struct PlacementPanel: View {
             Text("YZ").tag("right")
         }.pickerStyle(.segmented).labelsHidden().accessibilityLabel("Plane")
         Grid(alignment: .leading) {
-            GridRow { Text("Travel ± mm"); TextField("25", text: $range) }
-            GridRow { Text("Min gap (mm)"); TextField("1", text: $gap) }
+            GridRow { Text("Travel ± " + measures.symbol); LengthField(placeholder: measures.input("25"), mm: $range) }
+            GridRow { Text("Min gap (" + measures.symbol + ")"); LengthField(placeholder: measures.input("1"), mm: $gap) }
         }.textFieldStyle(.roundedBorder)
         let radius = Double(range) ?? 0
         let minimum = Double(gap) ?? -1
         let valid = (0.01...10000).contains(radius) && (0...10000).contains(minimum)
-        if !valid { Text("Enter travel from 0.01 to 10000 mm and gap from 0 to 10000 mm.").foregroundStyle(.orange) }
+        if !valid { Text("Travel \(measures.number(0.01))–\(measures.length(10000)), gap 0–\(measures.length(10000)).").foregroundStyle(.orange) }
         Button("Explore 440 positions") {
             limit = 12
             chosen = nil
@@ -304,10 +305,10 @@ struct PlacementPanel: View {
         Divider()
         let axes = study.view == "top" ? "XY" : study.view == "front" ? "XZ" : "YZ"
         Text("\(study.qualified) of \(study.options.count) meet the gap").fontWeight(.semibold)
-        Text("\(axes) ±\(study.range_mm.formatted()) mm · gap ≥ \(study.gap_mm.formatted()) mm\nCurrent · " + study.baseline.detail)
+        Text("\(axes) ±\(measures.length(study.range_mm)) · gap ≥ \(measures.length(study.gap_mm))\nCurrent · " + study.baseline.detail)
             .font(.callout).foregroundStyle(.secondary)
         if study.baseline.meets { Text("The original position already meets this gap.").font(.callout) }
-        Text("Pick a row to preview. XYZ offsets in mm.").font(.caption)
+        Text("Pick a row to preview. XYZ offsets in \(measures.symbol).").font(.caption)
         ForEach(study.options.prefix(limit), id: \.id) { row in
             if let rank = row.id {
                 Button {
@@ -317,7 +318,7 @@ struct PlacementPanel: View {
                     HStack {
                         Text("#\(rank)").foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(row.delta.map { $0.formatted(.number.precision(.fractionLength(0...3))) }.joined(separator: "  ·  "))
+                            Text(row.delta.map(measures.number).joined(separator: "  ·  "))
                                 .monospacedDigit()
                             Text(row.detail).font(.caption).foregroundStyle(row.meets ? Color.teal : .orange)
                         }
@@ -339,14 +340,14 @@ struct PlacementPanel: View {
             Button("Check motion path") { perform("sweep", target: token) }
                 .buttonStyle(.borderedProminent).disabled(blocked)
             if let result = workspace.sweep, result.token == token {
-                Text(String(format: "%.2f mm travel · %d parts checked", result.distance, result.tested))
+                Text("\(measures.length(result.distance)) travel · \(result.tested) parts checked")
                 if result.contacts.isEmpty {
                     Label("No bounding box contacts", systemImage: "checkmark.circle")
                 } else {
                     Text("\(result.contacts.count) possible contacts").fontWeight(.semibold).foregroundStyle(.orange)
                     ForEach(result.contacts) { contact in
                         Text(name(contact.id)).lineLimit(2)
-                        Text(String(format: "%.2f to %.2f mm along path", result.distance * contact.enter, result.distance * contact.leave))
+                        Text("\(measures.number(result.distance * contact.enter)) to \(measures.length(result.distance * contact.leave)) along path")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -400,7 +401,7 @@ struct PlacementPanel: View {
                     .help("Remove connection").disabled(blocked || workspace.preview)
             }
             Text(name(wire.source) + "\n→ " + name(wire.sink)).lineLimit(4)
-            Text(String(format: "%.2f mm direct", wire.mm)).font(.caption.monospacedDigit()).foregroundStyle(.teal)
+            Text(measures.length(wire.mm) + " direct").font(.caption.monospacedDigit()).foregroundStyle(.teal)
         }
         Text("Saved with this workspace. STEP exports omit these lines. Use an editable design for pin maps, routing and power checks.")
             .font(.caption).foregroundStyle(.secondary)

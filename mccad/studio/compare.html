@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--bg:#0b161b;--card:#112329;--line:#2a4248;--a:#51e2cd;--b:#ffbe6b;--muted:#acbfc3}
 *{box-sizing:border-box}
 body{background:var(--bg);color:#f1f8f9;font:14px/1.44 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;margin:0}
-main{max-width:1200px;margin:auto;padding:clamp(14px,2.7vw,34px)}
+main{max-width:1120px;margin:auto;padding:clamp(14px,2.7vw,34px)}
 header,.bar,.pair,.metrics,.control,.legend{display:flex;align-items:center;gap:12px}
 header,.bar,.control{justify-content:space-between}
 header,.bar,.legend{flex-wrap:wrap}
@@ -21,7 +21,7 @@ h3{font-size:15px}
 .sub,small,.legend,summary{color:var(--muted)}
 .sub{font-size:14px}
 .pair{align-items:stretch;gap:14px;margin:12px 0}
-article{flex:1 1 0;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:clamp(12px,1.9vw,22px);--ink:var(--a);display:flex;flex-direction:column;overflow-wrap:anywhere}
+article{flex:1 1 0;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:clamp(10px,1.6vw,18px);--ink:var(--a);display:flex;flex-direction:column;overflow-wrap:anywhere}
 article+article{--ink:var(--b)}
 .badge{color:var(--ink);border:1px solid currentColor;font-size:14px;border-radius:8px;height:28px;width:28px;text-align:center;line-height:26px;font-weight:650;flex-shrink:0}
 select,button,input{font:inherit;color:#ecf7f6;background:#162f36;border:1px solid #37555c;border-radius:8px;min-height:31px;padding:4px 8px}
@@ -30,52 +30,62 @@ select{font-size:13px;width:100%;min-width:0;text-overflow:ellipsis}
 button:hover,select:hover{border-color:var(--a)}
 button[aria-pressed=true]{color:var(--a);border-color:var(--a)}button:disabled{opacity:.55;cursor:default}
 input{width:83px;font-variant-numeric:tabular-nums}
-.control{margin-bottom:12px;gap:9px}
+.control{justify-content:flex-start;gap:9px}
 .metrics{align-items:start;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding:11px 0;margin-top:8px;flex-wrap:wrap}
 .metrics strong{display:block;font-size:clamp(18px,2.1vw,25px);font-weight:590;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.25}
 .metrics small{font-size:12px}
 .ink{color:var(--ink)}
-h2{min-height:2.38em}
+h2{font-size:clamp(15px,2vw,21px)}
 svg{width:100%;display:block;overflow:visible}
 .legend{font-size:12px;gap:14px;margin-top:16px}
 .legend b{font-weight:500;display:flex;align-items:center;gap:5px}
 .legend i{width:9px;height:9px;border-radius:2px;display:inline-block;background:currentColor}
-.adv,.cost{font-size:14px;margin-top:7px}
-.adv{color:#c3f1e6}
-.cost{color:#f3d4aa}
+.fit{font-size:14px;text-align:center;padding:5px 1px;font-weight:600;border-radius:8px;background:#173c3a;color:#86f4d8}
+.fit.over{background:#412e24;color:#ffc184}
+.fit.empty{color:#b4cbce;background:#1a333c}
+[hidden]{display:none!important}
+#viewHint{margin-left:auto}
+#cards select{font-size:12px;margin-top:8px}
+#cards details{font-size:13px;padding-bottom:0}
+.bar{margin:12px 0}
+.fine{color:var(--muted);font-size:12px;margin-top:5px}
+.legend{padding-bottom:14px;border-bottom:1px solid var(--line)}
+article svg{background:radial-gradient(ellipse at center,#1d3943,transparent 73%);margin:3px 0 8px}
+h3{margin:12px 0}
 details{padding:10px 0}
 summary{font-weight:500}
 p+p{margin-top:7px}
 details p,li{margin-top:7px}
-footer{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:9px}
 .foot{color:var(--muted);font-size:13px}
 .buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:12px}
 .buttons button{font-size:13px}
 .primary{background:var(--ink);color:#062323;border-color:transparent;font-weight:600}
-.callout{padding:13px 16px;background:#133033;border-radius:12px;display:grid;gap:5px;margin-bottom:16px}
-.callout b{color:var(--a)}
 label{display:inline-flex;gap:6px;align-items:center}
 .bar{justify-content:flex-start;font-size:13px}
 #warning{color:#ffcf8c}
-@media(max-width:760px){body{font-size:13px}.sub,.adv,.cost{font-size:13px}.pair{gap:8px}article{padding:10px}.legend{gap:8px}.metrics small{font-size:11px}.metrics{column-gap:9px}.metrics strong{font-size:17px}main{padding:12px}}
+@media(max-width:760px){body{font-size:13px}.sub{font-size:13px}.pair{gap:8px}article{padding:10px}.legend{gap:8px}.metrics small{font-size:11px}.metrics{column-gap:9px}.metrics strong{font-size:17px}main{padding:12px}}
 @media(max-width:539px){.pair{display:grid;grid-template-columns:minmax(0,1fr)}h2{min-height:0}}
 @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.buttons{display:none}}
 </style>
 <main>
-<header><b class="brand">Outpace <span style="color:#739798"> / </span> Compare layouts</b><span id="title"></span></header>
+<header>
+ <b class="brand" id="title"></b>
+ <div role="group" aria-label="View"><button id="concept" aria-pressed="true">Concept</button> <button id="side" aria-pressed="false">Side</button> <button id="top" aria-pressed="false">Top</button></div>
+ <div role="group" id="units" aria-label="Measurements"><button id="metric" aria-pressed="true">Metric</button> <button id="imperial" aria-pressed="false">Imperial</button></div>
+</header>
 <section aria-live="polite">
-<h1 id="headline"></h1>
-<p id="difference" class="sub"></p>
-<p id="warning"></p>
+ <h1 id="headline"></h1>
+ <p id="difference" class="sub"></p>
+ <p id="warning"></p>
 </section>
-<div class="legend"><b><i style="color:#89b5ed"></i>Intake</b><b><i style="color:#51e2cd"></i>Storage A</b><b><i style="color:#ffbe6b"></i>Storage B</b><b><i style="color:#c3a6ff"></i>Transfer</b><b><i style="color:#86cad9"></i>Outlet</b><div role="group" aria-label="Diagram projection"><button id="side" aria-pressed="true">Side</button> <button id="top" aria-pressed="false">Top</button></div><span id="viewHint">Same scale · one layer shown</span></div>
 <div class="pair" id="cards"></div>
-<div class="callout"><b>What the blocks mean</b><p id="scope"></p><div class="bar"><label>Deck (mm) <input type="number" min="0" max="100000" step="any" id="deck" placeholder="Optional"></label><label>Opening (mm) <input type="number" min="1" max="100000" step="any" id="opening" placeholder="Optional"></label></div><span class="foot" id="clearanceHint">Check both dimensions before relying on the clearance. Changing them only updates the diagram.</span></div>
-<footer>
-<h3 id="timing"></h3>
-<p id="conditions" class="foot"></p>
-<details><summary>Show study assumptions and limitations</summary><ul id="assumptions"></ul></details>
-</footer>
+<div class="legend"><b><i style="color:#89b5ed"></i>Intake</b><span>→</span><b><i style="color:#51e2cd"></i><i style="color:#ffbe6b"></i>Storage</b><span>→</span><b><i style="color:#c3a6ff"></i>Transfer</b><span>→</span><b><i style="color:#86cad9"></i><span id="endLabel">Outlet</span></b><span id="viewHint"></span></div>
+<details id="clearance"><summary id="testLabel">Try a different opening</summary>
+<div class="bar"><label>Deck (<span class="unit">mm</span>) <input type="number" min="0" step="any" id="deck" placeholder="Optional"></label><label>Opening (<span class="unit">mm</span>) <input type="number" min="0" step="any" id="opening" placeholder="Optional"></label><button id="reset">Reset</button></div>
+<span class="foot" id="clearanceHint"></span></details>
+<details><summary>Simulation &amp; assumptions</summary>
+<h3 id="timing"></h3><p id="scope"></p><p id="conditions" class="foot"></p>
+<ul id="assumptions"></ul></details>
 </main>
 <script>
 'use strict';
@@ -88,10 +98,144 @@ const time=study.duration,m=study.mission;
 const mean=r=>r.holdout.mean*time;
 const make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
 const set=(id,text)=>$(id).textContent=text;
-const get=id=>$(id).value!==''&&$(id).validity.valid?$(id).valueAsNumber:null;
-let topView=false;
 const host=window.webkit?.messageHandlers?.layoutAction;
 function post(action,r){host?.postMessage({action,candidate:r.id})}
+const robot=Boolean(m.sphere_diameter_mm && /\b(robot|frc|rebuilt|kitbot)\b/i.test(study.title+' '+study.item));
+const trench=robot && /\b(trench|rebuilt)\b/i.test(study.title+' '+study.assumptions.join(' '));
+const dims={deck:study.deck,opening:study.opening};
+let view='concept',imperial=window.outpaceUnits==='imperial';
+const divisor=()=>imperial?25.4:1;
+const suffix=()=>imperial?' in':' mm';
+const length=x=>n(x/divisor(),imperial?3:2)+suffix();
+const sizes=vs=>vs.map(x=>n(x/divisor(),imperial?3:2)).join(' × ')+suffix();
+const mass=kg=>imperial?n(kg/.45359237)+' lb':n(kg)+' kg';
+function setUnits(value){
+ imperial=value==='imperial';
+ for(const id of ['metric','imperial'])$(id).setAttribute('aria-pressed',String(value===id));
+ document.querySelectorAll('.unit').forEach(el=>el.textContent=suffix().trim());
+ for(const id of ['deck','opening']){
+  $(id).max=100000/divisor();
+  $(id).value=dims[id]==null?'':Number((dims[id]/divisor()).toFixed(6));
+ }
+ render()
+}
+window.setOutpaceUnits=setUnits;
+// Orthographic concept art. Coordinates are in the study's mm frame, +x along flow.
+// The cabinet and mechanism details are illustrative. Only stage extents, counts,
+// sphere size and clearances come from the study. No CAD is inferred or exported.
+function conceptView(row,k,L,W,H,deck){
+ const chart=make('div'), ink=k?'#ffb362':'#39e5c8', gap=study.gap;
+ const l=row.totals.length_mm,w=row.totals.width_mm,d=m.sphere_diameter_mm;
+ const s=Math.min(386/(.93*L+.445*W),305/(.17*L+.356*W+.919*H));
+ const project=([x,y,z])=>[206+s*(.93*(x-l/2)+.445*y),316+s*(-.17*x+.356*(y-W/2)-.919*z)];
+ const point=p=>project(p).map(v=>v.toFixed(2)).join(',');
+ let svg=`<defs>
+ <radialGradient id="fuel${k}" cx=".32" cy=".22" r=".8"><stop stop-color="#fffbc0"/><stop offset=".36" stop-color="#ffe55d"/><stop offset=".78" stop-color="#e29b19"/><stop offset="1" stop-color="#956223"/></radialGradient>
+ <linearGradient id="metal${k}" x2=".1" y2="1"><stop stop-color="#efffff"/><stop offset=".44" stop-color="#97b4c1"/><stop offset="1" stop-color="#34505d"/></linearGradient>
+ </defs>`;
+ const steel=`url(#metal${k})`;
+ function poly(pts,c,edge='#0d1d28',opacity=1){
+  svg+=`<polygon points="${pts.map(point).join(' ')}" fill="${c}" fill-opacity="${opacity}" stroke="${edge}" stroke-width=".8" stroke-linejoin="round"/>`
+ }
+ function line(a,b,c,r=4){
+  svg+=`<path d="M${point(a)} L${point(b)}" fill="none" stroke="${c}" stroke-width="${Math.max(.6,r*s)}" stroke-linecap="round"/>`
+ }
+ function bar(a,b,c,r){
+  line(a,b,'#0c1821',r+5);line(a,b,c,r);line(a,b,'#e7fcff',1.6)
+ }
+ function disk(p,r,c,ellipse=false){
+  const [x,y]=project(p);
+  svg+=`<ellipse cx="${x}" cy="${y}" rx="${r*s}" ry="${r*s*(ellipse ? .88 : 1)}" fill="${c}" stroke="#152930" stroke-width=".7"/>`
+ }
+ function wheel(p,r,c){
+  disk(p,r,'#050f17',true); disk(p,r*.79,c,true); disk(p,r*.54,'#11232f',true);
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3;
+   line(p,[p[0]+Math.cos(a)*r*.54,p[1],p[2]+Math.sin(a)*r*.54],c,.095*r)
+  }
+  disk(p,r*.24,'#bdd5d9',true);disk(p,r*.09,'#15242c',true)
+ }
+ // Ground grid and shadows, shared screen scale across the two cards.
+ const xstep=l/9,ystep=w/6;
+ for(let i=0;i<=9;i++)line([i*xstep,-w/2,0],[i*xstep,w/2,0],'#263f47',1);
+ for(let i=0;i<=6;i++)line([0,i*ystep-w/2,0],[l,i*ystep-w/2,0],'#263f47',1);
+ const z=deck??0;
+ poly([[0,-w/2,z],[l,-w/2,z],[l,w/2,z],[0,w/2,z]],'#274450','#75919b');
+ if(z>0){
+  const rail=Math.min(z*.68,w*.09);
+  for(const y of [-w/2,w/2])bar([0,y,z-rail*.5],[l,y,z-rail*.5],'#76919c',rail);
+  bar([0,-w/2,z-rail*.5],[0,w/2,z-rail*.5],'#526e7b',rail);
+  for(let i=0;i<22;i++)disk([(i+.5)*l/22,w/2,z-rail*.5],rail*.13,'#142431');
+  if(robot)for(const f of [.13,.5,.87]){
+   const radius=Math.min(z*.5,l*.098);
+   wheel([l*f,w/2,radius],radius,'#86a4b0')
+  }
+ }
+ let x=l;
+ for(let j=3;j>=0;j--){
+  const p=row.parts[phases[j]], [a,b,h]=p.size_mm,c=colors[j]||ink;
+  x-=a;
+  for(let lane=0;lane<p.lanes;lane++){
+   const y=(lane-p.lanes/2)*(b+gap)+gap/2;
+   const pos=(u,v,t)=>[x+a*u,y+b*v,z+h*t];
+   const radius=Math.min(a*.18,b*.21,h*.145);
+   svg+=`<g data-stage="${phases[j]}">`;
+   if(j===1){
+    const front=[pos(0,0,0),pos(0,1,0),pos(0,1,1),pos(0,0,1)];
+    const flank=[pos(0,1,0),pos(1,1,0),pos(1,1,1),pos(0,1,1)];
+    poly([pos(0,0,0),pos(1,0,0),pos(1,0,1),pos(0,0,1)],'#253e4a',c);
+    poly([pos(1,0,0),pos(1,1,0),pos(1,1,1),pos(1,0,1)],'#162e3c',c);
+    if(d){
+     const nx=Math.floor(a/d),ny=Math.floor(b/d),nz=Math.floor(h/d),balls=[];
+     const count=Math.min(nx*ny*nz,p.capacity,96);
+     for(let i=0;i<count;i++)balls.push([x+(a-nx*d)/2+(i%nx+.5)*d,y+(b-ny*d)/2+(Math.floor(i/nx)%ny+.5)*d,z+(Math.floor(i/(nx*ny))+.5)*d]);
+     balls.sort((a,b)=>depth(a)-depth(b)).forEach(p=>disk(p,d*.5,`url(#fuel${k})`));
+     function depth([x,y,z]){return -.4*x+.82*y+.4*z}
+    }
+    poly(front,c,c,.115);poly(flank,c,c,.16);
+    for(const v of [0,1])for(const t of [0,1])bar(pos(0,v,t),pos(1,v,t),c,11);
+    for(const u of [0,1])for(const t of [0,1])bar(pos(u,0,t),pos(u,1,t),c,11);
+    for(const [u,v] of [[0,0],[0,1],[1,1]])bar(pos(u,v,0),pos(u,v,1),c,12);
+    bar(pos(0,1,.03),pos(1,1,.44),c,9);
+   }else if(j===3&&/wheel/i.test(p.name)){
+    // An open side plate and wheel pair on each discharge lane.
+    for(const v of [.06,.94]){
+     poly([pos(.05,v,.04),pos(.83,v,.04),pos(.98,v,.87),pos(.68,v,1),pos(.1,v,.5)],'#28485a',c);
+     bar(pos(.1,v,.08),pos(.72,v,.95),c,13);
+     bar(pos(.1,v,.08),pos(.87,v,.08),'#819da7',14);
+    }
+    for(const [u,t] of (/dual/i.test(p.name)?[[.37,.51],[.7,.82]]:[[.7,.82]])){
+     const r=Math.min(a*.26,h*.145);
+     line(pos(u,.13,t),pos(u,.97,t),'#091923',2*r);
+     for(const v of [.21,.43,.65,.87])line(pos(u,v,t),pos(u,v+.07,t),'#79cdd2',1.89*r);
+     wheel(pos(u,1,t),r,c)
+    }
+    bar(pos(.05,.95,.09),pos(.37,.95,.51),'#a0b4bc',7)
+   }else{
+    // Intake and transfer belts with cross rollers and side rails.
+    const lo=j===0 ? .15 : .2,hi=j===0 ? .86 : .85;
+    for(const v of [.05,.95])bar(pos(.18,v,lo),pos(.82,v,hi),'#718d9b',radius*1.65);
+    poly([pos(.18,.07,lo),pos(.82,.07,hi),pos(.82,.93,hi),pos(.18,.93,lo)],'#122a37',c);
+    for(let i=0;i<=5;i++){
+     const u=.18+.64*i/5,t=lo+(hi-lo)*i/5;
+     if(i%5===0||/roller/i.test(p.name)){
+      const r=i%5===0?radius:radius*.55;
+      line(pos(u,.06,t),pos(u,.96,t),'#101c29',r*2.1);
+      for(const v of [.12,.35,.58,.81])line(pos(u,v,t),pos(u,v+.1,t),c,1.88*r);
+      disk(pos(u,.97,t),r,steel,true); disk(pos(u,.97,t),.38*r,'#122739',true)
+     }else line(pos(u,.1,t),pos(u,.9,t),c,9);
+    }
+    bar(pos(.8,.94,.04),pos(.82,.94,hi),c,12);
+    bar(pos(.18,.98,lo),pos(.82,.98,hi),c,11)
+   }
+   svg+='</g>';
+  }
+  x-=gap
+ }
+ chart.innerHTML=`<svg viewBox="0 0 412 334" role="img" aria-label="Illustrative concept with ${row.parts.inlet.lanes} intake lanes, ${row.parts.storage.capacity} storage positions and ${row.parts.outlet.lanes} outlets">${svg}</svg>`;
+ return chart
+}
+
 function plan(row,k,L,W){
  const chart=make('div'),scale=Math.min(374/L,157/W),ink=k?'#ffbe6b':'#51e2cd';
  let svg='',x=(412-row.totals.length_mm*scale)/2;
@@ -112,7 +256,7 @@ function plan(row,k,L,W){
   }
   x+=a+gap;
  }
- chart.innerHTML=`<svg viewBox="0 0 412 209" aria-hidden="true">${svg}<text x="206" y="200" text-anchor="middle" fill="#b5ced1" font-size="14">${n(row.totals.length_mm)} × ${n(row.totals.width_mm)} mm · Flow →</text></svg>`;
+ chart.innerHTML=`<svg viewBox="0 0 412 209" aria-hidden="true">${svg}<text x="206" y="200" text-anchor="middle" fill="#b5ced1" font-size="14">${sizes([row.totals.length_mm,row.totals.width_mm])} · Flow →</text></svg>`;
  return chart
 }
 function profile(row,k,L,H,deck,opening){
@@ -138,37 +282,44 @@ function profile(row,k,L,H,deck,opening){
  const top=row.totals.height_mm+deck;
  if(opening!=null){
   let y=base-opening*s;
-  svg+=`<path d="M6 ${y} H406" stroke="#fff" stroke-width="1.4" stroke-dasharray="6 5"/><text x="5" y="20" fill="#bfd2d4" font-size="14">Opening ${n(opening)} mm</text><text x="407" y="20" text-anchor="end" fill="${opening>=top?'#73efd3':'#ffae82'}" font-size="15" font-weight="600">${n(Math.abs(opening-top))} mm ${opening>=top?'clear':'over'}</text>`
+  svg+=`<path d="M6 ${y} H406" stroke="#fff" stroke-width="1.4" stroke-dasharray="6 5"/><text x="5" y="20" fill="#bfd2d4" font-size="14">Opening ${length(opening)}</text><text x="407" y="20" text-anchor="end" fill="${opening>=top?'#73efd3':'#ffae82'}" font-size="15" font-weight="600">${length(Math.abs(opening-top))} ${opening>=top?'clear':'over'}</text>`
  }
- svg+=`<text x="206" y="200" text-anchor="middle" fill="#b5ced1" font-size="14">${n(row.totals.length_mm)} mm  ·  Flow →</text>`;
+ svg+=`<text x="206" y="200" text-anchor="middle" fill="#b5ced1" font-size="14">${length(row.totals.length_mm)}  ·  Flow →</text>`;
  chart.innerHTML=`<svg viewBox="0 0 412 209" aria-hidden="true">${svg}</svg>`;
  return chart
 }
 function metric(value,label,cls){const e=make('div');e.append(make('strong',value,cls),make('small',label));return e}
-function card(row,k,L,H,deck,opening){
+function card(row,k,L,W,H,deck,opening){
  const box=make('article'),bar=make('div',null,'control'),sel=make('select'),letter=k?'B':'A',concept=row.concept;
  sel.setAttribute('aria-label','Layout '+letter);
  for(const r of rows){const o=make('option',r.name);o.value=r.id;o.selected=r.id===row.id;o.disabled=r.id===ids[1-k];sel.append(o)}
- sel.onchange=()=>{ids[k]=sel.value;render();document.querySelectorAll('select')[k].focus()};
- bar.append(make('span',letter,'badge'),sel);
- box.append(bar,make('h2',concept?.name||row.parts.storage.name+' · '+row.parts.inlet.name+' / '+row.parts.outlet.name));
- box.append(topView?plan(row,k,L,H):profile(row,k,L,H,deck??0,deck==null?null:opening));
+ sel.onchange=()=>{ids[k]=sel.value;changing=k;render();document.querySelectorAll('select')[k].focus();changing=null};
+ const name=concept?.name||row.parts.storage.name+' · '+row.parts.outlet.name;
+ bar.append(make('span',letter,'badge'),make('h2',name));
+ box.append(bar);
+ const top=row.totals.height_mm+(deck??0);
+ box.append(view==='concept'?conceptView(row,k,L,W,H,deck):view==='top'?plan(row,k,L,W):profile(row,k,L,H,deck??0,deck==null?null:opening));
+ if(view!=='side'){
+  const fit=opening!=null&&deck!=null,ok=fit&&opening>=top;
+  const place=trench&&opening===study.opening?'trench':'opening';
+  const message=fit?(ok?'✓  ':'↑  ')+length(Math.abs(opening-top))+(ok?' clear':' over')+' · '+place:sizes([row.totals.length_mm,row.totals.width_mm])+' footprint';
+  box.append(make('div',message,'fit'+(!fit?' empty':ok?'':' over')))
+ }
  const metrics=make('div',null,'metrics');
- metrics.append(metric(n(row.parts.storage.capacity),'Capacity¹','ink'),metric(n(row.totals.height_mm+(deck??0))+' mm',deck!=null?'Top height¹':'Layout height'),metric(n(mean(row)),'Delivered / '+n(time)+' s¹'));
+ metrics.append(metric(n(row.parts.storage.capacity),robot?'Ball capacity':'Capacity','ink'),metric(length(top),deck!=null?'Height':'Layout height'),metric(n(mean(row)),'Delivered / '+n(time)+' s'));
  box.append(metrics);
- const info=make('details');info.append(make('summary','Parts and assumptions'));
- phases.forEach((stage,i)=>{const p=row.parts[stage];info.append(make('p',labels[i]+' · '+p.lanes+' × '+p.name+' · '+p.size_mm.map(v=>n(v)).join(' × ')+' mm each'))});
- info.append(make('p','Estimated modules · '+n(row.totals.mass_kg)+' kg · '+n(row.totals.watts)+' W'));
+ const info=make('details');info.append(make('summary','Parts & tradeoffs'));
+ phases.forEach((stage,i)=>{const p=row.parts[stage];info.append(make('p',labels[i]+' · '+p.lanes+' × '+p.name+' · '+sizes(p.size_mm)+' each'))});
+ info.append(make('p','Modules · '+mass(row.totals.mass_kg)+' · '+n(row.totals.watts)+' W'));
  if(concept){
-  const original=deck===study.deck&&opening===study.opening&&ids.every((id,i)=>id===study.initial[i]);
-  if(original){
-   const benefit=concept.benefits.find(t=>t.toLowerCase().includes('headroom'))||concept.benefits[0]||concept.approach;
-   box.append(make('p',benefit,'adv'),make('p',concept.tradeoffs[0]||'','cost'));
-  }
-  info.append(make('p',concept.approach),make('p','From the original proposal'));
+  info.append(make('p','Original proposal · saved assumptions','foot'),make('p',concept.approach));
   for(const line of [...concept.benefits,...concept.tradeoffs])info.append(make('p',line))
  }
- info.append(make('p','Study ID · '+row.id,'foot'));box.append(info);
+ info.append(make('p','Study ID · '+row.id,'foot'));
+ const choose=make('details');
+ choose.append(make('summary','Change layout'),sel);
+ choose.open=changing===k;
+ box.append(choose);
  if(host){
   const wrap=make('div',null,'buttons'),ask=make('button','Develop '+letter+' in chat','primary');
   ask.onclick=()=>post('draft',row);const blocks=make('button','3D blocks');
@@ -179,34 +330,55 @@ function card(row,k,L,H,deck,opening){
   next.append(make('summary','Next request for Outpace chat'),note);
   box.append(next)
  }
- return box
+ box.append(info);return box
 }
+let changing=null;
 function render(){
- const [a,b]=ids.map(id=>rows.find(r=>r.id===id)),deck=get('deck'),opening=get('opening');
- const L=Math.max(...[a,b].map(r=>r.totals.length_mm)),H=topView?Math.max(a.totals.width_mm,b.totals.width_mm):Math.max(...[a,b].map(r=>r.totals.height_mm+(deck??0)),deck==null?0:opening??0);
+ const openDetails=Array.from(document.querySelectorAll('article')).map(el=>Array.from(el.querySelectorAll('details')).map(d=>d.open));
+
+ const [a,b]=ids.map(id=>rows.find(r=>r.id===id)),{deck,opening}=dims;
+ const L=Math.max(a.totals.length_mm,b.totals.length_mm),W=Math.max(a.totals.width_mm,b.totals.width_mm);
+ const H=Math.max(...[a,b].map(r=>r.totals.height_mm+(deck??0)),view==='side'&&deck!=null?opening??0:0);
  const diff=mean(b)-mean(a), h=b.totals.height_mm-a.totals.height_mm, cap=b.parts.storage.capacity-a.parts.storage.capacity;
- const changed=phases.map((s,i)=>JSON.stringify(a.parts[s])!==JSON.stringify(b.parts[s])?labels[i].toLowerCase():null).filter(Boolean);
- const speed=diff===0?'Same modeled output':Math.abs(diff)<0.005?'Similar modeled output':'More modeled output from '+(diff>0?'B':'A');
- set('headline',speed+(cap===0?'':' · '+Math.abs(cap)+' more storage slots in '+(cap>0?'B':'A')));
- set('difference',(changed.length===1?'Only '+changed[0]+' changes. ':'Changes in '+changed.join(', ')+'. ')+(h!==0?(h>0?'B':'A')+' is '+n(Math.abs(h))+' mm taller. ':'')+'Values compare one '+n(time)+' s interval.');
- set('clearanceHint',(deck===null)!==(opening===null)?'Enter both the deck height and opening to see nominal clearance.':'Check both dimensions before relying on the clearance. Changing them only updates the diagram.');
- $('cards').replaceChildren(card(a,0,L,H,deck,opening),card(b,1,L,H,deck,opening))
+ const changed=phases.filter(s=>JSON.stringify(a.parts[s])!==JSON.stringify(b.parts[s]));
+ const stored=cap===0?'':(cap>0?'B':'A')+' holds '+n(Math.abs(cap))+(robot?' more balls':' more items');
+ const taller=h===0?'':(h>0?'B':'A')+' is '+length(Math.abs(h))+' taller';
+ const output=Math.abs(diff)<.005?'Same estimated output':(diff>0?'B':'A')+' delivers '+n(Math.abs(diff))+' more per cycle';
+ set('headline',[output,stored].filter(Boolean).join(' · '));
+ const heightLimit=opening!=null&&deck!=null;
+ const route=heightLimit&&(a.totals.height_mm+deck<=opening)!==(b.totals.height_mm+deck<=opening)
+   ?'Only '+(a.totals.height_mm+deck<=opening?'A':'B')+' fits below '+length(opening)+'.':'';
+ set('difference',[route,taller?taller+'.':'',!route&&changed.length===1?'Only '+changed[0]+' changes.':''].filter(Boolean).join(' '));
+ set('viewHint',view==='concept'?'Concept sketch · estimated':'Scaled envelopes · estimated');
+ set('clearanceHint',heightLimit?'Diagram only. The simulation stays unchanged.':'Enter a deck height and a positive opening.');
+ set('testLabel',heightLimit?'Check clearance · '+length(opening)+' opening':'Check clearance');
+ $('cards').replaceChildren(card(a,0,L,W,H,deck,opening),card(b,1,L,W,H,deck,opening));
+ document.querySelectorAll('article').forEach((el,i)=>el.querySelectorAll('details').forEach((d,j)=>{
+  if(openDetails[i]?.[j])d.open=true
+ }));
 }
-for(const name of ['side','top']){
+for(const name of ['concept','side','top']){
  $(name).onclick=()=>{
-  topView=name==='top';
-  for(const b of ['side','top'])$(b).setAttribute('aria-pressed',b===name?'true':'false');
+  view=name;
+  for(const b of ['concept','side','top'])$(b).setAttribute('aria-pressed',String(b===name));
   render()
  }
 }
-if(!m.sphere_diameter_mm)set('viewHint','Same scale');
 set('title',study.title);
-set('scope','Each block reserves room for a module. The side view shows the lane count. Switch to Top to see the lanes. Mounts and working mechanisms still need to be designed.'+(m.sphere_diameter_mm?' Circles show one layer at the assumed object size. Actual packing needs a physical test.':''));
+set('endLabel',robot?'Shooter':'Outlet');
+set('scope','Concept sketches illustrate the layout. Rails, wheels and belts are illustrative. The STEP blocks reserve space. Working parts, mounts, packing and fit still need tests.');
 set('timing',m.mode==='cycle'?n(m.collect_s)+' s collection  →  '+n(m.travel_s)+' s travel  →  '+n(m.deliver_s)+' s discharge':study.title+' · '+m.mode+' · '+n(time)+' seconds');
-set('conditions','¹ Estimated capacity and dimensions. Delivered means average '+study.item+' output over the interval in fresh simulations. Scoring and physical fit are unverified. '+study.simulated+' layouts simulated.');
+set('conditions','Estimated capacity and dimensions. Output means average '+study.item+' output over the interval in fresh simulations. Scoring and physical fit are unverified. '+study.simulated+' layouts simulated.');
 set('warning',study.status!=='provisional'?'Study status · '+study.status.replaceAll('_',' '):study.sensitive?'This result is sensitive to the simulation time step.':'');
 for(const note of study.assumptions)$('assumptions').append(make('li',note));
-for(const key of ['deck','opening']){$(key).value=study[key]??'';$(key).oninput=render}
-render()
+$('units').hidden=Boolean(host);
+for(const id of ['metric','imperial'])$(id).onclick=()=>setUnits(id);
+for(const key of ['deck','opening'])$(key).oninput=()=>{
+ const input=$(key),value=input.valueAsNumber*divisor();
+ dims[key]=input.validity.valid&&Number.isFinite(value)&&(key==='deck'||value>0)?value:null;
+ render()
+};
+$('reset').onclick=()=>{dims.deck=study.deck;dims.opening=study.opening;setUnits(imperial?'imperial':'metric')};
+setUnits(imperial?'imperial':'metric')
 </script>
 </html>

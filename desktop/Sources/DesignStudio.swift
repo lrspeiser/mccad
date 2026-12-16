@@ -165,9 +165,11 @@ class StudioWorkspace: ObservableObject {
 }
 
 struct DesignStudio: NSViewRepresentable {
+    let measures: DisplayUnits
     @ObservedObject var workspace: StudioWorkspace
     var assembly = false
     final class Bridge: NSObject, WKScriptMessageHandler {
+        var lastUnits: DisplayUnits?
         weak var workspace: StudioWorkspace?
         var assembly = false
         var ready = false
@@ -429,6 +431,8 @@ struct DesignStudio: NSViewRepresentable {
     func makeCoordinator()->Bridge { Bridge() }
     func makeNSView(context:Context)->WKWebView {
         let config=WKWebViewConfiguration()
+        config.userContentController.addUserScript(measures.bootstrap)
+        context.coordinator.lastUnits = measures
         config.userContentController.add(context.coordinator,name:"studio")
         context.coordinator.workspace=workspace
         context.coordinator.assembly=assembly
@@ -440,7 +444,13 @@ struct DesignStudio: NSViewRepresentable {
         page.loadFileURL(file,allowingReadAccessTo:AppPaths.engine.appendingPathComponent("mccad"))
         return page
     }
-    func updateNSView(_ view:WKWebView,context:Context){ context.coordinator.deliver() }
+    func updateNSView(_ view: WKWebView, context: Context) {
+        if context.coordinator.lastUnits != measures {
+            context.coordinator.lastUnits = measures
+            measures.apply(to: view)
+        }
+        context.coordinator.deliver()
+    }
     static func dismantleNSView(_ view:WKWebView,coordinator:Bridge) {
         coordinator.shutdown()
         view.configuration.userContentController.removeScriptMessageHandler(forName:"studio")

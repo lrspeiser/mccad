@@ -20,6 +20,7 @@ struct CADChatPane: View {
     var placementMode = false
     var startMarkup:(()->Void)? = nil
     var compareLayouts: (() -> Void)? = nil
+    var openAssembly: (() -> Void)? = nil
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -391,9 +392,9 @@ struct CADChatPane: View {
             if workflow.busy {
                 ProgressView("Adding reference…").controlSize(.small)
             } else if !workflow.document.attachments.isEmpty {
-                Button("\(workflow.document.attachments.count) project reference(s)", systemImage: "doc") {
+                Button(workflow.document.attachments.map(\.filename).joined(separator: " · "), systemImage: "doc") {
                     openProjectSection(.brief)
-                }.buttonStyle(.link).controlSize(.small)
+                }.buttonStyle(.link).controlSize(.small).lineLimit(1).truncationMode(.middle)
             }
             Text(chat.draft.utf8.count > 4000 ? "Message too long. Limit 4,000 UTF-8 bytes." : queueing ? "Queued messages use the next available design and share context with OpenAI." : "Send shares relevant chat, references and CAD context with OpenAI.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -411,7 +412,10 @@ struct CADChatPane: View {
             HStack {
                 if !placementMode {
                     Menu {
-                        Button("Attach reference…") { pickingReference = true }
+                        Button("Attach document or image…") { pickingReference = true }
+                        if let openAssembly {
+                            Button("Open CAD as separate file…", action: openAssembly)
+                        }
                         Button("Paste picture") { workflow.pastePicture() }
                     } label: {
                         Label("Add a Chat reference", systemImage: "paperclip").labelStyle(.iconOnly)

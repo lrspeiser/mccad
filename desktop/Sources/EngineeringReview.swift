@@ -129,6 +129,7 @@ final class EngineeringState: ObservableObject {
 }
 
 struct EngineeringPanel: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var state: EngineeringState
     let run: String?
     let electrical: Bool
@@ -171,7 +172,7 @@ struct EngineeringPanel: View {
                 ForEach(result.issues.indices,id:\.self) { i in
                     if let pair = result.issues[i].occurrences {
                         Button(pair.joined(separator:" ↔ ")) { highlight(pair) }.buttonStyle(.link)
-                        if let volume = result.issues[i].volume_mm3 { Text(String(format:"%.2f mm³",volume)).font(.caption) }
+                        if let volume = result.issues[i].volume_mm3 { Text(measures.volume(volume)).font(.caption) }
                     }
                 }
             }
@@ -251,7 +252,7 @@ struct EngineeringPanel: View {
                     Button { wires([link]) } label: {
                         VStack(alignment:.leading,spacing:3) {
                             Label(link.source + " → " + link.sink,systemImage:"circle.fill").foregroundStyle(Color(nsColor:link.color))
-                            Text(link.cable + String(format:" · %.0f mm", link.allowance_mm)).font(.caption)
+                            Text(link.cable + " · " + measures.length(link.allowance_mm)).font(.caption)
                             if !link.channel.isEmpty { Text("Channel " + link.channel + " · " + link.protection).font(.caption) }
                         }.frame(maxWidth:.infinity,alignment:.leading)
                     }.buttonStyle(.plain)
@@ -265,6 +266,7 @@ struct EngineeringPanel: View {
 }
 
 struct MotorSideView: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     let ground: VendorFitSummary.Ground
     var body: some View {
         Canvas { context,size in
@@ -285,7 +287,7 @@ struct MotorSideView: View {
             func dimension(_ start:CGFloat,_ end:CGFloat,_ value:Double) {
                 line(134,start,134,end,.teal)
                 for y in [start,end] { line(129,y,139,y,.teal) }
-                label(String(format:"%.2f mm",value),143,(start+end)/2)
+                label(measures.length(value),143,(start+end)/2)
             }
             let radius:CGFloat = 50.8 * scale
             context.stroke(Path(ellipseIn:CGRect(x:4,y:base-2*radius,width:2*radius,height:2*radius)),with:.color(.secondary),lineWidth:2)

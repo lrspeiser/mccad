@@ -230,6 +230,7 @@ struct BoardMove {
 let boardAccent = Color(red:0.01,green:0.5,blue:0.51)
 
 struct SketchChatSheet: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var pad: SketchPad
     let running:Bool
     let rebuild: () -> Void
@@ -329,7 +330,7 @@ struct SketchChatSheet: View {
             }.frame(height:28)
             if pad.placement != nil {
                 HStack {
-                    Text("STEP reference · " + pad.reference.map {String(format:"%.2f",$0)}.joined(separator:" × ") + " mm")
+                    Text("STEP reference · " + measures.sizes(pad.reference))
                         .font(.callout.monospacedDigit()).textSelection(.enabled)
                     Spacer()
                     Button("Save markup") { Task { await pad.saveStep() } }.disabled(pad.board == nil)
@@ -395,6 +396,7 @@ struct SketchChatSheet: View {
 }
 
 private struct BoardPanel: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var pad: SketchPad
     let face: BoardFace?
     let rebuild: () -> Void
@@ -420,14 +422,14 @@ private struct BoardPanel: View {
                     ForEach(keys.filter { pad.values[$0] != nil },id:\.self) { key in
                         Text(key == "diameter" ? "Ø" : String(key.prefix(1)).uppercased())
                             .font(.caption.bold()).foregroundStyle(.secondary)
-                        TextField("mm",text:Binding(get:{pad.values[key] ?? ""},set:{pad.values[key]=$0}))
+                        LengthField(placeholder:measures.symbol,mm:Binding(get:{pad.values[key] ?? ""},set:{pad.values[key]=$0}))
                             .font(.callout.monospacedDigit().weight(.semibold)).foregroundStyle(.primary)
                             .textFieldStyle(.plain).multilineTextAlignment(.center)
                             .frame(minWidth:26,maxWidth:54)
                             .padding(.vertical,3)
                             .background(boardAccent.opacity(0.23),in:RoundedRectangle(cornerRadius:4))
                             .onSubmit(rebuild)
-                            .help("Change "+key+" in mm and press Return to rebuild")
+                            .help("Change "+key+" in "+measures.symbol+" and press Return to rebuild")
                     }
                 }.padding(.bottom,4)
             }

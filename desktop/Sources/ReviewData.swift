@@ -310,10 +310,13 @@ struct GeometryReview: Decodable {
 
         var display: String {
             if let value {
-                let suffix = metric == "radius" ? " mm radius" : unit == "deg" ? "°" : " " + unit
+                if unit == "mm" || metric == "radius" {
+                    return DisplayUnits.preferred.length(value) + (metric == "radius" ? " radius" : "")
+                }
+                let suffix = unit == "deg" ? "°" : " " + unit
                 return String(format: "%.5g", value) + suffix
             }
-            return (size_mm ?? []).map { String(format: "%.5g", $0) }.joined(separator: " × ") + " mm"
+            return DisplayUnits.preferred.sizes(size_mm ?? [])
         }
     }
 

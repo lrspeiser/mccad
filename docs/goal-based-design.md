@@ -34,13 +34,19 @@ Open **Mark up** and choose a PDF, an image or an attached reference. Use the pe
 
 Inspect the new option and its checks before choosing **Apply this option** in chat. A message, drawing or proposed brief never approves a design by itself.
 
+For a design from scratch, attach requirements with **Attach document or image**. The composer shows their names. **Open CAD as separate file** starts a separate assembly workspace with its own chat.
+
 ### Compare layouts
 
 When a flow study has at least two retested layouts, the placement preview opens a side-by-side comparison. Click **Compare layouts** near the top of CAD Chat to get back to it. The **Options** panel lists the written proposals even before there are detailed CAD alternatives.
 
-Use **Side** to compare height and **Top** to see the number of parallel lanes. The blocks reserve space for proposed modules. They contain no detailed mechanisms. Circles show just one layer of a spherical product. Capacity is an input assumption. Delivered counts come from the simulated rate over one modeled interval. They do not predict scoring accuracy.
+Start with **Concept**. The illustrations use the study’s stage sizes and lane counts. The frame, wheels, belts and hardware are illustrative. Confirm the mechanical design in CAD before building. **Check clearance** changes the assumed deck and opening for both options.
 
-Choose a different finalist from either menu. **3D blocks** opens its saved placement if one exists. **Develop in chat** adds a request to the composer for review. Edit it and press Send to continue. No change is automatically applied.
+Use the ruler in the window toolbar or **Outpace → Settings → Measurements** to switch between **Metric (mm)** and **Imperial (in)**. The preference is saved locally. Distances in the comparison, CAD inspector, drawing controls and assembly previews change together. Standalone comparisons have their own switch. Original documents, chat history, study notes, solver inputs, engineering reports and exported files keep their source units.
+
+Use **Side** to compare height and **Top** to see the number of parallel lanes. The blocks reserve space for proposed modules. They contain no detailed mechanisms. In Side and Top, circles show one layer of a spherical product. Capacity is an input assumption. Delivered counts come from the simulated rate over one modeled interval. They do not predict scoring accuracy.
+
+Use **Change layout** to compare different finalists. Expand **Parts & tradeoffs** to see the underlying proposal. **3D blocks** opens its saved placement if one exists. **Develop in chat** adds a request to the composer for review. Edit it and press Send to continue. No change is automatically applied.
 
 Use the Mac MCP tool `viewer_goal_compare` with `project`, `branch` and the saved study `handle` to retrieve the same comparison as a standalone HTML document. It can include the project's concept notes and assumptions. Keep the file private. The optional `deck_mm` and `opening_mm` values control the clearance diagram. Outpace can prefill an unambiguous deck datum and opening from the study text. Verify both before use. Changing them does not rerun the model.
 

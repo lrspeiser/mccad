@@ -133,6 +133,7 @@ final class OutpaceWorkspace: StudioWorkspace {
 }
 
 struct ReviewWindow: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @StateObject private var state = ReviewState()
     @ObservedObject var chat: CADChatState
     @ObservedObject var workspace: OutpaceWorkspace
@@ -462,7 +463,7 @@ struct ReviewWindow: View {
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
                     .accessibilityIdentifier("no-open-design").workspacePage(workspace.page == .design)
             } else if startWithGoals {
-                GoalHome(saved:chat.history.goalBrief,store:{ chat.saveGoals($0) },go:{ withBrief in
+                GoalHome(measures: measures, saved:chat.history.goalBrief,store:{ chat.saveGoals($0) },go:{ withBrief in
                     if withBrief,let plan=chat.history.goalBrief,chat.draft.isEmpty {
                         chat.draft="Compare two directions for this goal and explain the tradeoffs. "+plan.mission
                     }
@@ -472,7 +473,7 @@ struct ReviewWindow: View {
                 designContent.workspacePage(workspace.page == .design)
             }
             HStack(spacing: 0) {
-                DesignStudio(workspace: workspace, assembly: true)
+                DesignStudio(measures: measures, workspace: workspace, assembly: true)
                     .id(workspace.storageRevision)
                     .overlay { if workspace.page == .assembly { drawingCanvas } }
                 if let id = workspace.assemblyID, workspace.openingTitle == nil,
@@ -494,7 +495,7 @@ struct ReviewWindow: View {
             }
             .workspacePage(workspace.page == .assembly)
             if workspace.hasDrivetrain {
-                DesignStudio(workspace: workspace).workspacePage(workspace.page == .drivetrain)
+                DesignStudio(measures: measures, workspace: workspace).workspacePage(workspace.page == .drivetrain)
             }
             if workspace.hasTrials { KitBotLab().workspacePage(workspace.page == .trials) }
         }
@@ -542,7 +543,7 @@ struct ReviewWindow: View {
                                 engineering: engineering, openProjectSection: openProjectSection,
                                 activity: workflow.document.activity ?? [],
                                 workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
-                                compareLayouts: comparableStudy == nil ? nil : compareLatest)
+                                compareLayouts: comparableStudy == nil ? nil : compareLatest, openAssembly: chooseCAD)
                         .frame(width: 340)
                 }
             }
@@ -1226,6 +1227,11 @@ struct ReviewWindow: View {
             if workspace.page != .design && chat.running {
                 Button("Chat working…") { workspace.page = .design }
             }
+            Menu {
+                UnitsPicker().pickerStyle(.inline)
+            } label: { Label(measures.symbol, systemImage: "ruler") }
+                .fixedSize().help("Measurements · Metric or Imperial")
+                .accessibilityLabel("Measurements in " + measures.symbol)
             Button { workspace.joinShared = false; workspace.showSharing = true } label: {
                 Label("Share", systemImage: !syncNotice.isEmpty ? "exclamationmark.icloud" : syncingProject ? "arrow.triangle.2.circlepath" : "person.2.badge.plus")
             }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("project-sharing")
@@ -1368,7 +1374,7 @@ struct ReviewWindow: View {
                 if blockView == study.run {
                     singleViewport
                 } else {
-                    LayoutComparison(study:study, key:chat.history.key, models:state.options,
+                    LayoutComparison(measures: measures, study:study, key:chat.history.key, models:state.options,
                         open: { run in
                             blockView = study.run
                             state.openRun(run)
@@ -1420,7 +1426,7 @@ struct ReviewWindow: View {
                             Label("Drag to orbit · Scroll to zoom", systemImage: "rotate.3d").font(.caption)
                         }
                         Spacer()
-                        Text("X / Y / Z in mm").font(.system(size: 11, design: .monospaced))
+                        Text("X / Y / Z · " + measures.symbol).font(.system(size: 11, design: .monospaced))
                     }.padding(12)
                 }.foregroundStyle(.white.opacity(0.88))
                 // Keep the instructional overlays from consuming viewport input.
@@ -1576,7 +1582,7 @@ struct ReviewWindow: View {
                               "exclamationmark.triangle" : "info.circle")
                             .foregroundStyle(issue.severity == "blocker" ? Color.orange : accent)
                         if let volume = issue.detail.volume_mm3 {
-                            Text(String(format: "%.5g mm³", volume)).foregroundStyle(.secondary)
+                            Text(measures.volume(volume)).foregroundStyle(.secondary)
                         }
                     }
                 }.buttonStyle(.link).disabled(issue.occurrences.isEmpty).font(.caption)
@@ -1602,10 +1608,10 @@ struct ReviewWindow: View {
                         HStack(spacing: 7) {
                             ForEach(0..<3) { axis in
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(["X mm", "Y mm", "Z mm"][axis]).font(.caption2).foregroundStyle(.secondary)
-                                    TextField("0", value: Binding(get: { state.delta[axis] },
-                                        set: { state.offset(axis, $0) }),
-                                        format: .number.precision(.fractionLength(0...2)))
+                                    Text(["X", "Y", "Z"][axis] + " " + measures.symbol).font(.caption2).foregroundStyle(.secondary)
+                                    TextField("0", value: Binding(get: { state.delta[axis] / measures.scale },
+                                        set: { state.offset(axis, $0 * measures.scale) }),
+                                        format: .number.precision(.fractionLength(0...5)))
                                         .textFieldStyle(.roundedBorder).accessibilityLabel(["X", "Y", "Z"][axis] + " offset")
                                 }
                             }
@@ -1739,7 +1745,6 @@ struct ReviewWindow: View {
     }
 
     private func toleranceChecks(_ review: ToleranceReview) -> some View {
-        let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...4))
         return VStack(alignment: .leading, spacing: 8) {
             Label(review.worst_case_checks_passed ? "Tolerance limits pass" : "Worst-case tolerance fails",
                   systemImage: review.worst_case_checks_passed ? "checkmark.seal" : "exclamationmark.triangle")
@@ -1750,22 +1755,22 @@ struct ReviewWindow: View {
                     Text(stack.id.replacingOccurrences(of: "_", with: " ").capitalized)
                         .font(.subheadline.weight(.medium))
                 }.buttonStyle(.link)
-                Text("Nominal \(stack.nominal_mm, format: format) mm")
-                Text("Worst case \(stack.worst_case.min_mm, format: format) to \(stack.worst_case.max_mm, format: format) mm")
+                Text("Nominal \(measures.length(stack.nominal_mm))")
+                Text("Worst case \(measures.number(stack.worst_case.min_mm)) to \(measures.length(stack.worst_case.max_mm))")
                 if let lower = stack.limits.min_mm {
-                    Text("Minimum \(lower, format: format) mm")
+                    Text("Minimum \(measures.length(lower))")
                 }
                 if let upper = stack.limits.max_mm {
-                    Text("Maximum \(upper, format: format) mm")
+                    Text("Maximum \(measures.length(upper))")
                 }
-                Text("Worst-case margin \(stack.worst_case.margin_mm, format: format) mm")
+                Text("Worst-case margin \(measures.length(stack.worst_case.margin_mm))")
                     .foregroundStyle(stack.worst_case.passed ? Color.secondary : Color.orange)
                 if let stats = stack.statistics {
                     Text("Modeled in spec " + stats.display)
                         .foregroundStyle(.secondary)
                 }
                 ForEach(Array(stack.sensitivity.prefix(4))) { term in
-                    Text("\(term.quantity.replacingOccurrences(of: "_", with: " ").capitalized) contributes \(term.span_mm, format: format) mm of spread")
+                    Text("\(term.quantity.replacingOccurrences(of: "_", with: " ").capitalized) contributes \(measures.length(term.span_mm)) of spread")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -1793,7 +1798,7 @@ struct ReviewWindow: View {
             Text("\(motion.pairCount) pairs · \(motion.queryCount) exact distance checks")
                 .font(.caption).foregroundStyle(.secondary)
             if let lower = motion.lowerGap {
-                Text("Certified gap ≥ \((lower * 10_000).rounded(.down) / 10_000, format: format) mm").font(.caption).monospacedDigit()
+                Text("Certified gap ≥ \(((lower / measures.scale * 10_000).rounded(.down) / 10_000), format: format) \(measures.symbol)").font(.caption).monospacedDigit()
             }
             Slider(value: Binding(get: { Double(state.motionIndex) },
                                   set: { state.setMotionIndex(Int($0)) }),
@@ -1808,10 +1813,10 @@ struct ReviewWindow: View {
             }.buttonStyle(.link)
             Text(motion.sample.occurrences.joined(separator: " · "))
                 .font(.caption).fontWeight(.medium)
-            Text("Gap \(motion.sample.distance_mm, format: format) mm · Required \(motion.sample.minimum_mm, format: format) mm")
+            Text("Gap \(measures.length(motion.sample.distance_mm)) · Required \(measures.length(motion.sample.minimum_mm))")
                 .font(.caption).monospacedDigit()
             if let overlap = motion.sample.common_volume_mm3, overlap > 0 {
-                Text("Common volume \(overlap, format: format) mm³").font(.caption).foregroundStyle(.orange)
+                Text("Common volume \(measures.volume(overlap))").font(.caption).foregroundStyle(.orange)
             }
             HStack {
                 Button("Sample STEP") { state.showSTEP("motion-witness.step") }
@@ -1828,7 +1833,7 @@ struct ReviewWindow: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(passed ? accent : .orange)
             if let grip = joint.fit.grip_mm {
-                Text("\(joint.fit.sites.count) bolt sites · \(grip.formatted()) mm grip")
+                Text("\(joint.fit.sites.count) bolt sites · \(measures.length(grip)) grip")
                     .font(.caption).foregroundStyle(.secondary)
             }
             ForEach(Array(joint.issues.enumerated()), id: \.offset) { _, issue in
@@ -1887,20 +1892,19 @@ struct ReviewWindow: View {
             }
             if let route = harness.candidates.first(where: { $0.id == harnessRouteID }) {
                 let clear = route.issues.isEmpty
-                let mm = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2))
                 Label(clear ? "Route checks clear" : "Route blocked",
                       systemImage: clear ? "checkmark.circle" : "exclamationmark.triangle")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(clear ? accent : .orange)
                 if let length = route.length_mm {
-                    let span = "Centerline \(length.formatted(mm)) mm"
+                    let span = "Centerline \(measures.length(length))"
                     let radius = route.bends?.map(\.radius_mm).min()
-                    let size = radius.map { " · Bend R\($0.formatted(mm)) mm" } ?? ""
+                    let size = radius.map { " · Bend R\(measures.length($0))" } ?? ""
                     Text(span + size).font(.caption)
                 }
                 if let gap = route.nearest_clearance_mm {
-                    Text("Closest cable gap \(gap, format: mm) mm").font(.caption)
+                    Text("Closest cable gap \(measures.length(gap))").font(.caption)
                 }
-                Text("Checked straight plug travel \(harness.plug_service_travel_mm, format: mm) mm")
+                Text("Checked straight plug travel \(measures.length(harness.plug_service_travel_mm))")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     if let file = route.step_file { Button("Route STEP") { state.showSTEP(file) } }
@@ -1913,7 +1917,7 @@ struct ReviewWindow: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Label(issue.title, systemImage: "scope")
                             if let a = issue.actual_mm, let b = issue.required_mm {
-                                Text("R\(a, format: mm) mm · requires R\(b, format: mm) mm")
+                                Text("R\(measures.length(a)) · requires R\(measures.length(b))")
                             } else if let detail = issue.detail { Text(detail) }
                             else if !issue.occurrences.isEmpty { Text(issue.occurrences.joined(separator: " · ")) }
                         }.font(.caption)
@@ -2004,8 +2008,7 @@ struct ReviewWindow: View {
                         }.buttonStyle(.link)
                     }
                     if let size = issue.measurement {
-                        let mm = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...3))
-                        Text("\(size.actual_mm, format: mm) mm modeled · requires \(size.nominal_mm, format: mm) ± \(size.tolerance_mm, format: mm) mm")
+                        Text("\(measures.length(size.actual_mm)) modeled · requires \(measures.number(size.nominal_mm)) ± \(measures.length(size.tolerance_mm))")
                             .font(.caption2).foregroundStyle(.secondary)
                     }
                 }
@@ -2030,8 +2033,8 @@ struct ReviewWindow: View {
                 Text("Mass range \(low, format: format)–\(high, format: format) g").font(.caption)
             }
             if let center = mass.center_mm {
-                let position = center.map { $0.formatted(format) }.joined(separator: " / ")
-                Text("Center of gravity \(position) mm").font(.caption).foregroundStyle(.secondary)
+                let position = center.map(measures.number).joined(separator: " / ")
+                Text("Center of gravity \(position) \(measures.symbol)").font(.caption).foregroundStyle(.secondary)
             }
             Divider()
             ForEach(mass.occurrences) { row in
@@ -2046,7 +2049,7 @@ struct ReviewWindow: View {
                             Text(material.name).font(.caption).help(material.source)
                         }
                         if let stock = row.stock {
-                            Text("\(stock.sku) · \(stock.thickness_mm, format: format) mm stock").font(.caption)
+                            Text("\(stock.sku) · \(measures.length(stock.thickness_mm)) stock").font(.caption)
                         }
                         if let finish = row.finish { Text(finish).font(.caption) }
                         ForEach(row.issues, id: \.self) { flag in
@@ -2100,7 +2103,7 @@ struct ReviewWindow: View {
                 }
             }
             Divider()
-            Text("Peak displacement \(load.fine.displacement_max_mm, format: format) mm")
+            Text("Peak displacement \(measures.length(load.fine.displacement_max_mm))")
                 .font(.caption).monospacedDigit()
             Text("Sampled Von Mises peak \(load.fine.sampled_von_mises_peak_mpa, format: format) MPa")
                 .font(.caption).monospacedDigit()
@@ -2109,9 +2112,10 @@ struct ReviewWindow: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             ForEach(load.limits) { limit in
-                let unit = limit.metric == "displacement_max_mm" ? "mm" : "MPa"
+                let unit = limit.metric == "displacement_max_mm" ? measures.symbol : "MPa"
+                let divisor = unit == "MPa" ? 1.0 : measures.scale
                 let name = limit.metric == "displacement_max_mm" ? "Displacement" : "Sampled stress"
-                Label("\(name) \(limit.demand, format: format) / \(limit.limit, format: format) \(unit)",
+                Label("\(name) \(limit.demand / divisor, format: format) / \(limit.limit / divisor, format: format) \(unit)",
                       systemImage: limit.passed ? "checkmark.circle" : "exclamationmark.triangle")
                     .font(.caption).foregroundStyle(limit.passed ? Color.secondary : Color.orange)
             }
@@ -2206,13 +2210,13 @@ struct ReviewWindow: View {
                         Button("Flat STEP") { state.showSTEP(file) }
                     }
                 }.buttonStyle(.link)
-                Text("\(pattern.flat_length_mm, format: size) × \(pattern.width_mm, format: size) mm")
+                Text("\(measures.sizes([pattern.flat_length_mm,pattern.width_mm]))")
                     .foregroundStyle(.secondary)
                 if let bends = pattern.bends {
                     DisclosureGroup("\(bends.count) bends · \(pattern.holes?.count ?? 0) holes") {
                         ForEach(bends) { bend in
                             let direction = bend.angle_deg > 0 ? "up" : "down"
-                            Text("Bend \(bend.bend) \(abs(bend.angle_deg), format: size)° \(direction) at \(bend.line_x_mm, format: size) mm")
+                            Text("Bend \(bend.bend) \(abs(bend.angle_deg), format: size)° \(direction) at \(measures.length(bend.line_x_mm))")
                         }
                     }
                 } else if let angle = pattern.bend_angle_deg {
@@ -2251,7 +2255,7 @@ struct ReviewWindow: View {
             HStack {
                 Text(dimension.title)
                 Spacer()
-                let length = dimension.value.formatted(.number.precision(.fractionLength(0...3))) + dimension.unitSuffix
+                let length = dimension.unit == "mm" ? measures.length(dimension.value) : dimension.value.formatted(.number.precision(.fractionLength(0...3))) + dimension.unitSuffix
                 if !reviewingHistory, let active = state.active, let project = active.editableProject, let revision = active.revision {
                     Button(length) {
                         dimensionEdit = SketchDimensionEdit(project: project, revision: revision, branch: active.branch,
@@ -2420,9 +2424,9 @@ struct ReviewWindow: View {
             }
             Spacer()
             if let solids = vendorFit?.step_verified_solids ?? state.evidence.solids { Text("\(solids) STEP solids") }
-            if state.active?.isFlowLayout == true { Text("Volume reservations · see Flow study for estimated mass") }
-            else if state.pcb == nil, let mass = state.evidence.mass { Text(String(format: vendorFit == nil ? "%.2f kg modeled" : "%.2f kg modeled · modules excluded", mass / 1000)) }
-            if let sag = state.evidence.sag { Text(String(format: "%.3f mm predicted sag", sag)) }
+            if state.active?.isFlowLayout == true { Text("Concept only · CAD shows reserved space") }
+            else if state.pcb == nil, let mass = state.evidence.mass { Text(measures.mass(mass / 1000) + (vendorFit == nil ? " modeled" : " modeled · modules excluded")) }
+            if let sag = state.evidence.sag { Text(measures.length(sag) + " predicted sag") }
             if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() }.buttonStyle(.link) }
         }.font(.caption).foregroundStyle(.secondary)
             .padding(.horizontal, 15).padding(.vertical, 8)
@@ -2468,6 +2472,7 @@ private struct MatePositionEdit: Identifiable {
 }
 
 private struct PositionEditor: View {
+    private let measures: DisplayUnits
     let title: String
     let detail: String
     let unit: String
@@ -2481,16 +2486,19 @@ private struct PositionEditor: View {
          preview: @escaping (Double) -> Void) {
         self.title = title
         self.detail = detail
+        let display = DisplayUnits.preferred
+        measures = display
         self.unit = unit
         self.limits = limits
         self.preview = preview
-        _input = State(initialValue: current.formatted(.number.grouping(.never).precision(.fractionLength(0...6))))
+        _input = State(initialValue: (unit == "mm" ? current / display.scale : current).formatted(.number.grouping(.never).precision(.fractionLength(0...6))))
     }
 
     private var value: Double? {
-        guard let value = try? FloatingPointFormatStyle<Double>.number
-            .parseStrategy.parse(input.trimmingCharacters(in: .whitespacesAndNewlines)),
-              value.isFinite, abs(value) <= (unit == "mm" ? 5000 : unit == "deg" ? 360 : 1)
+        guard let entered = try? FloatingPointFormatStyle<Double>.number
+            .parseStrategy.parse(input.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+        let value = unit == "mm" && measures == .imperial ? (entered * measures.scale * 1000).rounded()/1000 : entered
+        guard value.isFinite, abs(value) <= (unit == "mm" ? 5000 : unit == "deg" ? 360 : 1)
         else { return nil }
         if unit == "mm" && abs(value * 1000 - (value * 1000).rounded()) >= 0.000001 { return nil }
         if unit == "ratio" && !(0...1).contains(value) { return nil }
@@ -2505,12 +2513,15 @@ private struct PositionEditor: View {
             HStack {
                 TextField("Value", text: $input).textFieldStyle(.roundedBorder)
                     .focused($valueFocused)
-                    .accessibilityLabel(unit == "mm" ? "Dimension in millimetres" : unit == "deg" ? "Angle in degrees" : "Ratio")
-                if unit != "ratio" { Text(unit == "deg" ? "°" : "mm") }
+                    .accessibilityLabel(unit == "mm" ? "Dimension in " + measures.symbol : unit == "deg" ? "Angle in degrees" : "Ratio")
+                if unit != "ratio" { Text(unit == "deg" ? "°" : measures.symbol) }
+            }
+            if unit == "mm" && measures == .imperial, let value {
+                Text("Preview at " + value.formatted() + " mm · 0.001 mm precision").font(.caption)
             }
             if let limits, limits.count == 2 {
-                Text(limits.map { $0.formatted() }.joined(separator: " to ")).font(.caption)
-                    .foregroundStyle(.secondary).accessibilityLabel("Limits \(limits[0]) to \(limits[1])")
+                Text(limits.map { unit == "mm" ? measures.length($0) : $0.formatted() }.joined(separator: " to ")).font(.caption)
+                    .foregroundStyle(.secondary)
             }
             HStack {
                 Spacer()

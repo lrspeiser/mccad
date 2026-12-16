@@ -54,6 +54,7 @@ struct UpdateSettings: View {
 
     var body: some View {
         Form {
+            UnitsPicker()
             Toggle("Check for updates automatically", isOn: Binding(
                 get: { updates.checksAutomatically }, set: updates.setAutomaticChecks))
             Toggle("Download and install updates automatically", isOn: Binding(

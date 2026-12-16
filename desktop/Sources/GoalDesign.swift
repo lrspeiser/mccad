@@ -43,9 +43,10 @@ struct GoalReview: Codable {
         let diameter_mm, bore_mm, center_material_mm, distance_to_bore_mm: Double
         let entry, point: [Double]
         var title: String {
-            let hole = "Ø\(goalMM(diameter_mm)) → Ø\(goalMM(bore_mm)) mm"
+            let display = DisplayUnits.preferred
+            let hole = "Ø\(display.number(diameter_mm)) → Ø\(display.length(bore_mm))"
             return kind == "open_into_bore" ? "\(id)  ·  \(hole)  ·  Open" :
-                "\(id)  ·  \(hole)  ·  \(goalMM(center_material_mm)) mm of material"
+                "\(id)  ·  \(hole)  ·  \(display.length(center_material_mm)) of material"
         }
     }
     struct Access: Codable { let status: String; let scope: String }
@@ -82,6 +83,7 @@ enum GoalArea: String, CaseIterable, Identifiable {
 }
 
 struct GoalStudio: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var chat: CADChatState
     @ObservedObject var workflow: WorkflowState
     let provider: CADChatProvider
@@ -322,7 +324,7 @@ struct GoalStudio: View {
                 HStack{
                     VStack(alignment:.leading) {
                         Label(flag.title,systemImage:"exclamationmark.triangle").foregroundStyle(.orange)
-                        Text("Location in mm · "+flag.point.map(goalMM).joined(separator:", ")).font(.caption).textSelection(.enabled)
+                        Text("Location in "+measures.symbol+" · "+flag.point.map(measures.number).joined(separator:", ")).font(.caption).textSelection(.enabled)
                     }
                     Spacer()
                     Button("Review in chat"){

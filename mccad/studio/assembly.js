@@ -64,7 +64,12 @@ function rpc(action, body = {}) {
 }
 const call = (op, body = {}) =>
   rpc('assembly', { board: { op, revision: scene?.revision || 0, view, ...body } });
-const fmt = (n) => Number(n).toFixed(2),
+let lengthUnit = window.outpaceUnits === 'imperial' ? 'in' : 'mm';
+window.setOutpaceUnits = (choice) => {
+  lengthUnit = choice === 'imperial' ? 'in' : 'mm';
+  if (scene) { overlay(); refresh(); }
+};
+const fmt = (n) => lengthUnit === 'in' ? (n / 25.4).toFixed(3) : Number(n).toFixed(2),
   waiting = () => waits.has(scene?.job?.status),
   selected = (id, key) => key && (id === key || id.startsWith(key + '.'));
 const message = (title, text, cls = '') =>
@@ -781,7 +786,7 @@ function overlay() {
         (ly + 7) +
         '" fill="#93fadd" text-anchor="middle" font-size="22" font-weight="700">' +
         fmt(amount) +
-        ' mm</text>';
+        ' ' + lengthUnit + '</text>';
     }
     out += '<circle cx="' + x + '" cy="' + y + '" r="9" fill="#ffb455" stroke="#101d30" stroke-width="4"/>';
   }
@@ -793,7 +798,7 @@ function overlay() {
       : '→ ' + units[u] + '   ↑ ' + units[v] + '    ·    ' + units[w] + ' locked';
   $('scale').textContent =
     fmt((cam.span * $('ink').clientWidth) / Math.min($('ink').clientWidth, $('ink').clientHeight)) +
-    ' mm across';
+    ' ' + lengthUnit + ' across';
 }
 let inspectionKey, placementStudy;
 function updateInspector() {
@@ -990,7 +995,7 @@ function refresh() {
     const a = last.edit,
       r = last.receipt;
     text += message(
-      'Moved · ' + fmt(a.distance) + ' mm',
+      'Moved · ' + fmt(a.distance) + ' ' + lengthUnit,
       esc(a.name) +
         '<br><small>' +
         a.members.length +
@@ -1025,7 +1030,7 @@ function refresh() {
       'choice',
     );
     text += message(
-      'Move ' + fmt(m.distance) + ' mm',
+      'Move ' + fmt(m.distance) + ' ' + lengthUnit,
       '<div id="delta">' +
         m.delta
           .map(

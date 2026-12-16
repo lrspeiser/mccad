@@ -115,6 +115,7 @@ struct ValidationEvidence {
 }
 
 struct ValidationPanel: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var review: ReviewState
     let electrical: Bool
 
@@ -170,7 +171,7 @@ struct ValidationPanel: View {
         result(plan.summary.passed ? "Model checks passed" : "Wiring blocked", plan.summary.passed)
         Text("Travel · " + plan.summary.travel.replacingOccurrences(of: "_", with: " "))
         if let length = plan.summary.conductor_mm, let loss = plan.summary.loss_w {
-            Text(String(format: "%.1f mm conductor · %.3f W loss", length, loss)).font(.callout)
+            Text(measures.length(length) + String(format: " conductor · %.3f W loss", loss)).font(.callout)
         }
         let normal = evidence.prefix + "wired.glb"
         let collision = evidence.prefix + "travel-witness.glb"
@@ -192,9 +193,9 @@ struct ValidationPanel: View {
                 Button { review.highlight(["wire_" + key]) } label: {
                     Label(key + " · " + cable.from + " → " + cable.to, systemImage: "cable.connector")
                 }.buttonStyle(.link)
-                Text(String(format: "%.2f mm routed", cable.length_mm))
+                Text(measures.length(cable.length_mm) + " routed")
                 if let row = plan.power?.schedule.first(where: { $0.device == cable.device }) {
-                    Text(String(format: "2 × %.1f mm cut · %.2f A · %.2f V", row.pair_cut_each_mm, row.current_a, row.voltage_v)).font(.caption)
+                    Text("2 × " + measures.length(row.pair_cut_each_mm) + String(format: " cut · %.2f A · %.2f V", row.current_a, row.voltage_v)).font(.caption)
                 }
             }
         }
@@ -212,9 +213,9 @@ struct ValidationPanel: View {
             Button("Setup \(station.station) · \(station.orientation) · \(station.status)") {
                 review.showReviewScene(station.scene)
             }.disabled(!evidence.scenes.contains(station.scene))
-            Text(String(format: "%.2f mm³ remaining", station.remaining_mm3)).font(.callout)
+            Text(measures.volume(station.remaining_mm3) + " remaining").font(.callout)
             if let extra = station.uncut_upper_mm3, let gouge = station.gouge_upper_mm3 {
-                Text(String(format: "Uncut ≤ %.2f mm³ · Gouge ≤ %.2f mm³", extra, gouge)).font(.caption)
+                Text("Uncut ≤ \(measures.volume(extra)) · Gouge ≤ \(measures.volume(gouge))").font(.caption)
             }
         }
         ForEach(plan.issues.indices, id: \.self) { i in
@@ -227,6 +228,7 @@ struct ValidationPanel: View {
 }
 
 private struct RobotResults: View {
+    @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var review: ReviewState
     let study: ValidationEvidence.Comparison
     private var showing: String { review.alternateScene ?? (study.display + ".glb") }
@@ -236,8 +238,8 @@ private struct RobotResults: View {
             Text("Robot comparison").font(.headline)
             let m = study.mission
             Text(String(format: "%.1f m sprint · %.0f° turn · %d drive scenarios", m.distance_m, m.turn_deg, study.drive_trials))
-            if let w = m.max_width_mm { Text(String(format: "Width ≤ %.1f mm", w)) }
-            if let h = m.min_target_top_mm { Text(String(format: "Load top ≥ %.1f mm", h)) }
+            if let w = m.max_width_mm { Text("Width ≤ " + measures.length(w)) }
+            if let h = m.min_target_top_mm { Text("Load top ≥ " + measures.length(h)) }
             if let s = m.max_sprint_s { Text(String(format: "Sprint ≤ %.2f s", s)) }
             if study.recommendation == nil { Text("No candidate passes all gates").foregroundStyle(.orange) }
             ForEach(study.cases) { row in
@@ -254,11 +256,11 @@ private struct RobotResults: View {
                 }.buttonStyle(.link).disabled(row.viewer_file == nil)
                 if row.id == study.recommendation { Text("Recommended under these assumptions").foregroundStyle(.teal) }
                 if let kg = row.mass_kg, let w = row.width_mm {
-                    Text(String(format: "%.2f kg · %.1f mm wide", kg, w))
+                    Text("\(measures.mass(kg)) · \(measures.length(w)) wide")
                 }
-                if let h = row.target_top_mm { Text(String(format: "%.1f mm load top", h)) }
+                if let h = row.target_top_mm { Text(measures.length(h) + " load top") }
                 if let count = row.collision_count { Text("\(count) interferences") }
-                if let gap = row.seat_gap_mm { Text(String(format: "%.3f mm mount gap", gap)) }
+                if let gap = row.seat_gap_mm { Text(measures.length(gap) + " mount gap") }
                 if let stop = row.ideal_stop_m { Text(String(format: "%.2f m ideal braking distance", stop)) }
                 if showing == row.viewer_file {
                     Button("Show this STEP in Finder") { review.showSTEP() }.controlSize(.small)

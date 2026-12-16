@@ -12,6 +12,7 @@ extension ReviewItem {
 }
 
 struct LayoutComparison: View {
+    let measures: DisplayUnits
     let study: GoalStudy
     let key: CADProjectKey
     let models: [ReviewItem]
@@ -27,7 +28,7 @@ struct LayoutComparison: View {
                 Text(notice).foregroundStyle(OutpacePalette.teal).padding(9)
             }
             if let page {
-                ComparisonWebPage(html: page, action: handle)
+                ComparisonWebPage(measures: measures, html: page, action: handle)
                     .accessibilityLabel("Compare layouts")
             } else if let issue {
                 ContentUnavailableView("Comparison unavailable", systemImage: "square.on.square",
@@ -51,8 +52,8 @@ struct LayoutComparison: View {
         guard let row = study.summary.finalists.first(where: { $0.id == candidate }) else { return }
         switch action {
         case "draft":
-            draft("Develop layout \(row.id) (\(row.name)) into a working mechanism. Start with the limiting stage, show actual parts and interfaces, and tell me which dimensions you need from me. Keep estimates separate from measured results. Show a preview before applying.")
-            notice = "Added a request to chat. Edit it and press Send when ready."
+            draft("Develop layout \(row.id) (\(row.name)) into a working mechanism. Start with the limiting stage. Use our goals and references. Show actual parts, interfaces and a way to test them. Ask me one question at a time when a choice affects the design. Use \(DisplayUnits.preferred.rawValue) units. Preview before applying.")
+            notice = "Draft ready in chat. Review and send."
         case "blocks":
             if let model = models.first(where: { $0.layoutCandidate(in: study, project: key) == row.id }) {
                 open(model.id)
@@ -65,9 +66,11 @@ struct LayoutComparison: View {
 }
 
 private struct ComparisonWebPage: NSViewRepresentable {
+    let measures: DisplayUnits
     let html: String
     let action: (String, String) -> Void
     @MainActor final class Bridge: NSObject, WKScriptMessageHandler {
+        var lastUnits: DisplayUnits?
         var action: ((String, String) -> Void)?
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame, message.webView?.url?.absoluteString == "about:blank",
@@ -79,6 +82,8 @@ private struct ComparisonWebPage: NSViewRepresentable {
     func makeCoordinator() -> Bridge { Bridge() }
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.userContentController.addUserScript(measures.bootstrap)
+        context.coordinator.lastUnits = measures
         config.websiteDataStore = .nonPersistent()
         config.userContentController.add(context.coordinator, name: "layoutAction")
         context.coordinator.action = action
@@ -88,6 +93,10 @@ private struct ComparisonWebPage: NSViewRepresentable {
         return web
     }
     func updateNSView(_ web: WKWebView, context: Context) {
+        if context.coordinator.lastUnits != measures {
+            context.coordinator.lastUnits = measures
+            measures.apply(to: web)
+        }
         context.coordinator.action = action
     }
     static func dismantleNSView(_ web: WKWebView, coordinator: Bridge) {
