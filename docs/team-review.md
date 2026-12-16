@@ -13,6 +13,12 @@ A project owner can invite viewers, editors and release approvers to a McCAD ser
 
 Each team credential is scoped to one project. The server records invitation, redemption, revocation, review, revision conflict, file and authorization events under that project. The audit omits credential values and comment text. A revocation blocks subsequent requests using that credential. A member retains files they already checked out.
 
+## Carry review comments through changes
+
+Call `review_comment` with `{"review":{"action":"list","revision":"<sha256>","include_ancestors":true}}` over the team connector. The response includes both merge parents. Each comment retains its original revision and author. An anchor is marked `unchanged`, `changed` or `missing` using its feature or occurrence fingerprint. Project-level comments use `project`. With the flag omitted, only the requested revision appears.
+
+If two branches modify one named cutting tool, McCAD treats its location and dimensions as one choice. In `revision_merge_preview`, select the whole tool at the returned path and recheck the resulting geometry. Applying the merge requires the same two pinned branch heads.
+
 ## Host the service
 
 Bootstrap an administrator on the server in a private workspace. Names in this example use `sensor-fixture` for the project and `owner` for the administrator.

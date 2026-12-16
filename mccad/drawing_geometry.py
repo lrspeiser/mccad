@@ -13,6 +13,7 @@ from OCP.HLRAlgo import HLRAlgo_Projector
 from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
 
 from .cad_reopen import reopen
+from .opening_checks import measure_pattern
 from .packages import save, sha
 from .solids import extents
 from .study import digest
@@ -223,6 +224,7 @@ def analyze(spec, index, parts, placed):
         "spans_mm": nominal,
         "span_checks": checks,
         "openings": openings,
+        "opening_inspection": measure_pattern(spec.get("opening_checks"), openings),
         "section": None
         if section is None
         else spec["section"] | {"closed_loops": len(section.Wires())},
@@ -247,8 +249,10 @@ def draw(root):
     )
     if payload["planned_sha256"] and payload["planned_sha256"] != plan_sha:
         raise ValueError("Drawing inputs changed since the checked plan")
+    inspections = [s["opening_inspection"] for s in measured if s["opening_inspection"]]
     report = {
         "version": "drawing.v1",
+        "opening_checks_passed": all(row["passed"] for row in inspections) if inspections else None,
         "source": pin,
         "plan_sha256": plan_sha,
         "unit": "mm",
@@ -260,6 +264,7 @@ def draw(root):
             1
             + (spec["section"] is not None)
             + math.ceil(len(item["openings"]) / 24)
+            + math.ceil(len(spec.get("opening_checks", [])) / 20)
             + bool(spec["notes"] and not spec["section"] and not item["openings"])
             for spec, item in zip(sheets, measured, strict=True)
         ),
@@ -288,6 +293,7 @@ def draw(root):
                     info["section"]["dxf_readback"] = section_dxf(root / name, section)
                 pdf.section(spec, info, section, list(curves(section.Edges())))
             pdf.openings(spec, info)
+            pdf.inspection(spec, info)
         pdf.finish()
     save(root, "drawing-report.json", report)
 

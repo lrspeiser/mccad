@@ -164,7 +164,15 @@ def test_budget_and_worker_failure_do_not_commit(monkeypatch, tmp_path):
         synthesize(req)
     with pytest.raises(Missing):
         read(Read(project=req.project))
-    assert not any(p.is_dir() for p in (tmp_path / "v2").iterdir())
+    checkpoints = [p for p in (tmp_path / "v2").iterdir() if p.is_dir()]
+    assert checkpoints and result["attempts"][0]["checkpoint"]["run"] in {
+        p.name for p in checkpoints
+    }
+    for folder in checkpoints:
+        info = json.loads((folder / "manifest.json").read_text())
+        assert info["status"] == "preview" and info["iteration_phase"] == "fit"
+        assert info["rejected"] == ["test"] and not info["can_commit"]
+        assert "assembly.glb" in info["sha256"] and "trial.json" in info["sha256"]
     with pytest.raises(ArithmeticError):
         Check("test", float("nan"), 0).evidence()
 

@@ -1,6 +1,6 @@
 tool,status,milestone,area,effect,roadmap_ids,contract
 assembly_review,available,Current,Exchange,read,CAD-02,"Page installed assembly occurrences, source validity, poses and GLB/STEP handles."
-assembly_edit,available,Current,Assembly,variant,CAD-06 CAD-07,"Preview or publish ordered placement, suppress, insert and replace operations."
+assembly_edit,available,Current,Assembly,variant,CAD-06 CAD-07,"Preview or publish placement, suppression, insertion, replacement and straight through-bore edits."
 assembly_revision,available,Current,Assembly,read,CAD-09,Read an immutable imported-assembly revision by signed identifier.
 assembly_match,available,Current,Exchange,preview,CAD-02 CAD-06,Propose occurrence identity mappings between imported revisions.
 assembly_layout,available,Current,Assembly,artifact,CAD-07,Capture explicit joints and keep-outs with sampled pose evidence.
@@ -100,6 +100,7 @@ fabrication_packet,available,Current,Delivery,artifact,REL-02,"Build per-process
 release_preflight,available,Current,Release,artifact,REL-04 REL-02,"Check the selected release profile and explain failing evidence, missing files or unresolved issues."
 release_authorize,available,Current,Release,authorize,REL-04,"Record approver identity, scope, required evidence and the signed artifact digest."
 release_publish,available,Current,Release,release,REL-04,Freeze an approved immutable package for the stated profile and link its approval evidence.
+cam_sequence,available,Current,Fabrication,artifact,REL-03,Simulate indexed workholding setups and follow actual stock across orientations.
 cam_setup_plan,available,M4,Fabrication,preview,REL-03,"Pin a target solid, metric stock, workholding, tool, machine travel and LinuxCNC postprocessor."
 cam_simulate,available,M4,Fabrication,artifact,REL-03,"Sweep a bounded three-axis toolpath, compare remaining stock and check travel, runout and collisions."
 cam_post,available,M4,Fabrication,release,REL-03 REL-04,"Produce a matching LinuxCNC program after an authorized reviewer signs the simulated output digest."
@@ -135,3 +136,53 @@ workflow_attachment_remove,available,Current,Project,write,APP-03,Detach a proje
 workflow_analyze,available,Current,Project,write,APP-03,Structure project notes documents and pictures using the signed-in ChatGPT account.
 workflow_save_review,available,Current,Project,write,APP-03,Save structured requirements concepts and validation plans.
 workflow_link_evidence,available,Current,Project,write,APP-03,Link verified CAD evidence to a concept.
+workflow_decision,available,Current,Project,write,APP-03,Ask one question after CAD and record the user's answer.
+project_parts,available,Current,Sourcing,read,BUY-02,Read CAD parts and refresh exact storefront offers for a signed result.
+workflow_activity_append,available,Current,Project,write,APP-03,Link an external agent update and signed CAD to project chat.
+workflow_focus,available,Current,Viewer,local,APP-03,Open a workflow panel on the connected Mac.
+project_timeline,available,Current,Project,read,APP-03,Read checkpoints options workflow changes and accepted revisions.
+engineering_review,available,Current,Engineering,variant,APP-03 OPT-01,"Compare signed CAD revisions and inspect measured checks, electrical plans, power cases and terrain assumptions."
+circuit_power_budget,available,Current,Electrical,read,ECAD-01,Calculate constant-current voltage drop and losses from explicit inputs.
+agent_session_start,available,Current,Design,variant,APP-03,"Open the native chat tools on a pinned project with a scoped brief."
+agent_session_tool,available,Current,Design,variant,APP-03,"Discover a chat action schema or invoke it in a pinned external session."
+four_bar_solve,available,Current,Assembly,read,CAD-07,"Solve sampled planar four-bar poses and return editable link geometry."
+harness_tree_solve,available,Current,Electrical,read,ECAD-01,"Evaluate shared supply and return conductors in a DC distribution tree."
+harness_assembly,available,Current,Electronics,artifact,ECAD-01,Check a paired DC tree on a revision including local terminal pins and equipment travel.
+agent_session_handoff,available,Current,Design,variant,APP-03,"Stage checked session options in a new Mac project conversation without overwriting existing chat."
+four_bar_travel,available,Current,Assembly,read,CAD-07,"Checking continuous linkage travel and pivot interference."
+profile_compose,available,Current,Design,read,CAD-03,"Composing editable through cuts and pocket loops."
+revision_recheck,available,Current,Design,variant,CAD-01,"Rebuild geometry and review evidence on one accepted revision."
+eda_route,available,Current,Electronics,variant,EDA-01,"Routing front copper between named KiCad pads."
+joint_compare,available,Current,Analysis,artifact,ENG-02 BUY-01,"Compare substitute hardware on the same CAD and reprice matched quantities."
+review_history,available,Current,Review,read,CAD-09 APP-03,Find signed machining and wiring reviews and rejected checked edits by revision.
+image_trace,available,Current,Modeling,artifact,CAD-01,"Tracing editable features from a project picture or drawing"
+image_to_cad,available,Current,Modeling,artifact,CAD-01,"Building STEP and checking its projection against the reference"
+robot_subsystems,available,Current,Design studies,artifact,OPT-01,"Classifying mechanisms and checking STEP references"
+robot_field,available,Current,Design studies,artifact,OPT-01,"Replaying full-field routes and coral scoring"
+robot_mount_check,available,Current,Design studies,artifact,OPT-01,"Checking rails under cyclic load"
+robot_articulate,available,Current,Design studies,artifact,OPT-01,"Screen intake hinge travel and piece transfer"
+robot_motion_pose,available,Current,Design studies,artifact,OPT-01,"Export a sampled intake pose"
+robot_motion_compare,available,Current,Design studies,read,OPT-01,"Compare articulated robot traces"
+material_identify,available,Current,Design studies,artifact,OPT-01,"Fit contact laws from compression and rebound tests"
+roller_survey,available,Current,Design studies,artifact,OPT-01,"Extract and check installed roller contact geometry."
+roller_replay,available,Current,Design studies,artifact,OPT-01,"Check a recorded simulation at finer steps and compare its installed guide."
+roller_recovery,available,Current,Design studies,artifact,OPT-01,"Check spontaneous and commanded restarts with angled wheels and installed contact surfaces."
+roller_redesign,available,Current,Design studies,artifact,OPT-01,"Search guide profiles and verify STEP fit and held-out transfer behavior."
+roller_compare,available,Current,Design studies,artifact,OPT-01,"Compare guides with measured roller contacts and inspect installed clearances."
+transfer_3d,available,Current,Design studies,artifact,OPT-01,"Compare 3D transport with actual trajectories"
+stereo_reconstruct,available,Current,Design studies,artifact,OPT-01,"Triangulate registered camera tracks"
+transfer_redesign,available,Current,Design studies,artifact,OPT-01,"Search motion and roller hardware options"
+drive_redesign,available,Current,Design studies,artifact,OPT-01,"Size transmissions shafts bearings and levers"
+guide_observe,available,Current,Design studies,artifact,OPT-01,"Measure station crossings in footage"
+guide_study,available,Current,Design studies,artifact,OPT-01,"Fit and compare paths and export guide solids"
+video_rig,available,Current,Design studies,artifact,OPT-01,"Register hole patterns and track planar linked assemblies"
+video_signals,available,Current,Design studies,artifact,OPT-01,"Synchronize telemetry and compare recorded motion"
+video_inspect,available,Current,Design studies,artifact,OPT-01,"Get timestamped frames from a registered recording"
+video_track,available,Current,Design studies,artifact,OPT-01,"Follow products and compare travel with STEP"
+video_replay,available,Current,Design studies,artifact,OPT-01,"Render annotated evidence from a tracking run"
+robot_video_review,available,Current,Design studies,read,OPT-01,"Review timed video annotations"
+robot_hybrid_study,available,Current,Design studies,artifact,OPT-01,"Generating and comparing intake swaps"
+robot_hybrid_export,available,Current,Design studies,artifact,OPT-01,"Rebuilding a cross-team hybrid from source CAD"
+robot_compare,available,Current,Design studies,artifact,OPT-01,"Comparing robot hardware and hybrid candidates"
+robot_inputs,available,Current,Design studies,artifact,OPT-01,"Reading stored robot designs and identifying swappable groups"
+robot_hybrid_preview,available,Current,Design studies,artifact,OPT-01,"Rebuilding a tested hybrid as an editable design"

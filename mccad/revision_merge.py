@@ -56,7 +56,8 @@ def visible(value):
 
 
 class FieldMerge:
-    def __init__(self, resolutions):
+    def __init__(self, resolutions, cut_tools=()):
+        self.cut_tools = cut_tools
         self.resolutions = resolutions
         self.used = set()
         self.conflicts = []
@@ -80,6 +81,14 @@ class FieldMerge:
             return target
         if target == base:
             return source
+        if (
+            len(path) == 4
+            and path[:3] == ("source", "graph", "features")
+            and path[3] in self.cut_tools
+        ):
+            # A location and a diameter can be independent JSON fields on the
+            # same machined surface. Preserve either authored tool as a unit.
+            return self.choose(path, base, target, source)
         if all(isinstance(item, dict) for item in (base, target, source)):
             result = {}
             for key in sorted(base.keys() | target.keys() | source.keys()):
@@ -119,7 +128,13 @@ class FieldMerge:
 
 def merge_records(db, request, target, source):
     base = common_base(db, request.project, target["revision"], source["revision"])
-    merge = FieldMerge(request.resolutions)
+    tools = {
+        feature["tool"]
+        for record in (base, target, source)
+        for feature in record["plan"]["model"]["features"].values()
+        if feature["op"] == "cut"
+    }
+    merge = FieldMerge(request.resolutions, tools)
     old, ours, theirs = (record["source"] for record in (base, target, source))
     if (
         len({item["kind"] for item in (old, ours, theirs)}) > 1

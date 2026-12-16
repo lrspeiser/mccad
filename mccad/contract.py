@@ -2,17 +2,21 @@
 
 import json
 
+from pydantic.json_schema import models_json_schema
+
 from .cad_ingest import UploadSource
 from .http import COMMANDS
-from .revisions import ROOT
+from .revisions import ROOT, Replace
 
 
 def definition():
-    schemas = {}
-    for cls in dict.fromkeys(cls for cls, _ in COMMANDS.values()):
-        schema = cls.model_json_schema(ref_template="#/components/schemas/{model}")
-        schemas.update(schema.pop("$defs", {}))
-        schemas[cls.__name__] = schema
+    # Let Pydantic resolve names across all routes together. A team comment
+    # Anchor, for example, cannot overwrite the point constraint of a sketch.
+    types = dict.fromkeys([Replace, *[cls for cls, _ in COMMANDS.values()]])
+    refs, shared = models_json_schema(
+        [(cls, "validation") for cls in types], ref_template="#/components/schemas/{model}"
+    )
+    schemas = shared["$defs"]
     obj = {"type": "object"}
     schemas["OperationResult"] = obj
     schemas["AssemblyResult"] = {
@@ -73,13 +77,16 @@ def definition():
     }
 
     graph = json.loads(
-        (ROOT / "contracts/model.json").read_text().replace("#/$defs/", "#/components/schemas/")
+        (ROOT / "contracts/model.json")
+        .read_text()
+        .replace("#/$defs/", "#/components/schemas/Model__")
     )
     graph.pop("$schema")
-    schemas.update(graph.pop("$defs"))
+    schemas.update({"Model__" + name: item for name, item in graph.pop("$defs").items()})
     schemas["Model"] = graph
     schemas["Custom"]["properties"]["graph"] = {"$ref": "#/components/schemas/Model"}
-    schemas["Replace"]["properties"]["value"] = {"$ref": "#/components/schemas/Feature"}
+    replace_name = refs[Replace, "validation"]["$ref"].rsplit("/", 1)[1]
+    schemas[replace_name]["properties"]["value"] = {"$ref": "#/components/schemas/Model__Feature"}
     schemas["Revision"] = {
         **obj,
         "required": ["project", "revision", "source", "parent", "changed"],
@@ -305,6 +312,49 @@ def definition():
         }
     }
     for name, op, res in (
+        ("/v2/agent/start", "agentSessionStart", "OperationResult"),
+        ("/v2/agent/tool", "agentSessionTool", "OperationResult"),
+        ("/v2/assembly/four-bar", "fourBarSolve", "OperationResult"),
+        ("/v2/electrical/harness-tree", "harnessTreeSolve", "OperationResult"),
+        ("/v2/electrical/harness-assembly", "harnessAssembly", "OperationResult"),
+        ("/v2/agent/handoff", "agentSessionHandoff", "OperationResult"),
+        ("/v2/assembly/four-bar/travel", "fourBarTravel", "OperationResult"),
+        ("/v2/sketch/profile", "profileCompose", "OperationResult"),
+        ("/v2/review/history", "reviewHistory", "OperationResult"),
+        ("/v2/picture/trace", "imageTrace", "OperationResult"),
+        ("/v2/picture/preview", "imageToCad", "OperationResult"),
+        ("/v2/robots/subsystems", "robotSubsystems", "OperationResult"),
+        ("/v2/robots/field", "robotField", "OperationResult"),
+        ("/v2/robots/mount", "robotMountCheck", "OperationResult"),
+        ("/v2/robots/articulate", "robotArticulate", "OperationResult"),
+        ("/v2/robots/motion/pose", "robotMotionPose", "OperationResult"),
+        ("/v2/robots/motion/compare", "robotMotionCompare", "OperationResult"),
+        ("/v2/roller/survey", "rollerSurvey", "OperationResult"),
+        ("/v2/roller/replay", "rollerReplay", "OperationResult"),
+        ("/v2/roller/recovery", "rollerRecovery", "OperationResult"),
+        ("/v2/roller/redesign", "rollerRedesign", "OperationResult"),
+        ("/v2/roller/compare", "rollerCompare", "OperationResult"),
+        ("/v2/material/identify", "materialIdentify", "OperationResult"),
+        ("/v2/transfer/3d", "transfer3D", "OperationResult"),
+        ("/v2/stereo/reconstruct", "stereoReconstruct", "OperationResult"),
+        ("/v2/transfer/redesign", "transferRedesign", "OperationResult"),
+        ("/v2/drive/redesign", "driveRedesign", "OperationResult"),
+        ("/v2/guide/observe", "guideObserve", "OperationResult"),
+        ("/v2/guide/study", "guideStudy", "OperationResult"),
+        ("/v2/video/rig", "videoRig", "OperationResult"),
+        ("/v2/video/signals", "videoSignals", "OperationResult"),
+        ("/v2/video/inspect", "videoInspect", "OperationResult"),
+        ("/v2/video/track", "videoTrack", "OperationResult"),
+        ("/v2/video/replay", "videoReplay", "OperationResult"),
+        ("/v2/robots/video/review", "robotVideoReview", "OperationResult"),
+        ("/v2/robots/fleet", "robotHybridStudy", "OperationResult"),
+        ("/v2/robots/export", "robotHybridExport", "OperationResult"),
+        ("/v2/robots/compare", "robotCompare", "OperationResult"),
+        ("/v2/robots/inputs", "robotInputs", "OperationResult"),
+        ("/v2/robots/hybrid", "robotHybridPreview", "OperationResult"),
+        ("/v2/revisions/recheck", "revisionRecheck", "OperationResult"),
+        ("/v2/eda/route", "edaRoute", "OperationResult"),
+        ("/v2/analysis/joint/compare", "jointCompare", "OperationResult"),
         ("/v1/screen", "studyScreen", "ScreenResult"),
         ("/v1/build", "candidateBuild", "Manifest"),
         ("/v2/synthesize", "designSynthesize", "Decision"),
@@ -336,6 +386,7 @@ def definition():
         ("/v2/cad/import", "cadImport", "AssemblyResult"),
         ("/v2/cad/export", "cadExport", "OperationResult"),
         ("/v2/cad/heal", "cadHeal", "OperationResult"),
+        ("/v2/cam/sequence", "camSequence", "OperationResult"),
         ("/v2/cam/setup", "camSetupPlan", "OperationResult"),
         ("/v2/cam/simulate", "camSimulate", "OperationResult"),
         ("/v2/cam/post", "camPost", "OperationResult"),
@@ -379,10 +430,17 @@ def definition():
         ("/v2/workflow/attachments/remove", "workflowAttachmentRemove", "OperationResult"),
         ("/v2/workflow/analyze", "workflowAnalyze", "OperationResult"),
         ("/v2/workflow/review", "workflowSaveReview", "OperationResult"),
+        ("/v2/workflow/activity", "workflowActivityAppend", "OperationResult"),
+        ("/v2/workflow/focus", "workflowFocus", "OperationResult"),
+        ("/v2/workflow/decision", "workflowDecision", "OperationResult"),
+        ("/v2/engineering/review", "engineeringReview", "OperationResult"),
+        ("/v2/electrical/power", "circuitPowerBudget", "OperationResult"),
+        ("/v2/parts/estimate", "projectPartsEstimate", "OperationResult"),
         ("/v2/workflow/evidence", "workflowLinkEvidence", "OperationResult"),
         ("/v2/design/checkpoints/preview", "designIterationPreview", "ChangePreview"),
         ("/v2/design/review/preview", "designReviewPreview", "ChangePreview"),
         ("/v2/design/preview/read", "designPreviewRead", "OperationResult"),
+        ("/v2/projects/timeline", "projectTimeline", "OperationResult"),
         ("/v2/projects/chat/list", "projectChatList", "OperationResult"),
         ("/v2/projects/chat/read", "projectChatRead", "OperationResult"),
         ("/v2/viewer/open", "viewerOpen", "OperationResult"),
@@ -436,7 +494,7 @@ def definition():
         ("/v2/geometry/resolve", "referenceResolve", "OperationResult"),
         ("/v2/review/issues", "issueList", "OperationResult"),
     ):
-        req = COMMANDS[name][0].__name__
+        req = refs[COMMANDS[name][0], "validation"]["$ref"].rsplit("/", 1)[1]
         paths[name] = {
             "post": {
                 "operationId": op,

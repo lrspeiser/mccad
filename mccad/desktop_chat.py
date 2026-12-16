@@ -7,6 +7,7 @@ import re
 import signal
 import sys
 import time
+from contextlib import suppress
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -17,6 +18,7 @@ from pydantic import Field, TypeAdapter, ValidationError
 
 from .brief_checks import scope_for
 from .change import Accept, accept
+from .chat_agent import PREVIEW_TOOLS
 from .chat_iterations import Candidate, read_candidate
 from .chat_tools import Context, is_plate, turn_path
 from .chat_trace import ChatTrace
@@ -24,7 +26,13 @@ from .chatgpt_account import AccountStore, manage_account, require_pilot
 from .chatgpt_chat import chatgpt_turn
 from .codex_chat import codex_turn
 from .delivery import BundleRef
-from .design_workflow import WorkflowProject, review_inputs, workflow_read
+from .design_workflow import (
+    WorkflowDecision,
+    WorkflowProject,
+    review_inputs,
+    workflow_decision,
+    workflow_read,
+)
 from .desktop_bridge import Present, desktop_present
 from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
@@ -65,6 +73,7 @@ class Prompt(Strict):
     brief: str = Field(default="", max_length=3000)
     candidate: Candidate | None = None
     workflow_review: bool = False
+    answer_question: str | None = Field(default=None, max_length=280)
 
 
 class DimensionPreview(Strict):
@@ -109,6 +118,8 @@ def emit(event, **payload):
     if trace:
         if event in {
             "status",
+            "attached",
+            "engineering",
             "tool_start",
             "tool_finish",
             "error",
@@ -180,23 +191,23 @@ def parameters(text, design):
 
 
 class TracedSession(ClientSession):
+    report_event = staticmethod(emit)
+
     async def call_tool(self, name, *args, **kwargs):
         started = time.monotonic()
-        if trace:
-            trace.write("tool_start", tool=name)
+        self.report_event("tool_start", tool=name)
         outcome = "failed"
         try:
             answer = await super().call_tool(name, *args, **kwargs)
             outcome = "failed" if answer.isError else "completed"
             return answer
         finally:
-            if trace:
-                trace.write(
-                    "tool_finish",
-                    tool=name,
-                    outcome=outcome,
-                    elapsed_ms=round((time.monotonic() - started) * 1000),
-                )
+            self.report_event(
+                "tool_finish",
+                tool=name,
+                outcome=outcome,
+                elapsed_ms=round((time.monotonic() - started) * 1000),
+            )
 
 
 async def chat_turn(request: Prompt | EditPreview, command, args, respond=emit):
@@ -204,6 +215,7 @@ async def chat_turn(request: Prompt | EditPreview, command, args, respond=emit):
         command=command, args=args, env={"MCCAD_OUT": os.getenv("MCCAD_OUT", "out")}
     )
     async with stdio_client(params) as (reader, writer), TracedSession(reader, writer) as session:
+        session.report_event = respond
         await session.initialize()
         if isinstance(request, DimensionPreview):
             await dimension_turn(request, session)
@@ -281,9 +293,17 @@ async def local_turn(request, session):
 def apply(request: Apply):
     folder = turn_path(request.turn)
     context = Context.model_validate_json((folder / "context.json").read_bytes())
+    workflow = workflow_read(WorkflowProject(project=context.project, branch=context.branch))
     option = json.loads((folder / f"option-{request.option}.json").read_text())
     _, manifest, _, _ = verified_manifest(option["handle"])
-    if (folder / "brief-scope.json").is_file():
+    restoring = manifest.get("restored_from") and manifest.get("review_mode") == "geometry"
+    if workflow.get("decision") and not restoring:
+        raise ValueError("Answer the pending design decision before applying this draft")
+    if not restoring and option.get("brief_version") not in {None, workflow["brief_version"]}:
+        raise ValueError(
+            "The project brief changed. Ask CAD Chat to recheck this option before applying it."
+        )
+    if (folder / "brief-scope.json").is_file() and not restoring:
         if manifest.get("brief_checks", {}).get("status") != "passed":
             raise ValueError(
                 "BRIEF_CHECKS: resolve the failed or unverified requirements before applying"
@@ -325,11 +345,56 @@ def apply(request: Apply):
     emit("published", run=bundle["run"])
 
 
+def attach_current(request: Prompt) -> Prompt:
+    """Recover missing native context once, before giving tools an immutable base."""
+    from .project_parts import json_file, stored_result
+
+    context = request.context
+    if context.base or request.candidate:
+        return request
+    try:
+        current = read(Read(project=context.project, branch=context.branch))
+    except Missing:
+        return request
+    if context.viewed_run:
+        root, manifest = stored_result(context.viewed_run)
+        provenance = json_file(root, manifest, "provenance.json", {})
+        if (
+            manifest.get("status") == "preview"
+            or provenance.get("project") != context.project
+            or manifest.get("branch", "main") != context.branch
+            or manifest.get("revision") != current["revision"]
+            or provenance.get("revision") != current["revision"]
+        ):
+            raise ValueError(
+                "This view is not the current CAD. Open the latest revision in History before editing."
+            )
+    pinned = context.model_copy(update={"base": current["revision"]})
+    emit("attached", project=pinned.project, branch=pinned.branch, revision=pinned.base)
+    return request.model_copy(update={"context": pinned})
+
+
+async def follow_workers(path, respond):
+    progress = path / "progress.txt"
+    seen = None
+    while True:
+        await asyncio.sleep(0.4)
+        try:
+            stamp = progress.stat().st_mtime_ns
+            if stamp != seen:
+                respond(progress.read_text()[:100])
+                seen = stamp
+        except (OSError, UnicodeError):
+            continue
+
+
 async def run(request: Prompt | EditPreview, executable: str | None):
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
-    save(path, "context.json", request.context.model_dump())
     agent = isinstance(request, Prompt) and request.provider != "demo"
+    if agent:
+        request = attach_current(request)
+    save(path, "context.json", request.context.model_dump())
     if agent:
         user_messages = [message.content for message in request.history if message.role == "user"]
         scope = scope_for([*user_messages, request.text])
@@ -341,44 +406,101 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                 read_candidate(request.context, turn_path, request.candidate),
             )
 
+    project = WorkflowProject(project=request.context.project, branch=request.context.branch)
+    pending = workflow_read(project).get("decision")
+    answer_question = request.answer_question if isinstance(request, Prompt) else None
+    if pending and answer_question:
+        updated = workflow_decision(
+            WorkflowDecision(
+                project=project.project,
+                branch=project.branch,
+                expected_prompt=answer_question,
+                answer=request.text,
+            )
+        )
+        emit("question_resolved", prompt=pending["prompt"])
+        pending = updated.get("decision")
+    elif answer_question:
+        # Local histories from before shared questions remain answerable.
+        emit("question_resolved", prompt=answer_question)
+    if pending:
+        save(path, "pending-question.json", pending)
+        if isinstance(request, Prompt):
+            dialogue = "Pending design decision: " + pending["prompt"]
+            request = request.model_copy(update={"brief": (dialogue + "\n" + request.brief)[:3000]})
     workflow = None
     if agent:
-        identity = WorkflowProject(project=request.context.project, branch=request.context.branch)
-        if request.workflow_review:
-            if request.provider != "codex":
-                raise ValueError("Use ChatGPT via Codex to structure this brief and its pictures")
-            workflow = review_inputs(identity)
+        verified = workflow_read(project)
+        save(path, "workflow-pin.json", {"expected_version": verified["version"]})
+        if request.provider == "codex":
+            workflow = review_inputs(project)
             data, _ = workflow
-            if not (data["notes"].strip() or data["sources"]):
-                raise ValueError("Add brief notes or references before structuring the brief")
             save(path, "workflow-pin.json", {"expected_version": data["version"]})
-        else:
-            verified = workflow_read(identity)
-            parts = [request.brief]
-            if verified["review"] and verified["review_brief_version"] == verified["brief_version"]:
-                parts.append(
-                    "Structured workflow requirements: "
-                    + json.dumps(
-                        verified["review"]["requirements"],
-                        ensure_ascii=False,
-                    )
+            if request.workflow_review and not (data["notes"].strip() or data["sources"]):
+                raise ValueError("Add brief notes or references before structuring the brief")
+        elif request.workflow_review:
+            raise ValueError("Use ChatGPT via Codex to structure this brief and its pictures")
+        parts = [verified["notes"] or request.brief]
+        if verified["notes"] and request.brief and request.brief != verified["notes"]:
+            # Older apps wrote the chat notes separately from the workspace.
+            parts.append(
+                "Prior chat notes for context only. The shared brief above and latest message take precedence.\n"
+                + request.brief
+            )
+        if verified["review"] and verified["review_brief_version"] == verified["brief_version"]:
+            parts.append(
+                "Structured workflow requirements: "
+                + json.dumps(
+                    verified["review"]["requirements"],
+                    ensure_ascii=False,
                 )
-            parts.append(verified["notes"])
-            request = request.model_copy(update={"brief": "\n\n".join(parts).strip()[:3000]})
+            )
+        request = request.model_copy(update={"brief": "\n\n".join(parts).strip()[:3000]})
 
     commentary = []
+    attempted_cad = False
+    last_failure = ""
+    active = 0
+    worker_message = None
 
     def respond(event, **payload):
+        nonlocal attempted_cad, last_failure, active, worker_message
+        if event == "tool_start":
+            active += 1
+        elif event == "tool_finish":
+            active = max(active - 1, 0)
+            if not active:
+                worker_message = None
+        elif event == "status" and active and worker_message:
+            # A queued tool must not obscure the kernel job still in progress.
+            return
+        if payload.get("tool") in PREVIEW_TOOLS | {"swerve_draft", "iteration_preview"}:
+            if event == "tool_start":
+                attempted_cad = True
+            if event == "provider_error":
+                last_failure = str(payload.get("text", "")).partition("\n")[0][:240]
         if agent and event == "delta":
             commentary.append(payload["text"])
         else:
             emit(event, **payload)
 
-    if agent and request.provider == "codex":
-        await codex_turn(request, path.resolve(), executable, respond, workflow=workflow)
-    else:
-        args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
-        await chat_turn(request, executable or sys.executable, [*args, request.turn], respond)
+    def worker_status(text):
+        nonlocal worker_message
+        if active:
+            worker_message = text
+            emit("status", text=text)
+
+    watcher = asyncio.create_task(follow_workers(path, worker_status))
+    try:
+        if agent and request.provider == "codex":
+            await codex_turn(request, path.resolve(), executable, respond, workflow=workflow)
+        else:
+            args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
+            await chat_turn(request, executable or sys.executable, [*args, request.turn], respond)
+    finally:
+        watcher.cancel()
+        with suppress(asyncio.CancelledError):
+            await watcher
 
     if not agent:
         return
@@ -394,14 +516,32 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             )
             for option in options
         ]
-        emit("delta", text="\n".join(status))
-    elif any(path.glob("iteration-*.json")):
-        emit(
-            "delta",
-            text="The CAD checkpoints are available to review. This turn produced no final option.",
-        )
+        for option in options:
+            if option.get("plate_grade"):
+                status.append("The plate uses 6061-T6 aluminum, the default grade for this tool.")
+            if ground := option.get("ground"):
+                status.append(
+                    f"Battery envelope {ground['battery_height_mm']:g} mm high. Radio and breaker posts "
+                    f"{ground['radio_post_mm']:g} and {ground['breaker_post_mm']:g} mm. "
+                    f"The lowest X60 sits {ground['motor_below_pan_mm']:.2f} mm below the pan "
+                    f"and {ground['motor_floor_mm']:.2f} mm above the nominal floor. "
+                    "Loaded clearance, battery orientation and retention still need verification."
+                )
+        emit("delta", text="\n\n".join(status))
+    elif attempted_cad or any(path.glob("iteration-*.json")):
+        summary = "Brief updated. " if (path / "brief.json").is_file() else ""
+        if any(path.glob("iteration-*.json")):
+            summary += "Checkpoints are available. No final option was created."
+        else:
+            summary += "No CAD preview was created."
+        summary += " The accepted design is unchanged."
+        if "STALE_BASE" in last_failure:
+            summary += " Open the current revision in History and choose Use this revision in chat."
+        elif last_failure:
+            summary += "\n\n" + last_failure
+        emit("delta", text=summary)
     elif commentary:
-        emit("delta", text="".join(commentary))
+        emit("delta", text=commentary[-1] if request.provider == "codex" else "".join(commentary))
 
 
 async def run_account(request: AccountAction):

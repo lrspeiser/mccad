@@ -8,7 +8,17 @@ Choose **Save project…** while viewing an accepted native revision. The .mccad
 
 ## Work in CAD Chat
 
-Click **New** in the left **Projects** sidebar. Outpace adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation.
+Choose **Projects → New Design**. Outpace adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation. Outpace remembers the last viewed option and checks its project, branch, base and revision before reopening it with a **Preview** label. Viewing a draft leaves the accepted design in History.
+
+Your messages appear on the right in teal. Outpace replies and agent updates appear on the left. Right-click a message to copy it, or choose **Edit and resend…** on one of yours when the composer is empty. Review the text and press Return to send it. Shift-Return starts a new line. Old agent activity without timestamps appears above the conversation.
+
+While Outpace works, the strip above the composer shows elapsed time, the current operation and completed or failed tool calls. Its dots stay still with Reduce Motion. You can scroll back without losing the strip. A saved brief, a preview and an accepted revision are separate outcomes. **Stop** ends the turn and leaves an entry in the conversation. **Review open checks** opens Options, where **Requirement checks** expands the evidence for each draft. The **Checks** section shows the assembly fit for the model in view.
+
+While a turn is running, press Return to **Queue** a follow-up. Expand the queue to pause, edit or remove messages. **Stop** pauses remaining messages until you choose **Resume**. Choose a model beside **CAD Chat** for the next turn. [Compare measured response times and learn how queued turns use your design](engineering-review.md)
+
+Open **Project → Checks** to compare the viewed option with its predecessor. Expand **Calculations** for the evidence and limits. **Project → Electrical** shows planned cables, proposed CAN addresses and saved DC power cases where available. Reopen retained fit failures in **History**.
+
+When an older conversation lacks a revision, Chat checks the project's branch head. If a viewed result is supplied it must belong to that project, branch and accepted revision. Chat preserves an explicitly selected revision or working candidate. If the view is stale, return to the current revision in **History** before editing. [Example of a recovered X2i edit and its measurement limits](x2i-workspace-qualification.md#low-profile-follow-up)
 
 **ChatGPT via Codex** uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex or ChatGPT for Mac and sign into Codex first. Sends use the account's plan and share your brief, recent conversation and scoped CAD tool results with OpenAI. The app checks for ChatGPT sign-in before using this engine. [Codex installation](https://developers.openai.com/codex/quickstart) · [Chat provider status](chat-providers.md)
 
@@ -20,13 +30,13 @@ With **Follow agent** on, the viewer shows the agent’s working CAD as it is ge
 
 Press Return to send and Shift-Return to add a line. The composer scrolls to follow the cursor in long drafts. Use **Transcript → Copy chat** for the whole conversation or **Select chat text…** to copy across several messages. Errors have a **Copy error** button. **Show trace** reveals a local JSONL file for the latest request. It records the provider, project and base revision, CAD tool outcomes, preview IDs, and apply and export events. The conversation itself stays in the separate local chat history. Trace files omit prompts and account credentials.
 
-For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat gives each question its own answer area. Click a recommended or alternative answer, or type directly into **Type your own answer**. Choose **Send answers** to reply to the set. Open **Requirements** to review, edit or copy the Markdown brief. Outpace keeps the brief for each local project and branch and supplies it to subsequent chat turns.
+For a precise change, ask for the edit directly. When an open decision affects how the design works or is made, CAD Chat gives each question its own answer area. Click a recommended or alternative answer, or type directly into **Type your own answer**. Choose **Send answers** to reply to the set. Open **Project → Brief** for notes, references, and the requirements the agent has recorded. Outpace saves the brief and conversation for each local project and branch.
 
-Ask for up to six variants to compare. Scroll the **Design options** cards to see signed CAD previews, mass differences and the agent's tradeoffs. Use **View** to open a variant in the viewport, then **Apply** once you have chosen it.
+Ask Chat for up to six variants. **Project → Options** shows the current CAD alternatives with thumbnails, modeled mass, fit and requirement results, and stated tradeoffs. An approach awaiting geometry is marked **Concept · CAD pending**. View an option there and apply it in Chat if its checks allow it. When Chat produces new options, earlier runs remain available in History. A conversation that produces no new CAD leaves the current options available.
 
 ## Connect your chat
 
-Open **Connect agent** to copy the local MCP configuration for an external chat client. It launches the app executable with the `--mcp` argument. Outpace's native window opens results automatically while **Follow agent** is on.
+Open **More workspace actions → Connect agent** to copy the local MCP configuration for an external chat client. It launches the app executable with the `--mcp` argument. Outpace's native window opens results automatically while **Follow agent** is on.
 
 An [opt-in ChatGPT plan pilot](chat-providers.md#try-the-private-local-chatgpt-pilot) adds browser sign-in and plan-backed model selection for an eligible local build. Live account verification remains open. The [primary CAD roadmap](roadmap.md) covers the viewer and editor features needed for daily use.
 
@@ -38,24 +48,21 @@ Try this prompt once the client is connected.
 
 The agent can publish alternatives as revisions or as separate projects. Use **Projects** to switch between native models or open **CAD results** to review the two embedded robot examples and earlier results.
 
-## Project workflow tabs
+## Project drawer
 
-**Brief**, **Concepts**, **CAD & Fit**, **Manufacturing**, **Failure & Validation**, and **Release** use the same project chat and viewport. The workflow panel follows the selected project and branch. Clicking a concept's CAD opens the signed geometry in the existing viewport.
+Open **Project** to review the brief, compare options, inspect checks, refresh parts and cost, open CAD and shop files, or revisit History. The workspace keeps one viewer and one CAD Chat. Agent messages can link directly to a section and a signed result. Use **More workspace actions** for follow-agent settings, the detailed Inspector, and external-agent setup.
 
-In **Brief**, type and save notes, add reference files, or paste a picture. The brief accepts UTF-8 text and Markdown, text-bearing PDF, DOCX, PNG, and JPEG. Attach up to eight files, each at most 8 MiB. The panel identifies scanned files with no extractable text and text excerpts capped at 8,000 characters per document. For a scanned drawing, attach a picture of the relevant sheet. **Structure brief** sends saved notes, extracted text and pictures to the signed-in ChatGPT account via Codex. It writes requirements, alternatives, manufacturing plans, possible failures and proposed validation. You can continue discussing the design in the same chat. Changes to the brief mark an earlier review as needing refresh.
+**Brief** displays the project's notes, references and requirements. Ask Chat to update the brief or refresh the engineering review. Attach PDF, DOCX, plain text, Markdown, PNG, or JPEG from the paperclip in Chat. Add a page image for a scanned reference. ChatGPT via Codex can use the saved notes, extracted text, and images in a normal Chat turn. The agent starts from provisional CAD and shows one design question after a draft exists. Answer it directly or keep discussing the design.
 
-The validation rows are planned checks. The CAD tab shows separate signed measurements. Release blockers remain visible until they are addressed in the project review and qualified through the normal release workflow.
+**Options** and **Checks** bind results to revisions. **Parts & cost** recalculates quantities on the visible CAD result and refreshes supported WCP SKUs from exact storefront matches. Unpriced lines and observed prices remain visible alongside supplier links. **Files** holds recognized STEP, drawing, BOM, and fabrication files. Review release blockers before relying on shop output.
 
-| Action | MCP tool | HTTP route |
-| --- | --- | --- |
-| Read the brief and all review tabs | `workflow_read` | POST `/v2/workflow/read` |
-| Update notes | `workflow_save_notes` | POST `/v2/workflow/notes` |
-| Add a reference | `workflow_attach` | PUT `/v2/workflow/attachments/{project}/{branch}/{filename}` for binary data, or POST `/v2/workflow/attachments` for small base64 files |
-| Read or detach a reference | `workflow_attachment_read`, `workflow_attachment_remove` | POST `/v2/workflow/attachments/read`, `/v2/workflow/attachments/remove` |
-| Generate or save structured review | `workflow_analyze`, `workflow_save_review` | POST `/v2/workflow/analyze`, `/v2/workflow/review` |
-| Attach a signed CAD check to a concept | `workflow_link_evidence` | POST `/v2/workflow/evidence` |
+**History** shows Chat messages, named checkpoints, concepts with built previews, brief changes, decisions, agent activity, and the accepted revision chain. Open a step to inspect its CAD with the active branch head intact. **Draft restore in Chat** puts a restore request in the composer. Send it, review the preview, and select **Apply restore** in Chat to create a new revision with the old CAD. **Restore brief in Chat** restores the notes from a saved brief update. The conversation and the rest of the project history stay available. For older entries, dates are shown when the underlying records have them.
 
-To build the three switch-cover bench concepts from the checkout, run `uv run python -m examples.switch_workflow --out /path/to/results`. It generates a one-piece design, a separate hook flange with two modeled fasteners, and an independently supported bracket. Each STEP preview is checked for rigid overlaps and nominal access. These studies preserve physical-load and electrical-installation review as open work. [Standard toggle cover reference](https://leviton.com/products/80701-w)
+[WCP X2i workspace and qualification notes](x2i-workspace-qualification.md)
+
+## Reconstruct and compare in the development preview
+
+In **Brief**, choose **Draw part** or attach a PNG or JPEG and click **Build CAD**. Choose flat, turned or two-view reconstruction. In **Checks**, inspect the original silhouette against the reopened STEP before saving. **Compare fitted robots** uses saved native swerve revisions. **Compare robots in Chat** accepts a custom mission and geometry description. [Follow the illustrated examples](vision-and-robots.md) for assumptions, steps and files.
 
 ## Use the same workflow from MCP or HTTP
 
@@ -64,6 +71,16 @@ An agent can run the design loop without opening the Mac window. Use the app exe
 | Action | MCP tool | HTTP POST route |
 | --- | --- | --- |
 | Create and reopen a project | `project_create`, `project_open` | `/v2/projects/create`, `/v2/projects/open` |
+| Trace an image or closed drawing | `image_trace` | `/v2/picture/trace` |
+| Build and check a picture preview | `image_to_cad` | `/v2/picture/preview` |
+| Discover robot inputs | `robot_inputs` | `/v2/robots/inputs` |
+| Compare parent designs and swaps | `robot_compare` | `/v2/robots/compare` |
+| Stage an editable native hybrid | `robot_hybrid_preview` | `/v2/robots/hybrid` |
+| Set or answer a design decision | `workflow_decision` | `/v2/workflow/decision` |
+| Append an external agent update | `workflow_activity_append` | `/v2/workflow/activity` |
+| Read joined project history | `project_timeline` | `/v2/projects/timeline` |
+| Focus a native project panel | `workflow_focus` | `/v2/workflow/focus` |
+| Refresh priced parts for a signed result | `project_parts` | `/v2/parts/estimate` |
 | Read saved project chats and drafts | `project_chat_list`, `project_chat_read` | `/v2/projects/chat/list`, `/v2/projects/chat/read` |
 | Build a wireframe, placement or fit checkpoint | `design_iteration_preview` | `/v2/design/checkpoints/preview` |
 | Read exact source, fit evidence and placements | `design_preview_read` | `/v2/design/preview/read` |
@@ -90,7 +107,7 @@ To publish a new version:
 
 Use the viewport's **View** menu to show the CAD edges of a selected occurrence on an accepted native revision. Click an edge to identify it and use **Attach opened design** to give CAD Chat that reference. On the locator plate, the circular edge displays its measured diameter. **Part colors** can color each occurrence or group occurrences connected by recorded mates. **Scale reference** places a reference card or a standing figure beside the model in the viewer. The reference stays outside the project CAD and STEP export.
 
-Drag the model to orbit, scroll to zoom and click a body or its occurrence in the sidebar. The inspector shows signed design checks, model feature order and supplier quantities. Use **Open CAD** to install a local STEP, IGES or BREP through the bundled importer. Supplier links open the store in your browser.
+Drag the model to orbit, scroll to zoom and click a body or its occurrence in the sidebar. The Inspector shows signed design checks and model feature order. Open **Parts & cost** in the project drawer for supplier quantities. Use **Open CAD** to install a local STEP, IGES or BREP through the bundled importer. Supplier links open the store in your browser.
 
 Translate or hide a selected occurrence to inspect service space. The viewer colors bounding-box candidates in orange and the selection in cyan. Click **Copy change** to give your agent the precise occurrence and CAD-axis offsets. The viewer move is a reversible preview. The agent can use existing Outpace tools to check the exact geometry and publish a new revision. Physical validation stays part of the engineering review.
 

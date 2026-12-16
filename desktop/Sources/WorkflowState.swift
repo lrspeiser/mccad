@@ -75,6 +75,17 @@ struct WorkflowCAD: Decodable {
     let review_version: Int?
 }
 
+struct WorkflowActivityRow: Decodable, Identifiable {
+    let id: String
+    let text: String
+    let kind: String
+    let section: String?
+    let run: String?
+    var recorded_at: Double? = nil
+
+    var destination: WorkflowTab? { section.flatMap(WorkflowTab.init(panel:)) }
+}
+
 struct WorkflowDocument: Decodable {
     var version = 0
     var brief_version = 0
@@ -84,73 +95,96 @@ struct WorkflowDocument: Decodable {
     var review_brief_version: Int?
     var review_version: Int?
     var evidence: [String: WorkflowCAD] = [:]
+    var decision: CADDesignQuestion?
+    var activity: [WorkflowActivityRow]?
 
     var reviewNeedsUpdate: Bool { review != nil && review_brief_version != brief_version }
+}
+
+enum DesktopWorkflowCommand {
+    static func run(_ request: JSONObject, file: URL? = nil, temporary: Bool = false) async throws -> Data {
+        guard let executable = Bundle.main.executableURL else {
+            throw ReviewError.invalid("The Outpace workflow is unavailable.")
+        }
+        let payload = try JSONSerialization.data(withJSONObject: request)
+        return try await Task.detached {
+            let accessed = file?.startAccessingSecurityScopedResource() ?? false
+            defer {
+                if accessed { file?.stopAccessingSecurityScopedResource() }
+                if temporary, let file {
+                    try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+                }
+            }
+            let child = Process()
+            let input = Pipe()
+            let output = Pipe()
+            child.executableURL = executable
+            child.arguments = ["--workflow"] + (file.map { [$0.path] } ?? [])
+            child.standardInput = input
+            child.standardOutput = output
+            child.standardError = FileHandle.nullDevice
+            try child.run()
+            try input.fileHandleForWriting.write(contentsOf: payload)
+            try input.fileHandleForWriting.close()
+            let data = output.fileHandleForReading.readDataToEndOfFile()
+            child.waitUntilExit()
+            if let failure = (try? JSONSerialization.jsonObject(with: data) as? JSONObject)?["error"] as? String {
+                throw ReviewError.invalid(failure)
+            }
+            guard child.terminationStatus == 0 else {
+                throw ReviewError.invalid("The project workflow command failed.")
+            }
+            return data
+        }.value
+    }
 }
 
 @MainActor
 final class WorkflowState: ObservableObject {
     @Published private(set) var document = WorkflowDocument()
     @Published private(set) var busy = false
-    @Published var notes = ""
+    @Published var pictureDraft: PictureDraft?
     @Published var error: String?
 
     private var key: CADProjectKey?
-    private var drafts: [CADProjectKey: String] = [:]
     private var lastData: Data?
-    private var expectedNotesVersion = 0
-    private var draftVersions: [CADProjectKey: Int] = [:]
-
-    var unsaved: Bool { notes != document.notes }
-    var canAnalyze: Bool {
-        !busy && !unsaved && (!document.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !document.attachments.isEmpty)
-    }
 
     func open(_ project: CADProjectKey) {
-        if key == project { refresh(); return }
-        if let key {
-            drafts[key] = unsaved ? notes : nil
-            draftVersions[key] = unsaved ? expectedNotesVersion : nil
+        if key != project {
+            key = project
+            lastData = nil
+            document = WorkflowDocument()
+            pictureDraft = nil
+            error = nil
         }
-        key = project
-        lastData = nil
-        document = WorkflowDocument()
-        notes = drafts[project] ?? ""
-        expectedNotesVersion = draftVersions[project] ?? 0
-        error = nil
-        refresh(restoreDraft: true)
+        refresh()
     }
 
-    func refresh(restoreDraft: Bool = false) {
+    func refresh() {
         guard let key, let data = Self.read(key), data != lastData,
-              let update = try? JSONDecoder().decode(WorkflowDocument.self, from: data) else { return }
-        let keepNotes = restoreDraft ? drafts[key] != nil : unsaved
-        if !keepNotes || (!restoreDraft && document.notes == update.notes) {
-            expectedNotesVersion = update.version
-        }
+              let update = try? JSONDecoder().decode(WorkflowDocument.self, from: data)
+        else { return }
         lastData = data
         document = update
-        if !keepNotes { notes = update.notes }
-    }
-
-    func save() {
-        guard notes.count <= 16_000, unsaved else { return }
-        run(action: "notes", values: ["notes": notes, "expected_version": expectedNotesVersion])
-    }
-
-    func reloadNotes() {
-        notes = document.notes
-        expectedNotesVersion = document.version
-        error = nil
     }
 
     func attach(_ url: URL, temporary: Bool = false) {
-        run(action: "attach", values: ["filename": url.lastPathComponent], url: url, temporary: temporary)
-    }
-
-    func detach(_ file: WorkflowFile) {
-        run(action: "remove", values: ["id": file.id])
+        guard !busy, let key else { return }
+        busy = true
+        error = nil
+        Task {
+            defer { busy = false }
+            do {
+                _ = try await DesktopWorkflowCommand.run(
+                    ["action": "attach", "project": key.project, "branch": key.branch,
+                     "filename": url.lastPathComponent],
+                    file: url, temporary: temporary
+                )
+                if self.key == key { refresh() }
+            } catch {
+                if self.key == key { self.error = error.localizedDescription }
+            }
+        }
     }
 
     func pastePicture() {
@@ -159,7 +193,7 @@ final class WorkflowState: ObservableObject {
         guard let data = pasteboard.data(forType: .png) ?? pasteboard.data(forType: .tiff),
               let image = NSBitmapImageRep(data: data),
               let png = image.representation(using: .png, properties: [:]) else {
-            error = "Copy a picture before choosing Paste Picture."
+            error = "Copy a picture before choosing Paste picture."
             return
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -169,65 +203,6 @@ final class WorkflowState: ObservableObject {
             try png.write(to: file, options: .atomic)
             attach(file, temporary: true)
         } catch { self.error = error.localizedDescription }
-    }
-
-    private func run(action: String, values: JSONObject, url: URL? = nil, temporary: Bool = false) {
-        guard !busy, let key, let executable = Bundle.main.executableURL else { return }
-        guard let request = try? JSONSerialization.data(withJSONObject: values.merging(
-            ["action": action, "project": key.project, "branch": key.branch], uniquingKeysWith: { _, value in value }
-        )) else { return }
-        busy = true
-        error = nil
-        let savedNotes = action == "notes" ? notes : nil
-        Task {
-            do {
-                let data = try await Task.detached {
-                    let accessed = url?.startAccessingSecurityScopedResource() ?? false
-                    defer {
-                        if accessed { url?.stopAccessingSecurityScopedResource() }
-                        if temporary, let url { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
-                    }
-                    let child = Process()
-                    let input = Pipe()
-                    let output = Pipe()
-                    child.executableURL = executable
-                    child.arguments = ["--workflow"] + (url.map { [$0.path] } ?? [])
-                    child.standardInput = input
-                    child.standardOutput = output
-                    child.standardError = FileHandle.nullDevice
-                    try child.run()
-                    try input.fileHandleForWriting.write(contentsOf: request)
-                    try input.fileHandleForWriting.close()
-                    let data = output.fileHandleForReading.readDataToEndOfFile()
-                    child.waitUntilExit()
-                    if let failure = (try? JSONSerialization.jsonObject(with: data) as? JSONObject)?["error"] as? String {
-                        throw ReviewError.invalid(failure)
-                    }
-                    guard child.terminationStatus == 0 else {
-                        throw ReviewError.invalid("The project workflow command failed.")
-                    }
-                    return data
-                }.value
-                let update = try JSONDecoder().decode(WorkflowDocument.self, from: data)
-                if self.key == key {
-                    let editedDuringSave = savedNotes != nil && notes != savedNotes
-                    let keepNotes = editedDuringSave || (savedNotes == nil && unsaved)
-                    if !keepNotes || savedNotes != nil || document.notes == update.notes {
-                        expectedNotesVersion = update.version
-                    }
-                    document = update
-                    if !keepNotes { notes = update.notes }
-                    drafts[key] = nil
-                    draftVersions[key] = nil
-                } else if drafts[key] == savedNotes && savedNotes != nil {
-                    drafts[key] = nil
-                    draftVersions[key] = nil
-                }
-            } catch {
-                if self.key == key { self.error = error.localizedDescription }
-            }
-            busy = false
-        }
     }
 
     private static func read(_ key: CADProjectKey) -> Data? {

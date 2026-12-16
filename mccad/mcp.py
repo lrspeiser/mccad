@@ -5,7 +5,11 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
+from .agent_sessions import SessionTool, StartSession, agent_session_handoff
+from .agent_sessions import agent_session_start as start_session
+from .agent_sessions import agent_session_tool as use_session
 from .api import Build, Request, build, catalog, explore
+from .articulation import robot_articulate, robot_motion_compare, robot_motion_pose
 from .assembly_edit import (
     AssemblyEdit,
     AssemblyRevision,
@@ -30,6 +34,7 @@ from .cam import cam_post as release_cam
 from .cam import setup_plan as plan_cam
 from .cam import simulate_cam
 from .cam_inputs import CamSetup, PostCAM, SimulateCAM
+from .cam_sequence import simulate_sequence
 from .change import Accept, accept, preview, preview_merge
 from .chat_iterations import (
     DesignCheckpoint,
@@ -38,9 +43,12 @@ from .chat_iterations import (
     read_design_preview,
     review_design,
 )
+from .circuit_review import PowerCase, power_budget
 from .delivery import BundleRef, FabricationPacket
 from .delivery import artifact_manifest as list_artifacts
 from .delivery import fabrication_packet as build_packet
+from .design_review import ReviewRequest
+from .design_review import review as read_engineering
 from .design_search import (
     MaterializeCandidate,
     StudyDefinition,
@@ -53,20 +61,33 @@ from .design_workflow import (
     AttachmentRead,
     AttachmentRemove,
     AttachmentUpload,
+    WorkflowActivity,
+    WorkflowDecision,
     WorkflowEvidence,
+    WorkflowFocus,
     WorkflowNotes,
     WorkflowProject,
     WorkflowReviewWrite,
+    workflow_activity,
     workflow_analyze,
     workflow_attach,
     workflow_attachment_read,
     workflow_attachment_remove,
+    workflow_decision,
+    workflow_focus,
     workflow_link_evidence,
     workflow_read,
     workflow_save_notes,
     workflow_save_review,
 )
 from .drawings import Drawings, generate_drawing, plan_drawing
+from .dynamic_studies import (
+    drive_redesign,
+    material_identify,
+    stereo_reconstruct,
+    transfer_3d,
+    transfer_redesign,
+)
 from .eda import BoardMove, CheckFit, ExportBoard, ImportBoard, ValidateBoard
 from .eda import eda_design_read as read_board
 from .eda import eda_export as export_board
@@ -78,15 +99,20 @@ from .electromechanical import ElectromechanicalPlan
 from .electromechanical import electromechanical_commit as accept_electromechanical
 from .electromechanical import electromechanical_plan as plan_electromechanical
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
+from .experiments import guide_observe, guide_study, video_rig, video_signals
+from .fastener_options import joint_compare
 from .harness import HarnessPlan, HarnessSimulation
 from .harness import harness_plan as route_harness
 from .harness import simulation_export as export_simulation
+from .harness_tree import harness_tree_solve
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .linkage import four_bar_solve
+from .linkage_travel import four_bar_travel
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -103,6 +129,9 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
+from .pcb_route import eda_route
+from .picture import image_to_cad, image_trace
+from .profiles import profile_compose
 from .project_archive import (
     CloneProject,
     ImportProject,
@@ -120,6 +149,7 @@ from .project_history import (
     projects,
 )
 from .project_history import project_open as open_native_project
+from .project_parts import ProjectPartsRequest, project_parts
 from .project_setup import (
     ProjectConfigure,
     ProjectCreate,
@@ -131,12 +161,15 @@ from .project_setup import (
     read_requirements,
     update_requirements,
 )
+from .project_timeline import ProjectTimeline, project_timeline
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .recheck import revision_recheck
 from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
 from .release import publish as publish_release
+from .review_history import review_history
 from .review_issues import ReviewIssueList
 from .review_issues import issue_list as list_issues
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
@@ -152,6 +185,15 @@ from .revisions import (
     model_schema,
     read,
 )
+from .robot_compare import robot_compare
+from .robot_field import robot_field
+from .robot_fleet import robot_hybrid_export, robot_hybrid_study
+from .robot_hybrid import robot_hybrid_preview
+from .robot_inputs import robot_inputs
+from .robot_systems import robot_mount_check, robot_subsystems
+from .robot_video import robot_video_review
+from .roller_requests import roller_recovery, roller_redesign, roller_replay
+from .roller_studies import roller_compare, roller_survey
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -184,8 +226,64 @@ from .thermal import thermal_run as run_thermal
 from .tolerance import ToleranceEvaluate
 from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .travel import Travel, analyze
+from .video import video_inspect, video_replay, video_track
+from .wiring import harness_assembly
 
 server = FastMCP("mccad")
+server.tool()(image_trace)
+server.tool()(image_to_cad)
+server.tool()(robot_subsystems)
+server.tool()(robot_field)
+server.tool()(robot_mount_check)
+server.tool()(robot_articulate)
+server.tool()(robot_motion_pose)
+server.tool()(robot_motion_compare)
+server.tool()(roller_survey)
+server.tool()(roller_replay)
+server.tool()(roller_recovery)
+server.tool()(roller_redesign)
+server.tool()(roller_compare)
+server.tool()(material_identify)
+server.tool()(transfer_3d)
+server.tool()(stereo_reconstruct)
+server.tool()(transfer_redesign)
+server.tool()(drive_redesign)
+server.tool()(guide_observe)
+server.tool()(guide_study)
+server.tool()(video_rig)
+server.tool()(video_signals)
+server.tool()(video_inspect)
+server.tool()(video_track)
+server.tool()(video_replay)
+server.tool()(robot_video_review)
+server.tool()(robot_hybrid_study)
+server.tool()(robot_hybrid_export)
+server.tool()(robot_compare)
+server.tool()(robot_inputs)
+server.tool()(robot_hybrid_preview)
+server.tool()(joint_compare)
+server.tool()(eda_route)
+server.tool()(revision_recheck)
+server.tool()(review_history)
+server.tool()(harness_assembly)
+server.tool(name="cam_sequence")(simulate_sequence)
+server.tool()(profile_compose)
+server.tool()(four_bar_travel)
+server.tool()(agent_session_handoff)
+server.tool()(harness_tree_solve)
+server.tool()(four_bar_solve)
+
+
+@server.tool()
+async def agent_session_start(request: StartSession) -> dict[str, object]:
+    """Open a project-pinned review session. Returns all native CAD Chat tool names, including the plate, swerve, brief and checkpoint actions."""
+    return await asyncio.to_thread(start_session, request)
+
+
+@server.tool()
+async def agent_session_tool(request: SessionTool) -> dict[str, object]:
+    """Omit arguments to obtain an action's schema. Pass arguments to execute that scoped action. Signed options require a separate approved commit."""
+    return await asyncio.to_thread(use_session, request)
 
 
 @server.tool()
@@ -213,6 +311,24 @@ def catalog_lock(request: CatalogLock) -> dict[str, object]:
 
 
 @server.tool()
+async def engineering_review(request: ReviewRequest) -> dict[str, object]:
+    """Compare signed CAD to its prior revision, inspect fit, electrical links, power and terrain. Record only an explicit scenario."""
+    return await asyncio.to_thread(read_engineering, request)
+
+
+@server.tool()
+def circuit_power_budget(request: PowerCase) -> dict[str, object]:
+    """Calculate a constant-current DC budget from explicit load and resistance assumptions."""
+    return power_budget(request)
+
+
+@server.tool(name="project_parts")
+async def estimate_project_parts(request: ProjectPartsRequest) -> dict[str, object]:
+    """Read the parts and pack-price estimate for a specific CAD result. Refresh exact public vendor prices."""
+    return await asyncio.to_thread(project_parts, request)
+
+
+@server.tool()
 def bom_generate(request: BOM) -> dict[str, object]:
     """Publish an exact occurrence BOM, make list and pack-rounded vendor worksheet for pinned CAD."""
     return generate_bom(request)
@@ -232,7 +348,7 @@ def order_list_export(request: OrderWorksheet) -> dict[str, object]:
 
 @server.tool()
 def artifact_register(request: RegisterCAD) -> dict[str, object]:
-    """Register CAD, KiCad, project or evidence bytes in chunks up to 46080 bytes. Supply size and SHA-256. Omit data to query the next offset."""
+    """Register video, CAD, KiCad, project or evidence bytes in chunks up to 46080 bytes. Supply size and SHA-256. Omit data to query the next offset."""
     return register(request)
 
 
@@ -268,7 +384,7 @@ def assembly_review(request: AssemblyReview) -> dict[str, object]:
 
 @server.tool()
 def assembly_edit(request: AssemblyEdit) -> dict[str, object]:
-    """Preview or publish ordered rigid assembly edits on installed CAD. Select an exact occurrence or a group ID. Publish STEP, GLB and a signed immutable revision."""
+    """Preview or publish installed CAD edits, including moving or resizing a straight bore or blind rectangular pocket with corner fillets on one occurrence. Select an exact occurrence or a group ID. Publish STEP, GLB and a signed immutable revision."""
     return edit(request)
 
 
@@ -579,7 +695,7 @@ def design_synthesize(request: Synthesize) -> dict[str, object]:
 
 @server.tool()
 def study_define(request: StudyDefinition) -> dict[str, object]:
-    """Sign a local study definition with a pinned branch, a registered CAD requirement and bounded search."""
+    """Sign a study for a registered family or native_grid.v1 templates. Screen up to 16,384 plans and schedule up to 1,024 exact checks. Use coverage to spread the budget over architectures and dimensions."""
     return define_study(request)
 
 
@@ -591,7 +707,7 @@ def study_submit(request: SubmitStudy) -> dict[str, object]:
 
 @server.tool()
 def study_results(request: StudyPage) -> dict[str, object]:
-    """Page screened and exact candidates, failure reasons and the Pareto frontier."""
+    """Page screened and exact candidates, failure reasons and tradeoffs. Use verified_frontier for nondominated designs among passing checks."""
     return read_study(request)
 
 
@@ -662,6 +778,30 @@ def design_motion(request: Travel) -> dict[str, object]:
     occurrence IDs and a world-space axis. Returns signed STEP poses, clearance
     evidence and a MuJoCo model. Inspect motion.status before using the design."""
     return analyze(request)
+
+
+@server.tool(name="workflow_activity_append")
+def append_workflow_activity(request: WorkflowActivity) -> dict[str, object]:
+    """Show an external agent's project update beside the in-app conversation with optional linked CAD."""
+    return workflow_activity(request)
+
+
+@server.tool(name="project_timeline")
+def read_project_timeline(request: ProjectTimeline) -> dict[str, object]:
+    """Read the project steps, CAD options, accepted revisions, and branch head."""
+    return project_timeline(request)
+
+
+@server.tool(name="workflow_focus")
+def focus_workflow_panel(request: WorkflowFocus) -> dict[str, object]:
+    """Open a project drawer panel on the connected Mac for the active project and branch."""
+    return workflow_focus(request)
+
+
+@server.tool(name="workflow_decision")
+def update_workflow_decision(request: WorkflowDecision) -> dict[str, object]:
+    """Ask one decision after publishing a signed draft, or record the user's answer."""
+    return workflow_decision(request)
 
 
 @server.tool(name="workflow_read")

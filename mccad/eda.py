@@ -526,6 +526,20 @@ def eda_export(request: ExportBoard):
         checked = check_kicad(root, wanted=request.manufacturing)
         files = emit_manufacturing(root, request) if request.manufacturing else []
         record = {"eda": design, "fabrication_files": files, "kicad": checked, "scope": "review"}
+        if files:
+            from .fab_readback import verify
+
+            record["readback"] = verify(root, files, board)
+            record["readback"]["release_authorized"] = False
+            if "routing.json" in manifest["sha256"]:
+                routing = json.loads(signed_bytes(source, manifest, "routing.json"))
+                record["length_checks"] = routing["length_checks"]
+            record["issues"] = (
+                checked["status"] != "checked"
+                or record["readback"]["status"] != "checked_subset"
+                or any(not v["passed"] for v in record.get("length_checks", []))
+            )
+
         save(root, "eda-export.json", record)
         return publish_files(
             root,

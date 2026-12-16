@@ -38,7 +38,7 @@ def metal_runtime():
     try:
         import mlx.core as mx
     except ImportError as error:
-        raise ValueError("Metal Pareto search requires the optional McCAD metal runtime") from error
+        raise ValueError("Metal Pareto search requires the optional Outpace metal runtime") from error
     if not mx.metal.is_available():
         raise ValueError("Metal Pareto search requires an available Metal device")
     kernel = mx.fast.metal_kernel(

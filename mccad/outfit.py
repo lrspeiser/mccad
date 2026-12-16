@@ -1,12 +1,13 @@
 """Production of the fitted frame from local part coordinates. All dimensions in mm."""
 
+from dataclasses import dataclass
 from math import pi
 
 from .swerve import BORE, ROTATIONS, H, W, Z, blanks
 from .swerve import PLATE as T
 
 LIMITS = [
-    "Practice base. WCP X2 standard only. Systemcore fit is based on the public simplified CAD. Confirm production device, ports and season rules before drilling or wiring.",
+    "Practice base. WCP X2/X2i tube mount. Systemcore fit is based on the public simplified CAD. Confirm production device, ports and season rules before drilling or wiring.",
     "Purchased devices, straps and hardware use nominal clearance envelopes. No routed wire solids, compressed fabric, strap buckles, terminals or insulation in the mass model.",
     "Model mass excludes the four vendor modules. Separate static beam and fastener screens do not qualify impacts, load sharing, tube crush, battery retention, fatigue or pullout.",
     "Confirm tool access, tolerance and actual bolt grip. Trial assemble, inspect the harness and test steering and retention without power before commissioning.",
@@ -14,7 +15,6 @@ LIMITS = [
 PAN = Z - T
 A = 6.35
 NOTCH = 165.1
-BRACE = 88.9
 BACK = 19.05
 FOAM = 63.5
 BZ = 44.45
@@ -24,17 +24,62 @@ PDH = (-211.0, 0.0)
 SC = (208.0, 0.0)
 RADIO = (0.0, 217.0)
 SWITCH = (0.0, -227.0)
-STRAPS = (-42.0, 42.0)
+
+
+@dataclass(frozen=True)
+class EquipmentLayout:
+    battery_y: float = 0
+    brace_bolt_x: float = 106.7
+    battery_depth: float = 80
+    battery_height: float = 170
+    strap_x: float = 42
+    brace: float = 88.9
+    radio_post: float = 152.4
+    switch_post: float = 76.2
+
+    @property
+    def strap_y(self):
+        return self.battery_depth / 2 + 7
+
+    @property
+    def sill_y(self):
+        return self.battery_depth / 2 + 14.7
+
+
+def cradle_brace(offset):
+    distance = abs(offset)
+    return 44 + distance if distance <= 14 else 24.4
+
+
+def equipment(p):
+    if p.get("low_profile"):
+        # Keep supports inboard of the inverted motor pockets. Webbing runs
+        # through the new pan slots and beneath both supports.
+        return EquipmentLayout(
+            battery_depth=170,
+            battery_height=80,
+            strap_x=50,
+            battery_y=p.get("battery_offset_y_mm", 0),
+            brace_bolt_x=132.1 if abs(p.get("battery_offset_y_mm", 0)) > 14 else 106.7,
+            # Mirrored side rails need symmetric holes. Keep both tubes clear of
+            # stop nuts and strap slots by moving them inboard for large shifts.
+            brace=cradle_brace(p.get("battery_offset_y_mm", 0)),
+            radio_post=38.1,
+            switch_post=38.1,
+        )
+    return EquipmentLayout()
 
 
 # Local X and Y are along each face. For each tube the short datum is the outside edge.
 def mounts(p):
-    return {"cross": [-140, 0, 140], "side": [-140, -BRACE, BRACE, 140]}
+    layout = equipment(p)
+    return {"cross": [-140, 0, 140], "side": [-140, -layout.brace, layout.brace, 140]}
 
 
 def drill_map(p):
     w, d = p["width_mm"], p["depth_mm"]
     # name, size, height, cut-axis depth, holes, slots, order, material
+    layout = equipment(p)
     jobs = {}
 
     def job(name, x, y, z, n, stock, depth=None):
@@ -72,7 +117,7 @@ def drill_map(p):
                         sign * (w / 2 - 12.7),
                         dx,
                         BORE,
-                        "rail and brace" if abs(dx) == BRACE else "rail",
+                        "rail and brace" if abs(dx) == layout.brace else "rail",
                     )
         for side in SIGNS:
             hole(k, length / 2 + side * 104, 25.4, 7, "bumper", "outside")
@@ -81,14 +126,21 @@ def drill_map(p):
     job("sill", 50.8, W, W, 2, "WCP-1022", 2 * T)
     for sign in SIGNS:
         hole("brace", w / 2 - A + sign * (w / 2 - 12.7), 12.7, BORE, "rail")
-        hole("brace", w / 2 - A + sign * 106.7, 12.7, BORE, "pan")
+        hole("brace", w / 2 - A + sign * layout.brace_bolt_x, 12.7, BORE, "pan")
         hole("endstop", 38.1 + sign * 25.4, 12.7, BORE, "pan")
         hole("sill", 25.4 + sign * 12.7, 12.7, BORE, "pan")
         for s in SIGNS:
-            pan(sign * 106.7, s * 25.4, BORE, "endstop")
-            pan(sign * 106.7, s * BRACE, BORE, "brace")
-            pan(sign * 12.7, s * 54.7, BORE, "sill")
-            slot("pan", w / 2 - A + 42 * sign, d / 2 - A + 47 * s, 34, 6.4, "strap")
+            pan(sign * 106.7, s * 25.4 + layout.battery_y, BORE, "endstop")
+            pan(sign * layout.brace_bolt_x, s * layout.brace, BORE, "brace")
+            pan(sign * 12.7, layout.battery_y + s * layout.sill_y, BORE, "sill")
+            slot(
+                "pan",
+                w / 2 - A + layout.strap_x * sign,
+                d / 2 - A + layout.battery_y + layout.strap_y * s,
+                34,
+                6.4,
+                "strap",
+            )
             pan(PDH[0] + sign * 50.8, PDH[1] + s * 107.95, 4.6, "PDH")
             pan(SC[0] + sign * 32, SC[1] + s * 64, 4.6, "Systemcore")
     for name, width, height, pos in [("bridge", 240, 98, RADIO), ("switchplate", 134, 91, SWITCH)]:
@@ -129,6 +181,7 @@ def integrated(graph, p, *, measure=False):
     parts = graph["parts"]
     occ = graph["occurrences"]
     jobs = drill_map(p)
+    layout = equipment(p)
     w, d = p["width_mm"], p["depth_mm"]
     cx, cy = w / 2, d / 2
     # Keep every replicated volume in the independent mass check.
@@ -186,6 +239,19 @@ def integrated(graph, p, *, measure=False):
                     cut(k, box(x, y, -1, u, u, h + 2))
                     cut(k, cyl(x or u, y or u, -1, 2 * A, h + 2))
                     v -= h * (u * u + 0.75 * pi * A * A)
+            if p.get("module") == "x2i" and not p.get("unrelieved_pan"):
+                # X2i's fixed X60 bodies descend into the pan plane. Keep the
+                # existing rail holes and add two local motor pockets per corner.
+                near = 44 - A
+                span = 120 - 44
+                extension = 215 - NOTCH
+                for long, cross, turned in [(l, b, False), (b, l, True)]:
+                    for along in (u, long - u - extension):
+                        for across in (near, cross - near - span):
+                            x, y = (across, along) if turned else (along, across)
+                            dx, dy = (span, extension) if turned else (extension, span)
+                            cut(k, box(x, y, -1, dx, dy, h + 2))
+                            v -= h * dx * dy
         for x, y, diam, role, face in j["holes"]:
             if role == "X2":
                 continue
@@ -208,9 +274,9 @@ def integrated(graph, p, *, measure=False):
         volume(k, v, 670 if k.startswith("back") else 2700)
     put("pan", "belly", -cx + A, -cy + A, PAN)
     for i, s in enumerate(SIGNS):
-        put("brace", f"brace_{i}", -cx + A, s * BRACE - 12.7, PAN - W)
-        put("sill", f"sill_{i}", -25.4, s * 54.7 - 12.7, Z)
-        put("endstop", f"end_{i}", s * 106.7 + 12.7, -38.1, Z, ROTATIONS[1])
+        put("brace", f"brace_{i}", -cx + A, s * layout.brace - 12.7, PAN - W)
+        put("sill", f"sill_{i}", -25.4, layout.battery_y + s * layout.sill_y - 12.7, Z)
+        put("endstop", f"end_{i}", s * 106.7 + 12.7, layout.battery_y - 38.1, Z, ROTATIONS[1])
 
     # A shank and head are one part. The nut or tapped post has a smooth bore.
     def screw(k, diam, length, head=9.5, height=2.6):
@@ -237,7 +303,7 @@ def integrated(graph, p, *, measure=False):
         for j, x in enumerate(mounts(p)["cross"]):
             clamp(f"pan_c{i}_{j}", "inch25", x, sign * (cy - 12.7), Z + H, PAN)
         for j, y in enumerate(mounts(p)["side"]):
-            deep = abs(y) == BRACE
+            deep = abs(y) == layout.brace
             clamp(
                 f"pan_s{i}_{j}",
                 "inch35" if deep else "inch25",
@@ -247,9 +313,18 @@ def integrated(graph, p, *, measure=False):
                 PAN - (W if deep else 0),
             )
         for j, s in enumerate(SIGNS):
-            clamp(f"stop_e{i}_{j}", "inch15", sign * 106.7, s * 25.4, Z + W, PAN)
-            clamp(f"pan_b{i}_{j}", "inch15", sign * 106.7, s * BRACE, Z, PAN - W)
-            clamp(f"stop_s{i}_{j}", "inch15", sign * 12.7, s * 54.7, Z + W, PAN)
+            clamp(f"stop_e{i}_{j}", "inch15", sign * 106.7, s * 25.4 + layout.battery_y, Z + W, PAN)
+            clamp(
+                f"pan_b{i}_{j}", "inch15", sign * layout.brace_bolt_x, s * layout.brace, Z, PAN - W
+            )
+            clamp(
+                f"stop_s{i}_{j}",
+                "inch15",
+                sign * 12.7,
+                layout.battery_y + s * layout.sill_y,
+                Z + W,
+                PAN,
+            )
 
     # Measured envelopes with functional mounting bores. Keep PDH ears and breaker
     # tabs low so mounting screws can seat and align with the mating part.
@@ -279,7 +354,10 @@ def integrated(graph, p, *, measure=False):
 
     # Two bolt-on decks. Bottom screws enter from below.
     invert = [[1, 0, 0], [0, -1, 0], [0, 0, -1]]
-    for k, base, high in [("bridge", RADIO, 152.4), ("switchplate", SWITCH, 76.2)]:
+    for k, base, high in [
+        ("bridge", RADIO, layout.radio_post),
+        ("switchplate", SWITCH, layout.switch_post),
+    ]:
         l, b, _ = jobs[k]["size"]
         x, y = base
         put(k, k, x - l / 2, y - b / 2, Z + high)
@@ -288,7 +366,7 @@ def integrated(graph, p, *, measure=False):
             put("post_" + k, k + "_leg_" + str(i), x + u, y + v, Z)
             put("inch05", k + "_top_" + str(i), x + u, y + v, Z + high + T)
             put("inch05", k + "_bottom_" + str(i), x + u, y + v, PAN, invert)
-    z = Z + 76.2 + T
+    z = Z + layout.switch_post + T
     device(
         "breaker",
         74,
@@ -307,7 +385,7 @@ def integrated(graph, p, *, measure=False):
         clamp(
             "switch_" + str(i), "m6", s * 28.575, SWITCH[1] + s * 13.97, z + 10.3, z - T, "nut6", 6
         )
-    z = Z + 152.4 + T
+    z = Z + layout.radio_post + T
     block("vh109", 115, 54, 30, 970)
     put("vh109", "radio", -33, RADIO[1], z)
     body["rsl"] = cyl(0, 0, -29, 22, 29)
@@ -351,12 +429,25 @@ def integrated(graph, p, *, measure=False):
         )
 
     loop("tie", 4.8, 33, 1.2, 30)
-    loop("strap", 25.4, 47, 1.6, 170)
+    loop(
+        "strap",
+        25.4,
+        layout.strap_y,
+        1.6,
+        layout.battery_height,
+        T + W if p.get("low_profile") else T,
+    )
     for i, s in enumerate(SIGNS):
         put("tie", "radio_tie_" + str(i), -33 + 38.5 * s, RADIO[1], z)
-        put("strap", "hold_" + str(i), s * 42, 0, Z)
-    block("battery", 184, 80, 170, round(5846e6 / (184 * 80 * 170), 3))
-    put("battery", "battery", 0, 0, Z)
+        put("strap", "hold_" + str(i), s * layout.strap_x, layout.battery_y, Z)
+    block(
+        "battery",
+        184,
+        layout.battery_depth,
+        layout.battery_height,
+        round(5846e6 / (184 * 80 * 170), 3),
+    )
+    put("battery", "battery", 0, layout.battery_y, Z)
 
     if payload := p.get("payload"):
         from .payload import AXIAL_DEPTH, POST_DIAMETER, anchors, half_run, outline, straps

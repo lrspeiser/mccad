@@ -11,12 +11,51 @@ from .design_workflow import (
     workflow_attachment_remove,
     workflow_save_notes,
 )
+from .packages import materialize
+from .project_timeline import ProjectTimeline, project_timeline
+from .revisions import Materialize
 
 
 def main():
     request = json.load(sys.stdin)
     action = request.pop("action")
-    if action == "notes":
+    if action == "engineering":
+        from .design_review import LocalReview, local_review
+
+        result = local_review(LocalReview.model_validate(request))
+    elif action == "robot_inputs":
+        from .robot_inputs import RobotHistory, robot_inputs
+
+        result = robot_inputs(RobotHistory.model_validate(request))
+    elif action == "robot_compare":
+        from .robot_compare import RobotComparison, robot_compare
+
+        result = {"run": robot_compare(RobotComparison.model_validate(request))["run"]}
+    elif action == "picture":
+        from uuid import uuid4
+
+        from .picture import ImagePreview, image_to_cad
+
+        command = ImagePreview.model_validate(request | {"key": "picture-" + uuid4().hex})
+        preview = image_to_cad(command)
+        result = {
+            name: preview[name]
+            for name in ("run", "revision", "handle", "can_commit", "image_check")
+        }
+    elif action == "picture_apply":
+        from .change import Accept, accept
+
+        result = accept(Accept.model_validate(request))
+    elif action == "parts":
+        from .project_parts import LocalPartsRequest, desktop_parts
+
+        result = desktop_parts(LocalPartsRequest.model_validate(request))
+    elif action == "timeline":
+        result = project_timeline(ProjectTimeline.model_validate(request))
+    elif action == "history_view":
+        view = materialize(Materialize.model_validate(request))
+        result = {"run": view["run"], "geometry": view.get("geometry")}
+    elif action == "notes":
         result = workflow_save_notes(WorkflowNotes.model_validate(request))
     elif action == "remove":
         result = workflow_attachment_remove(AttachmentRemove.model_validate(request))

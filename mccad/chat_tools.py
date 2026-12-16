@@ -3,13 +3,13 @@
 import json
 import re
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from mcp.server.fastmcp import FastMCP
 from pydantic import Field, model_validator
 
-from .api import outputs
+from .api import WORKER_PROGRESS, outputs
 from .bom import BOM
 from .bom import bom_generate as generate_bom
 from .brief_checks import Contract, read_turn
@@ -18,13 +18,27 @@ from .change import preview
 from .chat_iterations import Phase, describe_step
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
+from .design_review import (
+    ReviewRequest,
+    Scenario,
+    local_handle,
+)
+from .design_review import project as scope_project
+from .design_review import review as review_design
 from .design_workflow import (
+    AttachmentRemove,
+    DesignDecision,
+    WorkflowDecision,
     WorkflowEvidence,
+    WorkflowNotes,
     WorkflowProject,
     WorkflowReview,
     WorkflowReviewWrite,
+    workflow_attachment_remove,
+    workflow_decision,
     workflow_link_evidence,
     workflow_read,
+    workflow_save_notes,
     workflow_save_review,
 )
 from .desktop_bridge import Present, desktop_present
@@ -55,7 +69,7 @@ from .packages import save, verified_manifest
 from .project_intent import ProjectIntent
 from .project_setup import ProjectConfigure, configure_command
 from .release import preflight as review_release
-from .revisions import Branch, Missing, Project, Read, Sha, Write, model_schema, read
+from .revisions import Branch, Missing, Project, Read, Restore, Sha, Write, model_schema, read
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .structural import ReadStructural, RunStructural, StructuralPlan
@@ -65,6 +79,7 @@ from .structural import case_plan as plan_analysis
 from .supplier_catalog import CatalogLock, CatalogSearch, catalog_lock_request
 from .supplier_catalog import catalog_part_get as get_catalog_part
 from .supplier_catalog import catalog_search as search_catalog
+from .swerve_brief import SwerveInputs
 from .thermal import RunThermal, ThermalPlan
 from .thermal import thermal_case_plan as plan_thermal
 from .thermal import thermal_result as read_thermal
@@ -78,6 +93,7 @@ class Context(Strict):
     project: Project
     branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
     base: Sha | None = None
+    viewed_run: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     selection: str | None = Field(default=None, max_length=200)
     topology: GeometryRef | None = Field(default=None, exclude_if=lambda value: value is None)
 
@@ -94,12 +110,6 @@ QuestionText = Annotated[str, Field(min_length=1, max_length=280)]
 class OptionTradeoffs(Strict):
     pros: list[QuestionText] = Field(default_factory=list, max_length=3)
     cons: list[QuestionText] = Field(default_factory=list, max_length=3)
-
-
-class DesignQuestion(Strict):
-    prompt: QuestionText
-    suggestion: QuestionText
-    alternatives: list[QuestionText] = Field(default_factory=list, max_length=3)
 
 
 Millimetres = Annotated[float, Field(ge=1, le=1000)]
@@ -177,17 +187,22 @@ def profile(path: Path):
         return solve(request)
 
     @server.tool()
-    def revision_read() -> dict[str, object]:
-        """Read the exact accepted native revision and selection attached to this turn."""
+    def revision_read(compact: bool = False) -> dict[str, object]:
+        """Read the accepted revision and draft. Use compact=true for a swerve brief without the large feature graph."""
         design = None
         if context.base:
             design = read(Read(project=context.project, revision=context.base))
         draft = path / "candidate.json"
-        return {
+        result = {
             "context": context.model_dump(),
             "design": design,
             **({"draft": json.loads(draft.read_text())} if draft.is_file() else {}),
         }
+        if compact:
+            for item in (design, result.get("draft")):
+                if item:
+                    item["source"].pop("graph", None)
+        return result
 
     @server.tool()
     def model_tree(cursor: int = 0, limit: int = 32) -> dict[str, object]:
@@ -487,12 +502,28 @@ def profile(path: Path):
         check_thermal_context(request.handle)
         return read_thermal(request)
 
+    project = WorkflowProject(project=context.project, branch=context.branch)
+    workflow_pin = path / "workflow-pin.json"
+
+    def write_pin(state):
+        save(path, "workflow-pin.json", {"expected_version": state["version"]})
+
+    def expected_workflow_version():
+        if not workflow_pin.is_file():
+            raise ValueError("Read the current project brief before updating it")
+        return json.loads(workflow_pin.read_text())["expected_version"]
+
     @server.tool()
     def read_project_workflow() -> dict[str, object]:
         """Read this project's structured requirements and concept IDs, manufacturing plans, and risks."""
-        state = workflow_read(WorkflowProject(project=context.project, branch=context.branch))
+        state = workflow_read(project)
+        write_pin(state)
         return {
             "notes": state["notes"],
+            "attachments": [
+                {k: row[k] for k in ("id", "filename", "media_type", "text", "truncated")}
+                for row in state["attachments"]
+            ],
             "version": state["version"],
             "review": state["review"],
             "review_current": state["brief_version"] == state["review_brief_version"],
@@ -518,38 +549,113 @@ def profile(path: Path):
     @server.tool()
     def set_workflow_review(review: WorkflowReview) -> dict[str, object]:
         """Save an engineering review of the project notes, documents, and pictures for the project tabs."""
-        pin = path / "workflow-pin.json"
-        if not pin.is_file():
-            raise ValueError("Start a structured brief review first")
         state = workflow_save_review(
             WorkflowReviewWrite(
                 project=context.project,
                 branch=context.branch,
                 review=review,
-                **json.loads(pin.read_text()),
+                expected_version=expected_workflow_version(),
             )
         )
+        write_pin(state)
         return {"version": state["version"], "concept_count": len(review.concepts)}
 
     @server.tool()
     def update_design_brief(
-        markdown: Annotated[str, Field(min_length=1, max_length=3000)],
+        markdown: Annotated[str, Field(max_length=3000)],
     ) -> dict[str, object]:
-        """Replace the design brief with a concise Markdown specification preserving confirmed requirements and open decisions."""
+        """Update the shared project brief with confirmed requirements and open decisions."""
+        return write_brief(markdown)
+
+    def write_brief(markdown):
+        if (path / "brief-contract.json").is_file():
+            raise ValueError("Update the brief before freezing this turn's CAD checks")
+        state = workflow_save_notes(
+            WorkflowNotes(
+                project=context.project,
+                branch=context.branch,
+                notes=markdown,
+                expected_version=expected_workflow_version(),
+            )
+        )
+        write_pin(state)
         result = {"brief": markdown}
         save(path, "brief.json", result)
         return result
 
     @server.tool()
-    def clarify_design(
-        questions: Annotated[list[DesignQuestion], Field(min_length=1, max_length=4)],
+    def restore_project_brief(
+        step: Annotated[str, Field(pattern=r"^workflow:[0-9a-f]{32}$")],
     ) -> dict[str, object]:
-        """Ask unresolved design questions, with a recommended answer for each, before staging geometry."""
-        if any(path.glob("option-*.json")):
-            raise ValueError("A design option has already been staged for this turn")
-        result = {"questions": [question.model_dump() for question in questions]}
+        """Restore the notes from a historical brief update explicitly requested by the user."""
+        state = workflow_read(project)
+        snapshot = next(
+            (
+                row
+                for row in state.get("steps", [])
+                if row["id"] == step and row["title"] == "Project brief updated"
+            ),
+            None,
+        )
+        if snapshot is None:
+            raise ValueError("Choose a brief update from this project and branch")
+        return write_brief(snapshot["detail"])
+
+    @server.tool()
+    def remove_project_reference(
+        id: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")],
+    ) -> dict[str, object]:
+        """Detach a named reference only when the user explicitly asks for its removal."""
+        state = workflow_attachment_remove(
+            AttachmentRemove(
+                project=context.project,
+                branch=context.branch,
+                id=id,
+            )
+        )
+        write_pin(state)
+        return {"remaining": [row["filename"] for row in state["attachments"]]}
+
+    @server.tool()
+    def clarify_design(
+        questions: Annotated[list[DesignDecision], Field(min_length=1, max_length=1)],
+    ) -> dict[str, object]:
+        """Ask the most important question after publishing inspectable draft geometry."""
+        receipts = [*path.glob("iteration-*.json"), *path.glob("option-*.json")]
+        if not receipts:
+            raise ValueError("Publish a CAD draft checkpoint before asking a question")
+        receipt = json.loads(max(receipts, key=lambda file: file.stat().st_mtime_ns).read_text())
+        workflow_decision(
+            WorkflowDecision(
+                project=context.project,
+                branch=context.branch,
+                question=questions[0],
+                draft=receipt["handle"],
+            )
+        )
+        result = {"questions": [questions[0].model_dump()]}
         save(path, "questions.json", result)
         return result
+
+    @server.tool()
+    def resolve_design_question(
+        answer: Annotated[str, Field(min_length=1, max_length=2800)],
+    ) -> dict[str, object]:
+        """Resolve the pending decision using an answer the user gave in this turn."""
+        pending = path / "pending-question.json"
+        if not pending.is_file():
+            raise ValueError("No earlier question is pending for this turn")
+        prompt = json.loads(pending.read_text())["prompt"]
+        workflow_decision(
+            WorkflowDecision(
+                project=context.project,
+                branch=context.branch,
+                expected_prompt=prompt,
+                answer=answer,
+            )
+        )
+        save(path, "resolved-question.json", {"prompt": prompt})
+        return {"resolved": prompt}
 
     @server.tool()
     def set_brief_checks(contract: Contract) -> dict[str, object]:
@@ -569,11 +675,14 @@ def profile(path: Path):
             raise ValueError("The requirements for this turn are already frozen") from error
         finally:
             temporary.unlink(missing_ok=True)
+        save(
+            path,
+            "brief-contract-version.json",
+            {"version": workflow_read(project)["brief_version"]},
+        )
         return {"checks": len(contract.checks), "status": "recorded"}
 
-    def stage(request, label, tradeoffs=None, *, phase=None):
-        if (path / "questions.json").exists():
-            raise ValueError("Wait for the user's answers before staging design options")
+    def stage(request, label, tradeoffs=None, *, phase=None, picture_reference=None):
         if (request.project, request.branch, request.base) != (
             context.project,
             context.branch,
@@ -592,7 +701,19 @@ def profile(path: Path):
             request = request.model_copy(
                 update={"metadata": metadata.model_copy(update={"title": title})}
             )
-        brief = read_turn(path)
+        restoring = isinstance(request, Restore)
+        brief = None if restoring else read_turn(path)
+        checked_brief_version = workflow_read(project)["brief_version"]
+        contract_version = path / "brief-contract-version.json"
+        if (
+            not restoring
+            and contract_version.is_file()
+            and json.loads(contract_version.read_text())["version"] != checked_brief_version
+        ):
+            raise ValueError(
+                "The project brief changed after these checks were frozen. Start another turn."
+            )
+
         last_checkpoint = max(
             path.glob("iteration-*.json"), key=lambda file: file.stat().st_mtime_ns, default=None
         )
@@ -607,13 +728,33 @@ def profile(path: Path):
                 phase=phase,
                 previous=previous,
                 label=label,
+                compared_to=context.viewed_run,
+                picture_reference=picture_reference,
             )
+        if result.get("rejected"):
+            phase = "fit"
+            label = result["label"]
         if phase:
             checkpoint = describe_step(result, phase, label)
+            if "profile_walls" in result:
+                checkpoint["profile_walls"] = result["profile_walls"]
+            if result.get("rejected"):
+                checkpoint.update(rejected=result["rejected"], issues=result["issues"][:40])
             save(path, f"iteration-{result['run']}.json", checkpoint | {"handle": result["handle"]})
             return checkpoint
         option = {
             "id": result["run"],
+            **(
+                {"plate_grade": "6061-T6"}
+                if isinstance(request, Write)
+                and request.source
+                and is_plate(getattr(request.source, "graph", None) or {})
+                and request.metadata
+                and request.metadata.materials
+                and "plate" in request.metadata.materials.parts
+                and request.metadata.materials.parts["plate"].material.id == "6061_t6"
+                else {}
+            ),
             "label": label,
             **({"design_title": title} if title else {}),
             **({"tradeoffs": tradeoffs.model_dump()} if tradeoffs else {}),
@@ -621,7 +762,15 @@ def profile(path: Path):
             "mass_g": result["mass_g"],
             "issues": result["issues"],
             "ready": result["can_commit"],
+            **{k: result[k] for k in ("profile_walls", "impact", "image_check") if k in result},
             "review_mode": result["review_mode"],
+            "brief_version": checked_brief_version,
+            **({"kind": "restore"} if restoring else {}),
+            **(
+                {"ground": ground}
+                if (ground := (result.get("swerve", {}).get("vendor") or {}).get("ground"))
+                else {}
+            ),
             **({"brief_checks": result["brief_checks"]} if "brief_checks" in result else {}),
             **({"mass_review": result["mass_review"]} if "mass_review" in result else {}),
             **({"kind": "electromechanical"} if isinstance(request, ElectromechanicalPlan) else {}),
@@ -641,6 +790,110 @@ def profile(path: Path):
         if sum(1 for _ in path.glob("iteration-*.json")) >= 8:
             raise ValueError("Review the existing CAD checkpoints before continuing")
         return stage(request, label, phase=phase)
+
+    @server.tool()
+    def swerve_draft(
+        requirement: SwerveInputs,
+        label: Annotated[str, Field(min_length=1, max_length=80)],
+        phase: Literal["wireframe", "fit", "option"],
+    ) -> dict[str, object]:
+        """Start with rail wireframe. Use option for a full fit + STEP readback. For flat battery and shorter posts set low_profile=true, outfit=true on swerve_base.v1."""
+        from .revisions import Custom
+        from .swerve import Swerve, bare
+        from .synthesis import rank
+
+        task = Swerve.model_validate(requirement.model_dump())
+        choices, _ = rank(task)
+        if not choices:
+            raise ValueError("No swerve candidate satisfies the requested frame limits")
+        selected = choices[0]
+        source = (
+            Custom(kind="custom.v1", graph=bare(selected.parameters))
+            if phase == "wireframe"
+            else task.source(selected)
+        )
+        request = Write(
+            project=context.project,
+            branch=context.branch,
+            base=context.base,
+            key="swerve-" + uuid4().hex,
+            source=source,
+            metadata=ProjectIntent(
+                title="WCP X2i Swerve Base" if task.module == "x2i" else "WCP X2 Swerve Base"
+            )
+            if context.base is None
+            else None,
+        )
+        if phase != "option":
+            return iteration_preview(request, label, phase)
+        return stage(request, label)
+
+    @server.tool()
+    def engineering_review(
+        scenario: Scenario | None = None,
+        record: bool = False,
+        run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")] | None = None,
+        compare_in_viewer: bool = False,
+        show_wiring: bool | None = None,
+    ) -> dict[str, object]:
+        """Read the existing CAD without rebuilding. Supply a complete scenario to model cables, power or terrain. Record only requested changes."""
+        from .project_parts import stored_result
+
+        target = run or context.viewed_run
+        if not target or (target != context.viewed_run and not any(path.glob(f"*-{target}.json"))):
+            raise ValueError("Open the project's CAD result before review")
+        root, manifest = stored_result(target)
+        if scope_project(root, manifest) != (context.project, context.branch):
+            raise ValueError("Open a result on this project branch")
+        result = review_design(
+            ReviewRequest(
+                handle=local_handle(target),
+                scenario=scenario,
+                record=record,
+                compare_in_viewer=compare_in_viewer,
+                show_wiring=show_wiring,
+            )
+        )
+        if result["electrical"]:
+            result["electrical"]["links"] = [
+                {k: v for k, v in x.items() if k != "points_mm"}
+                for x in result["electrical"]["links"]
+            ]
+        return result | {"recorded": record}
+
+    @server.tool()
+    def estimate_viewed_parts(
+        run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")] | None = None,
+    ) -> dict[str, object]:
+        """Refresh the part list and pricing of the CAD open in Chat or staged this turn."""
+        from .project_parts import result_parts, stored_result
+
+        target = run or context.viewed_run
+        if not target or (target != context.viewed_run and not any(path.glob(f"*-{target}.json"))):
+            raise ValueError("Open this project's CAD before estimating its parts")
+        root, manifest = stored_result(target)
+        result = result_parts(root, manifest, refresh=False)
+        if (result["project"], manifest.get("branch", "main")) != (context.project, context.branch):
+            raise ValueError("Choose an estimate from the current project and branch")
+        return result_parts(root, manifest, refresh=True)
+
+    @server.tool()
+    def restore_revision(
+        revision: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")],
+    ) -> dict[str, object]:
+        """Preview an explicitly requested earlier CAD revision. The user must apply it."""
+        if context.base is None or revision == context.base:
+            raise ValueError("Choose an earlier revision while attached to the current branch head")
+        return stage(
+            Restore(
+                project=context.project,
+                branch=context.branch,
+                base=context.base,
+                revision=revision,
+                key="restore-" + uuid4().hex,
+            ),
+            "Restore revision " + revision[:8],
+        )
 
     @server.tool()
     def change_preview(
@@ -668,11 +921,19 @@ def profile(path: Path):
         label: str,
         tradeoffs: OptionTradeoffs | None = None,
     ) -> dict[str, object]:
-        """Preview a dimensioned aluminum plate with one centered through hole, in millimetres."""
+        """6061-T6 plate. Origin is lower left. Check plate material 6061_t6 and Z bore at [width_mm/2,depth_mm/2]."""
+        from .material_data import ALUMINUM, MaterialLock, MaterialPlan
+
+        intent = ProjectIntent(title=f"Aluminum plate · {width_mm:g} × {depth_mm:g} mm")
         if context.base:
             design = read(Read(project=context.project, revision=context.base))
             if not is_plate(design["source"].get("graph", {})):
                 raise ValueError("Use a feature edit to change this attached design")
+            intent = ProjectIntent.model_validate(design.get("metadata") or {})
+        materials = intent.materials or MaterialPlan()
+        if "plate" in materials.parts and materials.parts["plate"].material.id != ALUMINUM.id:
+            raise ValueError("Use an explicit feature edit to preserve the assigned plate material")
+        materials.parts.setdefault("plate", MaterialLock(material=ALUMINUM))
         plate = Plate(
             width_mm=width_mm, depth_mm=depth_mm, thickness_mm=thickness_mm, hole_mm=hole_mm
         )
@@ -683,17 +944,37 @@ def profile(path: Path):
                 base=context.base,
                 key=uuid4().hex,
                 source=plate_source(plate),
-                metadata=(
-                    None
-                    if context.base
-                    else ProjectIntent(title=f"Aluminum plate · {width_mm:g} × {depth_mm:g} mm")
-                ),
+                metadata=intent.model_copy(update={"materials": materials}),
             ),
             label,
             tradeoffs,
         )
 
+    from .chat_extensions import register
+
+    register(server, context, check_native_context, stage)
     return server
+
+
+def write_progress(path, worker, *args):
+    """Expose only known phases to the parent chat, never process arguments."""
+    labels = {
+        "solids": "Building solids and checking overlaps",
+        "outfit_shop": "Comparing machining drawings with STEP",
+        "swerve_vendor": "Reopening the full drivetrain STEP"
+        if args and args[0] == "readback"
+        else "Checking vendor fit and exporting STEP",
+        "model_view": "Preparing the 3D view",
+        "robot_assets": "Preparing the assembly view",
+        "brief_worker": "Checking the design against the brief",
+    }
+    if worker in labels:
+        try:
+            temporary = path / ("progress-" + uuid4().hex + ".tmp")
+            temporary.write_text(labels[worker])
+            temporary.replace(path / "progress.txt")
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":
@@ -702,4 +983,5 @@ if __name__ == "__main__":
     turn = turn_path(sys.argv[1])
     if not turn.is_dir():
         raise Missing("Unknown CAD chat turn")
+    WORKER_PROGRESS.set(lambda name, *args: write_progress(turn, name, *args))
     profile(turn).run(transport="stdio")

@@ -57,6 +57,23 @@ def evaluate(features, order, sketch_points=None, evidence=None):
                 body = cq.Solid.makeCylinder(
                     op["radius"], op["height"], pnt=tuple(op["origin"]), dir=(0, 1, 0)
                 )
+            case "extrude_yz":
+                body = (
+                    cq.Workplane("YZ", origin=(op["x"], 0, 0))
+                    .polyline(op["profile"])
+                    .close()
+                    .extrude(op["height"])
+                    .val()
+                )
+            case "extrude_xz":
+                # CadQuery XZ faces have a negative Y normal.
+                body = (
+                    cq.Workplane("XZ", origin=(0, op["y"], 0))
+                    .polyline(op["profile"])
+                    .close()
+                    .extrude(-op["height"])
+                    .val()
+                )
             case "extrude":
                 body = (
                     cq.Workplane("XY", origin=(0, 0, op["z"]))
@@ -298,6 +315,10 @@ def produce(root: Path):
                 ]
             )
     result = properties(objects, graph)
+    if plan.get("profile_rules"):
+        from .profiles import measure_walls
+
+        result["profile_walls"] = measure_walls(plan["profile_rules"], solids)
     if stack_evidence:
         result["feature_stacks"] = stack_evidence
     result["interferences"] = collisions(objects)
@@ -341,6 +362,11 @@ def produce(root: Path):
             row["id"]: {key: row[key] for key in ("part", "mass_g", "center_mm", "inertia_g_mm2")}
             for row in report["occurrences"]
         }
+    if (root / "design-check-plan.json").is_file():
+        from .design_checks import DesignChecks, run_checks
+
+        spec = DesignChecks.model_validate_json((root / "design-check-plan.json").read_bytes())
+        result["design_checks"] = run_checks(root, parts, observed, result["mass_g"], spec)
     for name, shape in parts.items():
         cq.exporters.export(shape, str(root / f"part-{name}.stl"))
     result["step_verified_solids"] = len(objects)

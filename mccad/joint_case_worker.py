@@ -227,12 +227,7 @@ def evaluate(case, fit):
     return worst, summary, results
 
 
-def run(root):
-    payload = json.loads((root / "joint-case.json").read_text())
-    case = JointCase.model_validate_json(json.dumps(payload["inputs"]))
-    _, geometry = reopen(root, payload["pin"]["kind"])
-    fit = inspect(case, geometry)
-    worst, summary, results = evaluate(case, fit)
+def classify(fit, results):
     statuses = {case["status"] for case in results}
     if not fit["passed"]:
         status = "fit_failed"
@@ -242,6 +237,16 @@ def run(root):
         status = "unresolved"
     else:
         status = "within_inputs"
+    return status
+
+
+def run(root):
+    payload = json.loads((root / "joint-case.json").read_text())
+    case = JointCase.model_validate_json(json.dumps(payload["inputs"]))
+    _, geometry = reopen(root, payload["pin"]["kind"])
+    fit = inspect(case, geometry)
+    worst, summary, results = evaluate(case, fit)
+    status = classify(fit, results)
     save(
         root,
         "joint-check.json",

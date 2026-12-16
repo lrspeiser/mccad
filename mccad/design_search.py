@@ -2,9 +2,10 @@
 
 import json
 import math
+import multiprocessing
 import random
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
@@ -17,6 +18,7 @@ from .api import outputs, worker
 from .assembly_edit import Handle
 from .change import preview
 from .delivery import signed_bytes
+from .native_grid import NativeGrid, trial_intent
 from .packages import publish_files, save, verified_manifest
 from .requirements import Candidate, Check
 from .revisions import Branch, Project, Sha, Source, Write, ledger, require_head, sign
@@ -27,19 +29,21 @@ from .validation import Strict
 
 CandidateID = Annotated[str, Field(pattern=r"^[a-f0-9]{24}$")]
 MAX_CANDIDATES = 16_384
+MAX_TRIALS = 1024
+MAX_WORKERS = 6
 
 
 class StudyDefinition(Strict):
     project: Project
     branch: Branch = "main"
     base: Sha | None = None
-    requirement: RequirementInput
+    requirement: Annotated[RequirementInput | NativeGrid, Field(discriminator="kind")]
     screen_budget: int = Field(default=4096, ge=1, le=MAX_CANDIDATES)
-    trial_budget: int = Field(default=3, ge=1, le=12)
-    parallel_trials: int = Field(default=2, ge=1, le=3)
+    trial_budget: int = Field(default=3, ge=1, le=MAX_TRIALS)
+    parallel_trials: int = Field(default=2, ge=1, le=MAX_WORKERS)
     time_budget_s: int = Field(default=300, ge=1, le=1800)
     seed: int = Field(default=13, ge=0, le=2**32 - 1)
-    strategy: Literal["ranked", "diverse", "uniform"] = "ranked"
+    strategy: Literal["ranked", "diverse", "uniform", "coverage"] = "ranked"
     pareto_backend: Literal["cpu", "metal"] = "cpu"
     objectives: list[str] | None = Field(default=None, min_length=1, max_length=8)
 
@@ -57,7 +61,7 @@ class StudyPage(Strict):
     handle: Handle
     offset: int = Field(default=0, ge=0, le=MAX_CANDIDATES)
     limit: int = Field(default=25, ge=1, le=100)
-    view: Literal["all", "pareto", "verified", "rejected"] = "all"
+    view: Literal["all", "pareto", "verified", "rejected", "verified_frontier"] = "all"
 
 
 class MaterializeCandidate(Strict):
@@ -90,11 +94,25 @@ def study_capabilities():
         pass
     else:
         backends.append("metal")
-    return {"pareto_backends": backends, "max_screen_candidates": MAX_CANDIDATES}
+    return {
+        "pareto_backends": backends,
+        "max_screen_candidates": MAX_CANDIDATES,
+        "max_exact_trials": MAX_TRIALS,
+        "max_parallel_trials": MAX_WORKERS,
+        "custom_grid": "native_grid.v1",
+        "strategies": ["ranked", "diverse", "uniform", "coverage"],
+    }
 
 
 def study_define(definition: StudyDefinition):
     require_base(definition)
+    if isinstance(definition.requirement, NativeGrid):
+        grid = definition.requirement
+        for name in grid.templates:
+            trial_intent(
+                definition,
+                {"template": name, "values_mm": [axis.values_mm[0] for axis in grid.axes]},
+            )
     if definition.pareto_backend == "metal":
         metal_runtime()
     data = definition.model_dump(mode="json")
@@ -140,6 +158,55 @@ def pareto(candidates, columns, backend="cpu"):
     return {row["id"] for row, on_frontier in zip(candidates, mask, strict=True) if on_frontier}
 
 
+def coverage(ranked, budget, objectives, kind):
+    """Round-robin architectures, then maximize distance to prior objective vectors.
+
+    Keep the best-scored material for each display stand shape. Uniform random
+    sampling remains separate for baseline comparisons.
+    """
+    groups = {}
+    seen = set()
+    for row in ranked:
+        if kind == "raise_display.v1":
+            shape = digest({k: v for k, v in row["parameters"].items() if k != "wood"})
+            if shape in seen:
+                continue
+            seen.add(shape)
+        groups.setdefault(row["architecture"], []).append(row)
+    vectors = {}
+    distances = {}
+    for name, group in groups.items():
+        x = np.asarray(
+            [
+                row["parameters"]["values_mm"]
+                if kind == "native_grid.v1"
+                else [row["objectives"][k] for k in objectives]
+                for row in group
+            ],
+            dtype=float,
+        )
+        scale = np.ptp(x, axis=0)
+        vectors[name] = (x - x.min(axis=0)) / np.where(scale > 0, scale, 1)
+        distances[name] = np.full(len(x), np.inf)
+    picks = []
+    while len(picks) < budget:
+        before = len(picks)
+        for name, group in groups.items():
+            gap = distances[name]
+            i = int(np.argmax(gap))
+            if gap[i] < 0:
+                continue
+            picks.append(group[i])
+            if len(picks) == budget:
+                break
+            x = vectors[name]
+            np.minimum(gap, np.sum((x - x[i]) ** 2, axis=1), out=gap)
+            gap[i] = -1
+        if len(picks) == before:
+            break
+    return picks
+
+
 def screen(definition):
     task = definition.requirement
     objectives = definition.objectives or list(task.objectives)
@@ -177,7 +244,9 @@ def screen(definition):
     ranked = sorted(
         eligible, key=lambda row: (tuple(row["objectives"][key] for key in objectives), row["id"])
     )
-    if definition.strategy == "uniform":
+    if definition.strategy == "coverage":
+        selected = coverage(ranked, definition.trial_budget, objectives, task.kind)
+    elif definition.strategy == "uniform":
         selected = ranked.copy()
         random.Random(definition.seed).shuffle(selected)
     elif definition.strategy == "diverse":
@@ -225,7 +294,11 @@ def verify_candidate(definition, study_link, row):
     with TemporaryDirectory(dir=outputs() / "v2") as folder:
         root = Path(folder)
         try:
-            attempt, _, _, built = verify_trial(definition.requirement, trial, root)
+            task = definition.requirement
+            intent = trial_intent(definition, trial.parameters)
+            attempt, _, _, built = verify_trial(
+                task, trial, root, metadata=intent.model_dump() if intent else None
+            )
             if not (root / "robot.glb").is_file():
                 worker("model_view", root)
         except (OSError, ValueError, RuntimeError, ArithmeticError, ImportError) as error:
@@ -264,12 +337,22 @@ def verify_candidate(definition, study_link, row):
             "state": state,
             "failed": attempt["failed"],
             "verification": attempt["verification"],
+            "mass_g": built["mass_g"],
             "asset": asset,
             "duration_s": monotonic() - started,
         }
 
 
-def execute(definition, study_link, progress, *, initial=None, additional_budget=None):
+def _initialize_trial_worker():
+    # Called only in a process owned by the cancellable job supervisor.
+    from .api import INLINE_TRIAL
+
+    INLINE_TRIAL.set(True)
+
+
+def execute(
+    definition, study_link, progress, *, initial=None, additional_budget=None, supervised=False
+):
     started = monotonic()
     progress("screen", 0, completed=0)
     rows, frontier, summary = screen(definition)
@@ -281,8 +364,23 @@ def execute(definition, study_link, progress, *, initial=None, additional_budget
         queue = queue[:additional_budget]
     progress("screen", 20, completed=len(attempts), screened=summary["screened"])
     workers = min(definition.parallel_trials, len(queue))
+    reuse = False
     if workers:
-        with ThreadPoolExecutor(max_workers=workers) as pool:
+        reuse = (
+            supervised
+            and len(queue) > workers
+            and definition.requirement.kind in {"raise_display.v1", "native_grid.v1"}
+        )
+        executor = (
+            ProcessPoolExecutor(
+                max_workers=workers,
+                mp_context=multiprocessing.get_context("spawn"),
+                initializer=_initialize_trial_worker,
+            )
+            if reuse
+            else ThreadPoolExecutor(max_workers=workers)
+        )
+        with executor as pool:
             # Each batch stores its exact evidence before another batch starts.
             for start in range(0, len(queue), workers):
                 batch = queue[start : start + workers]
@@ -306,15 +404,49 @@ def execute(definition, study_link, progress, *, initial=None, additional_budget
                         checkpoint=[trial],
                     )
     passed = [row for row in rows if attempts.get(row["id"], {}).get("state") == "passed"]
+    verified_keys = summary["objectives"]
+    if isinstance(definition.requirement, NativeGrid):
+        verified_keys = (
+            ["target_error", "mass_g"]
+            if definition.requirement.rank_by == "target_error"
+            else ["mass_g", "target_error"]
+        )
+        preferred = definition.requirement.preferred_wall_mm
+        if preferred is not None:
+            verified_keys.append("wall_shortfall_mm")
+        summary["ranking_mass_resolution_g"] = 1e-6
+        for row in rows:
+            attempt = attempts.get(row["id"], {})
+            if "mass_g" in attempt:
+                # Moving a hole can change the last floating point digits of an
+                # integral over identical volumes. Keep raw evidence independently.
+                row["objectives"]["mass_g"] = round(attempt["mass_g"], 6)
+                if preferred is not None:
+                    walls = [
+                        item["actual"]
+                        for item in attempt["verification"]
+                        if item["metric"].startswith("wall_mm.")
+                    ]
+                    if not walls:
+                        raise ValueError("Missing profile evidence in a scored trial")
+                    row["objectives"]["wall_shortfall_mm"] = round(
+                        max(0, preferred - min(walls)), 6
+                    )
     passed.sort(
         key=lambda row: (
-            tuple(row["objectives"][name] for name in summary["objectives"]),
+            tuple(row["objectives"][name] for name in verified_keys),
             row["id"],
         )
     )
     outcome = "verified" if passed else "no_verified_candidate"
     summary.update(
         outcome=outcome,
+        verified_by_architecture=dict(
+            sorted(Counter(row["architecture"] for row in passed).items())
+        ),
+        verified_objectives=verified_keys,
+        verified_frontier=sorted(pareto(passed, verified_keys)),
+        worker_reuse=bool(workers and reuse),
         verified=len(passed),
         exact_attempts=len(attempts),
         worker_errors=sum(a["state"] == "worker_error" for a in attempts.values()),
@@ -381,12 +513,18 @@ def study_results(request: StudyPage):
         candidates = [
             row for row in candidates if row["exact"] and row["exact"]["state"] == "passed"
         ]
+    elif request.view == "verified_frontier":
+        verified_ids = set(result["summary"].get("verified_frontier", []))
+        candidates = [row for row in candidates if row["id"] in verified_ids]
     elif request.view == "rejected":
         candidates = [
             row
             for row in candidates
             if row["failed"] or row["exact"] and row["exact"]["state"] != "passed"
         ]
+    if request.view in {"verified", "verified_frontier"}:
+        keys = result["summary"].get("verified_objectives", result["summary"]["objectives"])
+        candidates.sort(key=lambda row: (tuple(row["objectives"][k] for k in keys), row["id"]))
     end = request.offset + request.limit
     return {
         "study": result["summary"],
@@ -396,7 +534,7 @@ def study_results(request: StudyPage):
     }
 
 
-def study_materialize(request: MaterializeCandidate):
+def candidate_write(request: MaterializeCandidate):
     _, _, result = read_results(request.handle)
     exact = result["attempts"].get(request.candidate)
     if not exact or exact["state"] != "passed":
@@ -407,12 +545,22 @@ def study_materialize(request: MaterializeCandidate):
     if trial["state"] != "passed" or trial["study"] != scope or trial["id"] != request.candidate:
         raise ValueError("Candidate evidence belongs to a different study")
     source = TypeAdapter(Source).validate_json(signed_bytes(root, manifest, "source.json"))
-    return preview(
-        Write(
-            project=definition.project,
-            branch=definition.branch,
-            base=definition.base,
-            key="study." + scope["manifest_sha256"][:16] + "." + request.candidate,
-            source=source,
-        )
+    metadata = trial_intent(definition, trial["parameters"])
+    if isinstance(definition.requirement, NativeGrid):
+        from .design_checks import promote
+        from .project_intent import ProjectIntent
+
+        metadata = metadata or ProjectIntent()
+        metadata.design_checks = promote(definition.requirement, metadata.design_checks)
+    return Write(
+        metadata=metadata,
+        project=definition.project,
+        branch=definition.branch,
+        base=definition.base,
+        key="study." + scope["manifest_sha256"][:16] + "." + request.candidate,
+        source=source,
     )
+
+
+def study_materialize(request: MaterializeCandidate):
+    return preview(candidate_write(request))

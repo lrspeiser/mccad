@@ -52,7 +52,53 @@ def collect_issues(root, manifest):
         row["id"] = digest({"run": manifest["run"], **row})[:24]
         issues.append(row)
 
+    comparison = report_file(root, manifest, "robot-comparison.json", {})
+    for case in comparison.get("cases", []):
+        if case["failures"]:
+            add(
+                "ROBOT_CANDIDATE_REJECTED",
+                "design",
+                case["id"] + " · " + ", ".join(case["failures"]),
+                "robot-comparison.json",
+                "Inspect this candidate's geometry and its mission limits before reuse.",
+                detail=case,
+                severity="warning" if comparison.get("recommendation") else "blocker",
+            )
+    picture = report_file(root, manifest, "image-check.json", {})
+    if picture and picture["status"] != "passed":
+        add(
+            "IMAGE_MISMATCH" if picture["status"] == "failed" else "IMAGE_DIMENSIONS",
+            "design",
+            "Picture projection or dimensions need review",
+            "image-check.json",
+            "Inspect image-match.png and confirm scale, openings and view.",
+            detail=picture,
+        )
     props = report_file(root, manifest, "properties.json", {})
+    for filename in ("wiring.json", "trial-wiring.json"):
+        wired = report_file(root, manifest, filename, {})
+        for entry in wired.get("issues", ()):
+            add(
+                "HARNESS_" + entry["code"].upper(),
+                "harness",
+                entry["code"].replace("_", " ").capitalize(),
+                filename,
+                "Review endpoints, cable clearance, moving parts and electrical limits.",
+                entry["targets"],
+                entry,
+            )
+    saved = report_file(root, manifest, "design-checks.json", {})
+    for entry in saved.get("checks", []):
+        if not entry["passed"]:
+            add(
+                "DESIGN_CHECK_FAILED",
+                "design",
+                entry["detail"],
+                "design-checks.json",
+                "Resolve the failed project requirement and rebuild the revision.",
+                entry["targets"] if entry["code"] in ("gap", "missing_occurrence") else (),
+                {"code": entry["code"], "targets": entry["targets"]},
+            )
     # Exact interference is recorded by the build; use preview entries if no properties are available.
     clashes = props.get("interferences")
     if clashes is None:
@@ -76,6 +122,85 @@ def collect_issues(root, manifest):
             (row["a"], row["b"]),
             {"volume_mm3": row["volume_mm3"]},
         )
+    for collision in manifest.get("issues", []):
+        if collision.get("code") == "MODULE_INTERFERENCE":
+            add(
+                "MODULE_INTERFERENCE",
+                "geometry",
+                "Frame intersects vendor module",
+                "vendor-fit.json",
+                "Move the conflicting parts and repeat the vendor check.",
+                collision["occurrences"],
+                {"volume_mm3": collision["volume_mm3"]},
+            )
+    for part, report in props.get("profile_walls", {}).items():
+        for check in report["checks"]:
+            if check["passed"]:
+                continue
+            add(
+                "PROFILE_WALL",
+                "geometry",
+                f"{part} {check['kind']} is below the required thickness",
+                "properties.json",
+                "Move the named cut or change its dimensions and repeat the preview.",
+                [
+                    name
+                    for name, row in props.get("occurrences", {}).items()
+                    if row.get("part") == part
+                ],
+                check | {"part": part, "required_mm": report["min_wall_mm"]},
+            )
+    for path in ["routing.json", "eda-export.json"]:
+        routing = report_file(root, manifest, path, {})
+        for test in routing.get("length_checks", []):
+            if not test["passed"]:
+                add(
+                    "TRACE_LENGTH_MISMATCH",
+                    "electrical",
+                    "Trace length difference exceeds the limit",
+                    path,
+                    "Review placement and route both nets again.",
+                    detail=test,
+                )
+        if routing.get("kicad", {}).get("status") in {"issues", "unavailable"}:
+            add(
+                "PCB_CHECK_INCOMPLETE",
+                "electrical",
+                "KiCad check failed or unavailable",
+                path,
+                "Inspect the KiCad report or repeat with the CLI installed.",
+            )
+        if routing.get("readback") and routing["readback"]["status"] != "checked_subset":
+            add(
+                "FAB_READBACK_INCOMPLETE",
+                "manufacturing",
+                "Fabrication file readback incomplete",
+                path,
+                "Inspect layer and drill evidence before use.",
+            )
+    for variant in report_file(root, manifest, "substitution-review.json", {}).get("variants", []):
+        if variant["static"] != "within_inputs" or variant["cycles"] not in {
+            "within_inputs",
+            "not_run",
+        }:
+            add(
+                "FASTENER_CHECK",
+                "joint",
+                variant["sku"] + " requires engineering review",
+                "substitution-review.json",
+                "Review fit and limiting load scenario for this candidate.",
+                detail=variant,
+            )
+        if variant["flags"]:
+            add(
+                "FASTENER_OFFER",
+                "sourcing",
+                variant["sku"] + " has unresolved supply terms",
+                "substitution-review.json",
+                "Confirm date, pack size, stock and lead time.",
+                detail=variant,
+                severity="review",
+            )
     repair = report_file(root, manifest, "repair-report.json", {})
     for row in repair.get("results", ()):
         if row["status"] == "blocked":
@@ -171,6 +296,29 @@ def collect_issues(root, manifest):
         )
 
     machining = report_file(root, manifest, "cam-simulation.json", {})
+    sequence_file = (
+        "machining-review.json"
+        if "machining-review.json" in manifest["sha256"]
+        else "cam-sequence.json"
+    )
+    sequence = report_file(root, manifest, sequence_file, {})
+    if "MACHINING_NOT_RUN" in manifest.get("warnings", []):
+        add(
+            "MACHINING_NOT_RUN",
+            "manufacturing",
+            "Machining plan could not be replayed",
+            "revision-impact.json",
+            "Check the part ID and failed design checks before machining.",
+        )
+    for row in sequence.get("issues", ()):
+        add(
+            row["code"],
+            "manufacturing",
+            f"Setup {row['station']} / " + row["code"].replace("_", " ").capitalize(),
+            sequence_file,
+            "Inspect that setup and earlier stock before repeating the sequence.",
+            detail=row,
+        )
     for row in machining.get("issues", ()):
         fixture = row.get("fixture")
         code = row["code"]
@@ -210,6 +358,36 @@ def collect_issues(root, manifest):
                 measuring_occurrences([measured.get(key) for key in contributors]),
                 {"id": row["id"], "limits": row["limits"], "worst_case": row["worst_case"]},
             )
+    if "shop-packet.json" not in manifest["sha256"]:
+        report = report_file(root, manifest, "drawing-report.json", {})
+        for sheet in report.get("sheets", []):
+            pattern = sheet.get("opening_inspection")
+            if not pattern or pattern["passed"]:
+                continue
+            for check in pattern["checks"]:
+                if check["passed"]:
+                    continue
+                add(
+                    "DRAWING_OPENING_MISMATCH",
+                    "drawing",
+                    f"{sheet['target']} / {check['name']} / {check['status'].replace('_', ' ')}",
+                    "drawing-report.json",
+                    "Compare the CAD center and diameter with the mating requirement before machining.",
+                    detail={"part": sheet["target"], "sheet": sheet["sheet"], **check},
+                )
+            if pattern["unmatched"]:
+                add(
+                    "DRAWING_OPENING_MISMATCH",
+                    "drawing",
+                    "Unassigned circular openings",
+                    "drawing-report.json",
+                    "Resolve every opening in the specified pattern.",
+                    detail={
+                        "part": sheet["target"],
+                        "sheet": sheet["sheet"],
+                        "unmatched": pattern["unmatched"],
+                    },
+                )
     review_file = (
         "release-preflight.json"
         if "release-preflight.json" in manifest["sha256"]
@@ -225,7 +403,10 @@ def collect_issues(root, manifest):
             review_file,
             "Review the cited preflight evidence and rebuild the release packet.",
             row.get("occurrences", (target,) if target in props.get("occurrences", {}) else ()),
-            {"target": target},
+            {
+                "target": target,
+                **({"measurement": row["measurement"]} if "measurement" in row else {}),
+            },
             severity="blocker" if row.get("severity") == "blocking" else "review",
         )
 

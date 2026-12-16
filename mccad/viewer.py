@@ -129,7 +129,7 @@ def _snapshot(root, manifest):
     plan = report_file(root, manifest, "plan.json")
     if plan:
         model, marks = plan["model"], plan["fingerprints"]
-        return {
+        snapshot = {
             name: {
                 "definition": digest(
                     [row["part"], marks["feature." + model["parts"][row["part"]]["body"]]]
@@ -137,7 +137,16 @@ def _snapshot(root, manifest):
                 "pose": plan["placements"][name],
             }
             for name, row in model["occurrences"].items()
-        }, "native"
+        }
+        fit = report_file(root, manifest, "vendor-fit.json", {})
+        if "robot.glb" in manifest["sha256"]:
+            for corner, pose in fit.get("poses", {}).items():
+                for index in range(fit.get("vendor_solids_per_module", 0)):
+                    snapshot[f"{corner}-x2-{index}"] = {
+                        "definition": digest([fit["source_sha256"], index]),
+                        "pose": pose,
+                    }
+        return snapshot, "native"
     exchange = report_file(root, manifest, "edit-tree.json")
     if exchange:
         return {

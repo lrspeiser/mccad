@@ -16,7 +16,23 @@ from starlette.requests import Request as HTTPRequest
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
+from .agent_sessions import (
+    Handoff,
+    SessionTool,
+    StartSession,
+    agent_session_handoff,
+    agent_session_start,
+    agent_session_tool,
+)
 from .api import PROJECT_ROOT, Build, Request, build, catalog, explore, outputs
+from .articulation import (
+    Comparison,
+    Mechanism,
+    Repose,
+    robot_articulate,
+    robot_motion_compare,
+    robot_motion_pose,
+)
 from .assembly_edit import (
     AssemblyEdit,
     AssemblyRevision,
@@ -44,6 +60,7 @@ from .cad_ingest import (
 from .cam import cam_post, simulate_cam
 from .cam import setup_plan as cam_setup
 from .cam_inputs import CamSetup, PostCAM, SimulateCAM
+from .cam_sequence import CamSequence, simulate_sequence
 from .change import Accept, accept, preview, preview_merge
 from .chat_iterations import (
     DesignCheckpoint,
@@ -52,7 +69,10 @@ from .chat_iterations import (
     read_design_preview,
     review_design,
 )
+from .circuit_review import PowerCase, power_budget
 from .delivery import BundleRef, FabricationPacket, artifact_manifest, fabrication_packet
+from .design_review import ReviewRequest
+from .design_review import review as read_engineering
 from .design_search import (
     MaterializeCandidate,
     StudyDefinition,
@@ -67,21 +87,39 @@ from .design_workflow import (
     AttachmentRead,
     AttachmentRemove,
     AttachmentUpload,
+    WorkflowActivity,
+    WorkflowDecision,
     WorkflowEvidence,
+    WorkflowFocus,
     WorkflowNotes,
     WorkflowProject,
     WorkflowReviewWrite,
     upload_attachment,
+    workflow_activity,
     workflow_analyze,
     workflow_attach,
     workflow_attachment_read,
     workflow_attachment_remove,
+    workflow_decision,
+    workflow_focus,
     workflow_link_evidence,
     workflow_read,
     workflow_save_notes,
     workflow_save_review,
 )
 from .drawings import Drawings, generate_drawing, plan_drawing
+from .dynamic_studies import (
+    CompressionTest,
+    MultiCamera,
+    PowerTrain,
+    Redesign,
+    Transfer3D,
+    drive_redesign,
+    material_identify,
+    stereo_reconstruct,
+    transfer_3d,
+    transfer_redesign,
+)
 from .eda import (
     BoardMove,
     CheckFit,
@@ -101,13 +139,27 @@ from .electromechanical import (
     electromechanical_plan,
 )
 from .engineering_evidence import AddEvidence, ReadEvidence, add_evidence, read_evidence
+from .experiments import (
+    GuideObserve,
+    GuideStudy,
+    RigTrack,
+    SignalSync,
+    guide_observe,
+    guide_study,
+    video_rig,
+    video_signals,
+)
+from .fastener_options import CompareFasteners, joint_compare
 from .harness import HarnessPlan, HarnessSimulation, harness_plan, simulation_export
+from .harness_tree import HarnessTree, harness_tree_solve
 from .imports import AssemblyReview, review
 from .inspection import Inspect, inspect
 from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .linkage import FourBar, four_bar_solve
+from .linkage_travel import FourBarTravel, four_bar_travel
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -127,6 +179,9 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
+from .pcb_route import RouteBoard, eda_route
+from .picture import ImageDesign, ImagePreview, image_to_cad, image_trace
+from .profiles import ProfileCompose, profile_compose
 from .project_archive import (
     CloneProject,
     ImportProject,
@@ -144,6 +199,7 @@ from .project_history import (
     project_open,
     projects,
 )
+from .project_parts import ProjectPartsRequest, project_parts
 from .project_setup import (
     ProjectConfigure,
     ProjectCreate,
@@ -155,12 +211,15 @@ from .project_setup import (
     read_requirements,
     update_requirements,
 )
+from .project_timeline import ProjectTimeline, project_timeline
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
+from .recheck import Recheck, revision_recheck
 from .release import Authorize
 from .release import authorize as authorize_release
 from .release import preflight as review_release
 from .release import publish as publish_release
+from .review_history import ReviewHistory, review_history
 from .review_issues import ReviewIssueList, issue_list
 from .revision_graph import BranchList, CreateBranch, branches, create_branch
 from .revisions import (
@@ -178,6 +237,22 @@ from .revisions import (
     model_schema,
     read,
 )
+from .robot_compare import RobotComparison, robot_compare
+from .robot_field import FieldTest, robot_field
+from .robot_fleet import ExportHybrid, FleetStudy, robot_hybrid_export, robot_hybrid_study
+from .robot_hybrid import RobotHybrid, robot_hybrid_preview
+from .robot_inputs import RobotHistory, robot_inputs
+from .robot_systems import Inventory, MountCheck, robot_mount_check, robot_subsystems
+from .robot_video import VideoReview, robot_video_review
+from .roller_requests import (
+    RailSearch,
+    Recovery,
+    ResolutionStudy,
+    roller_recovery,
+    roller_redesign,
+    roller_replay,
+)
+from .roller_studies import BankStudy, Survey, roller_compare, roller_survey
 from .sketch import SketchSolve, solve
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
@@ -226,6 +301,7 @@ from .team_transport import REDEEM, SESSION, can_call, session
 from .thermal import RunThermal, ThermalPlan, thermal_case_plan, thermal_result, thermal_run
 from .tolerance import ToleranceEvaluate, tolerance_evaluate
 from .travel import Travel, analyze
+from .video import VideoInspect, VideoReplay, VideoTrack, video_inspect, video_replay, video_track
 from .viewer import (
     ViewerCompare,
     ViewerContext,
@@ -238,8 +314,54 @@ from .viewer import (
     viewer_open,
     viewer_set_view,
 )
+from .wiring import HarnessAssembly, harness_assembly
 
 COMMANDS = {
+    "/v2/analysis/joint/compare": (CompareFasteners, joint_compare),
+    "/v2/eda/route": (RouteBoard, eda_route),
+    "/v2/picture/trace": (ImageDesign, image_trace),
+    "/v2/picture/preview": (ImagePreview, image_to_cad),
+    "/v2/robots/subsystems": (Inventory, robot_subsystems),
+    "/v2/robots/field": (FieldTest, robot_field),
+    "/v2/robots/mount": (MountCheck, robot_mount_check),
+    "/v2/robots/articulate": (Mechanism, robot_articulate),
+    "/v2/robots/motion/pose": (Repose, robot_motion_pose),
+    "/v2/robots/motion/compare": (Comparison, robot_motion_compare),
+    "/v2/roller/survey": (Survey, roller_survey),
+    "/v2/roller/replay": (ResolutionStudy, roller_replay),
+    "/v2/roller/recovery": (Recovery, roller_recovery),
+    "/v2/roller/redesign": (RailSearch, roller_redesign),
+    "/v2/roller/compare": (BankStudy, roller_compare),
+    "/v2/material/identify": (CompressionTest, material_identify),
+    "/v2/transfer/3d": (Transfer3D, transfer_3d),
+    "/v2/stereo/reconstruct": (MultiCamera, stereo_reconstruct),
+    "/v2/transfer/redesign": (Redesign, transfer_redesign),
+    "/v2/drive/redesign": (PowerTrain, drive_redesign),
+    "/v2/guide/observe": (GuideObserve, guide_observe),
+    "/v2/guide/study": (GuideStudy, guide_study),
+    "/v2/video/rig": (RigTrack, video_rig),
+    "/v2/video/signals": (SignalSync, video_signals),
+    "/v2/video/inspect": (VideoInspect, video_inspect),
+    "/v2/video/track": (VideoTrack, video_track),
+    "/v2/video/replay": (VideoReplay, video_replay),
+    "/v2/robots/video/review": (VideoReview, robot_video_review),
+    "/v2/robots/fleet": (FleetStudy, robot_hybrid_study),
+    "/v2/robots/export": (ExportHybrid, robot_hybrid_export),
+    "/v2/robots/compare": (RobotComparison, robot_compare),
+    "/v2/robots/inputs": (RobotHistory, robot_inputs),
+    "/v2/robots/hybrid": (RobotHybrid, robot_hybrid_preview),
+    "/v2/electrical/harness-assembly": (HarnessAssembly, harness_assembly),
+    "/v2/revisions/recheck": (Recheck, revision_recheck),
+    "/v2/sketch/profile": (ProfileCompose, profile_compose),
+    "/v2/assembly/four-bar/travel": (FourBarTravel, four_bar_travel),
+    "/v2/agent/handoff": (Handoff, agent_session_handoff),
+    "/v2/electrical/harness-tree": (HarnessTree, harness_tree_solve),
+    "/v2/assembly/four-bar": (FourBar, four_bar_solve),
+    "/v2/agent/tool": (SessionTool, agent_session_tool),
+    "/v2/agent/start": (StartSession, agent_session_start),
+    "/v2/workflow/activity": (WorkflowActivity, workflow_activity),
+    "/v2/workflow/focus": (WorkflowFocus, workflow_focus),
+    "/v2/workflow/decision": (WorkflowDecision, workflow_decision),
     "/v2/workflow/evidence": (WorkflowEvidence, workflow_link_evidence),
     "/v2/workflow/review": (WorkflowReviewWrite, workflow_save_review),
     "/v2/workflow/analyze": (WorkflowProject, workflow_analyze),
@@ -252,6 +374,9 @@ COMMANDS = {
     "/v2/catalog/part": (ProductKey, catalog_part_get),
     "/v2/catalog/lock": (CatalogLock, catalog_lock),
     "/v2/catalog/offer": (CatalogOffer, catalog_offer),
+    "/v2/engineering/review": (ReviewRequest, read_engineering),
+    "/v2/electrical/power": (PowerCase, power_budget),
+    "/v2/parts/estimate": (ProjectPartsRequest, project_parts),
     "/v2/bom/generate": (BOM, bom_generate),
     "/v2/bom/compare": (CompareBOM, bom_compare),
     "/v2/bom/order-list": (OrderWorksheet, order_list_export),
@@ -274,6 +399,7 @@ COMMANDS = {
     "/v2/cad/import": (ImportCAD, import_cad),
     "/v2/cad/export": (ExportCAD, export_cad),
     "/v2/cad/heal": (HealCAD, heal_cad),
+    "/v2/cam/sequence": (CamSequence, simulate_sequence),
     "/v2/cam/setup": (CamSetup, cam_setup),
     "/v2/cam/simulate": (SimulateCAM, simulate_cam),
     "/v2/cam/post": (PostCAM, cam_post),
@@ -319,6 +445,7 @@ COMMANDS = {
     "/v2/design/review/preview": (DesignReview, review_design),
     "/v2/design/preview/read": (BundleRef, read_design_preview),
     "/v2/projects/chat/list": (ProjectChatList, list_project_chats),
+    "/v2/projects/timeline": (ProjectTimeline, project_timeline),
     "/v2/projects/chat/read": (ProjectChatRead, read_project_chat),
     "/v2/viewer/open": (ViewerOpen, viewer_open),
     "/v2/viewer/context": (ViewerContext, viewer_context),
@@ -369,6 +496,7 @@ COMMANDS = {
     "/v2/geometry/measure": (GeometryMeasure, geometry_measure),
     "/v2/analysis/tolerance": (ToleranceEvaluate, tolerance_evaluate),
     "/v2/geometry/resolve": (ReferenceResolve, reference_resolve),
+    "/v2/review/history": (ReviewHistory, review_history),
     "/v2/review/issues": (ReviewIssueList, issue_list),
 }
 
@@ -497,8 +625,15 @@ async def project_dispatch(req):
                 return FileResponse(root / name, filename=name)
         return JSONResponse({"error": "unknown artifact"}, 404)
     raw = bytearray()
+    limit = (
+        1048576
+        if req.url.path in ("/v2/picture/trace", "/v2/picture/preview", "/v2/robots/compare")
+        else 65536
+    )
+    if req.url.path == "/v2/video/signals":
+        limit = 5 * 1024 * 1024
     async for chunk in req.stream():
-        if len(raw) + len(chunk) > 65536:
+        if len(raw) + len(chunk) > limit:
             return JSONResponse({"error": "request too large"}, 413)
         raw.extend(chunk)
     cls, action = COMMANDS[req.url.path]

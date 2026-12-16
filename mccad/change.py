@@ -13,6 +13,7 @@ from .assembly_edit import Handle
 from .brief_checks import review
 from .delivery import signed_bytes
 from .packages import build_record, publish, save, verified_manifest
+from .rejected import clashes
 from .revision_merge import MergeConflict
 from .revisions import Command, Conflict, Merge, Project, Sha, commit, trial_record
 from .study import digest
@@ -49,28 +50,165 @@ def placement_changes(before, after):
     return result[:60]
 
 
+def missing_evidence(request, compared_to, root):
+    """Stop an apparently valid preview from quietly dropping fitted equipment checks."""
+    from .design_review import local_handle
+    from .revisions import Read, Restore, read
+
+    if isinstance(request, Restore):
+        return []
+    requirements = []
+    if request.base:
+        requirements.append(
+            read(Read(project=request.project, branch=request.branch, revision=request.base))[
+                "source"
+            ].get("swerve")
+            or {}
+        )
+    if compared_to:
+        before, manifest, *_ = verified_manifest(local_handle(compared_to))
+        if "source.json" in manifest["sha256"]:
+            requirements.append(
+                json.loads(signed_bytes(before, manifest, "source.json")).get("swerve") or {}
+            )
+    required = set()
+    for previous in requirements:
+        if previous.get("outfit"):
+            required.update(["electrical.json", "drawing-check.json", "loads.json", "wiring.csv"])
+        if previous.get("include_vendor_step"):
+            required.add("vendor-fit.json")
+    return sorted(name for name in required if not (root / name).is_file())
+
+
 def preview(
-    request: Command, *, brief=None, chat_review=False, phase=None, previous=None, label=None
+    request: Command,
+    *,
+    brief=None,
+    chat_review=False,
+    phase=None,
+    previous=None,
+    label=None,
+    compared_to=None,
+    picture_reference=None,
 ):
+    from .recheck import impact
+
     record = trial_record(request)
+    changeset = impact(record, request.branch)
     prior_run, prior_placements = previous_preview(request, previous) if previous else (None, {})
     changes = placement_changes(prior_placements, record["plan"]["placements"])
     revision = digest(record)
     with TemporaryDirectory(dir=outputs() / "v2") as temp:
         root = Path(temp)
-        result = build_record(root, record)
-        props = json.loads((root / "properties.json").read_text())
-        issues = [
-            {
-                "code": "SOLID_INTERFERENCE",
-                "occurrences": [clash["a"], clash["b"]],
-                "volume_mm3": clash["volume_mm3"],
-            }
-            for clash in props["interferences"][:40]
-        ]
+        result = build_record(root, record, keep_failed=True)
+        issues = clashes(root)
+        result["interference_count"] = len(issues)
+        if compared_to:
+            result["compared_to"] = compared_to
+        if result.get("rejected"):
+            phase = "fit"
+            label = "Rejected · " + ", ".join(result["rejected"])[:110]
         verification = (
             review(root, *brief, wireframe=phase == "wireframe") if brief is not None else None
         )
+        if walls := result.get("profile_walls"):
+            from .brief_checks import evidence, report
+
+            checks = (verification or {}).get("checks", [])
+            for part, wall in walls.items():
+                limiting = wall["limiting"]
+                detail = f"{limiting['kind']} at {', '.join(limiting['features'])} measures {limiting['mm']:.3f} mm against {wall['min_wall_mm']:.3f} mm required"
+                if not wall["passed"]:
+                    label = "Rejected · " + detail
+                if verification is not None:
+                    checks.append(
+                        evidence(
+                            "Profile wall · " + part,
+                            "passed" if wall["passed"] else "failed",
+                            detail,
+                        )
+                    )
+            if verification is not None:
+                verification = report(checks, verification.get("step_sha256"))
+                save(root, "brief-checks.json", verification)
+        if result.get("design_checks"):
+            from .brief_checks import evidence, report
+
+            saved = result["design_checks"]
+            checks = (verification or {}).get("checks", [])
+            contract = brief[1] if brief else None
+            explicit = contract.checks if contract else []
+            limits = record["metadata"]["design_checks"]
+            gaps = {
+                frozenset((p["first"], p["second"])): p["minimum_mm"]
+                for p in limits.get("gaps", [])
+            }
+            for row in saved["checks"]:
+                if row["passed"] and any(
+                    (
+                        row["code"] == "mass"
+                        and c.kind == "mass"
+                        and c.maximum <= limits["max_mass_g"]
+                    )
+                    or (
+                        row["code"] == "gap"
+                        and c.kind == "occurrence_gap"
+                        and frozenset((c.first, c.second)) == frozenset(row["targets"])
+                        and c.minimum >= gaps[frozenset(row["targets"])]
+                    )
+                    for c in explicit
+                ):
+                    continue
+                checks.append(
+                    evidence(
+                        "Saved " + row["code"].replace("_", " "),
+                        "passed" if row["passed"] else "failed",
+                        row["detail"],
+                    )
+                )
+            verification = report(checks, saved["step_sha256"])
+            save(root, "brief-checks.json", verification)
+            if not saved["passed"]:
+                label = (
+                    "Rejected · "
+                    + next(x["detail"] for x in saved["checks"] if not x["passed"])[:110]
+                )
+        if changeset["removed_wall_guards"] and phase is None:
+            phase = "fit"
+            label = "Missing profile checks on " + ", ".join(changeset["removed_wall_guards"])[:96]
+            result.setdefault("rejected", []).append("PROFILE_RULE_REMOVED")
+        if phase is None and (missing := missing_evidence(request, compared_to or prior_run, root)):
+            from .brief_checks import evidence, report
+
+            checks = (verification or {}).get("checks", [])
+            checks.append(
+                evidence(
+                    "Fitted design checks",
+                    "unverified",
+                    "Rebuild the fitted source to restore " + ", ".join(missing),
+                )
+            )
+            verification = report(checks, (verification or {}).get("step_sha256"))
+            save(root, "brief-checks.json", verification)
+        if picture_reference:
+            from .brief_checks import evidence, report
+            from .picture import check_picture
+
+            match = check_picture(root, picture_reference)
+            result["image_check"] = match
+            detail = f"Projected overlap {match['iou']:.1%}, {match['seen_openings']} of {match['expected_openings']} visible openings."
+            if front := match.get("front"):
+                detail += f" Front overlap {front['iou']:.1%}, {front['matched_openings']} of {front['expected_openings']} matched openings."
+            if right := match.get("right"):
+                detail += f" Right overlap {right['iou']:.1%}, {right['matched_openings']} of {right['expected_openings']} matched openings."
+            if not match["dimensions_supplied"]:
+                detail += " Supply the reference width and any missing extrusion thickness."
+            if match["status"] == "failed":
+                detail += " Check " + ", ".join(k for k, v in match["checks"].items() if not v)
+            checks = (verification or {}).get("checks", [])
+            checks.append(evidence("Picture comparison", match["status"], detail))
+            verification = report(checks, match["step_sha256"])
+            save(root, "brief-checks.json", verification)
         save(root, "command.json", request.model_dump())
         lineage = {key: record[key] for key in ("merge_parent", "restored_from") if key in record}
         return publish(
@@ -84,6 +222,7 @@ def preview(
                 **({"branch": request.branch} if request.branch != "main" else {}),
                 **lineage,
                 "changed": record["changed"],
+                "impact": changeset,
                 "issues": issues,
                 **({"iteration_phase": phase} if phase else {}),
                 **({"label": label} if label else {}),

@@ -6,6 +6,30 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 [Watch a design go from blank project to STEP](examples/milestones/40-project-setup.mp4) · [Try a sample project](examples/sensor-fixture.mccad) · [Browse all examples](EXAMPLES.md)
 
+**Development preview** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the main branch and require a newer build than the public download.
+
+## New in the development build
+
+**Investigate a feed interruption.** [Compare continuous drive with a pause](examples/milestones/88-drive-interruptions.mp4), [screen new guides against installed CAD](examples/milestones/89-guide-clearance.mp4) and [replay a failure at smaller time steps](docs/roller-recovery.md).
+
+**Check an installed roller bank.** [Measure the STEP surfaces](examples/milestones/86-roller-survey.mp4), [compare guide options](examples/milestones/87-roller-table.mp4) and [reproduce the study through MCP](docs/roller-bank.md).
+
+**Check a design against motion.** [Watch three cameras recover a missing marker](examples/milestones/83-stereo-recovery.mp4), [test a stacked load](examples/milestones/84-spatial-transfer.mp4) or [compare roller heights](examples/milestones/85-roller-controls.mp4). [Run the examples and inspect the STEP options](docs/spatial-contact.md).
+
+**Compare a design change with a bench test.** [Match a moving fixture to STEP](examples/milestones/80-registered-links.mp4), [align motor data](examples/milestones/81-telemetry.mp4) and [compare guide shapes](examples/milestones/82-guide-trials.mp4). [Run both examples through MCP](docs/prototype-studies.md).
+
+**Check a prototype on video.** [Follow a sliding part](examples/milestones/79-video-tracking.mp4) and see where its planned travel hits a stop. [Try your own recording over MCP](docs/video-tracking.md) or [open both STEP revisions](examples/video-carriage.zip).
+
+**See what moves.** [Deploy both intakes](examples/milestones/75-intake-deployment.mp4), [inspect the CAD mounts](examples/milestones/76-hybrid-mounts.mp4) and [trace the game piece](examples/milestones/77-coral-handoff.mp4). [A lower mount](examples/milestones/78-mount-revision.mp4) restores reach but leaves a longer gap to the receiver. [Review the results and use MCP](docs/intake-motion.md), [get the mount STEPs](examples/intake-motion.zip) or [film your own prototype](docs/filming-mechanisms.md).
+
+**Compare real robots.** [Fiddler and Bearracuda](docs/reefscape.md) show how Outpace reads two teams’ STEP assemblies, detects a bumper collision, tries 204 placements with ten support choices each and replays a scoring route. [Watch the intake swaps](examples/milestones/72-intake-swaps.mp4) and [check the simulated route](examples/milestones/73-field-and-fatigue.mp4). The imported fleet tools run through workspace MCP or HTTP. The Mac viewer can open each resulting concept.
+
+**Check a third photo.** In Brief choose **Three views**. Supply a plan, a front view and the right side. [See how the side catches excess material](examples/milestones/70-three-views.mp4). Agents can also combine separately photographed components into one editable assembly.
+
+**Start with a picture.** In **Brief**, draw a closed outline or attach a photo. Give Outpace a width, then inspect the CAD overlay before saving. A second front view can reveal a sideways hole that is invisible from above. [Watch the two-view bracket test](examples/milestones/69-two-view-bracket.mp4).
+
+**Try a hybrid.** In **Checks**, compare saved swerve designs under the same width, height and sprint goals. Outpace tries compatible module swaps, flags collisions and compares drive predictions. [Watch two robots become four options](examples/milestones/68-robot-hybrids.mp4) or [download the example CAD and simulation data](examples/vision-and-robots.zip). The drive results use illustrative parameters and have no hardware validation.
+
 ## Make your first part
 
 1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.8 ZIP contains `Outpace CAD.app`. The viewer and CAD engine run on your Mac. You do not need to host a server.
@@ -20,6 +44,10 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 > Enlarge only the hole to 8 mm. Keep it centered, preserve the outline and thickness, and tell me how the mass changed.
 
 A **preview** is a proposed change. An **accepted revision** is the saved design. A **shop release** has its own drawing, inspection and approval steps. A successful STEP import establishes what the file contains. It cannot establish fatigue life, electrical safety or performance under real loads.
+
+## What happens when I change a part?
+
+[Move a bore after planning the cuts](examples/milestones/66-machining-replay.mp4). Outpace catches where the old plan would cut the wrong material. [Try moving a slide around a cable](examples/milestones/65-placement-search.mp4). Of 300 positions, 56 cleared the modeled requirements. Another 45 looked clear until the slide moved. [Download the editable examples, all 300 STEP files and check results](examples/validation-review.zip). These experiments require the development preview.
 
 ## What can I make?
 
@@ -40,9 +68,9 @@ Give the agent dimensions, units, intended loads and fixed interfaces when you k
 
 **The Mac download** includes the local engine, viewer, project chat, editable previews, STEP export and an MCP connector. Open **Connect agent** to copy the configuration for an external chat client. Turn on **Follow agent** to see new CAD in the window. [Mac guide](docs/mac-app.md) · [Troubleshooting chat](docs/chat-providers.md)
 
-**[The development branch](https://github.com/lrspeiser/mccad/tree/mccad-workspace-cost)** adds the project drawer, shared brief, options, checks, vendor pricing, history and live CAD progress. Its newer work includes queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. These changes are separate from the 0.19.8 download. [See the X2i design and its limitations](https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/x2i-workspace-qualification.md)
+**[The main branch](https://github.com/lrspeiser/mccad/tree/main)** adds the project drawer, shared brief, options, checks, vendor pricing, history and live CAD progress. Its newer work includes queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. These changes are separate from the 0.19.8 download. [See the X2i design and its limitations](https://github.com/lrspeiser/mccad/blob/main/docs/x2i-workspace-qualification.md)
 
-### Try the newer workflow on the development branch
+### Try the newer workflow on the main branch
 
 Start a project and describe the change in chat. The project drawer keeps the brief, choices, checks, electrical plan, cost and history next to the same viewer. Try this on a fitted X2i base with the WCP module file available.
 
@@ -52,7 +80,7 @@ While Outpace works, send another message with **Queue**. Choose **Stop** to end
 
 > Keep the design unchanged. Review the saved power and CAN plan, list any missing inputs for voltage drop, and ask me for the first one.
 
-For a review question, asking Outpace to use the saved result can save more time than switching models. [See the model timings, a worked voltage-drop example and the MCP requests](https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/engineering-review.md).
+For a review question, asking Outpace to use the saved result can save more time than switching models. [See the model timings, a worked voltage-drop example and the MCP requests](https://github.com/lrspeiser/mccad/blob/main/docs/engineering-review.md).
 
 ## Work with other people or an agent
 

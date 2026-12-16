@@ -62,7 +62,7 @@ def list_project_chats(request: ProjectChatList):
     }
 
 
-def read_project_chat(request: ProjectChatRead):
+def saved_project_chat(request: ProjectChatRead):
     path = conversation_folder() / request.project / f"{request.branch}.json"
     chat = read_saved(path)
     if chat is None:
@@ -72,6 +72,11 @@ def read_project_chat(request: ProjectChatRead):
             request.branch,
         ):
             chat = older
+    return chat
+
+
+def read_project_chat(request: ProjectChatRead):
+    chat = saved_project_chat(request)
     if not chat:
         return {
             "found": False,
@@ -85,6 +90,7 @@ def read_project_chat(request: ProjectChatRead):
         "project": request.project,
         "branch": request.branch,
         "messages": messages,
+        "queued_count": len(chat.get("pending") or []),
         "next_offset": next_offset,
         **{
             key: chat[key]

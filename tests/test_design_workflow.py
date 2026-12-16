@@ -82,3 +82,42 @@ def test_workflow_http_binary_upload(tmp_path, monkeypatch):
         "/v2/workflow/attachments/remove", json={"project": "fixture", "id": attachment["id"]}
     )
     assert removal.status_code == 200 and removal.json()["attachments"] == []
+
+
+def test_one_shared_decision_follows_signed_geometry(tmp_path, monkeypatch):
+    from mccad.design_workflow import (
+        WorkflowActivity,
+        WorkflowDecision,
+        workflow_activity,
+        workflow_decision,
+    )
+    from mccad.packages import publish_files
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    v2 = tmp_path / "v2"
+    v2.mkdir()
+    draft = v2 / "draft"
+    draft.mkdir()
+    valid = publish_files(draft, {"project": "fixture", "solids": 1, "status": "preview"})
+    question = {"prompt": "Fix the opening size?", "suggestion": "Keep the current size"}
+    saved = workflow_decision(
+        WorkflowDecision(project="fixture", question=question, draft=valid["handle"])
+    )
+    assert saved["decision"]["prompt"] == question["prompt"]
+    note = WorkflowActivity(
+        project="fixture",
+        id="draft",
+        text="Opening ready for review",
+        section="checks",
+        handle=valid["handle"],
+    )
+    updated = workflow_activity(note)
+    assert len(workflow_activity(note)["activity"]) == 1
+    assert updated["decision"] == saved["decision"]
+    answer = workflow_decision(
+        WorkflowDecision(
+            project="fixture", expected_prompt=question["prompt"], answer="Keep the present size"
+        )
+    )
+    assert answer["decision"] is None
+    assert answer["decision_answers"][-1]["answer"] == "Keep the present size"

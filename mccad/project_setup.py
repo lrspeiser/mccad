@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from .change import preview
+from .design_checks import DesignChecks
 from .project_history import project_open
 from .project_intent import (
     Configuration,
@@ -88,6 +89,11 @@ class ProjectEdit(Strict):
 
 
 class ProjectSettings(Strict):
+    design_checks: DesignChecks | None = Field(
+        default=None,
+        exclude_if=lambda x: x is None,
+        description="Persistent CAD requirements. Rechecked on every native preview and build. A complete replacement changes the project specification.",
+    )
     title: Label | None = None
     intent: Text | None = None
     display_unit: Literal["mm", "in"] = "mm"
@@ -152,6 +158,11 @@ def preview_metadata(command):
 
 
 def configure_command(request: ProjectConfigure):
+    if (
+        "design_checks" in request.settings.model_fields_set
+        and request.settings.design_checks is None
+    ):
+        raise ValueError("Supply the complete replacement specification for design_checks")
     existing = request.pinned()["metadata"] or {}
     return metadata_edit(
         request, existing, existing | request.settings.model_dump(exclude_unset=True)
@@ -171,6 +182,7 @@ def read_requirements(request: Read):
         "revision": pinned["revision"],
         "requirements": metadata.get("requirements", {}),
         "interfaces": metadata.get("interfaces", {}),
+        **({"design_checks": metadata["design_checks"]} if metadata.get("design_checks") else {}),
     }
 
 

@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .revisions import Length, model_process
+from .sketch_driver import SketchDriver, driven_path, solve_driver
 from .validation import Strict
 
 DimensionName = Literal["x", "y", "width", "depth", "radius"]
@@ -66,20 +67,29 @@ class PathSketch(Strict):
     )
 
 
-class SketchSolve(Strict):
+class ProfileLoop(Strict):
     profile: Literal["rectangle", "circle", "path"]
     constraints: list[Constraint] = Field(default_factory=list, max_length=24)
-    z: Length
-    height: Length
     path: PathSketch | None = None
+    driver: SketchDriver | None = Field(
+        default=None,
+        description="Optional nonlinear path solver. Put all constraints here and keep path.constraints empty. To keep them editable store the returned driver in source.sketch_drivers by feature name.",
+    )
 
     @model_validator(mode="after")
     def profile_fields(self):
+        if self.driver and (not self.path or self.path.constraints):
+            raise ValueError("Put all driven path constraints in driver.constraints")
         if self.profile == "path" and (self.path is None or self.constraints):
             raise ValueError("Path profiles need path points, segments and any constraints")
         if self.profile != "path" and self.path is not None:
             raise ValueError("Path fields require profile=path")
         return self
+
+
+class SketchSolve(ProfileLoop):
+    z: Length
+    height: Length
 
 
 def set_dimension(feature, name, millimetres):
@@ -104,6 +114,17 @@ def set_dimension(feature, name, millimetres):
 
 
 def solve(request: SketchSolve):
+    if request.driver:
+        result = solve_driver(request.path.points, request.driver)
+        if result["status"] != "solved":
+            return result
+        path = driven_path(request.path.model_dump(), result)
+        compiled = model_process(
+            {"path": path, "z": request.z.mm(), "height": request.height.mm()}, "--solve-sketch"
+        )
+        if compiled["status"] != "solved":
+            return compiled
+        return compiled | result | {"driver": request.driver.model_dump()}
     if request.path is not None:
         return model_process(
             {"path": request.path.model_dump(), "z": request.z.mm(), "height": request.height.mm()},

@@ -448,6 +448,84 @@
           ]
         },
         {
+          "description": "Simple XZ loop, implicitly closed, extruded from y toward +Y.",
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "extrude_xz"
+            },
+            "profile": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "maxItems": 256,
+              "minItems": 3
+            },
+            "y": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "profile",
+            "y",
+            "height"
+          ]
+        },
+        {
+          "description": "Simple YZ loop, extruded from x toward +X.",
+          "type": "object",
+          "properties": {
+            "height": {
+              "type": "number",
+              "format": "double"
+            },
+            "op": {
+              "type": "string",
+              "const": "extrude_yz"
+            },
+            "profile": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "maxItems": 2,
+                "minItems": 2
+              },
+              "maxItems": 256,
+              "minItems": 3
+            },
+            "x": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "profile",
+            "x",
+            "height"
+          ]
+        },
+        {
           "description": "Rectangle constrained to the XY axes, located by its lower-left corner.",
           "type": "object",
           "properties": {

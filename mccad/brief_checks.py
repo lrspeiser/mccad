@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import Field, model_validator
 
 from .api import worker
+from .engineering import EngineeringLimit
 from .material_data import MaterialID
 from .packages import save
 from .validation import Strict
@@ -64,6 +65,19 @@ class ThroughBore(Range):
     position_tolerance_mm: float = Field(default=0.1, gt=0, le=10)
 
 
+class OccurrenceGap(Range):
+    kind: Literal["occurrence_gap"]
+    label: Label
+    first: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")]
+    second: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")]
+
+    @model_validator(mode="after")
+    def pair(self):
+        if self.first == self.second or self.minimum < 0:
+            raise ValueError("Specify distinct occurrences and a nonnegative gap in mm")
+        return self
+
+
 class MaterialAssignment(Strict):
     kind: Literal["material"]
     label: Label
@@ -78,7 +92,14 @@ class ExternalEvidence(Strict):
 
 
 Check = Annotated[
-    Span | Mass | Region | ThroughBore | MaterialAssignment | ExternalEvidence,
+    Span
+    | Mass
+    | OccurrenceGap
+    | Region
+    | ThroughBore
+    | MaterialAssignment
+    | EngineeringLimit
+    | ExternalEvidence,
     Field(discriminator="kind"),
 ]
 

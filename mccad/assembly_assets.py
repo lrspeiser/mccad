@@ -37,6 +37,7 @@ def summary(cache, data):
     return {
         "source": data["source"],
         "occurrences": len(rows),
+        "empty_products": data.get("empty_products", []),
         "unique_bodies": len(defs),
         "triangles_placed": sum(defs[p["ref"]]["triangles"] for p in rows),
         "invalid_unique": sum(not d["valid"] for d in defs.values()),

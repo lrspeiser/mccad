@@ -30,6 +30,7 @@ from .mate_inputs import (
     update_assembly_graph,
 )
 from .project_intent import ProjectIntent
+from .sketch_driver import SketchDriver, drive_dimension, regenerate
 from .study import digest
 from .swerve_brief import SwerveInputs
 from .validation import Strict
@@ -62,7 +63,24 @@ class Missing(ValueError):
     """No matching resource."""
 
 
+class ProfileRule(Strict):
+    outer: FeatureID
+    # Each tool maps to the cut consuming it. None of the cuts can be silently bypassed.
+    cuts: dict[FeatureID, FeatureID] = Field(min_length=1, max_length=16)
+    through: list[FeatureID] = Field(default_factory=list, max_length=16)
+    min_wall_mm: float = Field(gt=0, le=1000)
+
+
 class Custom(Strict):
+    profile_rules: dict[FeatureID, ProfileRule] = Field(
+        default_factory=dict, max_length=8, exclude_if=lambda x: not x
+    )
+    sketch_drivers: dict[FeatureID, SketchDriver] = Field(
+        default_factory=dict,
+        max_length=16,
+        exclude_if=lambda x: not x,
+        description="Named driving constraints returned by sketch_solve, keyed by sketch_extrude feature. Regenerated before each build.",
+    )
     swerve: SwerveInputs | None = Field(default=None, exclude_if=lambda x: x is None)
     swerve_candidate: str | None = Field(
         default=None, pattern=r"^[0-9a-f]{24}$", exclude_if=lambda x: x is None
@@ -299,6 +317,14 @@ def ledger():
             CREATE TABLE IF NOT EXISTS revision_branches(
                 project TEXT NOT NULL, name TEXT NOT NULL, revision TEXT NOT NULL,
                 start TEXT NOT NULL, PRIMARY KEY(project,name));
+            CREATE TABLE IF NOT EXISTS review_receipts(
+                seq INTEGER PRIMARY KEY, project TEXT NOT NULL, branch TEXT NOT NULL,
+                revision TEXT NOT NULL, handle TEXT NOT NULL UNIQUE);
+            CREATE INDEX IF NOT EXISTS receipt_history ON review_receipts(project,branch,revision,seq);
+            CREATE TABLE IF NOT EXISTS review_sources(
+                project TEXT NOT NULL, branch TEXT NOT NULL, revision TEXT NOT NULL,
+                seq INTEGER NOT NULL REFERENCES review_receipts(seq),
+                PRIMARY KEY(project,branch,revision,seq));
             CREATE TABLE IF NOT EXISTS revision_commands(
                 project TEXT NOT NULL, command_key TEXT NOT NULL, request_sha TEXT NOT NULL,
                 revision TEXT NOT NULL, PRIMARY KEY(project,command_key));
@@ -447,6 +473,7 @@ def edited(request, parent):
             data.pop("swerve_candidate", None)
             if isinstance(op, Replace):
                 entries[op.id] = op.value
+                data.get("sketch_drivers", {}).pop(op.id, None)
             elif isinstance(op, Place):
                 allow_free_placement(data["graph"], op.id)
                 entries[op.id]["origin"] = op.origin_mm
@@ -457,7 +484,10 @@ def edited(request, parent):
             else:
                 from .sketch import set_dimension
 
-                set_dimension(entries[op.id], op.dimension, op.value.mm())
+                if driver := data.get("sketch_drivers", {}).get(op.id):
+                    drive_dimension(driver, op.dimension, op.value.mm())
+                else:
+                    set_dimension(entries[op.id], op.dimension, op.value.mm())
         elif isinstance(op, SetLength) and data["kind"] == "enclosure.v1":
             data[op.id] = op.value.mm()
         elif isinstance(op, SetDivider) and data["kind"] == "enclosure.v1":
@@ -475,6 +505,7 @@ def apply_parameter_bindings(source, settings):
             "PARAMETER_BINDING_SOURCE: parameter bindings require a custom native model"
         )
     graph = deepcopy(source.graph)
+    drivers = {k: v.model_dump() for k, v in source.sketch_drivers.items()}
     features = graph.get("features")
     scales = {"mm": 1, "um": 1000, "in": 1 / 25.4}
     unit = graph.get("unit")
@@ -496,7 +527,10 @@ def apply_parameter_bindings(source, settings):
         try:
             if binding.op == "sketch.dimension":
                 length = Length.model_validate(value).mm()
-                set_dimension(feature, binding.dimension, length * length_scale)
+                if driver := drivers.get(binding.feature):
+                    drive_dimension(driver, binding.dimension, length)
+                else:
+                    set_dimension(feature, binding.dimension, length * length_scale)
             else:
                 operation = FeatureDimension(
                     op=binding.op,
@@ -509,9 +543,17 @@ def apply_parameter_bindings(source, settings):
         except (ValueError, KeyError, TypeError, IndexError) as exc:
             raise ValueError(f"PARAMETER_BINDING_TARGET: {name}: {exc}") from exc
 
-    if graph == source.graph:
+    resolved = {k: SketchDriver.model_validate(v) for k, v in drivers.items()}
+    if graph == source.graph and resolved == source.sketch_drivers:
         return source
-    return source.model_copy(update={"graph": graph, "swerve": None, "swerve_candidate": None})
+    return source.model_copy(
+        update={
+            "graph": graph,
+            "sketch_drivers": resolved,
+            "swerve": None,
+            "swerve_candidate": None,
+        }
+    )
 
 
 def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
@@ -539,8 +581,19 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
             [source.layout().hardware, source.sheet.record(), source.quantity]
         )
         return source, plan
+    if isinstance(source, Custom) and source.sketch_drivers:
+        source = source.model_copy(
+            update={"graph": regenerate(source.graph, source.sketch_drivers)}
+        )
     plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
     if isinstance(source, Custom):
+        if source.profile_rules:
+            from .profiles import check_rules
+
+            check_rules(plan["model"], source.profile_rules)
+            rules = {k: v.model_dump() for k, v in source.profile_rules.items()}
+            plan["profile_rules"] = rules
+            plan["fingerprints"]["profile.rules"] = digest(rules)
         if controls := {
             name: rows
             for name, feature in plan["model"]["features"].items()
@@ -560,6 +613,8 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
         source = Custom(
             kind="custom.v1",
             graph=plan["model"],
+            profile_rules=source.profile_rules,
+            sketch_drivers=source.sketch_drivers,
             swerve=source.swerve,
             swerve_candidate=source.swerve_candidate,
         )
@@ -581,6 +636,12 @@ def proposed_record(request: Write, parent):
         if request.metadata is not None
         else (parent.get("metadata") if parent else None)
     )
+    if (
+        parent
+        and (previous := parent.get("metadata", {}).get("design_checks"))
+        and not (intent or {}).get("design_checks")
+    ):
+        intent = {**(intent or {}), "design_checks": previous}
     if request.operations and intent and intent.get("parameter_bindings"):
         bound = {
             binding.target: binding.parameter

@@ -194,3 +194,44 @@ def test_desktop_edit_uses_attached_branch_and_portable_v1_is_stable(tmp_path, m
     )
     receipt = restore_file(archive, project="separate-copy")
     assert receipt["revision_count"] == 2
+
+
+def test_same_machined_hole_conflicts_even_across_distinct_fields(tmp_path, monkeypatch):
+    root = start(tmp_path, monkeypatch)["revision"]
+    fork("supplier", root)
+
+    def change(branch, name, value):
+        return commit(
+            Write(
+                project=PROJECT,
+                key=branch,
+                branch=branch,
+                base=root,
+                operations=[
+                    {
+                        "op": "sketch.dimension",
+                        "id": "pilot",
+                        "dimension": name,
+                        "value": {"value": value, "unit": "mm"},
+                    }
+                ],
+            )
+        )["revision"]
+
+    first = change("main", "x", 14)
+    second = change("supplier", "radius", 4)
+    packet = {
+        "project": PROJECT,
+        "key": "resolve",
+        "base": first,
+        "source_branch": "supplier",
+        "source_head": second,
+    }
+    conflict = preview_merge(Merge.model_validate(packet))
+    key = "/source/graph/features/pilot"
+    assert [c["path"] for c in conflict["conflicts"]] == [key]
+    trial = preview_merge(Merge.model_validate(packet | {"resolutions": {key: "source"}}))
+    assert trial["can_commit"]
+    accept(approval(trial))
+    pilot = read(Read(project=PROJECT))["source"]["graph"]["features"]["pilot"]
+    assert pilot["origin"][0] == 12 and pilot["radius"] == 4

@@ -3,6 +3,7 @@
 import itertools
 from math import ceil
 
+from .outfit import equipment
 from .packages import save
 from .swerve import axes
 from .swerve_stock import BASE, catalog, row, tubes, write_csv
@@ -84,13 +85,14 @@ def budget(masses):
 def connections(root, p):
     # Local anchors approximate terminal groups. These are planning allowances,
     # deliberately not toolpaths or final harness cut lengths.
+    layout = equipment(p)
     loc = {
         "PDH": (-211, 0, 140),
         "SC": (208, 0, 130),
-        "VH": (-33, 217, 280),
-        "RSL": (77, 217, 229),
-        "CB": (0, -227, 215),
-        "BAT": (80, -30, 272),
+        "VH": (-33, 217, 280 + layout.radio_post - 152.4),
+        "RSL": (77, 217, 229 + layout.radio_post - 152.4),
+        "CB": (0, -227, 215 + layout.switch_post - 76.2),
+        "BAT": (80, layout.battery_y - 85, 172) if p.get("low_profile") else (80, -30, 272),
         "SB": (-116, -145, 148),
         "SPLICE": (-124, 122, 128),
     }
@@ -255,7 +257,7 @@ def connections(root, p):
 
 def purchasing(root, p, buy):
     motor, can, sensor = connections(root, p)
-    cat = catalog()
+    cat = catalog(p.get("module", "x2"))
     rows = [r for r in cat["core"] if r["sku"] != "WCP-1315"] + [
         next(t for t in tubes() if t["sku"] == p["tube"])
     ]
@@ -284,7 +286,9 @@ def purchasing(root, p, buy):
         1,
         "batteries-accessories",
         10999,
-        "One installed, one spare. Store and charge per manufacturer.",
+        "Side-mounted envelope only. Verify permitted orientation, terminals and retention before purchase."
+        if p.get("low_profile")
+        else "One installed, one spare. Store and charge per manufacturer.",
     )
     wc(
         "WCP-0385",
@@ -292,7 +296,9 @@ def purchasing(root, p, buy):
         2,
         "batteries-accessories",
         699,
-        "Approx. 914 mm strap. Thread loose end through slots before closing. Check at least 570 mm usable plus secure buckle overlap.",
+        "Nominal loop around battery and both braces. Verify usable length, buckle overlap and protection from abrasion under the braces."
+        if p.get("low_profile")
+        else "Approx. 914 mm strap. Thread loose end through slots before closing. Check at least 570 mm usable plus secure buckle overlap.",
     )
     for k, desc, n, c in [
         ("WCP-0253", "0.500", 16, 449),
@@ -382,11 +388,22 @@ def purchasing(root, p, buy):
         BASE + "breakers",
         "For CANcoder supply. Verify delivered distribution hub.",
     )
+    layout = equipment(p)
     for code, item, n, slug in [
         ("long", "No. 10-32 x 3.5 in through screws", 4, "screws"),
         ("lock10", "No. 10-32 locking nuts", 26, "locknuts"),
-        ("shortpost", "3 in aluminum standoff tapped No. 10-32 both ends", 4, "standoffs"),
-        ("tallpost", "6 in aluminum standoff tapped No. 10-32 both ends", 4, "standoffs"),
+        (
+            "shortpost",
+            f"{layout.switch_post / 25.4:.4g} in aluminum standoff tapped No. 10-32 both ends",
+            4,
+            "standoffs",
+        ),
+        (
+            "tallpost",
+            f"{layout.radio_post / 25.4:.4g} in aluminum standoff tapped No. 10-32 both ends",
+            4,
+            "standoffs",
+        ),
         ("M4s", "M4 x 16 mm button screw", 4, "screws"),
         ("M4l", "M4 x 35 mm button screw", 4, "screws"),
         ("M4n", "M4 locknut", 8, "locknuts"),

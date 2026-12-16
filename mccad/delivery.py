@@ -18,6 +18,7 @@ from .cad_evidence import NativeCADSource, pin_cad
 from .engineering_evidence import RequiredEvidence, collect_records
 from .packages import publish_files, save, sha, verified_manifest
 from .project_archive import write_archive
+from .revisions import FeatureID
 from .validation import Strict
 
 Profile = Literal["mill_review", "router_review"]
@@ -33,6 +34,16 @@ class FabricationPacket(Strict):
     profile: Profile
     drawings: Handle
     bom: Handle
+    required_machining: list[FeatureID] = Field(
+        default_factory=list,
+        max_length=12,
+        description="Part IDs that must have passing revision-bound cam_sequence reports.",
+    )
+    machining: dict[FeatureID, Handle] = Field(
+        default_factory=dict,
+        max_length=12,
+        description="Signed cam_sequence handles by manufactured part ID.",
+    )
     required_evidence: list[Evidence] = Field(default_factory=list, max_length=4)
     evidence: dict[Evidence, Handle] = Field(default_factory=dict, max_length=4)
     evidence_records: list[Handle] = Field(default_factory=list, max_length=16)
@@ -40,6 +51,8 @@ class FabricationPacket(Strict):
 
     @model_validator(mode="after")
     def unique_evidence(self):
+        if len(set(self.required_machining)) != len(self.required_machining):
+            raise ValueError("Declare each machining requirement once")
         if len(set(self.required_evidence)) != len(self.required_evidence):
             raise ValueError("Declare each required evidence kind once")
         if len({record.id for record in self.required_records}) != len(self.required_records):
@@ -105,7 +118,11 @@ def artifact_manifest(request: BundleRef):
 
 def input_bundle(handle, status, report_name, pin, source_key="source"):
     folder, manifest, _, fingerprint = verified_manifest(handle)
-    if status and manifest.get("status") != status:
+    reused = manifest.get("status") == "revision_review" and status in {
+        "drawing_review",
+        "bom_review",
+    }
+    if status and manifest.get("status") != status and not reused:
         raise ValueError(f"Select a signed {status} bundle")
     report = json.loads(signed_bytes(folder, manifest, report_name))
     if report.get(source_key) != pin:
@@ -148,6 +165,41 @@ def inspect_dimensions(root, drawing):
                     )
                 )
 
+            if pattern := sheet.get("opening_inspection"):
+                for check in pattern["checks"]:
+                    actual = check["actual"]
+                    for axis, nominal, tol, value, passed in (
+                        (
+                            "radial_error",
+                            0,
+                            check["center_tolerance_mm"],
+                            check.get("center_error_mm"),
+                            check.get("center_passed", False),
+                        ),
+                        (
+                            "diameter",
+                            check["diameter_mm"],
+                            check["diameter_tolerance_mm"],
+                            actual and actual["diameter_mm"],
+                            check.get("diameter_passed", False),
+                        ),
+                    ):
+                        table.writerow(
+                            (
+                                sheet["target"],
+                                sheet["frame"],
+                                sheet["sheet"],
+                                check["name"] + "." + axis,
+                                nominal,
+                                tol,
+                                value,
+                                passed,
+                                "",
+                                "",
+                                "",
+                            )
+                        )
+
 
 def packet_checks(drawing, drawing_index, bill, cad, profile):
     issues = []
@@ -171,6 +223,16 @@ def packet_checks(drawing, drawing_index, bill, cad, profile):
         for row in sheet["span_checks"]:
             if not row["passed"]:
                 flag(f"dimension_{row['axis']}_outside_tolerance", sheet["target"], measurement=row)
+        if (pattern := sheet.get("opening_inspection")) and not pattern["passed"]:
+            flag(
+                "opening_pattern_mismatch",
+                sheet["target"],
+                measurement={
+                    "sheet": sheet["sheet"],
+                    "failed": [c["name"] for c in pattern["checks"] if not c["passed"]],
+                    "unmatched": pattern["unmatched"],
+                },
+            )
     if {row["id"] for row in bill["occurrences"]} != cad.occurrences:
         flag("bom_occurrence_mismatch")
     if bill["summary"]["unknown_mass_occurrences"]:
@@ -187,7 +249,13 @@ def packet_checks(drawing, drawing_index, bill, cad, profile):
             flag("manufacturing_process_mismatch", part)
         if not row["assignment"].get("blank_mm"):
             flag("machining_blank_missing", part)
+        if not row["assignment"].get("stock_sku"):
+            flag("stock_source_unconfirmed", part, exception=True)
         sheets = sheet_index.get(part, [])
+        if any(s["openings"] for s in sheets) and not any(
+            s.get("opening_inspection") for s in sheets
+        ):
+            flag("opening_pattern_unchecked", part, exception=True)
         if not sheets:
             flag("part_drawing_missing", part)
             continue
@@ -240,6 +308,42 @@ def collect_evidence(request, pin, folder, issues):
     return evidence
 
 
+def collect_machining(request, pin, folder, issues, bill):
+    assigned = {r["id"]: r["assignment"] for r in bill["parts"] if r["method"] == "make"}
+    cases = []
+    for part in sorted(set(request.required_machining) - request.machining.keys()):
+        issues.append({"id": "machining_sequence_missing", "target": part, "severity": "blocking"})
+    for part, handle in request.machining.items():
+        origin, index, fingerprint, report = input_bundle(
+            handle, "cam_sequence", "cam-sequence.json", pin
+        )
+        if report["part"] != part or part not in assigned:
+            raise ValueError("Indexed machining evidence must match a manufactured part")
+        spec = assigned[part]
+        if spec["process"] not in ("mill", "router"):
+            raise ValueError("Indexed machining applies to a mill or router")
+        blank = spec.get("blank_mm") or []
+        if len(blank) != 3 or any(
+            abs(a - b) > 1e-6 for a, b in zip(blank, report["stock_dimensions_mm"], strict=True)
+        ):
+            issues.append({"id": "cam_blank_mismatch", "target": part, "severity": "blocking"})
+        if spec["material"] != report["stock_material"]:
+            issues.append({"id": "cam_material_mismatch", "target": part, "severity": "blocking"})
+        if report["status"] != "passed":
+            issues.append(
+                {"id": "machining_sequence_failed", "target": part, "severity": "blocking"}
+            )
+        cases.append({"part": part, "status": report["status"], "manifest_sha256": fingerprint})
+        copy_checked(origin, index, "cam-sequence.json", folder / f"indexed-{part}-report.json")
+        for name, checksum in report["files"].items():
+            if not re.fullmatch(r"[a-z0-9-]+\.(?:json|step|glb)", name) or checksum != index[
+                "sha256"
+            ].get(name):
+                raise ValueError("Invalid indexed machining artifact")
+            copy_checked(origin, index, name, folder / f"indexed-{part}-{name}")
+    return cases
+
+
 def fabrication_packet(request: FabricationPacket):
     cad = pin_cad(request.source)
     draw_root, draw_index, draw_hash, drawing = input_bundle(
@@ -252,10 +356,59 @@ def fabrication_packet(request: FabricationPacket):
         request.bom, "bom_review", "bom.json", cad.pin
     )
     issues = packet_checks(drawing, draw_index, bill, cad, request.profile)
+    combined = "revision_review" in (draw_index["status"], bom_index["status"])
+    if combined:
+        if draw_hash != bom_hash:
+            raise ValueError("Select the same revision review for drawings and BOM")
+        if attached := draw_index.get("machining_review"):
+            part, handle = attached["part"], attached["handle"]
+            if part in request.machining and request.machining[part] != handle:
+                raise ValueError("Recheck the revision with the replacement machining plan")
+            request = FabricationPacket.model_validate(
+                request.model_dump()
+                | {
+                    "machining": {**request.machining, part: handle},
+                    "required_machining": sorted(set(request.required_machining) | {part}),
+                }
+            )
+        if draw_index.get("rejected") or set(draw_index["warnings"]) & {
+            "MACHINING_NOT_RUN",
+            "ASSEMBLY_CLEARANCE",
+            "PROFILE_RULE_REMOVED",
+            "DANGLING_CLEARANCE",
+            "DANGLING_DRAWING",
+            "PROFILE_WALL",
+        }:
+            issues.append({"id": "failed_revision_checks", "target": None, "severity": "blocking"})
+        if "CHANGED_HOLE_PATTERN" in draw_index["warnings"]:
+            issues.append({"id": "changed_hole_pattern", "target": None, "severity": "review"})
     output = outputs() / "v2"
     output.mkdir(parents=True, mode=0o700, exist_ok=True)
     with TemporaryDirectory(dir=output) as temporary:
         root = Path(temporary)
+        if cad.record.get("metadata", {}).get("design_checks"):
+            from .study import digest as design_digest
+
+            report = json.loads(signed_bytes(draw_root, draw_index, "design-checks.json"))
+            if (
+                report["spec_sha256"] != design_digest(cad.record["metadata"]["design_checks"])
+                or report["step_sha256"] != draw_index["sha256"]["assembly.step"]
+            ):
+                raise ValueError("Project requirements or STEP differ from the saved verification")
+            if not report["passed"]:
+                issues.append({"id": "design_check_failed", "target": None, "severity": "blocking"})
+            copy_checked(draw_root, draw_index, "design-checks.json", root / "design-checks.json")
+            if report["spec"].get("wiring"):
+                for name in ("wired.step", "wiring.json", "wire-cut.csv", "wired.glb"):
+                    if name in draw_index["sha256"]:
+                        copy_checked(draw_root, draw_index, name, root / name)
+                    elif report["passed"]:
+                        raise ValueError("Missing saved harness artifact " + name)
+
+        if combined:
+            for report in ("revision-impact.json", "recheck-request.json", "fit.json"):
+                if report in draw_index["sha256"]:
+                    copy_checked(draw_root, draw_index, report, root / report)
         viewer = "assembly.glb" if "assembly.glb" in draw_index["sha256"] else "robot.glb"
         for name in (
             "assembly.step",
@@ -282,6 +435,7 @@ def fabrication_packet(request: FabricationPacket):
             copy_checked(draw_root, draw_index, "provenance.json", root / "provenance.json")
         write_archive(request.source, root / "project.mccad")
         inspect_dimensions(root, drawing)
+        machining = collect_machining(request, cad.pin, root, issues, bill)
         evidence = collect_evidence(request, cad.pin, root, issues)
         records, claims = collect_records(
             request.evidence_records,
@@ -320,6 +474,8 @@ def fabrication_packet(request: FabricationPacket):
                 "issues": issues,
                 "evidence": evidence,
                 "required_evidence": sorted(request.required_evidence),
+                "machining": machining,
+                "required_machining": sorted(request.required_machining),
                 **(
                     {"engineering_records": records, "evidence_claims": claims}
                     if records or claims

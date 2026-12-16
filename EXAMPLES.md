@@ -4,6 +4,48 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Video tracking and CAD diagnosis
+
+**Investigate a feed interruption.** [Compare continuous drive with a pause](examples/milestones/88-drive-interruptions.mp4), [screen new guides against installed CAD](examples/milestones/89-guide-clearance.mp4) and [replay a failure at smaller time steps](docs/roller-recovery.md).
+
+**Check an installed roller bank.** [Measure the STEP surfaces](examples/milestones/86-roller-survey.mp4), [compare guide options](examples/milestones/87-roller-table.mp4) and [reproduce the study through MCP](docs/roller-bank.md).
+
+[83 · Multi-camera recovery](examples/milestones/83-stereo-recovery.mp4) · [84 · Stacked loads](examples/milestones/84-spatial-transfer.mp4) · [85 · Drive controls](examples/milestones/85-roller-controls.mp4) · [Run the two synthetic product studies](docs/spatial-contact.md)
+
+[80 · Two linked parts](examples/milestones/80-registered-links.mp4) · [81 · Logger alignment](examples/milestones/81-telemetry.mp4) · [82 · Lid guide trials](examples/milestones/82-guide-trials.mp4) · [STEP and log archive](examples/prototype-linkage.zip) · [Try your own product](docs/prototype-studies.md)
+
+[79 · Machine slide before and after](examples/milestones/79-video-tracking.mp4) · [Clips, STEP and measured traces](examples/video-carriage.zip) · [Use your own product video](docs/video-tracking.md)
+
+## Pictures and robot comparisons
+
+[Articulated intake study](docs/intake-motion.md) · [Deployment](examples/milestones/75-intake-deployment.mp4) · [Mounted swaps](examples/milestones/76-hybrid-mounts.mp4) · [Handoff](examples/milestones/77-coral-handoff.mp4) · [Mount revision](examples/milestones/78-mount-revision.mp4) · [Ten runs and mount STEPs](examples/intake-motion.zip) · [How to film a test](docs/filming-mechanisms.md)
+
+[Team 971 × Team 2046 · full example and MCP commands](docs/reefscape.md) · [Three-view reconstruction](examples/milestones/70-three-views.mp4) · [Subsystem recognition](examples/milestones/71-robot-recognition.mp4) · [Intake swaps](examples/milestones/72-intake-swaps.mp4) · [Field and fatigue](examples/milestones/73-field-and-fatigue.mp4) · [Why pickup stops matter](examples/milestones/74-pickup-stops.mp4) · [Results and CSV](examples/reefscape-study.zip) · [Editable three-view examples](examples/three-views.zip)
+
+[Setup, assumptions and MCP commands](docs/vision-and-robots.md) · [Download CAD, drawings and simulation records](examples/vision-and-robots.zip)
+
+| Milestone | What to look for |
+|---|---|
+| [67 · Photo and drawing to CAD](examples/milestones/67-photo-to-cad.mp4) | A public-domain wrench photo, a misplaced opening, a corrected plate and a revolved handle. |
+| [68 · Compare four robot assemblies](examples/milestones/68-robot-hybrids.mp4) | The compact base gains a raised deck. Inspect the rejected combinations and the sensitivity of the predicted sprint. |
+| [69 · Two views of a bracket](examples/milestones/69-two-view-bracket.mp4) | The top view misses a displaced transverse bore. A second reference blocks the incorrect solid. |
+
+## Checks that follow a design
+
+[Five videos and MCP replays](docs/validation-cycle.md) · [Download two editable projects, 300 placement trials and machining evidence](examples/validation-review.zip)
+
+Try the [cable collision](examples/milestones/63-branch-travel.mp4) and the [revised machining plan](examples/milestones/66-machining-replay.mp4). Each includes a rejected design and the correction.
+
+## Engineering changes
+
+[Seven videos and MCP replays](docs/engineering-cycle.md) · [Download all 300 tray assemblies, drawings, board data and joint reviews](examples/engineering-review.zip)
+
+## Search across hundreds of alternatives
+
+[Watch two fixtures collide and separate](examples/milestones/54-fixture-study.mp4) · [Download 640 assemblies with checks](examples/fixture-study-640.zip) · [Run the same study](docs/agent-studies.md)
+
+[Watch the stand assemble](examples/milestones/53-stand-study.mp4) · [Download 972 stand assemblies, comparison CSV and sample DXFs](examples/stand-study-972.zip)
+
 ## Explore the Mac viewer and the CAD engine
 
 **Editable sketches** support named dimensions, straight edges and circular arcs. Edit a dimension in the Mac feature inspector or through MCP, review an exact rebuild and apply the passing option. [Watch the arc-guide fixture](examples/milestones/21-constrained-sketch.mp4) · [Download the fixture](examples/arc-guide-fixture.zip)
@@ -26,7 +68,7 @@ These examples span several releases. Each replay or dataset shows a specific bu
 
 **Model formed parts** builds revolved, swept, lofted, drafted and bent solids with editable dimensions and a checked flat DXF for a single bend. [Watch the probe-seat fixture](examples/milestones/44-formed-fixture.mp4) · [Download STEP, DXF and the editable project](examples/formed-fixture.zip) · [Formed features](docs/formed-features.md)
 
-**Tolerance stacks** propagate documented manufacturing variation through revision-pinned dimensions, explain the dominant contributors, and present worst-case and statistical fit results in McCAD. [Watch nominal fit fail at a tolerance corner](examples/milestones/38-tolerance.mp4) · [Download the STEP and corner evidence](examples/tolerance-fixture.zip) · [Tolerance workflow](docs/tolerance.md)
+**Tolerance stacks** propagate documented manufacturing variation through revision-pinned dimensions, explain the dominant contributors, and present worst-case and statistical fit results in Outpace. [Watch nominal fit fail at a tolerance corner](examples/milestones/38-tolerance.mp4) · [Download the STEP and corner evidence](examples/tolerance-fixture.zip) · [Tolerance workflow](docs/tolerance.md)
 
 **Exact geometry measurements** resolve holes, surfaces and design datums from checked solids, measure clearance and alignment, and carry stable geometry references through edits. [Watch the fixture measurement](examples/milestones/37-metrology.mp4) · [Download the STEP and evidence](examples/metrology-fixture.zip) · [Geometry review workflow](docs/metrology.md)
 
@@ -64,13 +106,13 @@ The first implementation pass builds an optical locator from dimensioned sketche
 
 ## Design and revise a robot from scratch
 
-Give your agent a payload, footprint, height and load requirements. McCAD compares fitted WCP X2 chassis and payload platforms, then returns a revision with review GLB, STEP, drawings, vendor BOM and evidence. Open the 3D model and ask the agent to change the requirements. Both revisions stay available. [Try the robot brief](docs/robot-trial.md) · [Local and team use](docs/using-mccad.md)
+Give your agent a payload, footprint, height and load requirements. Outpace compares fitted WCP X2 chassis and payload platforms, then returns a revision with review GLB, STEP, drawings, vendor BOM and evidence. Open the 3D model and ask the agent to change the requirements. Both revisions stay available. [Try the robot brief](docs/robot-trial.md) · [Local and team use](docs/using-mccad.md)
 
 ## Qualify a CAD prototype
 
 [Watch the digital validation film](examples/milestones/16-digital-validation.mp4) · [Digital validation](docs/mixtape-digital.md) · [Engineering evidence](docs/mixtape-qualification.md) · [32-task status](docs/mixtape-status.md)
 
-McCAD now reports inherited shape defects, matches imported revisions, queues cancellable assembly edits, and publishes simulated contact traces and evidence-gated release decisions. Mixtape's revised feed cassette passes nominal and take-up endpoint fit checks. The tolerance stack and physical testing remain open.
+Outpace now reports inherited shape defects, matches imported revisions, queues cancellable assembly edits, and publishes simulated contact traces and evidence-gated release decisions. Mixtape's revised feed cassette passes nominal and take-up endpoint fit checks. The tolerance stack and physical testing remain open.
 
 ## Edit imported assemblies
 
@@ -84,7 +126,7 @@ The exchange demo uploads an inch-based STEP fixture and two donors through MCP,
 
 [Watch the 28-second assembly](examples/milestones/12-mixtape.mp4) · [Run the study](docs/mixtape.md) · [32 engineering tasks](docs/mixtape-backlog.md) · [CSV](examples/mixtape/results/backlog.csv)
 
-McCAD imported 2,110 body placements from Team 971’s Mixtape. The new `assembly_review` MCP tool returns placed geometry, audit results and artifact handles. A source-specific change replaces one turret with a two-ball tray and a transverse belt. The modified STEP reopens with 1,495 solids. The [corrected readback](docs/step-readback.md) found zero new STEP validity failures. The design remains under review for inherited geometry errors and the unverified roller handoff.
+Outpace imported 2,110 body placements from Team 971’s Mixtape. The new `assembly_review` MCP tool returns placed geometry, audit results and artifact handles. A source-specific change replaces one turret with a two-ball tray and a transverse belt. The modified STEP reopens with 1,495 solids. The [corrected readback](docs/step-readback.md) found zero new STEP validity failures. The design remains under review for inherited geometry errors and the unverified roller handoff.
 
 ![Original Team 971 assembly and single-turret proposal](examples/mixtape/results/comparison.png)
 
@@ -100,7 +142,7 @@ The [fitted brief](examples/outfit/drive.json) adds a removable aluminum belly p
 
 **[Watch the 16-second assembly](examples/milestones/10-swerve.mp4)** · [Shop drawings](examples/swerve/results/shop.pdf) · [Parts to buy](examples/swerve/results/buy.csv) · [Frame STEP and DXFs](examples/swerve/results/wcp-x2-frame.zip) · [Generate the full drivetrain](docs/swerve.md)
 
-Send the [drive brief](examples/swerve/drive.json) to the same MCP server. McCAD sizes a 27 × 27 in frame, drills four tubes, cuts four gussets and aligns 40 mounting screws to four WCP X2 modules. The detailed build uses the supplier STEP locally and reopens 408 solids. The included frame package works offline. The drive still needs a control system and physical validation.
+Send the [drive brief](examples/swerve/drive.json) to the same MCP server. Outpace sizes a 27 × 27 in frame, drills four tubes, cuts four gussets and aligns 40 mounting screws to four WCP X2 modules. The detailed build uses the supplier STEP locally and reopens 408 solids. The included frame package works offline. The drive still needs a control system and physical validation.
 
 ![Four WCP X2 modules under an aluminum frame with custom corner gussets](examples/swerve/results/assembled.png)
 
@@ -108,7 +150,7 @@ Send the [drive brief](examples/swerve/drive.json) to the same MCP server. McCAD
 
 **[Watch the 37-second assembly and redesign](examples/milestones/09-service.mp4)** · [Engineering study](docs/service.md) · [57-part STEP package](examples/service/results/robot.zip) · [Vendor packs](examples/service/results/robot-buy.csv) · [Lab stage](examples/service/results/lab.zip)
 
-An agent asks for a mounted instrument that stays within a 0.25 mm bending limit after losing any one connection. McCAD screens 60,480 combinations and builds three finalists. Four frame bolts allow 0.333 mm of bending in the worst modeled case. Six reduce it to 0.126 mm for 6.17 g more mass. McCAD updates the panel, both backing strips, the fastener stacks and the purchase quantities. Reducing the assumed retained clamp force from 35 to 10 N per frame bolt triggers a [second redesign with eight bolts](examples/service/results/clamp.zip). The study uses illustrative static loads and assumes rigid host support.
+An agent asks for a mounted instrument that stays within a 0.25 mm bending limit after losing any one connection. Outpace screens 60,480 combinations and builds three finalists. Four frame bolts allow 0.333 mm of bending in the worst modeled case. Six reduce it to 0.126 mm for 6.17 g more mass. Outpace updates the panel, both backing strips, the fastener stacks and the purchase quantities. Reducing the assumed retained clamp force from 35 to 10 N per frame bolt triggers a [second redesign with eight bolts](examples/service/results/clamp.zip). The study uses illustrative static loads and assumes rigid host support.
 
 [Request](examples/service/robot.json) · [Faults compared with intact operation](examples/service/results/robot-failure-modes.csv) · [Reaction at each attachment](examples/service/results/robot-joint-loads.csv)
 
@@ -118,7 +160,7 @@ An agent asks for a mounted instrument that stays within a 0.25 mm bending limit
 
 **[Watch the 32-second assembly and stress test](examples/milestones/08-splice.mp4)** · [Methods and limits](docs/splice.md) · [Robot panel STEP package](examples/splice/results/robot.zip) · [Buy list](examples/splice/results/robot-buy.csv) · [Duct panel package](examples/splice/results/duct.zip)
 
-For a robot panel, McCAD selected two rivets with all connections intact. Requiring the joint to carry the same loads with any one rivet missing changed the choice to four. A tighter shear target led to wider spacing. In the final model, losing the lower-left rivet raised the peak fastener load from 232 to 421 N under the same force. The agent can also check measured hole positions against the selected assembly. The published measurements are simulated.
+For a robot panel, Outpace selected two rivets with all connections intact. Requiring the joint to carry the same loads with any one rivet missing changed the choice to four. A tighter shear target led to wider spacing. In the final model, losing the lower-left rivet raised the peak fastener load from 232 to 421 N under the same force. The agent can also check measured hole positions against the selected assembly. The published measurements are simulated.
 
 ![Selected robot panel with four matched holes, two blank sizes and reserved tool space](examples/splice/results/robot-layout.svg)
 
@@ -126,15 +168,15 @@ For a robot panel, McCAD selected two rivets with all connections intact. Requir
 
 **[Watch the bracket and fasteners](examples/milestones/07-joints.mp4)** · [Strength calculations and limitations](docs/strength.md) · [Four-anchor package](examples/strength/results/loss-4.zip) · [Stand under double payload](examples/strength/results/double.zip)
 
-The same 100 N force puts about 195 N on each mounting screw in one layout and 428 N in another. McCAD checks the plate and each fastener separately, and can release one anchor at a time on both finite-element meshes. A separate display stand study changes the wood thickness from 19 to 22 mm when the sag limit must hold at twice the payload. These calculations predict demand. Actual strength and reliability still require material and joint data.
+The same 100 N force puts about 195 N on each mounting screw in one layout and 428 N in another. Outpace checks the plate and each fastener separately, and can release one anchor at a time on both finite-element meshes. A separate display stand study changes the wood thickness from 19 to 22 mm when the sag limit must hold at twice the payload. These calculations predict demand. Actual strength and reliability still require material and joint data.
 
 **[Watch the cover and laptop sweep](examples/milestones/07-motion.mp4)** · [Motion API and evidence](docs/motion.md) · [Cover STEP and simulator](examples/access/results/lab.zip) · [Laptop layout](examples/access/results/laptop-80.zip)
 
-McCAD can select a cover that opens around a rack, or test a hinge or slide on an existing assembly. The rack clears both end poses but collides at 45°. On the display stand, opening an illustrative laptop lid to 115° requires moving the hinge from 50 to 80 mm ahead of the deck on the tested grid. The archive includes three STEP poses, a continuous clearance check and a replayable rigid-body model.
+Outpace can select a cover that opens around a rack, or test a hinge or slide on an existing assembly. The rack clears both end poses but collides at 45°. On the display stand, opening an illustrative laptop lid to 115° requires moving the hinge from 50 to 80 mm ahead of the deck on the tested grid. The archive includes three STEP poses, a continuous clearance check and a replayable rigid-body model.
 
 ## Generate geometry from loads
 
-Supply anchor locations, force vectors, a region to keep clear and limits on mass, displacement and stress. McCAD searches for load paths and turns them into a new cut profile. It generates STEP and DXF, chooses fasteners and verifies the exported plate on two independent meshes. Tightening the displacement limit from 0.080 to 0.020 mm caused two rejections and a change from a 50.94 g bracket to a 60.43 g one.
+Supply anchor locations, force vectors, a region to keep clear and limits on mass, displacement and stress. Outpace searches for load paths and turns them into a new cut profile. It generates STEP and DXF, chooses fasteners and verifies the exported plate on two independent meshes. Tightening the displacement limit from 0.080 to 0.020 mm caused two rejections and a change from a 50.94 g bracket to a 60.43 g one.
 
 **[Watch the geometry and assembly film](examples/milestones/06-topology.mp4)** · [Inspect the solver and its assumptions](docs/topology.md) · [Robot package](examples/topology/results/precision.zip) · [Fixture package](examples/topology/results/lab.zip)
 
@@ -142,7 +184,7 @@ Supply anchor locations, force vectors, a region to keep clear and limits on mas
 
 ## Design a display stand
 
-An agent asks for enough lift to see an upright Studio Display above an open 16-inch laptop. McCAD screens 10,944 combinations, compares the best result for each material and support pattern and generates checked STEP assemblies. The lightest passing stand at the lowest feasible height measures 660 × 200 × 170 mm. Its predicted clearance is 15.64 mm after a 5 mm reserve and deck deflection. The device geometry is approximate.
+An agent asks for enough lift to see an upright Studio Display above an open 16-inch laptop. Outpace screens 10,944 combinations, compares the best result for each material and support pattern and generates checked STEP assemblies. The lightest passing stand at the lowest feasible height measures 660 × 200 × 170 mm. Its predicted clearance is 15.64 mm after a 5 mm reserve and deck deflection. The device geometry is approximate.
 
 **[Watch the design review](examples/milestones/05-stand.mp4)** · [All three CAD packages](examples/stand/display-stand.zip) · [Fit assumptions and material data](docs/stand.md) · [Agent request](examples/stand/studio.json)
 
@@ -195,7 +237,7 @@ The plate files include the custom part, a diagram of device positions, drilled 
 
 ## A simulation can change the decision
 
-For the [support brief](examples/synthesis/support.json), ten of 416 candidates passed the fast calculation. McCAD verified three in parallel from their exported geometry. The lighter two exceeded the 0.075 mm deflection limit in finite element analysis. The 39.69 g section passed at 0.06659 mm. [See all three decisions](docs/synthesis.md#structural-support).
+For the [support brief](examples/synthesis/support.json), ten of 416 candidates passed the fast calculation. Outpace verified three in parallel from their exported geometry. The lighter two exceeded the 0.075 mm deflection limit in finite element analysis. The 39.69 g section passed at 0.06659 mm. [See all three decisions](docs/synthesis.md#structural-support).
 
 ## Instrument enclosure
 

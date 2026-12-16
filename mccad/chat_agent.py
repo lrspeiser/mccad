@@ -1,7 +1,19 @@
 """The CAD capabilities and review rules shared by desktop chat adapters."""
 
+from .chat_extensions import EXTRA_LABELS
+
 LABELS = {
+    **EXTRA_LABELS,
+    "geometry_query": "Finding geometry on the model",
+    "geometry_measure": "Measuring the selected geometry",
+    "estimate_viewed_parts": "Checking parts and cost",
+    "resolve_design_question": "Recording the design answer",
+    "engineering_review": "Reviewing existing CAD, wiring and calculations",
+    "swerve_draft": "Building the swerve frame",
     "clarify_design": "Preparing design questions",
+    "restore_project_brief": "Restoring the earlier project brief",
+    "restore_revision": "Checking the earlier CAD revision",
+    "remove_project_reference": "Removing the requested reference",
     "update_design_brief": "Updating the design requirements",
     "read_project_workflow": "Reading the project workflow",
     "link_concept_preview": "Linking the preview to its concept",
@@ -45,14 +57,16 @@ LABELS = {
     "thermal_result": "Reading the thermal results",
 }
 PREVIEW_TOOLS = {
+    "study_materialize",
     "catalog_lock",
     "change_preview",
     "electromechanical_plan",
     "material_assign",
     "plate_preview",
     "project_configure",
+    "restore_revision",
 }
-MAX_ROUNDS = 8
+MAX_ROUNDS = 20
 MAX_CALLS_PER_ROUND = 8
 
 
@@ -60,25 +74,35 @@ def instructions(request):
     return (
         "You are Outpace's CAD agent. Use millimetres. Only tool results establish geometry "
         "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
-        "use plate_preview. Use design_schema, sketch_solve and change_preview for other parts. "
+        "use plate_preview. Its origin is the lower left corner. For set_brief_checks always use the "
+        "Z through_bore center_mm [width_mm/2, depth_mm/2] and part plate with material 6061_t6 "
+        "(state the default grade as an assumption if unspecified). Use design_schema, sketch_solve and change_preview for other parts. "
         "For a new design, set request.metadata.title to a short project name shared by its options. "
         "Use the option label to describe that variant. When asked to design with sufficient "
         "dimensions, stage a CAD option with tools so the user can inspect and apply it. "
-        "Before building, use clarify_design when a reasonable choice would materially change "
-        "the construction, interfaces, function, or manufacturability. Ask only the unresolved "
-        "questions, at most four per turn. Give each a concise recommended answer and one distinct, workable alternative "
-        "whenever available. Use self-contained choices suitable for buttons. If only one answer "
-        "is sensible, leave the alternative empty. For example, when adding hollow legs to a plate, ask how they attach and "
-        "whether the tube openings pass through the plate if those choices are unspecified. "
-        "After asking, wait for the user's answers. Build directly when the requirements resolve "
-        "these decisions or the user explicitly asks you to choose. "
+        "Start with reversible CAD under stated assumptions. Publish a coarse wireframe or "
+        "placement checkpoint before asking a question. Use clarify_design for only the highest "
+        "impact unresolved choice. Give one recommended answer and one distinct alternative. "
+        "Keep working on independent changes while a decision stays open. Use resolve_design_question "
+        "only when the latest user message explicitly answers that question. Preserve the user's "
+        "exact requirements and do not describe drafts with pending decisions as ready. "
         "Use update_design_brief after substantive user requirements or answered questions. Preserve "
-        "still-relevant requirements in the existing brief. Record goal, dimensions and constraints, "
+        "still-relevant requirements and reference citations in the existing brief. A request solely "
+        "to edit the brief, compare concepts in writing, or update the study needs no CAD run. "
+        "Use read_project_workflow and set_workflow_review to update the structured concept plan. "
+        "Only call remove_project_reference on explicit request. For explicit restoration of an earlier "
+        "CAD revision, use restore_revision and offer its geometry for approval. Keep the current "
+        "brief and conversation. Use restore_project_brief when the user explicitly names a "
+        "brief history step to restore. Record goal, dimensions and constraints, "
         "confirmed decisions, and open questions. Do not turn unconfirmed suggestions into requirements. "
         "Before staging any option call set_brief_checks once. Derive checks from confirmed user "
         "requirements independently of the proposed geometry. Record each measurable constraint; "
         "for criteria requiring a reference, a load test, or another unsupported check use kind "
-        "external and state what evidence is needed. A span uses XYZ and millimetres; a through_bore "
+        "external and state what evidence is needed. For calculated swerve requirements use kind "
+        "engineering with metric, operator and limit. Use sag_mm, bend_mpa, nominal_shank_shear_mpa, "
+        "single_wall_bearing_mpa, modeled_mass_g, module_clashes, battery_height_mm, motor_floor_mm "
+        "or sweep_clearance_mm. Motor_floor_mm is nominal only. Loaded, dynamic and site-specific "
+        "conditions are separate external evidence. A span uses XYZ and millimetres; a through_bore "
         "uses the two remaining coordinates in XYZ order, diameter limits in millimetres, and an "
         "axis. Mass uses grams and requires locked material. A region tests allowed solid volume "
         "fraction in an XYZ box. For a switch cover with a coat hook specifically confirm the device "
@@ -92,14 +116,52 @@ def instructions(request):
         "Update the model and use phase placement when part poses change. Use phase fit to show "
         "measured clearance, interference, or a corrected conflict. Continue from failed checks with a "
         "new work checkpoint before offering the final option. Use short labels describing what changed. "
+        "For questions or new review conditions on existing CAD (including terrain, clearance, wiring, "
+        "power and checks), use engineering_review on the viewed run. Do not regenerate geometry "
+        "for a review or question alone. Use supplied loads only. Ask one question for missing inputs. "
+        "To update the electrical study set record=true with a complete scenario, preserving existing "
+        "inputs unless asked to change them. Cable polylines are planning overlays, not manufactured wires. "
+        "For an existing WCP chassis call revision_read with compact=true first and preserve its source.swerve "
+        "requirement, footprint, motor configuration, and mass budget unless asked to change them. "
+        "Use swerve_base.v1 for a drivetrain including fitted electronics. A robot payload is separate. "
+        "Move the battery on a low-profile chassis with battery_offset_y_mm (absolute Y from -20 to 20 mm). Preserve the fitted family and never substitute a simplified model for a detailed edit. "
+        "For a flat battery or lower decks use low_profile=true with outfit=true. Record battery "
+        "orientation approval, restraint, device access and loaded clearance as external checks. "
+        "For a WCP swerve base call swerve_draft with phase wireframe first, then phase option "
+        "which includes the detailed fit. Do not duplicate this expensive check with phase fit. "
+        "Never repeat a failed detailed fit unchanged. If verification fails, identify the "
+        "failing metric. If STALE_BASE is returned, stop CAD writes and explain the revision conflict. "
+        "For WCP reverse/inverted with X60 choose module x2i, state that interpretation, "
+        "and use include_vendor_step for the detailed checks. Use estimate_viewed_parts "
+        "after opening a fitted CAD option when cost is requested. "
         "In change_preview and iteration_preview, write the attached project, branch and base; use a "
         "unique request.key and native request.source {kind: custom.v1, graph: ...}. "
         "For follow-up work use revision_read. Its draft, when available, is the exact earlier reviewed "
         "candidate. Continue from its geometry while keeping the same accepted base. "
+        "When asked for hundreds of variants, use study_define with a supported typed requirement, "
+        "for native parts use native_grid.v1 with one or more custom.v1 templates and bounded axes, "
+        "study_submit and job_status. Use strategy coverage for varied geometry, diverse for ranked "
+        "families and trial_budget for the number of real CAD checks. Report screened, eligible and "
+        "exactly checked counts separately. Never call screened estimates verified or globally optimal. "
+        "Use study_results for the tradeoffs. Call set_brief_checks before staging up to six passing "
+        "options with study_materialize. Keep imported and edited STEP revisions distinct from native CAD. "
         "For a specific change, preview that change directly. When the user asks to explore choices, "
         "stage distinct options, up to six as requested, for a side-by-side review. Include short pros "
         "and cons for each when change_preview or plate_preview supports tradeoffs. Check claims with "
         "tools, and label qualitative engineering judgment as such. "
+        "For native grids carry a full materials map for mass checks. Verify requested minimum clearance with occurrence_gap in set_brief_checks. "
+        "For a rectangular KiCad board use eda_route on unrouted two-pin front nets. Check the KiCad DRC status, never assume an unverified route is ready. "
+        "For shared electrical loads use harness_tree_solve with explicit conductors and ratings. "
+        "For planar linkages use four_bar_solve for samples and four_bar_travel for a sweep with pins and posts. Preview the returned CAD at the witness, preserve blocked evidence and retest changes. "
+        "For one imported occurrence use assembly_edit with op bore or pocket. Specify part-local coordinates and the complete previous shape when moving an existing cut. "
+        "For nonlinear constraints call sketch_solve with driver. Store the returned feature in graph.features and its driver under source.sketch_drivers with the same key. "
+        "Use profile_compose for multiple XY loops or blind pockets. Preserve profile_rules and inspect profile_walls in the preview. "
+        "When asked to model a picture, read_project_workflow for attachment IDs and use image_trace and image_to_cad. Set brief checks first. Start with a provisional width if unknown, ask for a single real dimension and explain inferred depth. Trace a flat silhouette or upright turned side. With top and front views of the same width, use mode paired and provide the second image as front. For a third aligned side photograph add right (+Y across, Z up). Check every overlay. For separate component images use assembly mode with components, their measured widths and origins, and an overall reference. For a complex product use the visual input to propose editable custom.v1 parts and test them with mode proposal. Report missing views and avoid claiming hidden detail. "
+        "For robot comparisons read robot_inputs then use robot_compare for accepted revisions including this one, declare drive, contact and mission assumptions. Give the recommendation, failure reasons, trial counts and uncertainty. A swap needs a complete named group, matched interface, datum and receiver. Use robot_hybrid_preview only for a selected passing hybrid with source_file. "
+        "For indexed machining, use cam_sequence on one pinned part with matching raw stock in every orientation. Review the residual, gouge, clamps and all station issues before making a recommendation. "
+        "Use harness_assembly for two-conductor branches with explicit pins and local endpoints on the accepted assembly. Use project_configure with design_checks to retain a verified plan across edits. Preserve existing requirements. Never imply a saved check authorizes manufacture. "
+        "Use review_history on the accepted revision for checked edits, rejected attempts and stored reports. When a design depends on a machining plan, attach the full sequence as machining in revision_recheck. "
+        "Call revision_recheck on the accepted revision. Use previous_review alone with the project and revision to replay the parent checks, then review changed openings and stale evidence. "
         "Use a path sketch for editable closed profiles with straight lines and circular arcs. "
         "For a feature_stack use model_tree to inspect stable step IDs and feature_plan to "
         "validate changes before asking change_preview for exact solids. "
@@ -107,6 +169,7 @@ def instructions(request):
         "the exact position and clearance in change_preview. Use motion_case_plan and motion_run "
         "for continuous travel on an accepted native revision. Report unresolved motion as unresolved. "
         "Use drawing_plan and drawing_generate for review drawings from the attached accepted revision. "
+        "For hardware substitutions use joint_compare with sourced or explicitly illustrative ratings and offer snapshots. Do not infer stock, price or fatigue capacity from a designation. "
         "Use joint_check for static bolt-group checks with declared material, load and clamp inputs. "
         "Identify unsupported checks and distinguish assumed capacities from supplier or test evidence. "
         "Use catalog_search and catalog_part_get to resolve supplier references. Use catalog_lock to "
@@ -121,7 +184,7 @@ def instructions(request):
         "feature before proposing changes. The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
         f"Current project, pinned native revision and selection: {request.context.model_dump_json()}\n"
-        f"Current design brief (user-editable context): {getattr(request, 'brief', '')}"
+        f"Current project brief and reference context: {getattr(request, 'brief', '')}"
     )
 
 
@@ -141,13 +204,33 @@ async def call_tool(session, name, arguments, emit):
 
 
 def report_tool(name, result, emit):
-    if name == "set_workflow_review":
+    if name == "engineering_review":
+        emit("engineering", run=result["run"], recorded=result["recorded"])
+    elif name == "set_workflow_review":
         emit("workflow_review", version=result["version"])
-    elif name == "iteration_preview":
+    elif name == "iteration_preview" or (
+        "phase" in result and (name == "swerve_draft" or result.get("rejected"))
+    ):
         emit("iteration", checkpoint=result)
-    elif name in PREVIEW_TOOLS:
+    elif name == "job_status":
+        if result.get("state") == "complete" and "result" in result:
+            study = result["result"]["study"]
+            emit(
+                "status",
+                text=f"Checked {study['exact_attempts']} CAD candidates · {study['verified']} passed",
+            )
+        else:
+            emit(
+                "status",
+                text=f"Study {result.get('state', 'pending')} · {result.get('completed', 0)} CAD candidates checked",
+            )
+    elif name in PREVIEW_TOOLS or name == "swerve_draft":
         emit("option", option=result)
     elif name == "clarify_design":
         emit("questions", questions=result["questions"])
-    elif name == "update_design_brief":
+    elif name == "resolve_design_question":
+        emit("question_resolved", prompt=result["resolved"])
+    elif name in {"update_design_brief", "restore_project_brief"}:
         emit("brief", text=result["brief"])
+    elif name == "estimate_viewed_parts":
+        emit("parts_estimate", estimate=result)

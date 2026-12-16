@@ -49,9 +49,27 @@ class SwerveInputs(Strict):
         exclude_if=lambda x: not x,
         description="Add a removable belly pan, battery restraints, Systemcore control layout, bumpers and wiring schedule. Set a fitted mass budget, e.g. 32000 g, excluding WCP modules.",
     )
+    battery_offset_y_mm: float = Field(
+        default=0,
+        ge=-20,
+        le=20,
+        multiple_of=0.001,
+        exclude_if=lambda v: not v,
+        description="Signed cradle center from the chassis origin on Y. Low-profile outfit only. Rechecks hardware, restraint and clearances.",
+    )
+    low_profile: bool = Field(
+        default=False,
+        exclude_if=lambda value: not value,
+        description="For a fitted swerve_base.v1, turn the nominal battery on its side and shorten the radio and breaker posts. Requires battery orientation and access review.",
+    )
+    module: Literal["x2", "x2i"] = Field(
+        default="x2",
+        exclude_if=lambda value: value == "x2",
+        description="WCP X2 standard or X2i inverted with Kraken X60, tube mount.",
+    )
     include_vendor_step: bool = Field(
         default=False,
-        description="Use the server's pinned WCP-1701 to add drivetrain.step and vendor-fit.json. Install with python -m mccad.wcp first.",
+        description="Use the server's pinned WCP module STEP for detailed drivetrain and fit artifacts.",
     )
     payload: Payload | None = Field(default=None, exclude_if=lambda value: value is None)
     min_width_in: float | None = Field(
@@ -70,6 +88,10 @@ class SwerveInputs(Strict):
 
     @model_validator(mode="after")
     def platform_scope(self):
+        if self.battery_offset_y_mm and not self.low_profile:
+            raise ValueError("Battery shift requires the low-profile fitted base")
+        if self.low_profile and (not self.outfit or self.kind != "swerve_base.v1"):
+            raise ValueError("low_profile requires swerve_base.v1 with outfit=true")
         if self.kind == "swerve_robot.v1":
             if self.payload is None or not self.outfit:
                 raise ValueError("a swerve robot requires a payload brief and a fitted base")
