@@ -172,7 +172,20 @@ def workflow_decision(request):
 
 
 class WorkflowFocus(WorkflowProject):
-    panel: Literal["brief", "options", "checks", "electrical", "parts", "files", "history"]
+    panel: Literal[
+        "brief",
+        "options",
+        "checks",
+        "electrical",
+        "parts",
+        "files",
+        "history",
+        "simulate",
+        "make",
+        "library",
+        "design",
+        "exports",
+    ]
 
 
 def workflow_focus(request):

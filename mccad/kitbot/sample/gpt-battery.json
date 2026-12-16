@@ -1,0 +1,8 @@
+{
+  "model": "gpt-6.3-astra",
+  "mode": "CLI \u00b7 xhigh",
+  "seconds": 9.262,
+  "utc": "2026-12-15T17:32:03.017258+00:00",
+  "prompt_sha256": "1f8306b72af40bab85304b47d503315776d53579844c558cb2497b3ee769fb86",
+  "response": "{\"y\":0.5,\"lift\":189,\"small\":5.5,\"large\":7,\"remove\":[19,26],\"retained\":1,\"why\":\"The maximum measured gap is 1.674 mm, the minimum whole-mm lift leaves 20.562 mm below the battery, and both hole sizes meet the required diametral clearance.\"}"
+}

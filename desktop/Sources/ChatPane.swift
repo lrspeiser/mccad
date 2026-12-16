@@ -17,6 +17,7 @@ struct CADChatPane: View {
     let activity: [WorkflowActivityRow]
     @ObservedObject var workflow: WorkflowState
     let reviewingHistory: Bool
+    var placementMode = false
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
         CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
@@ -46,7 +47,7 @@ struct CADChatPane: View {
     }
 
     private var canSend: Bool {
-        (canStartTurn || chat.running) && !workflow.busy && chat.draft.utf8.count <= 4000 && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        (!placementMode || chat.placement != nil) && (canStartTurn || chat.running) && !workflow.busy && chat.draft.utf8.count <= 4000 && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func send() {
@@ -65,7 +66,9 @@ struct CADChatPane: View {
                     VStack(alignment: .leading, spacing: 11) {
                         if activity.isEmpty && chat.history.messages.isEmpty && chat.history.options.isEmpty &&
                            !chat.running && chat.error == nil {
-                            Text("Describe a part, a change or a throughput goal to compare design options.")
+                            Text(placementMode
+                                 ? "Ask about this STEP file or select a part to inspect it. Use Move to preview and check placement changes."
+                                 : "Describe what you want to build or change.")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                         ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
@@ -187,7 +190,7 @@ struct CADChatPane: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text("CAD Chat").font(.headline)
+                Text(placementMode ? "STEP Chat" : "CAD Chat").font(.headline)
                 Spacer()
                 if provider == .codex {
                     Picker("ChatGPT via Codex", selection: $codexModel) {
@@ -322,7 +325,7 @@ struct CADChatPane: View {
                 Label("Viewing earlier CAD · chat uses the current revision", systemImage: "clock")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if sameProjectSelection, let selected = edgeTitle ?? part {
+            if placementMode || sameProjectSelection, let selected = edgeTitle ?? part {
                 Label("Selected for chat · " + selected, systemImage: "scope")
                     .font(.caption).lineLimit(1).foregroundStyle(Color.accentColor)
             }
@@ -343,19 +346,21 @@ struct CADChatPane: View {
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text(queueing ? "Add a follow-up…" : "Describe a design, change, or project update")
+                        Text(queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Describe a design, change, or project update")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }
                 }
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary) }
             HStack {
-                Menu {
-                    Button("Attach reference…") { pickingReference = true }
-                    Button("Paste picture") { workflow.pastePicture() }
-                } label: {
-                    Label("Add a Chat reference", systemImage: "paperclip").labelStyle(.iconOnly)
-                }.fixedSize().disabled(chat.running || workflow.busy)
+                if !placementMode {
+                    Menu {
+                        Button("Attach reference…") { pickingReference = true }
+                        Button("Paste picture") { workflow.pastePicture() }
+                    } label: {
+                        Label("Add a Chat reference", systemImage: "paperclip").labelStyle(.iconOnly)
+                    }.fixedSize().disabled(chat.running || workflow.busy)
+                }
                 Spacer()
                 if chat.canStop {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }

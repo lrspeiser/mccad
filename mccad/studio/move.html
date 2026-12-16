@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Outpace | Move the circled battery</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09141f;color:#e9f3ff;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;--mint:#7be5cc;--line:#2c4155;--muted:#a6bcd1;--amber:#ffbf73}
+main{max-width:1860px;margin:auto;padding:1.9vw}header,nav,.row,.top,.foot,#stats,.tabs{display:flex;align-items:center;gap:12px}
+header,.row,.top,.foot,#stats{justify-content:space-between}.brand{font-size:21px;font-weight:800;letter-spacing:-.5px;color:var(--mint)}
+.brand span{font-size:12px;letter-spacing:1.45px;text-transform:uppercase;color:var(--muted);border-left:1px solid #526477;margin-left:15px;padding-left:15px}
+button{cursor:pointer;font:inherit;font-size:14px;background:#14273b;border:1px solid var(--line);border-radius:9px;color:#dce8f1;padding:8px 12px;white-space:nowrap}button:hover,button[aria-pressed=true]{color:var(--mint);border-color:#63cdb6;background:#122e36}
+h1,p,h2{margin:0}h1{font-size:clamp(24px,2.25vw,42px);letter-spacing:-1px}h2{font-size:clamp(16px,1.15vw,22px)}p{color:var(--muted);font-size:clamp(14px,1.02vw,19px)}
+.row{margin:20px 0 16px}#time{font-size:clamp(26px,2.5vw,46px);letter-spacing:-1px;font-weight:700;color:var(--mint);white-space:nowrap}
+#time small{font-size:15px;color:var(--muted);font-weight:450;letter-spacing:0}
+#split{display:grid;grid-template-columns:1fr 1fr;gap:1.15vw}
+article{border:1px solid var(--line);border-radius:14px;background:#112337;overflow:hidden;min-width:0}
+.top,.foot{padding:13px 17px}.top span{color:var(--mint);font-weight:600}article:first-child .top span{color:var(--amber)}
+.frame{display:block;width:100%;height:auto;cursor:zoom-in;aspect-ratio:1380/880}
+.foot{font-size:14px;color:var(--muted);border-top:1px solid var(--line)}.foot b{color:#f1f5fa;font-weight:600}
+.tabs{margin:15px 0}.tabs button{font-size:14px;flex:1}.tabs span{margin-left:7px;font-weight:650;color:#fff}
+#method{color:var(--muted);font-size:14px}#method strong{color:var(--amber);font-weight:550}
+#stats{gap:6px;margin-top:14px;padding:13px 16px;background:#132438;border-radius:10px}
+#stats b{color:var(--mint);margin-left:5px}details{margin-top:16px;color:var(--muted);max-width:960px}summary{color:var(--mint);cursor:pointer}details p{margin:8px 0;font-size:14px}
+dialog{max-width:98vw;max-height:98vh;border:1px solid var(--line);border-radius:10px;background:#0f1d2c;padding:5px}dialog img{width:min(95vw,142vh);display:block;cursor:zoom-out}dialog::backdrop{background:#040a12de}
+@media(max-width:1060px){.tabs,nav,#stats,.foot{flex-wrap:wrap;gap:7px}.tabs button{flex:auto}.top{flex-direction:column;align-items:start;gap:4px}.brand span{display:none}}
+@media(max-width:740px){main{padding:15px}header,.row{flex-direction:column;align-items:start}#split{grid-template-columns:1fr}.tabs{position:sticky;bottom:0;padding:10px 0;background:#09141f}nav button,.tabs button{font-size:12px;padding:6px 7px}.tabs span{display:none}}
+</style>
+<main>
+<header><div class="brand">Outpace<span>Design Studio &nbsp; / &nbsp; KitBot</span></div><nav id="runs"></nav></header>
+<div class="row"><div><h1>“Move it two inches.”</h1><p>Circle the battery, then choose <b>toward the frame center</b>. Outpace moves the complete tray.</p></div><div id="time"></div></div>
+<section id="split">
+<article><div class="top"><h2 id="old"></h2><span>Original marker stroke</span></div><img class="frame" id="before" alt="Outpace with the battery circled" tabindex="0"><div class="foot" id="oldData"></div></article>
+<article><div class="top"><h2 id="stage"></h2><span id="state"></span></div><img class="frame" id="view" alt="Recorded response from Outpace" tabindex="0"><div class="foot" id="newData"></div></article>
+</section>
+<div class="tabs" id="tabs"></div>
+<div id="method"></div>
+<div id="stats"></div>
+<details><summary>How the move was measured</summary>
+<p>Each run started with a fresh KitBot WCP X2i conversion in Outpace. A test user drew a stroke in the top view and sent the same sentence over MCP. A small local classifier ranked parts by the stroke geometry. A constrained command parser converted inches to millimeters. The two starting layouts differ because each designer independently adjusted the tray to clear the modules.</p>
+<p>The direction picker is timed from Send. The other times start at the center-direction click, with Studio open and cached CAD. The first preview time includes WebKit image capture. These are individual observations. Click either view to enlarge it. The first frame shows the stroke, and subsequent frames show the app as each event happened.</p>
+<p>The read-only reviewer checked the local result. The starting coordinates come from the WCP revision shown on the left. The stock KitBot STEP predates that conversion and has a different battery position and orientation. Static clearance uses an 8 mm removal target and part bounds. Physical removal, supports, wiring and loaded clearance still need testing.</p>
+</details>
+</main>
+<dialog id="zoom"><img id="big" alt="Full size application capture"></dialog>
+<script>
+const runs=__MOVES__;
+const $=id=>document.getElementById(id);
+const label=id=>({'gpt-6.3-astra':'GPT-6.3 Astra','claude-opus-5-5':'Claude Opus 5.5'})[id]||'Selected model';
+const sec=t=>(t/1000).toFixed(2)+' s';
+const coords=pair=>'('+pair.map(x=>x.toFixed(2)).join(', ')+') mm';
+const data=(pair,gap)=>'<div>Center XY &nbsp; <b>'+coords(pair)+'</b></div><div>Removal gap &nbsp; <b>'+gap.toFixed(2)+' mm</b></div>';
+let lane=0,stage=1;
+function render(){
+ const r=runs[lane];
+ const stages=[
+  ['choice','Direction',r.clarification+' ms','Battery identified','From Send','The command specifies a distance. The user chooses the direction before Outpace moves any CAD.'],
+  ['preview','Moved',r.visible+' ms','Local preview','Checking fit','The dashed outline marks the starting position. The arrow shows the requested 50.8 mm move.'],
+  ['checked','CAD check',sec(r.checked),'Revision '+r.after,'Static checks passed','Outpace measured the translation on the imported CAD and checked the service gap and frame.'],
+  ['review','Review',sec(r.review),label(r.reviewer),'Read-only review','The comparison starts at R'+r.before+', after the WCP conversion. The stock STEP uses an earlier battery pose.'],
+  ['verified','STEP ready',sec(r.ready),'Revision '+r.after,'STEP verified','The export reopened with '+r.solids+' solids. The assembly includes the original tray as reserved space.']
+ ];
+ const [name,,time,title,status,note]=stages[stage];
+ $('runs').replaceChildren();runs.forEach((t,i)=>{
+  const b=document.createElement('button');b.textContent=label(t.reviewer)+' review';b.setAttribute('aria-pressed',i===lane);b.onclick=()=>{lane=i;render()};$('runs').append(b)
+ });
+ $('time').innerHTML=time+' <small>'+(stage===0?'after Send':'after direction click')+'</small>';
+ $('old').textContent='R'+r.before+' · '+label(r.designer)+' layout';
+ $('before').src=r.pictures.circle;$('view').src=r.pictures[name];
+ $('stage').textContent=title;$('state').textContent=status;
+ $('oldData').innerHTML=data(r.from,r.oldGap);$('newData').innerHTML=stage===0?data(r.from,r.oldGap):data(r.to,r.gap);
+ $('tabs').replaceChildren();stages.forEach((s,i)=>{
+  const b=document.createElement('button');b.innerHTML=s[1]+'<span>'+s[2]+'</span>';b.setAttribute('aria-pressed',i===stage);b.onclick=()=>{stage=i;render()};$('tabs').append(b)
+ });
+ $('method').innerHTML='<strong>Recorded Outpace screens</strong> &nbsp; '+note;
+ $('stats').innerHTML=[['Measured move',r.measured.value+' mm'],['Parts moved',r.measured.occurrences],['Height change','0 mm'],['Removal gap gained','+'+(r.gap-r.oldGap).toFixed(2)+' mm']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')
+}
+for(const img of document.querySelectorAll('.frame')){
+ img.onclick=()=>{$('big').src=img.src;$('zoom').showModal()};
+ img.onkeydown=e=>{if(e.key==='Enter')img.click()}
+}
+$('big').onclick=()=>$('zoom').close();
+document.onkeydown=e=>{if($('zoom').open)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){stage=(stage+(e.key==='ArrowRight'?1:4))%5;render()}};
+render();
+</script>
+</html>

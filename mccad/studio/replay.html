@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Outpace • Drivebase comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1421;color:#f6faff;font:15px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;font-variant-numeric:tabular-nums;--ink:#65e4c6;--grey:#acbed2;--edge:#324459}main{max-width:1520px;padding:20px 3%;margin:auto}header,nav,.line,footer{display:flex;gap:10px;align-items:center;justify-content:space-between}em,.ok{color:var(--ink);font-style:normal}.fail{color:#ff9385}header{font-size:19px;font-weight:600}button{background:#172639;border:1px solid var(--edge);color:#d5e2ee;font:inherit;border-radius:8px;cursor:pointer;padding:8px 14px}button:hover{border-color:var(--ink)}button.on,#play{background:#65e4c6;color:#0c232b;border-color:transparent;font-weight:600}button:disabled{opacity:.4;cursor:default}nav{font-size:14px}h1{font-size:clamp(22px,2.1vw,33px);letter-spacing:-.75px;margin:15px 0 4px}#brief{color:#c8daed;font-size:15px;max-width:1160px;margin:0 0 16px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(425px,100%),1fr));gap:16px}
+article{background:#132238;border:1px solid var(--edge);border-radius:15px;overflow:hidden;min-width:0}.pad{padding:14px 18px}.big{font-size:21px;font-weight:600}small{font-size:13px;color:var(--grey)}.main{height:clamp(228px,22vw,348px);display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse,#243d53,#101c2d 75%);border-block:1px solid #314761}.main img{height:100%;max-width:100%;object-fit:contain;filter:drop-shadow(0 8px 7px #071224a3)}.main span{position:absolute;left:12px;top:12px;letter-spacing:.8px;font-size:11px;padding:6px 8px;background:#101c2dcc;border-radius:6px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:5px 0 10px}.metrics b{font-size:19px;font-weight:600;display:block}p{margin:6px 0}article button{padding:5px 9px;font-size:13px}.line b{font-size:16px}.why{font-size:14px;color:#b9cdde;min-height:39px}footer{margin-top:13px}input{flex:1;accent-color:var(--ink)}.fine{font-size:13px;color:var(--grey);margin:11px 0}details{border-top:1px solid var(--edge);padding:10px 0}summary{cursor:pointer;color:#cfe3fa}pre{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.film details{display:none}.film button{pointer-events:none}@media(max-width:960px){section{grid-template-columns:1fr 1fr}.metrics{grid-template-columns:1fr 1fr}.line,header,nav{flex-wrap:wrap}.pad{padding:9px}.big{font-size:18px}}@media(max-width:670px){section{display:block}article{margin-bottom:14px}footer{flex-wrap:wrap}}
+.timing{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}.timing small{display:block}.timing b{font-size:19px;color:#f6faff}.timing div:first-child b{color:var(--ink)}.timing div:last-child b{color:#f6c382}.tag{color:#9eb5cc;font-size:13px}#screens img{margin-top:12px;width:100%;border-radius:12px;border:1px solid var(--edge)}#screens p{color:#c2d2e1}.film .main{height:264px}.film .fine{margin:6px 0}.film .pad{padding:10px 16px}.film h1{margin-top:10px}.film #brief{margin-bottom:10px}.film .why{min-height:36px}.film .metrics{margin-bottom:4px}.film footer{margin-top:8px}.film .main img{filter:none}.film #guide{display:none}
+</style></head>
+<body><main>
+<header><span><em>Outpace</em> &nbsp; / &nbsp; Design Studio</span><nav id="chapters"></nav><nav><button id="iso">3D</button><button id="top">Top</button></nav></header>
+<h1 id="heading"></h1><p id="brief"></p><section id="cards"></section>
+<footer><button id="play">▶ Play changes</button><button id="first">First</button><input aria-label="Revision progress" type="range" min="0" max="100" value="100" id="seek"><button id="last">Final</button><small id="progress"></small></footer>
+<div class="fine">CAD revisions play in order at equal intervals. Coral indicates a failed check. Amber shows the original battery group. The live layout is a 2D projection. Detailed views were rendered afterward.</div>
+<div class="fine">Static drivetrain study only. The battery is a reserved volume with its original hardware. Battery supports, upper assembly, bumper attachments, wiring, steering motion and strength remain open.</div>
+<div class="fine" id="guide" hidden>Times start when the test user presses Send or Queue. First view is when the projected revision appeared with feedback controls available. Fit passed is the first passing layout. STEP ready includes background export and readback. The second request includes its wait behind the first reply.</div>
+<details id="capture" hidden><summary>See what the test user saw when the first layout appeared</summary><div id="screens"></div></details>
+<details><summary>What did the models ask Outpace to do?</summary><pre id="trace"></pre></details>
+<details><summary>User messages, tokens and checks</summary><pre id="audit"></pre></details>
+</main><script>
+const studies=__STUDIES__, $=k=>document.getElementById(k),esc=x=>String(x).replace(/[&<>"]/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[a]));
+const names={'gpt-6.3-astra':'GPT-6.3 Astra','claude-opus-5-5':'Claude Opus 5.5'},vname={rev:'REV MAXSwerve',x2i:'WCP X2i',x2:'WCP X2'};
+const n=Math.max(...studies.map(s=>s.turns.length));let lastKey='',turn=0,t=1,view='iso',timer;
+const revisions=(s,k)=>s.revisions.filter(r=>r.turn===s.turns[k]?.token);
+const model=t=>names[t.model]||t.model;
+function lane(s){
+ const m=s.turns[turn];if(!m)return '<article class="pad">No turn submitted</article>';
+ const rows=revisions(s,turn),r=rows[Math.min(rows.length-1,Math.floor(rows.length*t))];
+ let head='<div class="pad"><div class="line"><span class="big">'+esc(model(m))+'</span><span class="big">'+(m.status=='answered'?Number(m.seconds).toFixed(1)+' s':'No result')+'</span></div><div class="line"><small>'+rows.length+(rows.length===1?' CAD revision · ':' CAD revisions · ')+m.calls.length+' MCP calls</small><small>'+(m.usage?.output_tokens?m.usage.output_tokens.toLocaleString()+' output tokens':'')+'</small></div></div>';
+ const u=m.ui,fmt=t=>Number(t).toFixed(1)+' s';
+ if(u){
+  const attempts=u.attempts===1?'1 attempt':u.attempts+' attempts',saved=rows.length===1?'1 revision':rows.length+' revisions';
+  head='<div class="pad"><div class="line"><span class="big">'+esc(model(m))+'</span><span class="tag">'+attempts+' · '+saved+' · '+m.calls.length+' calls</span></div><div class="timing">'+
+   [['First view',u.first],['Fit passed',u.pass],['Chat reply',u.reply],['STEP ready',u.ready]].map(([label,value])=>'<div><small>'+label+'</small><b>'+fmt(value)+'</b></div>').join('')+'</div></div>';
+ }else{head=head.replace(' s</span>',' s chat</span>')}
+ if(!r)return '<article>'+head+'<div class="pad">'+esc(m.reply)+'</div></article>';
+ const checks=r.plan.checks.concat(r.audit?[r.audit]:[]),ok=checks.every(c=>c.ok),gap=checks.find(c=>c.name=='Battery service corridor')?.value,holes=r.plan.holes.length,p=r.parameters;
+ const label=ok?(r.receipt?'STEP verified':r.export?.status==='failed'?'Export failed':r.export?'STEP pending':'Checks passed'):'Needs revision';
+ let count=rows.map((v,j)=>'<button class="'+(v.id==r.id?'on':'')+'" data-step="'+((j+.01)/rows.length)+'">R'+v.id+'</button>').join('');
+ return '<article>'+head+'<div class="main"><img alt="Revision '+r.id+'" src="data:image/png;base64,'+r[view]+'"><span>R'+r.id+' &nbsp; '+esc(vname[p.vendor])+(r.shown_seconds?' &nbsp; · &nbsp; '+fmt(r.shown_seconds):'')+'</span></div><div class="pad"><div class="line"><b class="'+(ok?'ok':'fail')+'">'+label+'</b><nav>'+count+'</nav></div><div class="metrics">'+
+ [['Case X / Y (mm)',p.battery_x+' / '+p.battery_y],['Rotation',p.battery_yaw+'°'],['Bores',holes],['Service gap',Number(gap).toFixed(3)+' mm']].map(([a,b])=>'<div><small>'+a+'</small><b>'+b+'</b></div>').join('')+
+ '</div><div class="why">'+esc(ok?(p.vendor=='rev'?'Rail end cutback '+(p.corner_cutback||0)+' mm. ':'')+(r.receipt?r.receipt.solids+' solids reopened. ':'')+'Battery hardware clears the ground by '+checks.find(c=>c.name=='Battery ground clearance').value+' mm.':checks.filter(c=>!c.ok).map(c=>c.name+' · '+c.detail).join(' / ').slice(0,155))+'</div></div></article>'
+}
+function draw(x){
+ t=x;$('seek').value=x*100;
+ const key=[turn,view,...studies.map(s=>{const z=revisions(s,turn);return Math.min(z.length-1,Math.floor(z.length*t))})].join('/');
+ $('progress').textContent=x==1?'Final revision':'Revision replay';
+ if(key===lastKey)return;
+ lastKey=key;
+ $('cards').innerHTML=studies.map(lane).join('');
+ document.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{stop();draw(Number(b.dataset.step))});
+ for(let id of ['iso','top'])$(id).className=view==id?'on':''
+}
+function show(k){
+ turn=k;let m=studies.find(s=>s.turns[k]).turns[k],v=studies.flatMap(s=>revisions(s,k)).at(-1);
+ $('heading').textContent=v?.parameters.vendor==='rev'?'Change the vendor. Keep the battery accessible.':'Replace the KitBot drivetrain with swerve.';
+ $('brief').textContent=m.text;
+ $('chapters').innerHTML=Array.from({length:n},(_,i)=>'<button class="'+(i==k?'on':'')+'" onclick="stop();show('+i+')">'+(i+1)+' &nbsp; '+esc(vname[studies.flatMap(s=>revisions(s,i)).at(-1)?.parameters.vendor]||'Chat')+'</button>').join('');
+ const captured=studies.filter(s=>s.turns[k]?.screen);
+ $('capture').hidden=!captured.length;
+ $('guide').hidden=!captured.length;
+ $('screens').innerHTML=captured.map(s=>{let a=s.turns[k];return '<p>'+esc(model(a))+' · '+Number(a.ui.first).toFixed(1)+' seconds from '+(a.ui.through_queue?'Queue':'Send')+' · '+Number(a.ui.click_to_start).toFixed(1)+' seconds before model start</p><img alt="First layout inside Outpace" src="data:image/png;base64,'+a.screen+'">'}).join('');
+ $('trace').textContent=studies.map(s=>{let a=s.turns[k];return a&&model(a)+'\n'+a.calls.map(c=>(c.started-a.started).toFixed(2)+'s   '+c.tool+'   '+JSON.stringify(c.args)+'   '+(c.seconds??'—')+' s'+(c.result?.error?'    Error · '+c.result.error:'')).join('\n')+'\n\n'+a.reply}).join('\n\n');
+ $('audit').textContent=JSON.stringify(studies.map(s=>({turn:s.turns[k]&&{...s.turns[k],screen:undefined},revisions:revisions(s,k).map(({iso,top,...r})=>r)})),null,2);draw(1)
+}
+function film(seconds){const scaled=seconds*n/24,k=Math.min(n-1,Math.floor(scaled));if(turn!=k)show(k);const v=scaled-k;view=v>=.31&&v<.56?'top':'iso';let x=Math.min(1,v*1.25);draw(x)}
+function stop(){cancelAnimationFrame(timer);timer=null;$('play').textContent='▶ Play changes'}
+$('play').onclick=()=>{if(timer){stop();return}const start=performance.now();$('play').textContent='Ⅱ Pause';function frame(now){film((now-start)/1000);if(now-start<24000)timer=requestAnimationFrame(frame);else stop()}timer=requestAnimationFrame(frame)};
+for(let v of ['top','iso'])$(v).onclick=()=>{stop();view=v;draw(t)};
+$('first').onclick=()=>{stop();draw(0)};$('last').onclick=()=>{stop();draw(1)};$('seek').oninput=e=>{stop();draw(+e.target.value/100)};show(0)
+</script></body></html>

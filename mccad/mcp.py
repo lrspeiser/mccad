@@ -112,8 +112,10 @@ from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .kitbot.service import kitbot_trial
 from .linkage import four_bar_solve
 from .linkage_travel import four_bar_travel
+from .make import make_action
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -203,6 +205,8 @@ from .structural import ReadStructural, RunStructural, StructuralPlan
 from .structural import analysis_result as read_analysis
 from .structural import analysis_run as run_analysis
 from .structural import case_plan as plan_analysis
+from .studio.board import placement_action
+from .studio.session import studio_chat, studio_control, studio_history
 from .study_jobs import (
     JobEvents,
     JobList,
@@ -275,6 +279,12 @@ server.tool()(video_inspect)
 server.tool()(video_track)
 server.tool()(video_replay)
 server.tool()(robot_video_review)
+server.tool()(kitbot_trial)
+server.tool()(studio_chat)
+server.tool()(placement_action)
+server.tool()(make_action)
+server.tool()(studio_history)
+server.tool()(studio_control)
 server.tool()(robot_hybrid_study)
 server.tool()(robot_hybrid_export)
 server.tool()(robot_compare)

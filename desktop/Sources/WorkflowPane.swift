@@ -120,11 +120,11 @@ struct WorkflowPane: View {
                         }.buttonStyle(.link)
                     }
                     ValidationPanel(review: review, electrical: false)
-                    if chat.history.revision != nil && project == chat.history.key {
+                    if review.validation?.robots != nil && chat.history.revision != nil && project == chat.history.key {
                         Button("Compare fitted robots", systemImage: "square.stack.3d.up") { comparing = true }.disabled(chat.running)
                     }
-                    Button("Compare robots in Chat", systemImage: "rectangle.split.2x1") {
-                        ask("Compare this robot with an earlier revision using robot_compare. Inspect both designs, identify swappable assemblies and test the hybrids under the same mission. Report assumptions and show the tradeoffs. ")
+                    Button("Compare revisions in Chat", systemImage: "rectangle.split.2x1") {
+                        ask("Compare the current design with its previous revision. Identify changes in geometry, fit, mass and validation evidence. Flag missing information.")
                     }.buttonStyle(.link)
                     if review.validation?.machining == nil { engineering }
                     if let vendorFit { VendorFitPane(fit: vendorFit, highlight: highlight) }
@@ -231,7 +231,10 @@ struct WorkflowPane: View {
             $0.destination == .concepts && $0.run.map { !optionRuns.contains($0) && !linkedRuns.contains($0) } == true
         }
         return VStack(alignment: .leading, spacing: 12) {
-            Text("Design options").font(.headline)
+            Button("Explore variations in Chat", systemImage: "square.grid.3x3") {
+                ask("Check which variables can be varied on this design. Confirm my objective and bounds, then use a compatible study to screen up to 400 variants. Compare the leading results and let me pick before applying. Distinguish actual CAD checks from estimates. If unsupported, explain why.")
+            }.buttonStyle(.link)
+            Text("For part positions, open a STEP assembly and select a part in Options.").font(.caption).foregroundStyle(.secondary)
             if let summary = workflow.document.review?.summary { Text(summary).font(.callout) }
             if !trials.isEmpty {
                 StudyBrowser(rows: trials, current: visibleRun, view: view).id(project)

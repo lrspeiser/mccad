@@ -5,6 +5,7 @@ import SwiftUI
 
 struct DesktopApp: App {
     @StateObject private var chat = CADChatState()
+    @StateObject private var workspace = OutpaceWorkspace()
     #if canImport(Sparkle)
     @StateObject private var updates = AppUpdates.shared
     #endif
@@ -23,9 +24,21 @@ struct DesktopApp: App {
         #endif
     }
 
-    private var designWindow: some Scene {
-        WindowGroup("Outpace") { ReviewWindow(chat: chat) }
-            .defaultSize(width: 1260, height: 800)
+    @SceneBuilder private var designWindow: some Scene {
+        Window("Outpace", id: "outpace") { ReviewWindow(chat: chat, workspace:workspace) }
+            .defaultSize(width: 1360, height: 865)
+            .commands { WorkspaceCommands(workspace:workspace) }
+    }
+}
+
+struct WorkspaceCommands: Commands {
+    @ObservedObject var workspace: OutpaceWorkspace
+    @Environment(\.openWindow) private var open
+    var body:some Commands {
+        CommandGroup(replacing:.newItem) {
+            Button("New Design") { open(id:"outpace");workspace.newFile += 1 }.keyboardShortcut("n")
+            Button("Open CAD…") { open(id:"outpace");workspace.openFile += 1 }.keyboardShortcut("o")
+        }
     }
 }
 
@@ -33,6 +46,23 @@ struct DesktopApp: App {
     static func main() {
         let command = Array(CommandLine.arguments.dropFirst())
         switch command.first {
+        case "--studio-client":
+            runPython(["-m", "mccad.studio.client"] + command.dropFirst())
+        case "--studio-turn":
+            runPython(["-m", "mccad.studio.turn"] + command.dropFirst())
+        case "--studio-tools":
+            runPython(["-m", "mccad.studio.tools"] + command.dropFirst())
+        case "--studio-export":
+            runPython(["-m", "mccad.studio.exports"] + command.dropFirst())
+        case "--studio-assembly":
+            runPython(["-m", "mccad.studio.assembly_job"] + command.dropFirst())
+        case "--studio-render":
+            runPython(["-m", "mccad.studio.render"] + command.dropFirst())
+        case "--kitbot-movie":
+            guard command.count == 2 else { fail("Supply a KitBot report folder.") }
+            MainActor.assumeIsolated { KitBotMovie.render(command[1]) }
+        case "--kitbot":
+            runPython(["-m", "mccad.kitbot"] + command.dropFirst())
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
         case "--api":
@@ -93,7 +123,7 @@ struct DesktopApp: App {
         case nil:
             DesktopApp.main()
         default:
-            fail("Use --mcp, --api, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check --viewer-check, --mcp-config or --evidence-check.")
+            fail("Use --kitbot, --mcp, --api, --team-mcp, --chat, --install, --project, --install-wcp, --engine-check --viewer-check, --mcp-config or --evidence-check.")
         }
     }
 

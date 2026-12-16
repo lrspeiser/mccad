@@ -21,6 +21,8 @@ struct ProjectNameConflict: Identifiable {
 }
 
 final class ReviewState: ObservableObject {
+    weak var workspace: OutpaceWorkspace?
+    @Published private(set) var openedFileID: String?
     @Published private(set) var options: [ReviewItem] = []
     @Published private(set) var active: ReviewItem?
     @Published private(set) var model: ReviewScene?
@@ -65,6 +67,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var part: String?
     @Published private(set) var hidden: Set<String> = []
     @Published private(set) var candidates: [String] = []
+    private var previousOffsets: [[Double]] = []
     @Published private(set) var delta: [Double] = [0, 0, 0]
     @Published private(set) var cameraReset = 0
     @Published var followAgent = true
@@ -122,11 +125,12 @@ final class ReviewState: ObservableObject {
         motionIndex = 0
         part = nil
         hidden = []
+        previousOffsets.removeAll()
         delta = [0, 0, 0]
         requested = []
         candidates = []
         problem = nil
-        try? FileManager.default.removeItem(at: AppPaths.workspace.appendingPathComponent("desktop/selection.json"))
+        publishContext()
     }
 
     func refresh(followResults: Bool = true) {
@@ -265,6 +269,7 @@ final class ReviewState: ObservableObject {
             clearCADEdges()
             part = nil
             hidden = []
+            previousOffsets.removeAll()
             delta = [0, 0, 0]
             requested = accents
             candidates = []
@@ -439,6 +444,7 @@ final class ReviewState: ObservableObject {
     func setMotionIndex(_ index: Int) {
         guard let motion, motion.frames.indices.contains(index) else { return }
         motionIndex = index
+        previousOffsets.removeAll()
         delta = [0, 0, 0]
         requested = index == motion.sampleIndex ? Set(motion.sample.occurrences) : []
         model?.applyMotion(motion.frames[index])
@@ -451,6 +457,7 @@ final class ReviewState: ObservableObject {
         pickedEdge = nil
         part = key
         hitPoint = nil
+        previousOffsets.removeAll()
         delta = [0, 0, 0]
         redraw()
     }
@@ -551,6 +558,7 @@ final class ReviewState: ObservableObject {
     func inspectMeasurement(_ measurement: GeometryReview.Measurement) {
         geometryMeasurement = measurement
         requested = measurement.occurrences
+        previousOffsets.removeAll()
         delta = [0, 0, 0]
         redraw()
     }
@@ -558,11 +566,22 @@ final class ReviewState: ObservableObject {
     func offset(_ axis: Int, _ millimetres: Double) {
         guard part != nil, millimetres.isFinite, (-1000...1000).contains(millimetres) else { return }
         hitPoint = nil
+        guard delta[axis] != millimetres else { return }
+        previousOffsets.append(delta)
         delta[axis] = millimetres
         redraw()
     }
 
+    @discardableResult
+    func undoOffset() -> Bool {
+        guard part != nil, let prior = previousOffsets.popLast() else { return false }
+        delta = prior
+        redraw()
+        return true
+    }
+
     func resetPreview() {
+        if delta.contains(where: { $0 != 0 }) { previousOffsets.append(delta) }
         delta = [0, 0, 0]
         redraw()
     }
@@ -694,8 +713,78 @@ final class ReviewState: ObservableObject {
         publishContext()
     }
 
-    private func publishContext() {
-        guard let active else { return }
+    // The mounted, hidden editor must never overwrite the visible file's MCP context.
+    func publishContext() {
+        if let state = visibleContext() {
+            writeSelection(state)
+        } else {
+            try? FileManager.default.removeItem(at: AppPaths.workspace.appendingPathComponent("desktop/selection.json"))
+        }
+    }
+
+    // Take a fresh snapshot on Send. Never borrow a hidden editor or another file's selection.
+    func chatCanvas(_ project: CADProjectKey) -> JSONObject? {
+        guard let workspace else { return nil }
+        if workspace.page == .assembly {
+            guard let thread = workspace.assemblyID, workspace.openingTitle == nil,
+                  workspace.placementKey(thread) == project else { return nil }
+        } else {
+            guard workspace.page == .design, focusedProject == project else { return nil }
+            if let item = active, item.projectID != project.project || item.branch != project.branch { return nil }
+        }
+        guard var snapshot = visibleContext() else { return nil }
+        snapshot.removeValue(forKey: "updated")
+        var view = snapshot.removeValue(forKey: "viewport") as? JSONObject ?? [:]
+        view.removeValue(forKey: "placement")
+        for key in ["highlighted","hidden","baseline_highlighted","baseline_hidden"] {
+            if let names = view[key] as? [String] {
+                view[key + "_count"] = names.count
+                view[key] = names.prefix(12).map { String($0.prefix(100)) }
+            }
+        }
+        snapshot["viewport"] = view
+        snapshot["candidate_clashes"] = Array(candidates.prefix(10))
+        snapshot["recent_changes"] = Array(workspace.visibleChanges.prefix(5))
+        return ["editor": workspace.page.rawValue, "panel": workspace.panel?.id ?? "collapsed", "visible": snapshot]
+    }
+
+    private func visibleContext() -> JSONObject? {
+        if let workspace, workspace.page != .design {
+            var viewport: JSONObject = ["editor": workspace.page.rawValue]
+            var context: JSONObject = ["updated": Date().timeIntervalSince1970]
+            if workspace.page == .assembly {
+                context["title"] = String((workspace.openingTitle ?? workspace.assemblyName).prefix(260))
+                if workspace.openingTitle == nil, let reference = workspace.placementChat.placement {
+                    viewport["placement"] = reference
+                    viewport["placement_project"] = workspace.placementChat.history.project
+                    viewport["occurrences"] = workspace.partCount
+                    viewport["preview"] = workspace.preview
+                    viewport["view"] = workspace.stepView
+                    viewport["wire_count"] = workspace.inspection?.wires.count ?? 0
+                    if let study = workspace.study, study.target == workspace.selectedID, study.revision == workspace.placementRevision {
+                        viewport["study"] = ["positions": study.options.count, "qualified": study.qualified,
+                            "plane": study.view, "range_mm": study.range_mm, "gap_mm": study.gap_mm] as JSONObject
+                    }
+                    if let sweep = workspace.sweep, sweep.token == workspace.inspection?.token {
+                        viewport["motion"] = ["method": "linear_swept_boxes", "tested": sweep.tested,
+                            "possible_contacts": sweep.contacts.count, "distance_mm": sweep.distance] as JSONObject
+                    }
+                    context["part"] = reference["target"]
+                } else { viewport["opening"] = true }
+            } else {
+                context["title"] = workspace.page == .trials ? "KitBot benchmarks" : "Drivetrain study"
+            }
+            context["viewport"] = viewport
+            return context
+        }
+        guard let active else {
+            if let focusedProject {
+                return ["title": "New Design", "project": focusedProject.project,
+                                "branch": focusedProject.branch, "updated": Date().timeIntervalSince1970,
+                                "viewport": ["editor": "design", "empty": true]]
+            }
+            return nil
+        }
         var state: JSONObject = [
             "title": active.title, "candidate_clashes": Array(candidates.prefix(40)),
             "offset_mm": delta,
@@ -704,6 +793,7 @@ final class ReviewState: ObservableObject {
         if let model {
             var viewport: JSONObject = [
                 "preset": manualCamera ? "manual" : preset.rawValue, "display": display.rawValue,
+                "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
             if let alternateScene { viewport["review_scene"] = alternateScene }
@@ -723,6 +813,18 @@ final class ReviewState: ObservableObject {
         if let motion { state["motion_time_s"] = motion.frames[motionIndex].at_s }
         if !active.sample { state["run"] = active.id }
         if let revision = active.revision { state["revision"] = revision }
+        return state
+    }
+
+    private func writeSelection(_ state: JSONObject) {
+        var state = state
+        if let workspace {
+            var viewport = state["viewport"] as? JSONObject ?? [:]
+            viewport["panel"] = workspace.panel?.id ?? "collapsed"
+            viewport["unread"] = workspace.unread
+            viewport["recent_changes"] = workspace.visibleChanges
+            state["viewport"] = viewport
+        }
         if let bytes = try? JSONSerialization.data(withJSONObject: state) {
             try? bytes.write(to: AppPaths.workspace.appendingPathComponent("desktop/selection.json"),
                 options: .atomic)
@@ -739,7 +841,7 @@ final class ReviewState: ObservableObject {
         putOnClipboard(description)
     }
 
-    func openCAD() {
+    func openCAD(onOpen: ((URL) -> Void)? = nil) {
         guard operation == nil else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = []
@@ -749,11 +851,12 @@ final class ReviewState: ObservableObject {
         panel.canChooseFiles = true
         panel.begin { [weak self] result in
             guard result == .OK, let chosen = panel.url else { return }
-            self?.openCADFile(chosen)
+            if let onOpen { onOpen(chosen) } else { self?.openCADFile(chosen) }
         }
     }
 
     func openCADFile(_ file: URL, copyName: String? = nil) {
+        openedFileID = nil
         let suffix = file.pathExtension.lowercased()
         if suffix == "mccad" {
             var arguments = ["--project", "open", file.path]
@@ -823,13 +926,13 @@ final class ReviewState: ObservableObject {
                 self.refresh()
                 if let output, arguments.first == "--install",
                    let item = self.options.first(where: { $0.revision == output && $0.step?.lastPathComponent == "original.step" }) {
-                    self.choose(item)
+                    self.openedFileID = item.id
                 } else if let output, arguments.first == "--project",
                           let data = output.data(using: .utf8),
                           let result = try? JSONSerialization.jsonObject(with: data) as? JSONObject,
                           let run = result["run"] as? String,
                           let item = self.options.first(where: { $0.id == run }) {
-                    self.choose(item)
+                    self.openedFileID = item.id
                 }
             }
         }
@@ -856,7 +959,7 @@ extension ReviewState {
                     throw ReviewError.invalid("This viewer command expired before the workspace opened.")
                 }
                 try perform(command, live: live)
-                if let active { receipt["run"] = active.id }
+                if workspace?.page != .assembly, let active { receipt["run"] = active.id }
             } catch {
                 receipt["status"] = "rejected"
                 receipt["error"] = error.localizedDescription
@@ -870,6 +973,27 @@ extension ReviewState {
     }
 
     private func perform(_ command: ViewerCommand, live: [ReviewItem]) throws {
+        if let workspace, command.action == .workflow, let target = command.panel {
+            // "files" historically meant the export list. "library" is the Files sidebar.
+            let alias = ["library": "files", "files": "make", "exports": "make", "brief": "design"][target] ?? target
+            guard let section = WorkspacePanel.allCases.first(where: { $0.id == alias }),
+                  let project = command.project else { throw ReviewError.invalid("Unknown sidebar section.") }
+            let key = CADProjectKey(project: project, branch: command.branch ?? "main")
+            if workspace.page == .assembly, workspace.openingTitle == nil, let board = workspace.assemblyID,
+               key == workspace.placementKey(board), WorkspacePanel.placementPanels.contains(section) {
+                workspace.panel = section
+                return
+            }
+            if workspace.page == .design, key == focusedProject, active == nil ||
+                (active?.projectID == project && active?.branch == key.branch) {
+                workspace.panel = section
+                return
+            }
+            throw ReviewError.invalid("Open the matching file before focusing its sidebar.")
+        }
+        if let workspace, workspace.page != .design {
+            throw ReviewError.invalid("Open the target design in Files before sending a native viewer command.")
+        }
         func resolved(_ asset: ViewerAsset) throws -> ReviewItem {
             guard let item = live.first(where: { $0.id == asset.run }) else {
                 throw ReviewError.invalid("The signed result is unavailable in this workspace.")

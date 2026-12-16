@@ -159,8 +159,10 @@ from .joint_check import JointCase
 from .joint_check import joint_check as run_joint_check
 from .joint_sweep import ContinuousSweep
 from .joint_sweep import sweep as sweep_joints
+from .kitbot.service import KitBotTrial, kitbot_trial
 from .linkage import FourBar, four_bar_solve
 from .linkage_travel import FourBarTravel, four_bar_travel
+from .make import MakeRequest, make_action
 from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
@@ -267,6 +269,7 @@ from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
 from .structural import ReadStructural, RunStructural, StructuralPlan, analysis_result, analysis_run
 from .structural import case_plan as analysis_case_plan
+from .studio.board import PlacementRequest, placement_action
 from .study_jobs import (
     JobEvents,
     JobList,
@@ -371,6 +374,7 @@ COMMANDS = {
     "/v2/video/track": (VideoTrack, video_track),
     "/v2/video/replay": (VideoReplay, video_replay),
     "/v2/robots/video/review": (VideoReview, robot_video_review),
+    "/v2/robots/kitbot": (KitBotTrial, kitbot_trial),
     "/v2/robots/fleet": (FleetStudy, robot_hybrid_study),
     "/v2/robots/export": (ExportHybrid, robot_hybrid_export),
     "/v2/robots/compare": (RobotComparison, robot_compare),
@@ -386,6 +390,8 @@ COMMANDS = {
     "/v2/agent/tool": (SessionTool, agent_session_tool),
     "/v2/agent/start": (StartSession, agent_session_start),
     "/v2/workflow/activity": (WorkflowActivity, workflow_activity),
+    "/v2/make": (MakeRequest, make_action),
+    "/v2/placements/action": (PlacementRequest, placement_action),
     "/v2/workflow/focus": (WorkflowFocus, workflow_focus),
     "/v2/workflow/decision": (WorkflowDecision, workflow_decision),
     "/v2/workflow/evidence": (WorkflowEvidence, workflow_link_evidence),

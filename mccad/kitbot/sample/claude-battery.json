@@ -1,0 +1,8 @@
+{
+  "model": "claude-opus-5-5",
+  "mode": "Incognito web · High",
+  "seconds": 12.055,
+  "utc": "2026-12-15T17:33:31.112Z",
+  "prompt_sha256": "1f8306b72af40bab85304b47d503315776d53579844c558cb2497b3ee769fb86",
+  "response": "{\"y\":0.5,\"lift\":141,\"small\":5.5,\"large\":7,\"remove\":[19,26],\"retained\":1,\"why\":\"Shifting the battery 0.5 mm gives the widest fixed clearance of 1.674 mm, which beats the 1.5 mm minimum. Raising the stand 141 mm lets the 172.31 mm tall pack drop fully out with 20 mm to spare, and holes of 5.5 and 7 mm leave at least 0.5 mm clearance around each fastener. Strap 19 and floor 26 come off only for service and go back on before driving, while C plate 16 stays put to locate the pack.\"}"
+}

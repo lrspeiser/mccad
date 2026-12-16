@@ -10,6 +10,12 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 ## New in the development build
 
+**One project, one canvas.** Start with **Files → New**. Switch between Design, Options, Simulate, Checks, Electrical, Parts, Make and History while keeping the model and conversation in view. A numbered badge opens a summary of changes for that section. Chat uses the active tab, selection and structured view state to understand phrases like “this part.” Press Control-Z or Command-Z to undo a placement.
+
+**Try a real STEP file.** [Open the electronics enclosure](mccad/studio/assets/enclosure.step), pick its lid, compare 440 placements and check the path. Sketch a wire between two parts. Use **Make** to save a selected component for slicing or record how many items you have. [Watch the Mac walkthrough](examples/milestones/90-project-workspace.mp4) · [Follow the steps and see limits](docs/design-studio.md). Imported STEP files have their own chat and placement history.
+
+**Choose a manufacturing workflow.** On an editable project, Make can draft requests for drawings, machining studies and fabrication packets. The drawing and CAM tools require compatible geometry and setup data. The shop review process gates machine code. See [available MCP operations](docs/mcp-hooks.md#active-desktop-file).
+
 **Design from a throughput goal.** [Compare flow layouts in Mac chat or MCP](docs/goal-studies.md), replay finite queues, change the operating cycle and inspect review-only STEP layouts. Try the robot or tea-carton example.
 
 **Find mechanisms without part names.** [Scan an unfamiliar STEP assembly](docs/mechanisms.md) for possible roller banks, shaft and bore fits, spacer stacks and bearing rings. Ask the agent to show dimensioned gaps and open the selected bodies in the Mac viewer. Motion and throughput stay unknown unless you supply operating data.

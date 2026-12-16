@@ -2699,6 +2699,54 @@
         }
       }
     },
+    "/v2/robots/kitbot": {
+      "post": {
+        "operationId": "kitbotTrial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KitBotTrial"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/robots/fleet": {
       "post": {
         "operationId": "robotHybridStudy",
@@ -6692,6 +6740,102 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/WorkflowActivity"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/make": {
+      "post": {
+        "operationId": "makeAction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MakeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/placements/action": {
+      "post": {
+        "operationId": "placementAction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlacementRequest"
               }
             }
           }
@@ -19940,6 +20084,49 @@
         "title": "Keepout",
         "type": "object"
       },
+      "KitBotTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "case": {
+            "enum": [
+              "intake",
+              "battery",
+              "drive"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "action": {
+            "default": "brief",
+            "enum": [
+              "brief",
+              "check",
+              "solve"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "maxProperties": 20,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Proposal"
+          }
+        },
+        "required": [
+          "case"
+        ],
+        "title": "KitBotTrial",
+        "type": "object"
+      },
       "Landmark": {
         "additionalProperties": false,
         "properties": {
@@ -20352,6 +20539,117 @@
           "process"
         ],
         "title": "MakePart",
+        "type": "object"
+      },
+      "MakeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "enum": [
+              "inventory",
+              "count",
+              "stl"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Run"
+          },
+          "thread": {
+            "anyOf": [
+              {
+                "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Thread"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Item"
+          },
+          "pieces": {
+            "anyOf": [
+              {
+                "maximum": 1000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pieces"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,200}\\.step$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filename"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "MakeRequest",
         "type": "object"
       },
       "Manufacture": {
@@ -23024,6 +23322,180 @@
           "origin_mm"
         ],
         "title": "PlaceFrame",
+        "type": "object"
+      },
+      "PlacementCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "op": {
+            "enum": [
+              "parts",
+              "explore",
+              "wire",
+              "unwire",
+              "sweep",
+              "status",
+              "click",
+              "select",
+              "preview",
+              "apply",
+              "undo",
+              "cancel"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "source": {
+            "default": "kitbot",
+            "pattern": "^(kitbot|sample|[a-f0-9]{32})$",
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Title",
+            "type": "string"
+          },
+          "chunk": {
+            "default": 0,
+            "maximum": 2048,
+            "minimum": 0,
+            "title": "Chunk",
+            "type": "integer"
+          },
+          "revision": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "view": {
+            "default": "top",
+            "enum": [
+              "top",
+              "front",
+              "right",
+              "orbit"
+            ],
+            "title": "View",
+            "type": "string"
+          },
+          "plane": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Plane"
+          },
+          "reproject": {
+            "default": false,
+            "title": "Reproject",
+            "type": "boolean"
+          },
+          "stroke": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 500,
+            "title": "Stroke",
+            "type": "array"
+          },
+          "hits": {
+            "additionalProperties": {
+              "items": {
+                "type": "integer"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxProperties": 25000,
+            "title": "Hits",
+            "type": "object"
+          },
+          "target": {
+            "default": "",
+            "maxLength": 512,
+            "title": "Target",
+            "type": "string"
+          },
+          "sink": {
+            "default": "",
+            "maxLength": 512,
+            "title": "Sink",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Label",
+            "type": "string"
+          },
+          "range_mm": {
+            "default": 25,
+            "maximum": 10000,
+            "minimum": 0.01,
+            "title": "Range Mm",
+            "type": "number"
+          },
+          "gap_mm": {
+            "default": 1,
+            "maximum": 10000,
+            "minimum": 0,
+            "title": "Gap Mm",
+            "type": "number"
+          },
+          "token": {
+            "default": "",
+            "pattern": "^([0-9a-f]{32})?$",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "title": "PlacementCommand",
+        "type": "object"
+      },
+      "PlacementRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "thread": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Thread",
+            "type": "string"
+          },
+          "command": {
+            "$ref": "#/components/schemas/PlacementCommand"
+          }
+        },
+        "required": [
+          "thread",
+          "command"
+        ],
+        "title": "PlacementRequest",
         "type": "object"
       },
       "Planar": {
@@ -33259,7 +33731,12 @@
               "electrical",
               "parts",
               "files",
-              "history"
+              "history",
+              "simulate",
+              "make",
+              "library",
+              "design",
+              "exports"
             ],
             "title": "Panel",
             "type": "string"

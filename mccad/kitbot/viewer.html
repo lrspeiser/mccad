@@ -1,0 +1,102 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>KitBot Lab • Outpace</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1724;color:#edf3fb;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;--mint:#56dbc0;--sub:#a8bbcf;--bad:#ff9485;--line:#314258;font-variant-numeric:tabular-nums}
+main{max-width:1540px;margin:auto;padding:22px 3%}header,nav,.line,.player,.summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between}strong{font-weight:650}header strong{letter-spacing:-.6px;font-size:20px}em{font-style:normal;color:var(--mint)}small,.sub{color:var(--sub);font-size:13px}.tag{font-weight:650;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--mint)}button{border:1px solid var(--line);background:#142132;color:var(--sub);font:inherit;font-size:14px;border-radius:7px;padding:8px 14px;cursor:pointer}button:hover{border-color:var(--mint)}button.on,#play{background:var(--mint);color:#09241f;border-color:var(--mint);font-weight:600}
+h1{font-size:clamp(24px,2.35vw,38px);letter-spacing:-.8px;margin:14px 0 3px;font-weight:630}p{margin:0}#brief{color:#bacedf;margin-bottom:16px}
+section{display:grid;grid-template-columns:0.88fr 1fr 1fr;gap:14px}
+article{min-width:0;background:#162336;border:1px solid var(--line);border-radius:13px;padding:16px;position:relative;overflow:hidden}
+.ref{background:#111d2d}.big{font-size:clamp(17px,1.5vw,24px);letter-spacing:-.45px;font-weight:600}
+.line{justify-content:space-between;gap:4px}.speed{font-size:21px;font-weight:500;font-variant-numeric:tabular-nums}.visual{height:clamp(180px,17vw,270px);background:radial-gradient(ellipse at center,#23395170,#0f1928 89%);border-radius:8px;display:flex;align-items:center;justify-content:center;margin:12px 0;overflow:hidden}
+.visual img,.visual svg{width:100%;height:100%;object-fit:contain}
+.visual img{filter:drop-shadow(0 6px 9px #060b1466)}.good,.ok{color:var(--mint)}.bad{color:var(--bad)}.badge{border-radius:6px;background:#203448;padding:3px 8px;font-weight:600;font-size:13px}
+.change{font-size:16px;font-weight:550}ul{padding:0;list-style:none;font-size:14px;margin:10px 0 0}li{padding:4px 0;border-top:1px solid #304056;display:flex;gap:8px;align-items:center}li span{color:#d9e5f2}li .bad{font-weight:600}
+.ref p{margin:10px 0;color:#c9d8e7;font-size:14px}.ref aside{border-left:2px solid var(--mint);padding-left:10px;line-height:1.5}.player{margin:14px 0}.player input{flex:1;accent-color:var(--mint);min-width:80px}
+.summary{padding:12px 14px;background:#192a3d;border-radius:9px;font-size:15px;gap:12px}.summary span{flex:1}details{padding:14px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;color:#c2d4e5}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 ui-monospace,monospace}footer{color:var(--sub);font-size:12px;margin-top:14px}
+@media(max-width:1000px){main{padding:14px 2%}article{padding:11px}section{gap:8px}ul,.ref p,.change{font-size:13px}.big{font-size:16px}.speed{font-size:17px}small{font-size:12px}li{padding:3px 0}}
+@media(max-width:780px){section{grid-template-columns:1fr 1fr}.ref{grid-column:1/-1}.ref .visual{float:left;width:38%;margin:8px 14px 0 0}button{padding:7px 9px}nav{gap:5px}.change{min-height:38px}}
+@media(max-width:530px){section{display:block}article{margin:10px 0}}
+.film main{max-width:1320px}.film details{display:none}.film button{pointer-events:none}
+</style></head>
+<body><main>
+<header><strong><em>Outpace</em> &nbsp; / &nbsp; KitBot Lab</strong><nav><button data-case="intake">01 &nbsp; Intake swap</button><button data-case="battery">02 &nbsp; Battery access</button><button data-case="drive">03 &nbsp; Gear change</button></nav><div class="sub">FIRST 2026 &nbsp; / &nbsp; 621 parts</div></header>
+<h1 id="title"></h1><p id="brief"></p>
+<section id="cards"></section>
+<div class="player"><button id="play">▶ &nbsp; Play all</button><button id="before">Start</button><input aria-label="Design replay" id="position" type="range" min="0" max="100" value="100"><button id="after">Result</button><small id="state"></small></div>
+<div class="summary"><strong id="key" class="good"></strong><span id="note"></span></div>
+<footer id="caveat"></footer>
+<details><summary>Exact task, answers and checks</summary><pre id="audit"></pre></details>
+<details><summary>Method, inputs and limits</summary><pre id="method"></pre></details>
+</main>
+<script>
+const db=__PAYLOAD__, $=id=>document.getElementById(id), keys=['intake','battery','drive'],names={'gpt-6.3-astra':'GPT-6.3 Astra','claude-opus-5-5':'Claude Opus 5.5','claude-fable-5-2':'Claude Fable 5.2'};
+const data={
+ intake:['Can a second team’s intake fit?','Fit Team 2046’s 2025 module to the stripped chassis. Preserve the bumpers, a low pickup and a short transfer.','kit','Intake transplant',db.count+' overlapping box pairs at the initial pose. The search moves 284 donor parts as a unit against 369 retained parts.','The 6 mm adapters clear the bumper by 3.76 mm. Support rails, a working handoff and game-piece handling still need design.'],
+ battery:['Can the battery come out underneath?','Release the strap and floor plate, lower the pack 220 mm and keep 20 mm of clearance above the floor.','battery','Battery service','Two overlapping battery references define one conservative envelope. The fixed gap improves from 1.347 to 1.674 mm with a 0.5 mm shift.','The pack starts 51.562 mm off the floor. The minimum extra lift is 220 + 20 − 51.562 = 188.438 mm, rounded up to 189 mm.'],
+ drive:['Which gears recover the guide speed?','The drawing lists 16T and 48T. Keep the case, shaft spacing and 95% of guide torque, then match 12.7 ft/s within 3%.','kit','Drive gearing','A 14T pinion driving the 50T cluster gives 10.71∶1 with the STEP gears. That implies 10.02 ft/s under the guide assumptions.','19T / 45T recovers the guide speed at the cost of about 21% of the CAD configuration’s ideal torque. Check the physical gears first.']
+};
+const escapeLabel=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let current,progress=1,startTime=0,frame;
+const src=name=>'data:image/png;base64,'+db.images[name], fmt=r=>r.seconds<.001?(r.seconds*1000).toFixed(2)+' ms':r.seconds<1?(r.seconds*1000).toFixed(1)+' ms':r.seconds.toFixed(3)+' s';
+const box=(x,y,w,h,c,r=3)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>',
+line=(x,y,a,b,c,d=1)=>'<path d="M'+x+' '+y+' L'+a+' '+b+'" fill="none" stroke="'+c+'" stroke-width="'+d+'"/>',
+txt=(x,y,s,c='#cee0ed',size=13,align='middle')=>'<text x="'+x+'" y="'+y+'" font-family="system-ui" font-size="'+size+'" font-weight="550" text-anchor="'+align+'" fill="'+c+'">'+escapeLabel(s)+'</text>',
+svg=html=>'<svg viewBox="0 0 380 222" preserveAspectRatio="xMidYMid meet">'+html+'</svg>',
+mint='#56dbc0',red='#ff9485',orange='#ffb15a';
+function battery(p,t){
+ const floor=184,base=floor-(51.562+p.lift)*.41,dy=220*.41*t,b=base+dy,clear=51.562+p.lift-220*t,color=clear>=20?mint:red;
+ let s=box(26,base-9,328,10,'#586e89')+box(100,base-11,180,15,'#132235')+box(48,base,10,Math.max(0,floor-base),'#657d98')+box(322,base,10,Math.max(0,floor-base),'#657d98');
+ s+=box(10,floor,360,36,'#304359',0)+line(10,floor,370,floor,'#9bb4cd',1.5)+txt(30,206,'Floor','#c5d5e4',12,'start');
+ s+='<rect x="120" y="'+(base-70.65)+'" width="140" height="70.65" fill="none" stroke="#92b5cd" stroke-dasharray="5,4"/>';
+ s+=box(120,b-70.65,140,70.65,clear<0?'#b24d4d':'#228e86',5)+box(122,b-68,136,9,'#cbe9e778')+txt(190,b-36,'BATTERY','#ffffff',13)+txt(190,b-17,'↓ '+(220*t).toFixed(0)+' mm','#edf5ff',12);
+ s+=line(266,b,292,b,color,2)+line(286,b,286,floor,color,1.5)+line(278,floor,294,floor,color,2);
+ if(clear<0)s+=box(120,floor,140,-clear*.41,'#ff8f7d',0);
+ return svg(s+txt(365,34,'+'+p.lift+' mm lift','#ccdfef',13,'end')+txt(356,213,Math.abs(clear).toFixed(2)+' mm '+(clear<0?'overlap':'gap'),color,15,'end'))
+}
+function intake(p,t){
+ const image=(id,x,y,w,h)=>'<image href="'+src(id)+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>';
+ // Consistent 0.281 px per mm scale, origin (125,171).
+ let s=image('frame',125-400*.281,171-450*.281,900*.281,500*.281)+image('donor',125+(100+p.x*t)*.281,171-(450+p.z*t)*.281,700*.281,500*.281);
+ s+=line(12,171,368,171,'#839eb6')+txt(14,23,'KitBot frame','#a8bcdd',12,'start')+txt(365,23,'2046 intake',mint,12,'end');
+ if(t>.98)s+=box(125+260*.281,171-(100.07+p.z)*.281,72*.281,2.4,orange,0);
+ return svg(s+txt(190,203,'Forward '+(p.x*t).toFixed(0)+' mm    /    Lift '+(p.z*t).toFixed(0)+' mm',t>.98?mint:orange,14))
+}
+function drive(p,t){
+ let a=t<.5?16:p.small,b=t<.5?48:p.output,u=3.24,x=190-32*u+0.5*a*u,y=104;
+ function gear(x,n,c,angle){
+  let r=n*u*.5,o='';
+  for(let i=0;i<2*n;i++){let alpha=angle+Math.PI*i/n,v=r+(i%2?2.4:-2.4);o+=(x+Math.cos(alpha)*v)+','+(y+Math.sin(alpha)*v)+' '}
+  return '<polygon points="'+o+'" fill="'+c+'"/><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="#ffffff99" stroke-dasharray="3,3"/><circle cx="'+x+'" cy="'+y+'" r="10" fill="#132235"/>'+txt(x,17,n+'T',c,14);
+ }
+ return svg(gear(x,a,mint,t*4)+gear(x+32*u,b,orange,-t*4*a/b)+txt(190,209,((50/14)*(b/a)).toFixed(2)+'∶1   /   '+(12.7*8.45*14*a/(50*b)).toFixed(2)+' ft/s','#e5eff9',15))
+}
+function card(id,r){
+ if(!r)return '<article><div class="big">'+(id=='gpt'?'GPT':'Claude')+'</div><p>No run recorded</p></article>';
+ let tone=r.passed?'good':'bad',score=Object.values(r.checks).filter(Boolean).length;
+ return '<article><div class="line"><div class="big">'+escapeLabel(names[r.model]||r.model)+'</div><div class="speed">'+fmt(r)+'</div></div><small>'+escapeLabel(r.mode)+' · '+(r.sample?'recorded':'this run')+'</small><div class="visual" id="'+id+'"></div><div class="line"><span class="change">'+escapeLabel(r.change||'Invalid answer')+'</span><span class="badge '+tone+'">'+score+'/5</span></div><ul>'+Object.keys(r.checks).map((k,i)=>'<li class="'+(r.checks[k]?'ok':'bad')+'">'+(r.checks[k]?'✓':'×')+'<span class="'+(r.checks[k]?'':'bad')+'">'+escapeLabel(r.metrics[i])+'</span></li>').join('')+'</ul></article>'
+}
+function show(k){
+ current=k;const [h,brief,img,label,description,note]=data[k],r=db.run[k],ref=r.mccad;
+ document.querySelectorAll('[data-case]').forEach(a=>a.classList.toggle('on',a.dataset.case==k));
+ $('title').textContent=h;$('brief').textContent=brief;
+ $('cards').innerHTML='<article class="ref"><div class="big">'+label+'</div><small>Original STEP · '+(k=='battery'?'underside':'assembly')+'</small><div class="visual"><img alt="KitBot CAD" src="'+src(img)+'"></div><div class="tag">Outpace reference</div><strong class="change">'+escapeLabel(ref.change)+'</strong><p>'+description+'</p><aside><small>'+ref.examined.toLocaleString('en-US')+' options · '+ref.feasible+' pass<br>'+fmt(ref)+' local search on saved measurements</small></aside></article>'+card('gpt',r.gpt)+card('claude',r.claude);
+ $('key').textContent=k=='drive'?'Tradeoff':k=='battery'?'Minimum lift':'Fit check';$('note').textContent=note;
+ $('caveat').textContent='One response per model. CLI wall time and web time to complete JSON include different overhead. Replay shows '+({intake:'a static frame fit, without motion validation.',battery:'a vertical envelope sweep, without cables or load testing.',drive:'pitch geometry and ideal speeds, without measured motor losses.'}[k]);
+ $('audit').textContent=r.prompt+'\n\n'+JSON.stringify(r,null,2);
+ $('method').textContent='This pilot uses the same frozen text prompt for both models. Outpace converts numbers to geometry and checks them. Each lane shows a final answer, with no retries or training. The included GPT sample used Codex CLI. The Claude sample used an isolated browser chat with typeset quotes normalized. Fable 5.2 hit its usage limit. Its failed attempt is excluded. Timings include launch or browser overhead and are single observations. The local timer excludes import, geometry preprocessing, CAD export and network time.\n\nIntake • Team 2046 Bearracuda, groups 1.3 and 1.6, on a stripped KitBot. Per-part expanded boxes with 3 mm allowance. The bridge is a projected span. Mount support and delivery of a 2026 game piece remain unverified.\nBattery • Combined pack envelope against fixed STEP solids after service release. The stand and 20 mm margin are study assumptions. Verify support, terminals, wiring, attachment and retention before fabrication.\nDrive • A gearing substitution in the same housing. FIRST nominal target and an assumed 14T input, not a dynamometer result. The unavailable variant is hypothetical.\n\nKitBot SHA-256 '+db.hashes[0]+'\nTeam 2046 SHA-256 '+db.hashes[1];
+ draw(1)
+}
+function draw(t){
+ progress=t;$('position').value=t*100;$('state').textContent=t==1?'Final pose':t==0?'Initial pose':'Design replay';
+ for(let id of ['gpt','claude']){const el=$(id),r=db.run[current][id];if(el&&r.proposal)el.innerHTML=({intake,battery,drive})[current](r.proposal,t)}
+}
+function stop(){cancelAnimationFrame(frame);frame=null;$('play').textContent='▶  Play all'}
+function film(seconds){
+ let i=Math.min(2,Math.floor(seconds/8)),t=Math.min(1,Math.max(0,(seconds-8*i-1)/3));
+ if(current!=keys[i])show(keys[i]);draw(t*t*(3-2*t))
+}
+$('play').onclick=()=>{if(frame){stop();return}startTime=performance.now();$('play').textContent='Ⅱ  Pause';function tick(now){let t=(now-startTime)/1000;film(t);if(t>=24)stop();else frame=requestAnimationFrame(tick)}frame=requestAnimationFrame(tick)};
+$('before').onclick=()=>{stop();draw(0)};$('after').onclick=()=>{stop();draw(1)};$('position').oninput=e=>{stop();draw(e.target.value/100)};
+document.querySelectorAll('[data-case]').forEach(a=>a.onclick=()=>{stop();show(a.dataset.case)});show('battery')
+</script></body></html>

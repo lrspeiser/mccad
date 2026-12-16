@@ -4,15 +4,15 @@ Outpace for Mac is a native review window for the local CAD engine and an MCP-ca
 
 ## Inspect an unfamiliar assembly
 
-In the development build, an agent can [identify geometric patterns](mechanisms.md), make a dimensioned video and open the isolated bodies with `viewer_open`. The model retains its original placements.
+An agent can [identify geometric patterns](mechanisms.md), make a dimensioned video and open the isolated bodies with `viewer_open`. The model retains its original placements.
 
 ## Share a native project
 
-Choose **Save project…** while viewing an accepted native revision. The .mccad file carries editable source and ancestry. Open it through **Open CAD** to rebuild the viewer and STEP files in another workspace. [Portable project guide](portable-projects.md)
+Choose **Make → Save editable project…** while viewing an accepted native revision. The .mccad file carries editable source and ancestry. Open it through **Open CAD** to rebuild the viewer and STEP files in another workspace. [Portable project guide](portable-projects.md)
 
 ## Work in CAD Chat
 
-Choose **Projects → New Design**. Outpace adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation. Outpace remembers the last viewed option and checks its project, branch, base and revision before reopening it with a **Preview** label. Viewing a draft leaves the accepted design in History.
+Choose **Files → New**. Outpace adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation. Outpace remembers the last viewed option and checks its project, branch, base and revision before reopening it with a **Preview** label. Viewing a draft leaves the accepted design in History.
 
 Your messages appear on the right in teal. Outpace replies and agent updates appear on the left. Right-click a message to copy it, or choose **Edit and resend…** on one of yours when the composer is empty. Review the text and press Return to send it. Shift-Return starts a new line. Old agent activity without timestamps appears above the conversation.
 
@@ -50,13 +50,13 @@ Try this prompt once the client is connected.
 
 > Build a WCP X2 cargo robot for a 240 × 160 × 110 mm case weighing 4 kg. Compare a light platform with one limited to 0.35 mm sag. Present both versions in Outpace and highlight the payload platform.
 
-The agent can publish alternatives as revisions or as separate projects. Use **Projects** to switch between native models or open **CAD results** to review the two embedded robot examples and earlier results.
+The agent can publish alternatives as revisions or as separate projects. Use **Files** to switch between native models and STEP placements.
 
-## Project drawer
+## Project sidebar
 
-Open **Project** to review the brief, compare options, inspect checks, refresh parts and cost, open CAD and shop files, or revisit History. The workspace keeps one viewer and one CAD Chat. Agent messages can link directly to a section and a signed result. Use **More workspace actions** for follow-agent settings, the detailed Inspector, and external-agent setup.
+Use the [left sidebar](design-studio.md) to review the brief, compare options, inspect checks, refresh parts and cost, open CAD and shop files, or revisit History. The workspace keeps one viewer and one CAD Chat. Agent messages can link directly to a section and a signed result. Use **More workspace actions** for follow-agent settings, the detailed Inspector, and external-agent setup.
 
-**Brief** displays the project's notes, references and requirements. Ask Chat to update the brief or refresh the engineering review. Attach PDF, DOCX, plain text, Markdown, PNG, or JPEG from the paperclip in Chat. Add a page image for a scanned reference. ChatGPT via Codex can use the saved notes, extracted text, and images in a normal Chat turn. The agent starts from provisional CAD and shows one design question after a draft exists. Answer it directly or keep discussing the design.
+**Design** displays the project's notes, references and requirements. Ask Chat to update the brief or refresh the engineering review. Attach PDF, DOCX, plain text, Markdown, PNG, or JPEG from the paperclip in Chat. Add a page image for a scanned reference. ChatGPT via Codex can use the saved notes, extracted text, and images in a normal Chat turn. The agent starts from provisional CAD and shows one design question after a draft exists. Answer it directly or keep discussing the design.
 
 **Options** and **Checks** bind results to revisions. **Parts & cost** recalculates quantities on the visible CAD result and refreshes supported WCP SKUs from exact storefront matches. Unpriced lines and observed prices remain visible alongside supplier links. **Files** holds recognized STEP, drawing, BOM, and fabrication files. Review release blockers before relying on shop output.
 
@@ -64,9 +64,9 @@ Open **Project** to review the brief, compare options, inspect checks, refresh p
 
 [WCP X2i workspace and qualification notes](x2i-workspace-qualification.md)
 
-## Reconstruct and compare in the development preview
+## Reconstruct and compare
 
-In **Brief**, choose **Draw part** or attach a PNG or JPEG and click **Build CAD**. Choose flat, turned or two-view reconstruction. In **Checks**, inspect the original silhouette against the reopened STEP before saving. **Compare fitted robots** uses saved native swerve revisions. **Compare robots in Chat** accepts a custom mission and geometry description. [Follow the illustrated examples](vision-and-robots.md) for assumptions, steps and files.
+In **Design**, choose **Draw part** or attach a PNG or JPEG and click **Build CAD**. Choose flat, turned or two-view reconstruction. In **Checks**, inspect the original silhouette against the reopened STEP before saving. **Compare fitted robots** uses saved native swerve revisions. **Compare robots in Chat** accepts a custom mission and geometry description. [Follow the illustrated examples](vision-and-robots.md) for assumptions, steps and files.
 
 ## Use the same workflow from MCP or HTTP
 

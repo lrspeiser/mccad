@@ -1,0 +1,8 @@
+{
+  "model": "gpt-6.3-astra",
+  "mode": "CLI \u00b7 xhigh",
+  "seconds": 13.242,
+  "utc": "2026-12-15T17:32:16.260924+00:00",
+  "prompt_sha256": "506415ebc40827f07bd679508a9e640765f21e26c8211a2da9fb94af6bdd0af9",
+  "response": "{\"oldRatio\":10.71,\"oldSpeed\":10.02,\"consistent\":0,\"small\":19,\"output\":45,\"newRatio\":8.46,\"torquePct\":78.95,\"why\":\"CAD is 21.13% too slow, while the 19/45 pair preserves 40.64 mm spacing and achieves 12.69 ft/s with 100.10% of guide torque.\"}"
+}

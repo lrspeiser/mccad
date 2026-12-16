@@ -1,0 +1,8 @@
+{
+  "model": "claude-opus-5-5",
+  "mode": "Incognito web · High",
+  "seconds": 10.254,
+  "utc": "2026-12-15T17:33:52.913Z",
+  "prompt_sha256": "506415ebc40827f07bd679508a9e640765f21e26c8211a2da9fb94af6bdd0af9",
+  "response": "{\"oldRatio\":10.71,\"oldSpeed\":10.02,\"consistent\":0,\"small\":19,\"output\":45,\"newRatio\":8.46,\"torquePct\":78.95,\"why\":\"The CAD gears give a 10.71:1 ratio, about 27% more reduction than the guide’s 8.45:1, so the robot would run at only about 10 ft/s; swapping in a 19T/45T pair fits the same 40.64 mm shaft spacing (19+45=64 teeth, like the original 16+48) and gives 8.46:1, about 12.69 ft/s, which is within 0.1% of the guide’s speed and keeps 100% of the guide’s torque, an easy drop-in fix.\"}"
+}

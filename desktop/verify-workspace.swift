@@ -1,0 +1,324 @@
+// Compile with verify-workspace.sh. Exercise the normal SwiftUI window, bridge and MCP subprocess.
+import AppKit
+import SwiftUI
+import WebKit
+import ScreenCaptureKit
+
+@main @MainActor final class WorkspaceCheck {
+    static var test: WorkspaceCheck?
+    static func main() {
+        guard CommandLine.arguments.dropFirst().first == "--verify-workspace" else {
+            Main.main()
+            return
+        }
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.accessory)
+        test = WorkspaceCheck()
+        Task {
+            do { try await test!.verify(); print("Single window test passed"); exit(0) }
+            catch { fputs("Workspace test failed: \(error)\n",stderr); exit(1) }
+        }
+        DispatchQueue.main.asyncAfter(deadline:.now()+360){ exit(2) }
+        NSApp.run()
+    }
+
+    let window = NSWindow(contentRect:NSRect(x:12,y:12,width:1360,height:865),
+                          styleMask:[.titled,.closable,.resizable],backing:.buffered,defer:false)
+    let chat = CADChatState()
+    let workspace = OutpaceWorkspace()
+    let dest = URL(fileURLWithPath:CommandLine.arguments[2])
+
+    init() {
+        let view = ReviewWindow(chat:chat,workspace:workspace)
+        window.contentView=NSHostingView(rootView:view)
+        window.title="Outpace"
+        window.orderBack(nil)
+    }
+
+    func pages(_ v:NSView) -> [WKWebView] {
+        if let page = v as? WKWebView {return [page]}
+        return v.subviews.flatMap(pages)
+    }
+
+    func pause() async throws {try await Task.sleep(nanoseconds:180_000_000)}
+    func check(_ ok:Bool,_ note:String) throws {
+        if !ok { throw NSError(domain:"Outpace",code:1,userInfo:[NSLocalizedDescriptionKey:note]) }
+        print(note)
+    }
+    func capture(_ page:WKWebView,_ name:String) async throws {
+        try await pause()
+        let png = try await page.takeSnapshot(configuration:nil)
+        guard let data=png.tiffRepresentation,
+              let image=NSBitmapImageRep(data:data)?.representation(using:.png,properties:[:]) else {throw CocoaError(.fileWriteUnknown)}
+        try image.write(to:dest.appendingPathComponent(name+".png"))
+    }
+
+    func windowImage(_ name: String) async throws {
+        try await pause()
+        guard let view = window.contentView else { return }
+        let image: NSBitmapImageRep
+        if CGPreflightScreenCaptureAccess(),
+           let content = try? await SCShareableContent.current,
+           let target = content.windows.first(where: { $0.windowID == CGWindowID(window.windowNumber) }) {
+            let filter = SCContentFilter(desktopIndependentWindow: target)
+            let config = SCStreamConfiguration()
+            config.width = Int(target.frame.width)
+            config.height = Int(target.frame.height)
+            config.showsCursor = false
+            config.ignoreShadowsSingleWindow = true
+            let shot = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            image = NSBitmapImageRep(cgImage: shot)
+        } else if let snapshot = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: snapshot)
+            image = snapshot
+        } else { return }
+        try image.representation(using: .png, properties: [:])?.write(to: dest.appendingPathComponent(name+".png"))
+    }
+
+    func undoKey(_ flags: NSEvent.ModifierFlags) async throws {
+        let key = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags,
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, characters: "z", charactersIgnoringModifiers: "z", isARepeat: false, keyCode: 6)!
+        NSApp.postEvent(key, atStart: true)
+        try await pause()
+    }
+
+    func verify() async throws {
+        let root=window.contentView!
+        try check(workspace.page == .design && workspace.pending == nil, "New workspace opens its design")
+        let originalChat = chat.history.key
+        chat.draft="Unsent test draft"
+        // A KitBot button press may arrive before the viewer has finished starting MCP.
+        workspace.request("kitbot")
+        for _ in 0..<1450 {
+            if workspace.assemblyID != nil && !workspace.isOpening {break}
+            if workspace.problem != nil {break}
+            try await pause()
+        }
+        let web = pages(root)
+        try check(web.count==1,"Only the assembly viewer was loaded")
+        let board=web[0]
+        let status=try await board.evaluateJavaScript("""
+        JSON.stringify([document.querySelector('header').offsetHeight,scene?.items.length,mode,$('failure').textContent])
+        """)
+        print("Assembly state",status as Any)
+        try check(workspace.hasAssembly && workspace.assemblyName=="FIRST KitBot 2026","KitBot loaded in the main workspace")
+        try check((status as? String)=="[0,621,\"view\",\"\"]","Single toolbar and 621 placements")
+        let original=workspace.assemblyID
+        try await capture(board,"assembly")
+        try await windowImage("01-kitbot")
+        try check(workspace.partCount == 621 && workspace.placementChat.placement?["thread"] as? String == original,
+                  "STEP Chat references only the visible assembly")
+        workspace.placementChat.draft = "Check the selected part"
+        _ = try await board.evaluateJavaScript("""
+        (()=>{const b=$('ink').getBoundingClientRect(),[x,y]=screen([15.875,-433.52]);
+        for (const type of ['pointerdown','pointerup'])$('ink').dispatchEvent(new PointerEvent(type,{
+        bubbles:true,pointerId:21,button:0,clientX:b.left+b.width/2+(x-500)*Math.min(b.width,b.height)/1000,
+        clientY:b.top+b.height/2+(y-500)*Math.min(b.width,b.height)/1000}));return true})()
+        """)
+        try await pause()
+        try await capture(board,"picked")
+        try await windowImage("02-selected")
+        try check(workspace.placementChat.placement?["target"] as? String == "1.22", "Chat receives selection")
+        let selection = AppPaths.workspace.appendingPathComponent("desktop/selection.json")
+        let viewport = json(selection)["viewport"] as? JSONObject
+        try check(json(selection)["part"] as? String == "1.22" && viewport?["editor"] as? String == "assembly",
+                  "Desktop MCP sees the same part in the visible STEP")
+        if ProcessInfo.processInfo.environment["OUTPACE_LIVE_STEP_CHAT"] == "1" {
+            let assistant = workspace.placementChat
+            assistant.draft = "What part did I select? Give its occurrence ID and bounding box dimensions in mm."
+            assistant.send(provider: .codex, model: "", viewing: nil)
+            for _ in 0..<800 where assistant.running { try await pause() }
+            try check(assistant.error == nil && assistant.history.messages.last?.role == "assistant"
+                      && assistant.history.messages.last?.text.contains("1.22") == true,
+                      assistant.error ?? "Live ChatGPT identified the selected occurrence")
+            try await windowImage("02-chat")
+            assistant.draft = "Check the selected part"
+        }
+        for tab in [WorkspacePanel.design, .parts, .history] {
+            workspace.panel = tab
+            try await windowImage("step-" + tab.id)
+            try check(workspace.assemblyID == original && workspace.selectedID == "1.22" &&
+                      workspace.placementChat.draft == "Check the selected part",
+                      "STEP panel kept file, selection and chat: " + tab.id)
+        }
+        workspace.newFile += 1
+        try await pause()
+        try check(workspace.page == .design && chat.history.key != originalChat && chat.draft.isEmpty
+            && chat.history.displayName == "New Design" && chat.history.messages.isEmpty,
+            "New opens an empty design and its own chat")
+        try check(json(selection)["project"] as? String == chat.history.project &&
+                  json(selection)["part"] == nil, "New clears the old MCP selection")
+        try check(OutpaceWorkspace().page == .design && OutpaceWorkspace().pending == nil,
+                  "New does not reopen the prior STEP on launch")
+        try await windowImage("03-new")
+        for panel in WorkspacePanel.allCases {
+            workspace.panel = panel
+            try await pause()
+            let canvas = chat.canvasContext?(chat.history.key)
+            try check(canvas?["panel"] as? String == panel.id, "Chat context follows " + panel.rawValue)
+            if panel == .design || panel == .options || panel == .simulate || panel == .make { try await windowImage("native-" + panel.id) }
+            try check(workspace.page == .design && chat.history.displayName == "New Design",
+                      "Native panel keeps project: " + panel.id)
+        }
+        workspace.panel = .files
+        chat.openProject(originalChat)
+        workspace.request("resume", id: original!)
+        try await pause()
+        let picked = try await board.evaluateJavaScript("choice?.id||'no selection'")
+        try check(picked as? String=="1.22" && workspace.assemblyID==original && chat.draft=="Unsent test draft","Selection and unsent draft survived the round trip")
+        workspace.page = .drivetrain
+        try await pause()
+        try check(pages(root).contains(where:{$0 === board}),"Drivetrain study kept the live assembly")
+        workspace.page = .assembly
+        let file=AppPaths.engine.appendingPathComponent("mccad/studio/assets/enclosure.step")
+        workspace.request("import",file:file)
+        for _ in 0..<240 {
+            if workspace.assemblyID != original && !workspace.isOpening {break}
+            try await pause()
+        }
+        let count = try await board.evaluateJavaScript("scene?.items.length")
+        try check(count as? Int==14 && workspace.assemblyName=="enclosure.step","Local STEP opened in the same canvas")
+        try await capture(board,"import")
+        try await windowImage("04-open")
+        try check(workspace.placementChat.draft.isEmpty && workspace.selectedPart == nil &&
+                  workspace.placementChat.placement?["thread"] as? String == workspace.assemblyID,
+                  "Second STEP has a separate chat and no stale selection")
+        try check(workspace.placementParts.count == 14, "STEP Parts lists actual instances")
+        workspace.panel = .design
+        func script(_ source: String) async throws -> Any? {
+            try await withCheckedThrowingContinuation { continuation in
+                board.callAsyncJavaScript(source, arguments: [:], in: nil, in: .page) {
+                    continuation.resume(with: $0)
+                }
+            }
+        }
+        workspace.panel = .electrical
+        _ = try await script("""
+            cameraPreset("iso");
+            await placementAction(thread,'part','1.6');
+            await placementAction(thread,'wire','1.6',{sink:'1.12', label:'Signal'});
+            return true
+        """)
+        try await pause()
+        try check(workspace.inspection?.wires.first?.name == "Signal", "Wire between J1 and board saved")
+        try await windowImage("wires")
+        workspace.panel = .make
+        _ = try await script("cameraPreset('front'); await placementAction(thread, 'part', '1.7');return true")
+        let stockFile = AppPaths.workspace.appendingPathComponent("desktop/inventory.sqlite")
+        for _ in 0..<120 where !FileManager.default.fileExists(atPath: stockFile.path) { try await pause() }
+        try await pause()
+        try await windowImage("lid-make")
+        try check(FileManager.default.fileExists(atPath: stockFile.path), "Make lists parts from original STEP")
+        let mesh = try await DesktopWorkflowCommand.run(["action":"make", "op":"stl",
+            "thread":workspace.assemblyID!, "revision":0, "target":"1.7"])
+        let stl = try JSONDecoder().decode(MakePane.Mesh.self, from: mesh)
+        try check(stl.triangles > 0 && stl.solids == 1, "Native Make bridge exported selected lid")
+        _ = try await script("cameraPreset('iso');return true")
+        workspace.panel = .options
+        _ = try await script("""
+            await placementAction(thread,'part','1.7');
+            await placementAction(thread,'explore',choice.id,{view:'front', range:25, gap:1});
+            return true
+        """)
+        try await pause()
+        try check(workspace.study?.options.count == 440 && workspace.study?.qualified ?? 0 > 0, "Ranked 440 lid placements")
+        try await windowImage("options")
+        _ = try await script("await placementAction(thread, 'candidate', '1');return true")
+        try await pause()
+        try check(workspace.preview, "Previewed the selected study result")
+        try await windowImage("candidate")
+        workspace.panel = .simulate
+        _ = try await script("await placementAction(thread, 'sweep', draft.id);return true")
+        try await pause()
+        try check(workspace.sweep?.tested == 13 && workspace.sweep?.contacts.isEmpty == false, "Screened full path against 13 other parts")
+        try await windowImage("motion")
+        let stepChat = workspace.placementChat
+        let context = stepChat.canvasContext?(stepChat.history.key)
+        let visible = context?["visible"] as? JSONObject
+        let viewportNow = visible?["viewport"] as? JSONObject
+        let view = viewportNow?["view"] as? JSONObject
+        try check(context?["panel"] as? String == "simulate" && visible?["part"] as? String == "1.7" &&
+                  (view?["preview_delta_mm"] as? [Double])?.last == 22.5,
+                  "STEP Chat received Simulate, the selected lid and unsaved 22.5 mm move")
+        if ProcessInfo.processInfo.environment["OUTPACE_LIVE_CANVAS"] == "1" {
+            stepChat.draft = "What tab is open and which part is selected? Give the preview move in mm, say if saved, and summarize the path check in 45 words or fewer."
+            stepChat.send(provider: .codex, model: "", viewing: nil)
+            for _ in 0..<670 where stepChat.running { try await pause() }
+            print("Live canvas answer", stepChat.error ?? stepChat.history.messages.last?.text ?? "none")
+            try await windowImage("canvas-answer")
+        }
+        try await undoKey(.control)
+        for _ in 0..<30 where workspace.preview { try await pause() }
+        try check(!workspace.preview, "Control-Z dismissed the candidate")
+        workspace.panel = .design
+        let move = """
+          cameraPreset('top');
+          const key=scene.items[0].id;
+          await placementAction(thread,'part',key);
+          const a=project(choice.center);
+          await arrow([a,[a[0]+320,a[1]]]);return draft?.distance || 0;
+        """
+        window.makeFirstResponder(board)
+        let distance = try await script(move)
+        try await pause()
+        try check(distance as? Double == 320 && workspace.preview, "Created real placement preview")
+        try await windowImage("preview")
+        try await undoKey(.control)
+        for _ in 0..<30 where workspace.preview { try await pause() }
+        try check(!workspace.preview && workspace.placementRevision == 0, "Control-Z cancels the preview")
+        _ = try await script(move)
+        _ = try await board.evaluateJavaScript("$('apply').click(); true")
+        for _ in 0..<300 {
+            if workspace.placementRevision == 1 || workspace.inspection?.failure != nil { break }
+            try await pause()
+        }
+        try check(workspace.placementRevision == 1, workspace.inspection?.failure ?? "Verified STEP committed")
+        try await pause()
+        try check(workspace.unread["history"] == 1 && workspace.unread["make"] == 1, "Unread history and Make badges")
+        try await windowImage("badges")
+        workspace.panel = .history
+        try await windowImage("verified")
+        try check(workspace.unread["history"] == nil && workspace.unread["make"] == 1 &&
+                    !workspace.visibleChanges.isEmpty, "Reading History highlights the move and clears only that badge")
+        workspace.panel = .make
+        let inventory = AppPaths.workspace.appendingPathComponent("desktop/inventory.sqlite")
+        for _ in 0..<150 where !FileManager.default.fileExists(atPath: inventory.path) { try await pause() }
+        try await pause()
+        try await windowImage("make")
+        try check(FileManager.default.fileExists(atPath: inventory.path), "Make loaded real inventory from the saved board")
+        workspace.panel = .history
+        try await pause()
+        window.makeFirstResponder(board)
+        try await undoKey(.command)
+        for _ in 0..<55 where workspace.placementRevision == 1 { try await pause() }
+        let reset = try await board.evaluateJavaScript("scene.history.length===0 && Object.keys(scene.offsets).length===0")
+        try check(workspace.placementRevision == 2 && reset as? Bool == true,
+                  "Command-Z restores exact original offsets and removes the applied move")
+        try check(workspace.inspection?.wires.count == 1, "Wire survived verification and undo")
+        try check(workspace.unread["checks"] == nil, "Undo retires obsolete move notices")
+        try await windowImage("undone")
+        workspace.panel = .files
+        workspace.request("resume",id:original!)
+        for _ in 0..<240 {
+            if workspace.assemblyID==original && !workspace.isOpening {break}
+            try await pause()
+        }
+        try check(workspace.assemblyID==original && workspace.recent.contains(where:{$0.id==original}),"Recent assembly resumed with original identity")
+        try check(window.isVisible && board.window===window && NSApp.windows.filter({$0.isVisible && $0.styleMask.contains(.titled)}).count==1,"One visible application window")
+        // Recreate the viewer the way a fresh app launch would. The earlier KitBot
+        // should be preferred even though the enclosure was imported more recently.
+        try check(workspace.placementChat.draft == "Check the selected part", "Recovered first STEP chat draft")
+        let restored = OutpaceWorkspace()
+        try check(restored.pending?["id"] == original, "Launch targets the exact last file")
+        window.contentView = NSHostingView(rootView: ReviewWindow(chat: chat, workspace: restored))
+        for _ in 0..<240 {
+            if restored.assemblyID==original && !restored.isOpening {break}
+            try await pause()
+        }
+        try check(restored.assemblyID==original && !restored.initialising,"Last active assembly reopened on startup")
+        try check(restored.placementChat.history.messages.count == workspace.placementChat.history.messages.count,
+                  "Recovered conversation on restart")
+        try await windowImage("05-restored")
+    }
+}

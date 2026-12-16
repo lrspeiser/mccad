@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Outpace · Circle + arrow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1420;--mint:#76e5cc;--dim:#adc1d6;--amber:#ffc176;--line:#2e4258;color:#e8f2fc;font:15px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1740px;margin:auto;padding:2vw}
+header,nav,.row,.bar,#stages,#tabs,.foot{display:flex;align-items:center;gap:9px}header,.row,.bar,.foot{justify-content:space-between}
+.brand{font-size:22px;color:var(--mint);font-weight:800;letter-spacing:-.65px}.brand span{border-left:1px solid var(--line);margin-left:14px;padding-left:15px;letter-spacing:1.2px;font-size:12px;text-transform:uppercase;color:var(--dim)}
+button{font:inherit;font-weight:550;font-size:14px;border:1px solid var(--line);cursor:pointer;border-radius:9px;background:#122538;color:#e2edfa;padding:8px 13px}
+button.active,button:hover{color:var(--mint);background:#113230;border-color:var(--mint)}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,2.3vw,40px);letter-spacing:-1px}h2{font-size:clamp(15px,1.25vw,23px)}
+.row{margin:22px 0 16px}.row p,.bar span{font-size:clamp(14px,1.12vw,19px);color:var(--dim)}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:1.3vw}
+article{background:#132437;overflow:hidden;border:1px solid var(--line);border-radius:15px;min-width:0}.bar,.foot{padding:14px 17px}.bar span{color:var(--mint);font-weight:600}article:first-child .bar span{color:var(--amber)}
+.frame{position:relative;display:block;padding:0;border:none;border-radius:0;overflow:hidden;width:100%;aspect-ratio:1390/900;cursor:zoom-in;background:#0a1522}
+.frame img{display:block;width:100%;position:absolute;inset:0}
+.detail .frame img{width:var(--scale);left:var(--x);top:var(--y)}
+.foot{border-top:1px solid var(--line);color:var(--dim);font-size:15px}
+.foot b{color:#fff}#stages{margin:17px 0}#stages button{flex:1}#stages b{margin-left:10px;color:#fff}
+#note{color:var(--dim);font-size:16px}#result{font-weight:650;color:var(--mint);font-size:16px}
+#result.bad{color:#ff9985}
+details{max-width:1050px;color:var(--dim);margin-top:14px}details p{margin:8px 0}summary{cursor:pointer;color:var(--mint)}
+dialog{padding:0;border:1px solid var(--line);border-radius:12px;background:#101f30;max-width:97vw;max-height:96vh}dialog::backdrop{background:#020a12db}dialog img{width:min(95vw,145vh);display:block;cursor:zoom-out}
+@media(max-width:1140px){header,#tabs,.bar,.foot,#stages{flex-wrap:wrap}#stages button{flex:auto}.brand span{display:none}.foot{font-size:13px}}
+@media(max-width:740px){main{padding:14px}.row{align-items:start;flex-direction:column}#pair{grid-template-columns:1fr}#tabs button,#stages button{font-size:12px;padding:6px 8px}#stages{position:sticky;bottom:0;padding:7px 0;background:#0a1420}#note{font-size:14px}}
+</style>
+<main>
+<header><div class="brand">Outpace<span>Circle + arrow &nbsp; / &nbsp; MCP</span></div><nav id="tabs"></nav></header>
+<div class="row"><div><h1 id="headline"></h1><p id="sub"></p></div><button id="detail">Show full screens</button></div>
+<div id="pair" class="detail">
+<article><div class="bar"><h2>Circle to select</h2><span id="selected"></span></div><button class="frame"><img id="left" alt="Circled occurrence"></button><div class="foot" id="before"></div></article>
+<article><div class="bar"><h2 id="stage"></h2><span id="when"></span></div><button class="frame"><img id="right" alt="Captured Outpace response"></button><div class="foot" id="after"></div></article>
+</div>
+<div id="stages"></div><div id="result"></div><p id="note"></p>
+<details><summary>What the recordings show</summary>
+<p>These WebKit snapshots show test-user pointer events inside the packaged Outpace app. Click a screen to enlarge it. The close-up is a crop of the same view. Each example starts from an independent copy of the original assembly.</p>
+<p>Outpace draws a second image that tags visible pixels by their assembly occurrence. The closed loop selects among the visible parts. The destination of the arrow is the new center of the selected bounds. The coordinate perpendicular to the view stays fixed.</p>
+<p>Selection and preview times run from pointer release to capture. Check and STEP times start at Check &amp; apply. These are individual runs on loaded assemblies. A passing move confirms the endpoint interference screen and STEP placement readback. Mounts, retention, wiring, mates and the path between positions remain unverified.</p></details>
+</main><dialog id="zoom"><img id="full" alt="Original Outpace application screen"></dialog>
+<script>
+const runs=__ARROWS__;
+const $=id=>document.getElementById(id),sec=t=>(t/1000).toFixed(2)+' s';
+let active=0,which=1;
+const notes={
+ wheel:['KitBot wheel','Move one wheel along the shaft','Check the collar and retention before using this placement.',520,580,3.6],
+ light:['Blocked move','Check the proposed light position','The check protected the original assembly.',293,618,3.5],
+ diagonal:['KitBot light','Move the signal light diagonally','The new position needs a mount and wiring review.',293,618,3.5],
+ custom:['Enclosure','Lift one lid screw','The screw is shown in a lifted position. The other screws stay in place.',217,341,3.7]
+};
+function tabs(where,buttons,pressed,fn){
+ $(where).replaceChildren();
+ buttons.forEach(([a,b],i)=>{const el=document.createElement('button');el.textContent=a;if(b){const tag=document.createElement('b');tag.textContent=b;el.append(tag)}
+ el.classList.toggle('active',i===pressed);el.setAttribute('aria-pressed',i===pressed);el.onclick=()=>fn(i);$(where).append(el)})
+}
+function draw(){
+ const r=runs[active],blocked=!!r.error,[name,title,note,x,y,k]=notes[r.case],detail=$('pair').classList.contains('detail');
+ tabs('tabs',runs.map(t=>[notes[t.case][0]]),active,i=>{active=i;which=1;draw()});
+ const stages=[['Arrow','Drag','arrow','Draw to the new center'],['Preview',r.preview+' ms','preview','Release to preview'],[blocked?'Blocked':'STEP verified',sec(r.completion??r.check),blocked?'failure':'verified',blocked?'Original retained':'Reopened assembly']];
+ tabs('stages',stages.map(s=>s.slice(0,2)),which,i=>{which=i;draw()});
+ const s=stages[which];
+ $('stage').textContent=s[3];$('when').textContent=s[1];
+ $('headline').textContent=title;
+ $('sub').textContent=r.name+' · '+r.count+' occurrences · '+(r.view==='top'?'Top view':'Front view');
+ $('selected').textContent=r.selection+' ms';
+ $('left').src=r.pictures.circle;$('right').src=r.pictures[s[2]];
+ const css=$('pair').style;css.setProperty('--scale',(k*100)+'%');css.setProperty('--x',(50-k*x/13.9)+'%');css.setProperty('--y',(50-k*y/9)+'%');
+ $('detail').textContent=detail?'Show full screens':'Zoom to part';
+ $('before').innerHTML='<div>Selection &nbsp;<b>1 of '+r.count+'</b></div><div>Occurrence &nbsp;<b>'+r.part+'</b></div>';
+ $('after').innerHTML='<div>Arrow &nbsp;<b>'+r.distance.toFixed(2)+' mm</b></div><div>'+r.delta.map((v,i)=>'XYZ'[i]+' <b>'+(v>0?'+':'')+v+'</b>').join(' &nbsp; ')+' mm</div>';
+ $('result').className=blocked?'bad':'';
+ $('result').textContent=blocked?r.error:'STEP reopened · '+r.count+' placements checked · '+(r.count-1)+' unchanged · '+sec(r.check)+' to check the destination';
+ $('note').textContent=note
+}
+$('detail').onclick=()=>{$('pair').classList.toggle('detail');draw()};
+for(const el of document.querySelectorAll('.frame'))el.onclick=()=>{$('full').src=el.firstChild.src;$('zoom').showModal()};
+$('full').onclick=()=>$('zoom').close();draw();
+</script></html>

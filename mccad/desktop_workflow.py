@@ -50,6 +50,10 @@ def main():
         from .change import Accept, accept
 
         result = accept(Accept.model_validate(request))
+    elif action == "make":
+        from .make import MakeRequest, make_action
+
+        result = make_action(MakeRequest.model_validate(request))
     elif action == "parts":
         from .project_parts import LocalPartsRequest, desktop_parts
 

@@ -5,6 +5,7 @@ from .team import CURRENT, TeamEmpty, active
 SESSION = "/v2/team/session"
 REDEEM = "/v2/team/invitations/redeem"
 READ = {
+    "kitbot_trial": "/v2/robots/kitbot",
     "eda_design_read": "/v2/eda/read",
     "profile_compose": "/v2/sketch/profile",
     "four_bar_travel": "/v2/assembly/four-bar/travel",

@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; img-src data:; script-src 'self' file:; style-src 'unsafe-inline'"
+  />
+  <title>Outpace · Circle + arrow</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0b1521;
+      color: #e7eff9;
+      --line: #2b3c50;
+      --teal: #72e3c6;
+      --dim: #a1b5ca;
+      --orange: #ffbd70;
+      font:
+        14px/1.45 -apple-system,
+        BlinkMacSystemFont,
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    button,
+    select {
+      cursor: pointer;
+      border: 1px solid #35475e;
+      background: #19293d;
+      border-radius: 8px;
+      color: #e0eefa;
+      font: inherit;
+      font-size: 13px;
+      padding: 7px 11px;
+      font-weight: 550;
+      min-width: 0;
+    }
+    button:hover,
+    select:hover,
+    .on {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+    button:disabled,
+    select:disabled {
+      opacity: 0.43;
+      cursor: default;
+    }
+    .primary {
+      color: #0a2c29;
+      background: var(--teal);
+      border-color: var(--teal);
+      font-weight: 700;
+    }
+    .primary:hover {
+      background: #9af5e0;
+      color: #092b29;
+    }
+    header,
+    .row,
+    nav,
+    .actions,
+    .split {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header {
+      height: 60px;
+      padding: 0 17px;
+      border-bottom: 1px solid var(--line);
+      background: #122033;
+    }
+    header b {
+      font-size: 17px;
+      letter-spacing: -0.25px;
+    }
+    header b span {
+      color: var(--teal);
+      margin-right: 9px;
+      font-weight: 800;
+    }
+    .grow {
+      flex: 1;
+    }
+    #recent {
+      max-width: 195px;
+    }
+    main {
+      height: calc(100vh - 60px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(315px, 30vw, 440px);
+    }
+    section {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    nav {
+      padding: 11px 16px;
+      flex-wrap: wrap;
+    }
+    nav button {
+      padding: 6px 10px;
+    }
+    #grid {
+      position: relative;
+      flex: 1;
+      display: grid;
+      place-items: center;
+      container-type: size;
+      overflow: hidden;
+      background-image: radial-gradient(#23374a 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    #tag,
+    #axes {
+      position: absolute;
+      top: 8px;
+      left: 15px;
+      font-size: 12px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: #17283cee;
+      border: 1px solid #30465c;
+      color: #bbcee1;
+      pointer-events: none;
+    }
+    #axes {
+      top: auto;
+      bottom: 10px;
+      color: #90a7bf;
+    }
+    #empty {
+      position: absolute;
+      text-align: center;
+      padding: 28px;
+      max-width: 535px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: #102033;
+      box-shadow: 0 16px 48px #0003;
+    }
+    #empty h1 {
+      font-size: 28px;
+      letter-spacing: -1px;
+      margin: 0 0 12px;
+    }
+    #empty .row {
+      justify-content: center;
+      padding-top: 11px;
+    }
+    #empty p {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #b5cadd;
+    }
+    #guide {
+      padding: 12px 17px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      color: #c8d8e9;
+      min-height: 58px;
+      background: #102032;
+    }
+    aside {
+      background: #101c2b;
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .asideTop {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    h2 {
+      letter-spacing: -0.3px;
+      font-size: 17px;
+      overflow-wrap: anywhere;
+      margin: 6px 0 4px;
+    }
+    small {
+      font-size: 12px;
+      color: var(--dim);
+    }
+    .badge {
+      font-size: 11px;
+      letter-spacing: 1.35px;
+      color: var(--teal);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    #thread {
+      padding: 16px;
+      overflow: auto;
+      flex: 1;
+    }
+    p {
+      margin: 5px 0 9px;
+    }
+    .msg {
+      margin-bottom: 14px;
+      padding: 13px 14px;
+      background: #192a3f;
+      border: 1px solid #2d435b;
+      border-radius: 4px 13px 13px 13px;
+      overflow-wrap: anywhere;
+      color: #c8d9e9;
+    }
+    .msg b {
+      color: #f6f9ff;
+      font-size: 15px;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .msg.mine {
+      background: #243d58;
+      margin-left: 28px;
+      border-radius: 13px 4px 13px 13px;
+    }
+    .msg.choice {
+      background: #302b27;
+      border-color: #795e42;
+    }
+    .msg.choice b {
+      color: var(--orange);
+    }
+    .msg.action {
+      background: #123035;
+      border-color: #2d5d59;
+    }
+    .msg.action b {
+      color: var(--teal);
+    }
+    .msg.warning {
+      background: #392727;
+      border-color: #844944;
+    }
+    .msg.warning b,
+    #failure {
+      color: #ff9891;
+    }
+    #foot {
+      border-top: 1px solid var(--line);
+      padding: 15px 16px;
+    }
+    #actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    #actions button {
+      flex: 1;
+      white-space: nowrap;
+    }
+    #failure {
+      overflow-wrap: anywhere;
+      margin: 0 0 8px;
+      max-height: 96px;
+      overflow: auto;
+    }
+    #delta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border: 1px solid #384d62;
+      border-radius: 8px;
+      margin: 9px 0;
+      overflow: hidden;
+    }
+    #delta div {
+      padding: 7px;
+      text-align: center;
+      background: #0c1928;
+      color: white;
+      font-weight: 640;
+    }
+    #delta small {
+      display: block;
+      font-weight: 500;
+    }
+    #busy {
+      color: var(--teal);
+    }
+    #scale {
+      white-space: nowrap;
+    }
+    #stroke {
+      color: var(--orange);
+    }
+    @media (max-width: 1110px) {
+      header {
+        gap: 5px;
+        padding: 0 9px;
+      }
+      header button,
+      header select {
+        font-size: 12px;
+        padding: 6px;
+      }
+      #recent {
+        max-width: 155px;
+      }
+      nav {
+        gap: 4px;
+      }
+      nav button {
+        font-size: 12px;
+        padding: 5px 7px;
+      }
+    }
+    section {
+      min-height: 0;
+    }
+    nav {
+      padding: 10px 14px;
+      background: #0e1c2b;
+      border-bottom: 1px solid var(--line);
+    }
+    .tools {
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      background: #091423;
+      border: 1px solid #2c4058;
+      border-radius: 11px;
+    }
+    .tools button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      color: #c7d6e8;
+      background: transparent;
+      border-color: transparent;
+      line-height: 18px;
+    }
+    .tools button:hover {
+      color: white;
+      background: #23384b;
+    }
+    .tools button.on {
+      color: #8bf5da;
+      background: #18403f;
+      border-color: #437a73;
+    }
+    .tools button.on[data-mode='lasso'],
+    .tools button.on[data-mode='move'] {
+      color: #ffcc8e;
+      background: #413226;
+      border-color: #866443;
+    }
+    .tools svg {
+      height: 17px;
+      width: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    #grid {
+      touch-action: none;
+      user-select: none;
+    }
+    #stage {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+    }
+    #cad,
+    #ink {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    #ink {
+      touch-action: none;
+      user-select: none;
+    }
+    #detail {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 13px 15px;
+    }
+    #thread {
+      padding: 0;
+      overflow: visible;
+    }
+    #foot {
+      padding: 11px 15px;
+    }
+    #choices {
+      display: grid;
+      gap: 6px;
+    }
+    .listHead,
+    .pages,
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .listHead {
+      justify-content: space-between;
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+    .pages button,
+    .toggle button {
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .pages small {
+      min-width: 44px;
+      text-align: center;
+    }
+    .toggle button {
+      flex: 1;
+    }
+    .card {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      align-items: center;
+      text-align: left;
+      gap: 12px;
+      padding: 6px;
+      background: #17273a;
+      border: 1px solid #31465d;
+      border-radius: 11px;
+    }
+    .card:focus-visible,
+    .card:hover {
+      background: #1c3841;
+      border-color: #83ebcf;
+      outline: 0;
+      color: white;
+    }
+    .card[aria-pressed='true'] {
+      background: #342d27;
+      border-color: #f5b76b;
+      color: white;
+    }
+    .card img {
+      width: 74px;
+      height: 62px;
+      display: block;
+      object-fit: contain;
+      border-radius: 7px;
+      background: radial-gradient(#1d3348, #0a1726);
+    }
+    .card b {
+      display: block;
+      font-size: 14px;
+      font-weight: 630;
+      line-height: 1.28;
+      overflow-wrap: anywhere;
+    }
+    .card small {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffbe75;
+      color: #242321;
+      font-size: 11px;
+      font-weight: 750;
+      padding: 0 4px;
+    }
+    .card:hover .num,
+    .card:focus-visible .num {
+      background: #79edcd;
+    }
+    #choices p {
+      margin: 0 0 5px;
+      color: #b9cbe0;
+      font-size: 13px;
+    }
+    #choices .picked {
+      color: #ffce96;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    #tag,
+    #axes {
+      background: #102034dc;
+      backdrop-filter: blur(7px);
+    }
+    #empty {
+      z-index: 1;
+    }
+    #empty h1 {
+      font-size: 26px;
+    }
+    #busy:empty,
+    #failure:empty,
+    #actions:empty {
+      display: none;
+    }
+    #category {
+      margin-bottom: 4px;
+    }
+    #guide {
+      min-height: 48px;
+      font-size: 13px;
+    }
+    @media (max-height: 780px) {
+      .asideTop {
+        padding: 10px 15px;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 2px 0;
+      }
+      #detail {
+        padding: 10px 12px;
+      }
+      .card img {
+        height: 47px;
+        width: 61px;
+      }
+      .card {
+        grid-template-columns: 61px minmax(0, 1fr);
+        gap: 9px;
+      }
+      .card b {
+        font-size: 13px;
+      }
+      #foot {
+        padding: 8px 13px;
+      }
+      #scope {
+        font-size: 11px;
+      }
+      #guide {
+        min-height: 39px;
+        padding: 8px 14px;
+      }
+    }
+    @media (max-width: 1190px) {
+      .tools {
+        gap: 1px;
+      }
+      .tools button {
+        padding: 6px;
+        gap: 4px;
+        font-size: 12px;
+      }
+      nav {
+        gap: 5px;
+        padding: 7px 9px;
+      }
+      nav button {
+        padding: 6px 7px;
+      }
+      nav .grow {
+        display: none;
+      }
+      #scale {
+        display: none;
+      }
+    }
+    #actions:not(:has(button:not([hidden]))) {
+      display: none;
+    }
+    @media (max-height: 725px) {
+      #detail {
+        padding: 8px 12px;
+      }
+      #choices {
+        gap: 5px;
+      }
+      #choices .listHead,
+      #choices p {
+        margin: 0;
+      }
+      #choices p {
+        font-size: 12px;
+      }
+      .asideTop {
+        padding: 7px 13px;
+      }
+      .card {
+        padding: 5px;
+      }
+      .card small {
+        margin-top: 2px;
+      }
+      #foot {
+        padding: 6px 12px;
+      }
+      #foot:not(:has(#actions button:not([hidden]))):has(#busy:empty):has(#failure:empty) {
+        display: none;
+      }
+    }
+    .hosted header { display: none; }
+    .hosted main { height: 100vh; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+    .hosted:not(.inspecting) aside, .hosted .asideTop { display: none; }
+    .hosted.inspecting main { grid-template-rows: minmax(0, 1fr) minmax(155px, 31vh); }
+    .hosted aside { border-top: 1px solid var(--line); }
+    .hosted #detail { overflow: auto; padding: 8px 12px; }
+    .hosted #foot { padding: 6px 12px; }
+    .hosted #foot:not(:has(#actions button:not([hidden]))):has(#busy:empty):has(#failure:empty) { display: none; }
+    .hosted section { min-height: 0; }
+  </style>
+  <header>
+    <b><span>Outpace</span>Circle + arrow</b><span class="grow"></span>
+    <select id="recent" aria-label="Recent assemblies">
+      <option value="">Recent assemblies</option>
+    </select>
+    <button id="kit">New KitBot</button><button id="import">Open STEP…</button
+    ><button id="demo">▶ Demo</button><button id="back">Design chat</button>
+  </header>
+  <main>
+    <section>
+      <nav aria-label="Camera and selection">
+        <div class="tools" role="group" aria-label="Pointer mode">
+          <button
+            data-mode="view"
+            id="view"
+            class="on"
+            aria-pressed="true"
+            title="Drag to orbit · Click a part to select · V"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2 12C7 2 17 2 22 12C17 22 7 22 2 12Z" />
+              <circle cx="12" cy="12" r="3.6" /></svg
+            >View
+          </button>
+          <button data-mode="pan" id="pan" title="Drag to pan · Shift + drag in any mode">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3" /></svg
+            >Pan
+          </button>
+          <button data-mode="lasso" id="lasso" title="Draw around visible parts · L">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 15C-3 11 3 3 12 3S26 14 14 16H10" />
+              <ellipse cx="8" cy="16" rx="2.6" ry="2" />
+              <path d="M10 17c4 7 9 4 9 1" /></svg
+            >Lasso
+          </button>
+          <button data-mode="move" id="move" title="Select a part, then drag an arrow to move it · M">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="19" r="2.5" />
+              <path d="M7 17L20 4M10 4h10v10" /></svg
+            >Move
+          </button>
+        </div>
+        <span class="grow"></span>
+        <div class="tools" role="group" aria-label="Standard views">
+          <button data-view="top" class="on">Top</button><button data-view="front">Front</button
+          ><button data-view="right">Right</button
+          ><button data-view="iso" title="Isometric view">Iso</button>
+        </div>
+        <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">＋</button
+        ><button id="fit" title="Fit assembly in view · F">Fit</button
+        ><button id="clear" title="Clear selection · Esc">Clear</button>
+      </nav>
+      <div id="grid">
+        <div id="stage">
+          <canvas id="cad" width="1320" height="1320"></canvas>
+          <svg id="ink" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div id="tag" hidden></div>
+        <div id="axes" hidden></div>
+        <div id="empty">
+          <h1>Look around, then pick a part</h1>
+          <p id="intro">
+            Drag to orbit, scroll to zoom, or click a part. Switch to Lasso to circle several parts and
+            choose from their thumbnails.
+          </p>
+          <div class="row" id="openButtons">
+            <button class="primary" id="startKit">Try the 2026 KitBot</button
+            ><button id="sample">Sample enclosure</button><button id="startImport">Open STEP…</button>
+          </div>
+        </div>
+      </div>
+      <div id="guide"><span id="hint">Open an assembly to begin.</span><small id="scale"></small></div>
+    </section>
+    <aside>
+      <div class="asideTop">
+        <div class="badge" id="badge">Assembly workspace</div>
+        <h2 id="title">Circle + arrow</h2>
+        <small id="subtitle">Local CAD · Outpace MCP</small>
+      </div>
+      <div id="detail">
+        <div id="thread" aria-live="polite"></div>
+        <div id="choices" hidden></div>
+      </div>
+      <div id="foot">
+        <div id="failure" role="alert"></div>
+        <div id="busy" role="status"></div>
+        <div id="actions">
+          <button id="undo">Undo move</button><button id="again">Redraw arrow</button
+          ><button id="apply" class="primary">Check &amp; apply</button
+          ><button id="cancel">Cancel check</button><button id="reveal">Show STEP</button>
+        </div>
+        <small id="scope">Placement study · Mounts, mates and motion need separate review.</small>
+      </div>
+    </aside>
+  </main>
+  <script src="assembly.js"></script>
+</html>

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Outpace Design Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#dee9f4;background:#0d1725;font:14px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;--muted:#9eb2c8;--border:#2a4056;--mint:#63e1bf;--red:#ff887b;font-variant-numeric:tabular-nums}
+body{height:100vh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header,.bar,.row,nav,.chips{display:flex;align-items:center;gap:7px}
+header{padding:13px 17px;border-bottom:1px solid var(--border);background:#132034}
+strong{color:var(--mint)}.grow{flex:1}small,label{color:var(--muted);font-size:12px}
+button,select,textarea{font:inherit;color:inherit;border:1px solid #375069;border-radius:8px;background:#1b2c40;padding:7px 10px}
+button,select{cursor:pointer;font-size:13px}select{max-width:210px}button:hover,select:hover{border-color:var(--mint)}
+button.active,button.primary{color:#09282b;background:var(--mint);font-weight:600;border-color:transparent}
+button:disabled,select:disabled{opacity:.42;cursor:default}button:focus-visible,textarea:focus,select:focus{outline:2px solid #87e4ca;outline-offset:1px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,36vw,520px);min-height:0}
+section,aside{min-height:0;display:flex;flex-direction:column}
+section{position:relative}
+.bar{padding:12px 15px;flex-wrap:wrap}
+aside{border-left:1px solid var(--border);background:#121f30}
+aside>.bar{border-bottom:1px solid var(--border)}
+#stage{flex:1;position:relative;min-height:0;display:grid;place-items:center;background:radial-gradient(ellipse,#22394d50,#14283e00),radial-gradient(#294057 1px,transparent 1px) 0 0 / 19px 19px;container-type:size}
+#drawing{width:min(100cqw,100cqh);height:min(100cqw,100cqh);display:block;position:relative;touch-action:none;user-select:none}
+#photo{position:absolute;max-width:95%;max-height:94%;object-fit:contain;filter:drop-shadow(0 14px 12px #03091190)}
+#hint{color:#aebdd2;text-align:center;padding:5px 16px 9px;font-size:12px}
+#checks{border-top:1px solid var(--border);background:#121f30;max-height:145px;overflow:auto;padding:12px 16px}
+#checks .row{justify-content:space-between;margin-bottom:6px}#checks p{margin:5px 0}
+#checks details{font-size:12px}summary{cursor:pointer;color:#a7bbce}
+#checks ul{margin:6px 0;padding-left:14px}
+#history{flex:1;overflow:auto;padding:15px}
+h2{font-size:22px;margin:8px 0 3px;color:#f2f7fe;font-weight:600;letter-spacing:-.45px}
+p{line-height:1.48;margin:7px 0 12px}
+#history>article{margin-bottom:20px} .bubble{background:#274461;border:1px solid #325575;max-width:95%;margin-left:auto;padding:11px 14px;border-radius:14px 14px 3px 14px;white-space:pre-wrap;overflow-wrap:anywhere}
+#history article small{display:block;margin:9px 0 6px}
+.answer{white-space:pre-wrap;overflow-wrap:anywhere}
+.chips{gap:5px;flex-wrap:wrap}.chips button{padding:5px 8px;font-size:12px}
+form{padding:12px;border-top:1px solid var(--border)}
+textarea{width:100%;resize:vertical;height:76px;max-height:25vh;margin:9px 0;display:block;background:#0c1725;line-height:1.35}
+textarea::placeholder{color:#90a9c2}
+[hidden]{display:none!important}.bad{color:var(--red)}#notice{font-size:12px;max-height:65px;overflow:auto;margin:0 0 7px;overflow-wrap:anywhere;color:#ffbc88}
+#working{color:var(--mint);font-size:13px}
+#working:before{content:'';display:inline-block;height:7px;width:7px;border-radius:10px;background:var(--mint);margin-right:6px;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.27}}
+#swatch{width:15px;height:15px;border-radius:50%;display:inline-block;vertical-align:middle;background:#ffae59}
+#stepList{display:flex;gap:6px;overflow:auto;margin:0 14px 6px;padding-bottom:4px}#stepList button{white-space:nowrap}
+
+.answer table{white-space:normal;border-collapse:collapse;width:100%;font-size:13px;table-layout:fixed}
+.answer td,.answer th{border-bottom:1px solid #345167;text-align:left;vertical-align:top;padding:6px 5px}
+.answer th{font-weight:600;color:var(--mint)}.answer code{color:#ffcb9f;font-size:12px}
+.answer b{font-weight:600;color:#f9fafc}
+article button{margin-top:9px;font-size:12px}
+#waiting{margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#8ce5d1}
+#next{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step{color:#ffcf94;font-size:13px;margin:9px 0 0}
+#working{max-width:53%;overflow-wrap:anywhere}
+#send{white-space:nowrap}
+#draftTag{position:absolute;left:16px;top:12px;padding:6px 10px;border-radius:8px;background:#283a50;color:#bae9f7;letter-spacing:.3px;font-size:12px;font-weight:600}
+#draftTag i{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#67e4ce}
+#hint{min-height:29px}#hint button{margin-left:8px;padding:3px 7px}
+.routes{padding:0 15px 9px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.routes select{max-width:180px}
+#history .activity{padding:11px 12px;border:1px solid #3b5368;background:#192d43;border-radius:10px;margin:9px 0}
+#history .activity b{font-size:15px;color:#7de9cf}
+#history .activity p{margin:5px 0 0;color:#c0d0e0;font-size:13px}
+#stage{overflow:hidden}#drawing{font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+#drawing image{pointer-events:none}
+#working{max-width:45%}
+#next{max-width:83%}
+#directions{padding:10px 0 4px;color:#96ead9;font-size:14px}
+#directions div{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+#directions button{padding:5px 8px;font-size:12px;text-transform:capitalize}
+#directions button:first-child{background:#143e3d;border-color:var(--mint)}
+#history .motion{border-color:#2a615e;background:#102e35}
+#history .motion strong{color:#ffce88}
+#history .motion small{display:block;color:#c6d7e4;margin:6px 0 0}
+#moveDemo{white-space:nowrap}
+@media(max-width:1120px){header{gap:5px}header button{padding:6px;font-size:12px}#threads{max-width:120px}}
+.hosted header b,.hosted #arrowBoard{display:none}.hosted header .grow{display:none}.hosted #threads{margin-right:auto}
+</style></head>
+<body><header><b><strong>Outpace</strong> &nbsp;Design Studio</b><span class="grow"></span>
+<select id="threads" aria-label="Open conversation"></select><button id="fresh">＋ New Design</button>
+<button id="storage">Storage…</button><button id="files">Show files</button><button id="sample">▶ KitBot demo</button><button id="quickDemo">First 5 seconds</button><button id="moveDemo">Move demo</button></header>
+<main><section>
+<div class="bar"><nav id="views"><button data-view="iso" hidden>3D</button><button class="active" data-view="top">Top</button><button data-view="front">Front</button><button data-view="side">Side</button></nav>
+<button id="arrowBoard" title="Circle an occurrence and draw its destination" class="primary">Circle + arrow</button><span class="grow"></span><button id="pen" title="Change marker color"><span id="swatch"></span> Marker</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="compare">Replay</button></div>
+<div id="stage"><img id="photo" src="../kitbot/assets/kit.png" alt="Original FIRST 2026 KitBot assembly"><svg id="drawing" viewBox="0 0 840 840" xmlns="http://www.w3.org/2000/svg"><g id="parts"></g><g id="marks"></g></svg><span id="draftTag" hidden><i></i>Local preview</span></div>
+<div id="hint"></div><div class="bar" style="padding:2px 16px 10px"><select id="opponent" aria-label="Second chat in replay" title="Optional chat to compare"></select><small>Choose a second design for a side-by-side replay</small></div><div id="stepList"></div><div id="checks"></div>
+</section><aside><div class="bar"><b>Design chat</b><span class="grow"></span><select id="engine" aria-label="Model for next message"><option value="gpt">GPT-6.3 Astra</option><option value="claude">Claude Opus 5.5</option><option value="gemini">Gemini · auto (preview)</option></select></div>
+<div class="routes"><label for="editEngine">Model for follow-up edits</label><select id="editEngine"><option value="">Same as design</option><option value="gpt">GPT-6.3 Astra</option><option value="claude">Claude Opus 5.5</option><option value="gemini">Gemini · auto (preview)</option></select></div><div id="history"></div>
+<form id="composer"><div id="waiting" hidden><span id="next"></span> <button type="button" id="withdraw">Remove</button></div><div id="notice" role="alert"></div><div id="directions" role="status" hidden></div><div class="chips"><button type="button" data-template="0">WCP X2i</button><button type="button" data-template="1">Switch to REV</button><button type="button" data-template="2">Check fit</button><button type="button" data-template="3">More clearance</button><button type="button" id="moveChip" hidden>Move 2 in</button></div>
+<textarea id="message" maxlength="4000" placeholder="Ask for a change. Draw on a revision to show where." aria-label="Message"></textarea>
+<div class="row"><small id="attachments">Enter to send · Shift + Enter for a new line</small><span id="working" role="status" hidden></span><span class="grow"></span><button type="button" id="stop" hidden>Stop</button><button class="primary" id="send">Send ↑</button></div></form>
+</aside></main><script>
+const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const templates=["Switch our 2026 KitBot to WCP X2i swerve. Build the replacement drivebase in the original frame footprint using the real modules. Keep the existing battery assembly as close to where it is as possible and leave room to take it out from underneath. Try keeping its current position first. Check the design, fix any fit problems and give me the STEP. Tell me what still needs work.","Now switch to REV MAXSwerve from the other vendor. Keep the same frame footprint and battery access. Update the mounting pattern to match the actual module and check the new layout. Give me the revised STEP if it passes and tell me what changed.","Review the current layout. Which checks passed and what has to be solved before it can be built?","Keep this vendor and the frame dimensions. Adjust the battery to get at least 15 mm of clearance below for removal, verify and export."];
+const colors={orange:'#ffae59',mint:'#54efd2',red:'#ff766b'},labels={x2i:'WCP X2i',x2:'WCP X2',rev:'REV MAXSwerve'};
+let seq=0,requests=new Map(),thread='',data={},view='top',ink=[],color='orange',boxes=[],pen=null,pending=false,submitting=false,loading=false,mode='',watch=0,opened=0;
+if(window.outpaceHost){document.documentElement.classList.add('hosted');document.title='KitBot drivetrain study';document.getElementById('fresh').textContent='＋ New study'}
+function receive(id,result){const done=requests.get(id);if(done){requests.delete(id);done(result)}}
+function rpc(action,body={}){
+ return new Promise(resolve=>{const id=String(++seq);requests.set(id,resolve);window.webkit.messageHandlers.studio.postMessage({id,thread,action,...body})})
+}
+const current=()=>data.revisions?.find(v=>v.id===data.active),last=()=>data.turns?.at(-1),busy=()=>pending||last()?.status==='running';
+let pinned=null,activePointer=null;
+function draft(){
+ if(pinned)return pinned;
+ if(data.queued?.preview)return data.queued.preview;
+ const turn=last();
+ return turn?.status==='running'&&turn.preview&&!data.revisions.some(v=>v.turn===turn.id)?turn.preview:null
+}
+function displayKey(){return draft()?.key||data.active||0}
+function route(){return (data.turns?.length&&$('editEngine').value)||$('engine').value}
+const exporting=()=>data.revisions?.some(r=>['queued','starting','writing','checking'].includes(r.export?.status));
+const writingLabel=r=>({queued:'STEP queued',starting:'Starting STEP',writing:'Writing STEP',checking:'Checking STEP',failed:'STEP failed',cancelled:'STEP cancelled',ready:'STEP verified'})[r.export?.status]||(r.receipt?'STEP verified':'Static checks passed');
+const filesFor=rows=>rows.map(r=>r.receipt?'<button data-file="'+esc(r.path)+'">Show R'+r.id+' STEP in Finder ↗</button>':r.export?'<div class="step">R'+r.id+' · '+writingLabel(r)+(r.export.status==='failed'?' · '+esc(r.export.error)+' <button data-retry="'+r.id+'">Retry</button>':'')+'</div>':'').join('');
+function resetChoice(){$('directions').hidden=true;$('directions').replaceChildren()}
+function chooseDirection(result){
+ const el=$('directions');el.textContent=result.message;el.hidden=false;
+ const options=document.createElement('div');el.append(options);
+ for(const direction of result.directions){
+   const choice=document.createElement('button');choice.type='button';choice.textContent=direction;
+   choice.onclick=()=>{const next=$('message').value.trim().replace(/[.!]$/,'')+' '+direction+'.';$('message').value=next;send(next)};
+   options.append(choice)
+ }
+}
+const showError=value=>$('notice').textContent=value||'';
+function draw(){
+ const quick=draft(),r=quick||current(),p=r?.plan;boxes=[];
+ $('draftTag').hidden=!quick;
+ if(quick&&view==='iso')view='top';
+ if(view==='iso'&&!data.iso)view='top';
+ const iso=view==='iso';
+ const src=iso?'data:image/png;base64,'+data.iso:'../kitbot/assets/kit.png';
+ if($('photo').getAttribute('src')!==src)$('photo').src=src;
+ $('photo').alt=iso?'Current drivebase':'Original KitBot';
+ $('photo').hidden=!!p&&!iso;$('drawing').style.cursor=p&&!iso?'crosshair':'default';
+ document.querySelector('[data-view="iso"]').hidden=!data.iso||!!quick;
+ $('hint').textContent=p?'Projected bounds · Drag to mark a part · Turquoise modules, amber battery · Units in mm':'2026 FIRST KitBot   /   Original STEP assembly';
+ if(iso)$('hint').textContent='Rendered CAD · Choose Top, Front or Side to mark this revision';
+ if(quick){
+   $('hint').textContent='Provisional · Drag to mark a part · '+(pinned?'Marks are pinned to this preview.':'Full CAD checks pending');
+   if(pinned&&current()&&data.active!==pinned.parent)$('hint').textContent='A newer revision is available. Send your marks or clear them to return to the live view.'
+ }
+ let out='';
+ if(p&&!iso){
+ if(view==='top'&&data.top&&!quick)out+='<image href="data:image/png;base64,'+data.top+'" x="22.5" y="22.5" width="795" height="795" opacity=".9"/>';
+ const atlas=view==='top'&&(quick||!data.top),vendor=r.parameters.vendor;
+ const spans=quick||data.catalog;
+ const project=b=>{let i=view==='side'?1:0,j=view==='top'?1:2,center=j===1?420:530;return [420+b[i],center-b[j+3],420+b[i+3],center-b[j]]};
+ function part(id,b,c,alpha,tag){
+   const [x,y,u,v]=project(b);boxes.push({id,x,y,u,v});
+   out+='<rect x="'+x+'" y="'+y+'" width="'+(u-x)+'" height="'+(v-y)+'" fill="'+c+'" fill-opacity="'+alpha+'" stroke="'+c+'" stroke-width="2" rx="3"><title>'+id+'</title></rect>';
+   if(tag)out+='<text x="'+(x+u)/2+'" y="'+((y+v)/2+6)+'" font-size="18" fill="#ecf4ff" text-anchor="middle">'+tag+'</text>'
+ }
+ if(view!=='top')out+='<path d="M35 530H805" stroke="#768da4" stroke-dasharray="8 5"/><text x="35" y="557" fill="#a1bbd5" font-size="17">Floor</text>';
+ p.frame.forEach((b,i)=>part('rail-'+i,b,'#a9bdd5',atlas?.63:.41));
+ const art=(name,span,x,y,yaw)=>'<image class="layer" href="assets/'+name+'.png" x="'+(-span/2)+'" y="'+(-span/2)+'" width="'+span+'" height="'+span+'" transform="translate('+(420+x)+' '+(420-y)+') rotate('+(-yaw)+')"/>';
+ const moduleSpan=quick?.module_span||spans?.[vendor];
+ const traySpan=quick?.tray_span||spans?.kitbot;
+ const illustrated=atlas&&moduleSpan&&traySpan;
+ p.module_bounds.forEach((b,i)=>{
+   if(illustrated)out+=art(vendor,moduleSpan,...p.modules[i].origin.slice(0,2),i*90);
+   part('module-'+i,b,'#50ccbe',illustrated?.04:.18,view==='top'&&!illustrated?'M'+(i+1):'');
+ });
+ const params=r.parameters;
+ if(illustrated)out+=art('kitbot',traySpan,params.battery_x,params.battery_y,params.battery_yaw);
+ part('battery assembly',p.battery.box,'#f7b259',.10);part('battery case',p.battery.case,'#f7b259',illustrated?.05:.45,illustrated?'':'Battery');
+ if(view==='top'&&illustrated){
+   const [x,y,u,v]=project(p.battery.box);
+   let overlap=false;
+   for(const b of p.module_bounds){
+     const [l,t,h,k]=project(b),a=Math.max(l,x),c=Math.max(t,y),w=Math.min(h,u)-a,d=Math.min(k,v)-c;
+     if(w>0&&d>0&&p.checks.find(z=>z.name==='Battery service corridor').value<0){
+        overlap=true;
+        out+='<rect x="'+a+'" y="'+c+'" width="'+w+'" height="'+d+'" fill="#ff5545" fill-opacity=".42" stroke="#ff8978" stroke-width="3" stroke-dasharray="7 5"/>';
+     }
+   }
+   const tx=(x+u)/2,ty=Math.min(744,v+30);
+   out+='<rect x="'+(tx-86)+'" y="'+(ty-22)+'" width="172" height="32" rx="8" fill="'+(overlap?'#722f36':'#423927')+'"/><text x="'+tx+'" y="'+ty+'" fill="'+(overlap?'#ffc4ba':'#ffda8e')+'" font-size="16" text-anchor="middle" font-weight="600">'+(overlap?'Overlap risk':'Battery tray')+'</text>';
+ }
+ if(r.move&&view==='top'){
+   const m=r.move,[x,y,u,v]=project(m.old_case),[sx,sy]=m.from,[ex,ey]=m.to;
+   const tx=420+ex,ty=420-ey,bx=420+sx,by=420-sy,angle=Math.atan2(ty-by,tx-bx)*180/Math.PI;
+   const lx=tx>510?tx-140:tx+140,ly=Math.max(90,Math.min(755,ty+12));
+   out+='<g id="translation" pointer-events="none"><rect x="'+x+'" y="'+y+'" width="'+(u-x)+'" height="'+(v-y)+'" fill="none" stroke="#ff9948" stroke-width="3" stroke-dasharray="9 6"/>'+
+     '<path d="M'+tx+' '+ty+'L'+lx+' '+ly+'" stroke="#ffdc9f" stroke-width="2" stroke-dasharray="4 4"/>'+
+     '<g transform="translate('+bx+' '+by+') rotate('+angle+')"><path d="M0 0 H'+m.mm+'" stroke="#17293b" stroke-width="10"/><path d="M0 0 H'+m.mm+'" stroke="#85ffe8" stroke-width="5"/><circle r="6" stroke="#142235" fill="#fff4ba" stroke-width="3"/><path transform="translate('+m.mm+' 0)" d="M4 0 L-12 -10 L-12 10 Z" fill="#85ffe8" stroke="#142235" stroke-width="2"/></g>'+
+     '<rect x="'+(lx-58)+'" y="'+(ly-18)+'" width="116" height="36" rx="9" fill="#124441" stroke="#82f0ce" stroke-width="1.5"/><text x="'+lx+'" y="'+(ly+6)+'" font-size="18" font-weight="650" text-anchor="middle" fill="#b2ffec">'+m.mm+' mm</text></g>';
+   $('hint').textContent='Dashed outline shows the original battery · '+(quick?'Checking the move…':'Measured movement · '+m.mm+' mm');
+ }
+ if(view==='top')for(const [a,b] of p.holes)out+='<circle cx="'+(420+a)+'" cy="'+(420-b)+'" r="3.8" fill="#061420" stroke="#dfebfa"/>';
+ out+='<text x="420" y="34" text-anchor="middle" fill="#c0d1e3" font-size="18">'+labels[r.parameters.vendor]+'   /   '+r.parameters.width+' × '+r.parameters.depth+' mm</text>';
+ }
+ $('parts').innerHTML=out;
+ for(const b of document.querySelectorAll('[data-view]')){b.disabled=!r;b.classList.toggle('active',b.dataset.view===view)}
+ trace()
+}
+function trace(){
+ $('moveChip').hidden=ink.length!==1||ink[0]?.view!=='top'||view!=='top'||!!draft();
+ $('marks').innerHTML=ink.filter(l=>l.view===view&&(l.preview||l.revision)===displayKey()).map(l=>{
+   const points=l.points.map(([x,y])=>[840*x,840*y].join(',')).join(' ');
+   const line=(c,w)=>'<polyline stroke="'+c+'" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+w+'" points="'+points+'"/>';
+   return line('#301f36',11)+line(colors[l.color],7)
+ }).join('');
+ $('attachments').textContent=ink.length?plural(ink.length,'stroke')+' · '+([...new Set(ink.flatMap(x=>x.targets))].join(', ')||'unassigned'):'Enter to send · Shift + Enter for a new line';
+ $('undo').disabled=$('clear').disabled=!ink.length;$('pen').disabled=!(draft()||current())||view==='iso'||mode==='replay'
+}
+function point(e){
+ const b=$('drawing').getBoundingClientRect(),clamp=v=>Math.round(Math.min(1,Math.max(0,v))*10000)/10000;
+ const u=clamp((e.clientX-b.left)/b.width),v=clamp((e.clientY-b.top)/b.height);
+ if(pen.points.length<240)pen.points.push([u,v]);
+ const x=840*u,y=840*v;
+ for(const box of boxes)if(x>=box.x-6&&x<=box.u+6&&y>=box.y-6&&y<=box.v+6&&!pen.targets.includes(box.id))pen.targets.push(box.id);
+ trace()
+}
+$('drawing').onpointerdown=e=>{
+ if(!(draft()||current())||view==='iso'||mode==='replay'||loading||pen||e.button!==0)return;
+ if(ink.length&&(ink[0].preview||ink[0].revision)!==displayKey()){showError('Clear old marks first or restore R'+ink[0].revision+'.');return}
+ if(ink.length>=16){showError('Up to 16 strokes per message.');return}
+ if(e.isTrusted)$('drawing').setPointerCapture(e.pointerId);
+ resetChoice();activePointer=e.pointerId;
+ const q=draft();if(q)pinned=q;
+ pen={revision:q?q.parent:data.active,...(q?{preview:q.key}:{}),view,color,points:[],targets:[]};ink.push(pen);point(e)
+};
+const isDrawing=e=>pen&&activePointer===e.pointerId;
+$('drawing').onpointermove=e=>{if(isDrawing(e))point(e)};
+$('drawing').onpointerup=e=>{if(isDrawing(e)){point(e);pen=null;activePointer=null}};
+$('drawing').onpointercancel=$('drawing').onlostpointercapture=e=>{
+ if(isDrawing(e)){ink.pop();dropMarks()}
+};
+$('pen').onclick=()=>{color=({orange:'mint',mint:'red',red:'orange'})[color];$('swatch').style.background=colors[color]};
+function dropMarks(){resetChoice();if(!ink.length)pinned=null;pen=null;activePointer=null;refresh()}
+$('undo').onclick=()=>{ink.pop();dropMarks()};$('clear').onclick=()=>{ink=[];dropMarks()};
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;draw()});
+document.addEventListener('keydown', e => {
+ if (e.key.toLowerCase() !== 'z' || e.ctrlKey === e.metaKey || e.shiftKey || e.altKey) return;
+ if (e.target.closest?.('input,textarea,[contenteditable]')) {
+  if (e.ctrlKey) { e.preventDefault(); document.execCommand('undo'); }
+  return;
+ }
+ if (ink.length) { e.preventDefault(); if (!e.repeat) $('undo').click(); }
+});
+function answer(text){
+ const lines=String(text).trim().replace(/\r\n/g,'\n').split('\n');
+ const inline=s=>esc(s).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\x60([^\x60]+)\x60/g,'<code>$1</code>').replace(/^[-*] /,'• ');
+ const tableLine=s=>(s||'').trim().replace(/^\\\|/,'|');
+ const cells=s=>tableLine(s).replace(/^\||\|$/g,'').split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,'|'));
+ const next=i=>{while(i<lines.length&&!lines[i].trim())i++;return i};
+ let result=[];
+ for(let i=0;i<lines.length;i++){
+  const fence=lines[i].match(/^(\x60{3,}|~{3,})/);
+  if(fence){
+   const code=[];while(++i<lines.length&&!lines[i].startsWith(fence[1]))code.push(lines[i]);
+   result.push('<pre><code>'+esc(code.join('\n'))+'</code></pre>');continue;
+  }
+  const heading=lines[i].match(/^(#{1,6})\s+(.+)$/);
+  if(heading){
+   const h='h'+Math.max(2,heading[1].length);
+   result.push('<'+h+'>'+inline(heading[2])+'</'+h+'>');continue;
+  }
+  const j=next(i+1), sep=cells(lines[j]);
+  if(tableLine(lines[i]).startsWith('|')&&sep.length===cells(lines[i]).length&&sep.every(c=>/^:?-{3,}:?$/.test(c))){
+   const row=(s,tag)=>'<tr>'+cells(s).map((x,k)=>{
+    const col=sep[k]||'',align=col.endsWith(':')?(col.startsWith(':')?'center':'right'):'left';
+    return '<'+tag+' style="text-align:'+align+'">'+inline(x)+'</'+tag+'>'
+   }).join('')+'</tr>';
+   let table='<table>'+row(lines[i],'th');i=j;
+   while(tableLine(lines[next(i+1)]).startsWith('|')){i=next(i+1);table+=row(lines[i],'td')}
+   result.push(table+'</table>')
+  }else result.push(inline(lines[i]));
+ }
+ return result.join('\n')
+}
+const plural=(n,unit)=>n+' '+unit+(n===1?'':'s');
+function refresh(){
+ const quick=draft(),r=quick||current(),ts=data.turns||[],live=busy(),atBottom=$('history').scrollTop+$('history').clientHeight>=$('history').scrollHeight-45;
+ for(const key of ['threads','fresh','storage','engine'])$(key).disabled=live||loading;
+ const canQueue=last()?.status==='running'&&mode!=='replay';
+ $('send').disabled=loading||submitting||!!data.queued||(live&&!canQueue);
+ $('send').textContent=data.queued?'Queued':canQueue?'Queue ↑':'Send ↑';
+ $('waiting').hidden=!data.queued;$('next').textContent=data.queued?'Queued · '+data.queued.request.text:'';
+ $('compare').disabled=live||loading||exporting()||!ts.length;$('compare').title=exporting()?'Replay becomes available after export':'Replay CAD revisions';$('stop').hidden=!live||mode==='replay';$('stop').disabled=loading||last()?.status!=='running';
+ $('files').disabled=!ts.length;$('attachments').hidden=live;$('working').hidden=!live;
+ $('working').textContent=mode==='replay'?'Rendering STEP views…':live&&last()?.status==='running'?(last().progress||'Working')+' · '+last().calls.length+' tools':'Sending through MCP…';
+ const title=name=>name.startsWith('design_')?'Design · '+new Date(Number(name.slice(7))).toLocaleString():name;
+ $('threads').innerHTML=[...new Set([thread,...(data.conversations||[])])].map(name=>'<option value="'+esc(name)+'">'+esc(name===thread&&!ts.length?'New Design':title(name))+'</option>').join('');
+ const selected=$('opponent').value;
+ $('opponent').innerHTML='<option value="">This design only</option>'+(data.conversations||[]).filter(n=>n!==thread).map(n=>'<option value="'+esc(n)+'">'+esc(title(n))+'</option>').join('');
+ if((data.conversations||[]).includes(selected)&&selected!==thread)$('opponent').value=selected;
+ $('opponent').disabled=live||loading||!ts.length;
+ $('threads').title=thread;$('storage').title=data.storage||'Choose folder';
+ $('stepList').innerHTML=data.revisions?.length?[{id:0},...data.revisions].map(v=>'<button data-revision="'+v.id+'" '+(live||loading?'disabled':'')+' class="'+((data.active||0)===v.id?'active':v.passed||!v.id?'':'bad')+'">'+(v.id?'R'+v.id+' · '+labels[v.parameters.vendor]+(v.passed?' ✓':' ×'):'KitBot')+'</button>').join(''):'';
+ $('stepList').querySelectorAll('button').forEach(b=>b.onclick=()=>restore(+b.dataset.revision));
+ if(r){
+   const checks=r.plan.checks.concat(r.audit?[r.audit]:[]),ok=checks.every(c=>c.ok),gap=checks.find(c=>c.name==='Battery service corridor').value;
+   if(quick){
+    const risk=gap<8;
+    const verdict=gap<0?'Removal path overlaps':risk?'Below 8 mm target':'Exact fit pending';
+    $('checks').innerHTML='<div class="row"><b>'+labels[r.parameters.vendor]+' · '+r.plan.holes.length+' bores · '+(gap<0?'Overlap risk':gap+' mm estimated gap')+'</b><strong class="'+(risk?'bad':'')+'">'+verdict+'</strong></div><small>From catalog measurements · Frame, fasteners and steering clearance still require checks.</small>';
+   }else $('checks').innerHTML='<div class="row"><b>R'+r.id+' · '+r.plan.holes.length+' bores · '+gap+' mm service gap</b><strong class="'+(ok?'':'bad')+'">'+(ok?writingLabel(r):'Needs revision')+'</strong></div><details><summary>Fit checks and revision notes</summary><p>'+esc(r.why)+'</p><ul>'+checks.map(c=>'<li class="'+(c.ok?'':'bad')+'">'+esc(c.name)+' '+esc(c.value)+' · '+esc(c.detail)+'</li>').join('')+'</ul></details><small>Tray shown as reserved space. Supports, upper structure, loads and motion remain unverified.</small>';
+ }else $('checks').innerHTML='<b>KitBot drivetrain study</b><p>Ask for a swerve layout or an inspection. Drag to mark the local preview as soon as it appears.</p><small>Files are stored in '+esc(data.storage||'the chosen Studio folder')+'. Allow time for the first CAD download.</small>';
+ const motion=(m,rows,turn)=>{
+  const rev=rows.find(x=>x.move),check=rev?.plan.checks.find(c=>c.name==='Battery translation');
+  const gap=(rev||turn.preview).plan.checks.find(c=>c.name==='Battery service corridor');
+  const status=turn.apply_error?'CAD check failed':check?check.occurrences+' parts measured · '+(rev.passed?'Static checks passed':'Needs revision'):turn.status==='running'?'Checking CAD in the background':'Move unverified';
+  const review=turn.status==='running'?'Review in progress':turn.reviewed?'Review complete':'Review unconfirmed';
+  return '<div class="activity motion"><b>Battery · '+m.mm+' mm '+(m.direction==='center'?'toward frame center':m.direction)+'</b><p>'+status+'</p><small>Removal gap · <strong>'+gap.value+' mm</strong>'+(rev?'':' estimated')+' · '+review+'</small></div>'
+ };
+ const slide=quick?'<div class="activity"><b>'+labels[quick.parameters.vendor]+' · Local preview</b><p>'+(quick.plan.checks.find(c=>c.name==='Battery service corridor').value<0?'The estimated battery removal path is obstructed. Mark the area to guide the next edit.':'Using the current battery position and the new mounting pattern. You can mark this view now.')+'</p></div>':'';
+ const before=$('history').scrollTop;
+ $('history').innerHTML=ts.length?ts.map((a,i)=>{
+  const rows=data.revisions.filter(v=>v.turn===a.id);
+  return '<article><div class="bubble">'+esc(a.text)+(a.ink.length?'<br><button data-mark="'+i+'" '+(live?'disabled':'')+'>Show '+plural(a.ink.length,'stroke')+(a.ink[0]?.preview?' on preview':' on R'+(a.ink[0]?.revision||0))+'</button>':'')+'</div>'+(a.preview?.move?motion(a.preview.move,rows,a):quick&&a.preview?.key===quick.key?slide:'')+'<small>'+esc(({'gpt-6.3-astra':'GPT-6.3 Astra','claude-opus-5-5':'Claude Opus 5.5'})[a.model]||a.model)+' · '+plural(a.calls.length,'MCP call')+' · '+plural(rows.length,'revision')+(a.seconds?' · '+a.seconds.toFixed(1)+' s':'')+'</small><div class="answer '+(a.status==='blocked'?'bad':'')+'">'+answer(a.status==='cancelled'?'Stopped':a.reply||a.progress||a.status)+'</div>'+filesFor(rows)+'</article>'
+ }).join(''):'<small>NEW DESIGN &nbsp; / &nbsp; 2026 KITBOT</small><h2>What would you change?</h2><p>Start with the FIRST assembly. Choose a model and send a request below. Each revision stays in this conversation, even when you change models.</p><p>Try WCP X2i, then ask for a REV swap. Choose the demo above to see two recorded runs.</p><small>Uses the selected CLI sign-in. Your messages, marker points, recent conversation and requested CAD measurements go to that provider. Check your plan limits.</small>';
+ if(data.queued)$('history').insertAdjacentHTML('beforeend','<article><div class="bubble">'+esc(data.queued.request.text)+'</div>'+(data.queued.preview?.move?'<small>Battery move queued · '+data.queued.preview.move.mm+' mm</small>':quick&&data.queued.preview?.key===quick.key?slide:'')+'<small>Queued · '+esc(data.queued.request.provider)+'</small></article>');
+ $('history').querySelectorAll('[data-retry]').forEach(b=>b.onclick=async()=>{b.disabled=true;const res=await rpc('retry',{revision:+b.dataset.retry});showError(res.error);await sync()});
+ $('history').querySelectorAll('[data-file]').forEach(b=>b.onclick=async()=>showError((await rpc('files',{revisionFolder:b.dataset.file})).error));
+ $('history').querySelectorAll('[data-mark]').forEach(b=>b.onclick=()=>{const a=ts[+b.dataset.mark];if(a.ink[0].preview){pinned=ts.find(t=>t.preview?.key===a.ink[0].preview)?.preview;ink=structuredClone(a.ink);view=ink[0].view;refresh()}else restore(a.ink[0].revision,a.ink)});
+ $('history').scrollTop=atBottom||!ts.length?$('history').scrollHeight:before;
+ draw()
+}
+async function sync(){
+ const token=++opened;clearTimeout(watch);
+ const result=await rpc('history');
+ if(token!==opened)return;
+ if(result.error){showError(result.error);loading=false}
+ else if(!result.busy&&result.thread===thread){
+   if(data.active!==result.active){
+     if(ink.length&&!ink[0].preview&&ink[0].revision!==result.active){
+       pen=null;showError('New revision. Marks stay with R'+ink[0].revision+'. Queue feedback while this turn is active, or restore the marked revision afterward.')
+     }
+     if(!data.revisions&&result.iso&&!result.turns?.some(t=>t.status==='running'))view='iso'
+   }
+   if(pinned&&!result.turns.some(t=>t.preview?.key===pinned.key)&&result.queued?.preview?.key!==pinned.key){pinned=null;pen=null;ink=[]}
+   data=result;loading=false
+ }
+ refresh();
+ if(busy()||result.busy||exporting())watch=setTimeout(sync,result.busy?120:350)
+}
+async function restore(revision,strokes=[]){
+ if(busy()||loading)return;
+ resetChoice();pinned=null;loading=true;refresh();const response=await rpc('restore',{revision});
+ showError(response.error);await sync();
+ if(!response.error){ink=structuredClone(strokes.length?strokes:ink.filter(l=>!l.preview&&l.revision===revision));if(ink.length)view=ink[0].view;draw()}
+}
+function openThread(name){resetChoice();
+ $('editEngine').value='';
+ pinned=null;thread=name||'design_'+Date.now();data={};view='top';ink=[];pen=null;loading=true;
+ try{localStorage.setItem('studio.last',thread)}catch{}
+ $('message').value='';showError('');refresh();sync()
+}
+async function send(text){
+ if($('send').disabled||loading||!text.trim())return;
+ const replay=/^\/(movie|compare|first5|moves|arrows)(\s|$)/.test(text.trim()),queue=last()?.status==='running';
+ if(queue&&replay){showError('Wait for this message to finish before making a replay.');return}
+ resetChoice();const payload={text:text.trim(),ink:replay?[]:ink,queue};
+ const saved=pinned;if(!replay){$('message').value='';ink=[];pinned=null;pen=null}
+ if(queue)submitting=true;
+ else{mode=replay?'replay':'chat';pending=true}
+ showError('');refresh();clearTimeout(watch);watch=setTimeout(sync,300);
+ const result=await rpc(route(),payload);
+ if(queue)submitting=false;
+ else{pending=false;mode=''}
+ clearTimeout(watch);
+ if(result.error||result.status==='clarify'){
+   showError(result.error);
+   if(!replay&&!$('message').value){$('message').value=payload.text;ink=payload.ink;pinned=saved;if(result.status==='clarify')chooseDirection(result)}
+ }else if(result.report)showError('Saved '+(result.movie||result.report));
+ await sync();$('history').scrollTop=$('history').scrollHeight
+}
+$('withdraw').onclick=async()=>{
+ const draft=data.queued?.request,result=await rpc('unqueue');
+ if(result.removed&&draft&&!$('message').value){
+   $('message').value=draft.text;
+   if(!ink.length||pinned?.key===data.queued?.preview?.key){
+    ink=structuredClone(draft.ink);pinned=ink[0]?.preview?data.turns.find(t=>t.preview?.key===ink[0].preview)?.preview:null;
+    if(ink.length)view=ink[0].view;
+   }
+ }
+ showError(result.error);await sync()
+};
+$('composer').onsubmit=e=>{e.preventDefault();send($('message').value)};
+$('message').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send($('message').value)}};
+$('stop').onclick=async()=>{$('stop').disabled=true;const result=await rpc('cancel');showError(result.error);await sync()};
+$('threads').onchange=e=>openThread(e.target.value);$('fresh').onclick=()=>openThread();
+$('arrowBoard').onclick=()=>{if((busy()||ink.length||$('message').value.trim())&&!confirm('Open the assembly editor? Active turns will continue. Unsent text and markers will be cleared.'))return;location.href='assembly.html'};
+$('moveDemo').onclick=()=>rpc('moveDemo');
+$('moveChip').onclick=()=>{resetChoice();$('message').value='Move it two inches.';$('message').focus()};
+$('message').oninput=resetChoice;
+$('quickDemo').onclick=()=>rpc('first5');$('sample').onclick=()=>rpc('recording');$('files').onclick=()=>rpc('files');
+$('storage').onclick=async()=>{if((await rpc('storage')).changed)openThread()};
+$('compare').onclick=()=>send('/compare '+thread+' '+$('opponent').value);
+document.querySelectorAll('[data-template]').forEach(b=>b.onclick=()=>{resetChoice();$('message').value=templates[+b.dataset.template];$('message').focus()});
+let initial;try{initial=localStorage.getItem('studio.last')}catch{}
+openThread(/^[A-Za-z0-9_-]{1,64}$/.test(initial||'')?initial:null);
+</script></body></html>

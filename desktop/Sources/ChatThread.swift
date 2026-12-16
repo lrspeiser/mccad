@@ -31,13 +31,9 @@ struct ChatBubble: View {
     var mine = false
     var reuse: (() -> Void)?
 
-    private var bodyText: Text {
-        if !mine, text.contains("**"),
-           let formatted = try? AttributedString(markdown: text,
-                options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
-            return Text(formatted)
-        }
-        return Text(verbatim: text)
+    @ViewBuilder private var bodyText: some View {
+        if mine && !text.contains("\n") { Text(verbatim: text) }
+        else { ChatMarkdown(text) }
     }
 
     var body: some View {

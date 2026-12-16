@@ -260,6 +260,8 @@ final class CADChatState: ObservableObject {
     @Published private(set) var planAccount: CADChatPlanAccount?
     @Published var planModel = ""
     @Published var draft = ""
+    @Published var placement: JSONObject?
+    var canvasContext: ((CADProjectKey) -> JSONObject?)?
 
     private var process: Process?
     private let desktopDirectory: URL
@@ -444,11 +446,14 @@ final class CADChatState: ObservableObject {
 
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
+        let canvas = canvasContext?(history.key)
+        if let canvas { context["canvas"] = canvas }
+        if let placement { context["placement"] = placement }
         if let prior=history.flowStudies?.last { context["goal_handle"]=prior.handle }
         if let base = history.revision { context["base"] = base }
         if let viewing { context["viewed_run"] = viewing }
-        if let part = selected ?? history.selection { context["selection"] = part }
-        if let topology = edge ?? (selected == nil ? history.topology : nil) {
+        if let part = selected ?? (canvas == nil ? history.selection : nil) { context["selection"] = part }
+        if let topology = edge ?? (selected == nil && canvas == nil ? history.topology : nil) {
             context["topology"] = topology.context
         }
         var messages = history.messages
@@ -538,7 +543,8 @@ final class CADChatState: ObservableObject {
     func showTrace() {
         guard let id = history.traceID,
               id.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else { return }
-        let file = desktopDirectory.appendingPathComponent("traces/" + id + ".jsonl")
+        let traces = placement == nil ? desktopDirectory : AppPaths.workspace.appendingPathComponent("desktop")
+        let file = traces.appendingPathComponent("traces/" + id + ".jsonl")
         NSWorkspace.shared.activateFileViewerSelecting([file])
     }
 
@@ -604,6 +610,11 @@ final class CADChatState: ObservableObject {
         let child = Process()
         child.executableURL = executable
         child.arguments = ["--chat"]
+        if placement != nil {
+            var environment = ProcessInfo.processInfo.environment
+            environment["MCCAD_STUDIO_DIR"] = DesignStudio.Bridge.storageLocation.path
+            child.environment = environment
+        }
         let input = Pipe()
         let output = Pipe()
         child.standardInput = input

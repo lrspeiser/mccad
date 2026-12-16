@@ -146,7 +146,7 @@ final class WorkflowState: ObservableObject {
     @Published var pictureDraft: PictureDraft?
     @Published var error: String?
 
-    private var key: CADProjectKey?
+    private(set) var key: CADProjectKey?
     private var lastData: Data?
 
     func open(_ project: CADProjectKey) {

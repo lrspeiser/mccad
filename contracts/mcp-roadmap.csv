@@ -139,6 +139,8 @@ workflow_link_evidence,available,Current,Project,write,APP-03,Link verified CAD 
 workflow_decision,available,Current,Project,write,APP-03,Ask one question after CAD and record the user's answer.
 project_parts,available,Current,Sourcing,read,BUY-02,Read CAD parts and refresh exact storefront offers for a signed result.
 workflow_activity_append,available,Current,Project,write,APP-03,Link an external agent update and signed CAD to project chat.
+make_action,available,Current,Delivery,local,REL-01,Compare piece counts with requirements and export STL from a saved STEP result or occurrence.
+placement_action,available,Current,Viewer,local,APP-03,Explore STEP placements and check linear motion or plan wire connections on the current board.
 workflow_focus,available,Current,Viewer,local,APP-03,Open a workflow panel on the connected Mac.
 project_timeline,available,Current,Project,read,APP-03,Read checkpoints options workflow changes and accepted revisions.
 engineering_review,available,Current,Engineering,variant,APP-03 OPT-01,"Compare signed CAD revisions and inspect measured checks, electrical plans, power cases and terrain assumptions."
@@ -184,6 +186,10 @@ video_inspect,available,Current,Design studies,artifact,OPT-01,"Get timestamped 
 video_track,available,Current,Design studies,artifact,OPT-01,"Follow products and compare travel with STEP"
 video_replay,available,Current,Design studies,artifact,OPT-01,"Render annotated evidence from a tracking run"
 robot_video_review,available,Current,Design studies,read,OPT-01,"Review timed video annotations"
+kitbot_trial,available,Current,Design studies,read,OPT-01,"Read a KitBot challenge, check a proposal or solve the measured grid."
+studio_chat,available,Current,Design studies,variant,OPT-01,"Send one user message with optional marker strokes to a signed-in model through scoped McCAD tools."
+studio_history,available,Current,Design studies,read,OPT-01,"Read chat turns, tool timings and revision history."
+studio_control,available,Current,Design studies,variant,OPT-01,"Stop a turn, withdraw queued feedback, retry an export or restore a revision."
 robot_hybrid_study,available,Current,Design studies,artifact,OPT-01,"Generating and comparing intake swaps"
 robot_hybrid_export,available,Current,Design studies,artifact,OPT-01,"Rebuilding a cross-team hybrid from source CAD"
 robot_compare,available,Current,Design studies,artifact,OPT-01,"Comparing robot hardware and hybrid candidates"

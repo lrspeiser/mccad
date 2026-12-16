@@ -1,0 +1,8 @@
+{
+  "model": "gpt-6.3-astra",
+  "mode": "CLI \u00b7 xhigh",
+  "seconds": 9.001,
+  "utc": "2026-12-15T17:31:53.739394+00:00",
+  "prompt_sha256": "9b68b15ec22266aea2d8e6e95fbcd1192e88d9c3f71e703b090f9521165b748d",
+  "response": "{\"x\":80,\"z\":80,\"i\":0,\"j\":4,\"gap\":3.76,\"why\":\"The minimum feasible offsets give a 93.29 mm pickup height and 120.77 mm bridge span, with holes 0 and 4 maximizing separation at 50.80 mm.\"}"
+}

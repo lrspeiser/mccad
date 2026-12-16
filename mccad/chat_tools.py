@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 
 from mcp.server.fastmcp import FastMCP
-from pydantic import Field, model_validator
+from pydantic import Field, JsonValue, model_validator
 
 from .api import WORKER_PROGRESS, outputs
 from .assembly_edit import Handle
@@ -90,7 +90,41 @@ from .tolerance import tolerance_evaluate as evaluate_tolerances
 from .validation import Strict
 
 
+class Placement(Strict):
+    thread: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+    sha: Sha
+    revision: int = Field(ge=0)
+    target: str | None = Field(default=None, max_length=200)
+
+
+class Canvas(Strict):
+    """Informational snapshot only. Never used to resolve a file, tool scope or mutable target."""
+
+    panel: Literal[
+        "files",
+        "design",
+        "options",
+        "simulate",
+        "checks",
+        "electrical",
+        "parts",
+        "make",
+        "history",
+        "collapsed",
+    ]
+    editor: Literal["design", "assembly"]
+    visible: dict[str, JsonValue]
+
+    @model_validator(mode="after")
+    def bounded(self):
+        if len(self.model_dump_json().encode()) > 32768:
+            raise ValueError("Canvas context is too large")
+        return self
+
+
 class Context(Strict):
+    canvas: Canvas | None = Field(default=None, exclude_if=lambda value: value is None)
+    placement: Placement | None = Field(default=None, exclude_if=lambda value: value is None)
     goal_handle: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
     project: Project
     branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
@@ -101,6 +135,10 @@ class Context(Strict):
 
     @model_validator(mode="after")
     def topology_scope(self):
+        if self.canvas and (self.canvas.editor == "assembly") != bool(self.placement):
+            raise ValueError("Attach only the canvas for this editor")
+        if self.placement and any((self.base, self.viewed_run, self.selection, self.goal_handle)):
+            raise ValueError("A STEP conversation cannot include another project's CAD context")
         if self.topology and (self.base is None or self.topology.occurrence != self.selection):
             raise ValueError("Attach the edge and its accepted occurrence on the same revision")
         return self
@@ -177,6 +215,15 @@ def turn_path(turn: str) -> Path:
 def profile(path: Path):
     context = Context.model_validate_json((path / "context.json").read_bytes())
     server = FastMCP("mccad-review")
+    if pin := context.placement:
+        from .studio.board import inspect_placement
+
+        @server.tool()
+        def placement_inspect(cursor: int = 0, search: str = "") -> dict[str, object]:
+            """Read this STEP's saved placement bounds, current selection and 20 matching parts."""
+            return inspect_placement(pin, cursor, search)
+
+        return server
 
     @server.tool()
     def design_schema() -> dict[str, object]:

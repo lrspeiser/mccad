@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Outpace · KitBot | First five seconds</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09131e;color:#edf4fd;--dim:#a3b6ca;--mint:#72dfc9;--line:#2b4054;font:15px/1.35 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1800px;margin:auto;padding:2vw}
+header,nav,.row,.metrics,footer,#scrub,.brand,.links{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;margin-bottom:16px}
+.brand{color:var(--mint);font-weight:800;font-size:21px;letter-spacing:-.6px}
+.brand:before{content:"";width:22px;height:16px;border-top:5px solid;border-bottom:5px solid;transform:skew(-24deg);background:linear-gradient(transparent 36%,currentColor 36% 65%,transparent 65%)}
+small,.brand span{color:var(--dim);letter-spacing:1.5px;font-size:12px;font-weight:600;text-transform:uppercase}
+.brand span{border-left:1px solid #3f5468;padding-left:14px}
+button{background:#142438;color:#d8e6f2;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer;font-size:14px;font-weight:550}
+button.selected,button:hover{color:var(--mint);border-color:var(--mint);background:#113036}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,2.2vw,40px);letter-spacing:-.8px}
+h2{font-size:clamp(17px,1.3vw,23px);letter-spacing:-.4px}
+#context{color:var(--dim);font-size:clamp(14px,1.05vw,18px);margin-top:3px}
+.row{justify-content:space-between}
+#clock{font:650 36px ui-monospace,monospace;color:var(--mint);letter-spacing:-1px}#clock span{color:var(--dim);font-size:19px}
+#scrub{margin:13px 0 16px}input{flex:1;accent-color:var(--mint);cursor:pointer}
+#play{min-width:104px;background:var(--mint);color:#082029}
+#duel{display:grid;grid-template-columns:1fr 1fr;gap:1.2vw}
+article{background:#122235;border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}
+article>.row{padding:13px 16px}
+.figure{position:relative;background:#0d1725;aspect-ratio:1310/820;cursor:zoom-in;display:grid;place-items:center;width:100%;border:none;padding:0;border-radius:0}
+.figure img{display:block;width:100%;height:auto;position:absolute;inset:0}
+.figure img:not([src]){display:none}
+.timings{display:flex;gap:1em;color:var(--dim);font-size:clamp(12px,.95vw,16px)}
+.timings b{color:var(--mint);font-weight:650}
+.timings span+span b{color:#ffbe7c}
+.metrics{justify-content:space-between;gap:6px;padding:12px 16px 13px;color:var(--dim);font-size:clamp(12px,.9vw,15px);border-top:1px solid var(--line)}
+.metrics b{color:#f2f6fa;font-weight:600;margin-left:4px}
+.links{padding:0 15px 14px;gap:7px;flex-wrap:wrap}
+.links button{font-weight:500;font-size:13px;padding:5px 9px}
+footer{justify-content:space-between;color:var(--dim);margin-top:16px;font-size:14px}
+footer b{color:#ffc382;font-weight:550}
+#details{font-size:14px;color:var(--dim);padding:16px 0;max-width:970px;line-height:1.55}
+summary{cursor:pointer;color:var(--mint)}
+#details p{margin-top:7px}
+dialog{padding:6px;border:1px solid var(--line);border-radius:12px;background:#0d1725;color:white;max-width:98vw;max-height:98vh}dialog::backdrop{background:#000d}
+dialog img{width:min(150vh,94vw);cursor:zoom-out;display:block}
+dialog .row{padding:3px 10px 8px}
+.film main{padding:24px 32px}
+.film #details,.film .links,.film #scrub,.film nav,.film .web{display:none}
+.film #duel{margin-top:19px}.film header{margin-bottom:12px}
+.film footer{font-size:17px}.film .metrics{font-size:16px}
+.film .timings{font-size:17px}.film .row h2{font-size:22px}
+#chapter{font-weight:550;color:var(--dim)}
+#track{height:4px;margin-top:17px;background:#1c3044;display:none}.film #track{display:block}
+#bar{height:100%;background:var(--mint);width:0}
+@media(max-width:1180px){.metrics,.timings{flex-wrap:wrap}article>.row{align-items:flex-start;flex-direction:column;gap:4px}.metrics div{min-width:40%}}
+@media(max-width:800px){#duel{grid-template-columns:1fr}main{padding:15px}header,footer{align-items:flex-start;flex-direction:column}#clock{font-size:21px;white-space:nowrap}#clock span,#chapter{display:none}nav{gap:6px}nav button{padding:6px 8px}#scrub{flex-wrap:wrap}#play{min-width:70px}}
+</style>
+<main>
+<header><div class="brand">Outpace <span>KitBot &nbsp; / &nbsp; First five seconds</span></div><nav><button id="wcp">01 &nbsp; WCP X2i</button><button id="rev">02 &nbsp; REV MAXSwerve</button></nav><div id="chapter"></div></header>
+<div class="row"><div><h1 id="title"></h1><p id="context"></p></div><div id="clock"></div></div>
+<div id="track"><div id="bar"></div></div>
+<div id="scrub"><button id="play">▶ Play</button><input id="time" type="range" min="0" max="5000" step="1" value="0" aria-label="Elapsed milliseconds"><button id="first">First layout</button><button id="mark">First ink</button></div>
+<section id="duel"></section>
+<footer><div><b>Orange ink</b> comes from a test user. The stroke was undone before the next prompt.</div><div id="note"></div></footer>
+<details id="details"><summary>How to read the timing</summary>
+<p>Choose a request and drag the slider, or click either view to enlarge it. Each column shows original WebKit captures of Outpace during one run. The clock starts at Send or Queue in an open window. Capture begins with the first preview frame. Identical frames are held until the display changes.</p>
+<p>Layout is the first captured frame of the tentative local layout. Ink is the time the marker accepted the first stroke on the intended part. The First ink button seeks to a frame where both marks are visible. Buttons below each view open later CAD revisions independently of the clock.</p>
+<p>The same two text prompts went through Studio over MCP with cached CAD imports. The REV request entered a single queue slot as soon as the WCP layout passed. You can draw while waiting. Another message can go through when that slot clears. All times include any queue delay. CAD times indicate static checks. STEP time includes export and readback. Physical fit, fasteners and steering motion still need verification.</p></details>
+</main>
+<dialog id="zoom"><div class="row"><h2 id="caption"></h2><button id="close">Close</button></div><img id="big" alt="Full Outpace view"></dialog>
+<script>
+const lanes=__RECORDING__;
+const $=id=>document.getElementById(id);
+const label={'gpt-6.3-astra':'GPT-6.3 Astra','claude-opus-5-5':'Claude Opus 5.5','auto':'Gemini'};
+let chapter=-1,ms=0,playing=false,start=0;
+function stop(){playing=false;$('play').textContent='▶ Play'}
+function show(title,src){if(!src)return;stop();$('big').src=src;$('caption').textContent=title;$('zoom').showModal()}
+function change(i){
+ chapter=i;
+ $('title').textContent=i?'Switch the modules to REV MAXSwerve':'Convert the KitBot to WCP X2i';
+ $('context').textContent=i?'The preview keeps each revised battery position and changes the mounting pattern.':'The local preview flags a possible overlap in the battery removal path.';
+ $('chapter').textContent=i?'02  /  From Queue':'01  /  From Send';
+ $('note').textContent=i?'REV is queued. Draw now and send when the slot clears.':'Drag to mark the layout while the model checks fit.';
+ $('wcp').classList.toggle('selected',!i);$('rev').classList.toggle('selected',!!i);
+ $('duel').replaceChildren();
+ lanes.forEach((v,j)=>{
+  const t=v[i],model=label[t.model]||'Selected model',node=document.createElement('article');
+  node.innerHTML='<div class="row"><h2>'+model+'</h2><div class="timings"><span>Layout <b>'+t.preview+' ms</b></span><span>Ink <b>'+t.ink+' ms</b></span></div></div><button class="figure"><span>Waiting for first layout</span><img id="frame'+j+'" alt="Captured Studio chat and CAD workspace"></button><div class="metrics">'+
+   [['First CAD',t.first.toFixed(1)+' s'],['Passed',t.pass.toFixed(1)+' s'],['Attempts',t.attempts],['STEP ready',t.ready.toFixed(1)+' s']].map(([s,x])=>'<div>'+s+'<b>'+x+'</b></div>').join('')+'</div><div class="links"><small>Later CAD</small></div>';
+  node.querySelector('.figure').onclick=()=>show(model+' · '+(ms/1000).toFixed(3)+' s',$('frame'+j).getAttribute('src'));
+  for(const r of t.revisions){
+   const btn=document.createElement('button');
+   btn.textContent='R'+r.id+' · '+r.at.toFixed(1)+' s · '+(r.pass?'Passed':'Revise');
+   btn.onclick=()=>show(model+' · '+btn.textContent,r.screen);
+   node.querySelector('.links').append(btn)
+  }
+  $('duel').append(node)
+ })
+}
+function seek(time){
+ ms=Math.min(5000,Math.max(0,Math.round(time)));$('time').value=ms;
+ $('clock').innerHTML=(ms/1000).toFixed(3)+'<span> / 5 s</span>';
+ $('bar').style.width=(ms/50)+'%';
+ lanes.forEach((v,j)=>{
+  const f=v[chapter].frames.findLast(frame=>frame[0]<=ms),img=$('frame'+j);
+  if(!f){img.removeAttribute('src');delete img.dataset.at}
+  else if(+img.dataset.at!==f[0]){img.src=f[1];img.dataset.at=f[0]}
+ })
+}
+function film(t){stop();let i=t>=5?1:0;if(i!==chapter)change(i);seek(1000*(t-5*i))}
+function tick(now){if(!playing)return;seek(now-start);if(ms>=5000){stop();return}requestAnimationFrame(tick)}
+function play(){if(playing){stop();return}playing=true;$('play').textContent='Pause';start=performance.now()-(ms>=5000?0:ms);requestAnimationFrame(tick)}
+$('play').onclick=play;
+$('time').oninput=e=>{stop();seek(e.target.value)};
+$('close').onclick=$('big').onclick=()=>$('zoom').close();
+for(const [id,i] of [['wcp',0],['rev',1]])$(id).onclick=()=>{stop();change(i);seek(0);play()};
+for(const [id,key] of [['first','preview'],['mark','stroke']])$(id).onclick=()=>{stop();seek(Math.max(...lanes.map(v=>v[chapter][key])))};
+change(0);seek(0);play();
+</script>
+</html>

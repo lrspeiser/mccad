@@ -215,9 +215,10 @@ class TracedSession(ClientSession):
 
 
 async def chat_turn(request: Prompt | EditPreview, command, args, respond=emit):
-    params = StdioServerParameters(
-        command=command, args=args, env={"MCCAD_OUT": os.getenv("MCCAD_OUT", "out")}
-    )
+    env = {"MCCAD_OUT": os.getenv("MCCAD_OUT", "out")}
+    if request.context.placement and "MCCAD_STUDIO_DIR" in os.environ:
+        env["MCCAD_STUDIO_DIR"] = os.environ["MCCAD_STUDIO_DIR"]
+    params = StdioServerParameters(command=command, args=args, env=env)
     async with stdio_client(params) as (reader, writer), TracedSession(reader, writer) as session:
         session.report_event = respond
         await session.initialize()
@@ -396,6 +397,19 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
     agent = isinstance(request, Prompt) and request.provider != "demo"
+    if pin := request.context.placement:
+        if not agent or request.workflow_review or request.candidate or request.answer_question:
+            raise ValueError("A STEP file supports inspection questions only")
+        from .studio.board import inspect_placement
+
+        inspect_placement(pin)
+        save(path, "context.json", request.context.model_dump())
+        if request.provider == "codex":
+            await codex_turn(request, path.resolve(), executable, emit)
+        else:
+            args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
+            await chat_turn(request, executable or sys.executable, [*args, request.turn])
+        return
     if agent:
         request = attach_current(request)
     save(path, "context.json", request.context.model_dump())

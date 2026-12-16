@@ -20,7 +20,7 @@ for size in 16 32 128 256 512; do
 done
 /usr/bin/iconutil -c icns "$iconset" -o "$app/Contents/Resources/OutpaceCAD.icns"
 if [[ "$identity" == "-" ]]; then
-    swiftc -O -swift-version 5 -target "arm64-apple-macos$mac_target" \
+    swiftc -j 4 -O -swift-version 5 -target "arm64-apple-macos$mac_target" \
         "$repo"/desktop/Sources/*.swift -o "$app/Contents/MacOS/McCAD"
     exit
 fi
@@ -33,7 +33,7 @@ if [[ -e "$framework" ]]; then
     exit 2
 fi
 mkdir -p "$frameworks"
-swiftc -O -swift-version 5 -target "arm64-apple-macos$mac_target" \
+swiftc -j 4 -O -swift-version 5 -target "arm64-apple-macos$mac_target" \
     -F "$sparkle" -framework Sparkle -Xlinker -rpath -Xlinker '@loader_path/../Frameworks' \
     "$repo"/desktop/Sources/*.swift -o "$app/Contents/MacOS/McCAD"
 cp -R "$sparkle/Sparkle.framework" "$framework"

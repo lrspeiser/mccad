@@ -2,10 +2,12 @@
 
 [Check a revised design](validation-cycle.md) covers saved specifications, review history, swept electrical branches, machining replay and desktop scene selection.
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 176 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 180 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
+| [Design Studio](design-studio.md) | `studio_chat`, `studio_history`, `studio_control` | Local stdio for chat, queued edits, marker strokes, revision history, background STEP status, retry, cancellation and replay. |
+| KitBot Lab | [`kitbot_trial`](kitbot.md) | Return the frozen task, check a model proposal or solve the grid without a provider call. |
 | Unlabeled assemblies | [`mechanism_recognize`, `mechanism_review`, `mechanism_video`](mechanisms.md) | Extend geometric hypotheses to confirmed motion with independent evidence. |
 | Picture reconstruction | [`image_trace`, `image_to_cad`](vision-and-robots.md) | Register oblique product photos and expose per-feature uncertainty. |
 | Feed interruptions | [`roller_recovery`, `roller_redesign`, `roller_replay`](roller-recovery.md) | Compare drive interventions, check guide fit and revisit a single trial. |
@@ -57,6 +59,24 @@ Use `engineering_review` on a signed result to inspect geometry changes, calcula
 Use `electromechanical_plan` to stage a connector move with the linked CAD, harness and electrical outputs. `electromechanical_commit` applies the signed package after explicit approval. Model-based CAD Chat can stage the same option in the attached project. [Synchronized electronics workflow](electromechanical.md)
 
 The app also uses a scoped MCP profile for an in-app turn. It exposes `design_schema`, `sketch_solve`, `revision_read`, `model_tree`, `feature_plan`, `project_configure`, `geometry_query`, `geometry_measure`, `reference_resolve`, `change_preview`, `assembly_tree`, `assembly_solve`, `motion_case_plan`, `motion_run`, `material_lookup`, `material_assign`, `mass_properties`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `drawing_plan`, `drawing_generate`, `fabrication_packet`, `release_preflight`, `mcad_ecad_check`, `harness_plan`, `simulation_export`, `joint_check`, `joint_compare`, `catalog_search`, `catalog_part_get`, `catalog_lock`, `bom_generate` `engineering_review` and `plate_preview`. The app pins the project and base revision for each turn. The user applies a signed preview directly in the pane.
+
+## Active desktop file
+
+Use `desktop_context` to read the editor, active panel, selection, preview, unread counts and highlighted changes. `workflow_focus` takes the active project and branch. Send `library` for the file switcher. Use `design`, `options`, `simulate`, `checks`, `electrical`, `parts`, `make` or `history` for a section. Legacy aliases `brief`, `exports` and `files` remain valid. The old `files` action opens Make. For a STEP use `viewport.placement_project` to focus a panel, and the thread and revision in `viewport.placement` for placement commands.
+
+The following MCP payloads use the local app's workspace. For authenticated HTTP on the local machine, POST the inner `request` object to `/v2/placements/action` or `/v2/make`. Replace example identifiers with returned values.
+
+```json
+{"name":"placement_action","arguments":{"request":{"thread":"board_example","command":{"op":"explore","revision":0,"target":"1.7","view":"front","range_mm":25,"gap_mm":1}}}}
+```
+
+Read `status` and `parts` before an edit. A `click` or `select` returns the selection token. Use `preview` with that token, the selected target and projected arrow coordinates. Use the resulting preview ID as `token` for `sweep`, `apply` or `undo`. A wire request uses `op=wire` and two instance IDs in `target` and `sink`, plus an optional `label`. Remove a connection with `unwire` and its wire ID. Refresh the file after external changes.
+
+```json
+{"name":"make_action","arguments":{"request":{"thread":"board_example","revision":0,"op":"stl","target":"1.7"}}}
+```
+
+For a saved native result replace the STEP thread, revision and target with `run` and `filename`. STL returns a signed artifact handle, file name, triangle count and units. To read stock send `op=inventory` and either the run or the board thread and revision. To set a count send `op=count` with the same scope, `item` from a returned row's `id` and integer `pieces`. Null clears the count. These two tools are local workspace operations. Team credentials cannot edit a Mac user's private placement board or inventory.
 
 ## Design studies
 
