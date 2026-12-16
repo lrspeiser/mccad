@@ -131,6 +131,10 @@ def emit(event, **payload):
             "done",
         }:
             trace.write(event, **payload)
+        elif event == "goal":
+            trace.write(
+                "goal", run=payload["study"]["run"], status=payload["study"]["summary"]["status"]
+            )
         elif event == "brief":
             trace.write("brief_updated")
         elif event == "questions":
@@ -463,11 +467,32 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     active = 0
     worker_message = None
 
+    study_path = path / "goal.json"
+    displayed = set()
+
+    def present_study():
+        if not study_path.is_file():
+            return
+        study = json.loads(study_path.read_text())
+        if study["run"] in displayed:
+            return
+        displayed.add(study["run"])
+        emit("goal", study=study)
+        if "checkpoint" in study:
+            emit("iteration", checkpoint=study["checkpoint"])
+        if "layout_error" in study:
+            emit("delta", text="Layout unavailable. " + study["layout_error"] + "\n")
+
     def respond(event, **payload):
         nonlocal attempted_cad, last_failure, active, worker_message
         if event == "tool_start":
             active += 1
         elif event == "tool_finish":
+            if (
+                payload.get("tool") in {"design_optimize", "decision_reconsider"}
+                and payload.get("outcome") == "completed"
+            ):
+                present_study()
             active = max(active - 1, 0)
             if not active:
                 worker_message = None
@@ -506,6 +531,14 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         return
     # Read the staged receipts, even if a provider failed to relay one of the tool results.
     options = [json.loads(item.read_text()) for item in sorted(path.glob("option-*.json"))]
+    if study_path.is_file():
+        present_study()
+        if not options and commentary:
+            emit(
+                "delta", text=commentary[-1] if request.provider == "codex" else "".join(commentary)
+            )
+        if not options:
+            return
     if options:
         status = [
             f"{option['label']} — "

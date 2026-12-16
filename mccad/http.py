@@ -16,6 +16,7 @@ from starlette.requests import Request as HTTPRequest
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
+from . import goals
 from .agent_sessions import (
     Handoff,
     SessionTool,
@@ -329,6 +330,19 @@ COMMANDS = {
     "/v2/eda/route": (RouteBoard, eda_route),
     "/v2/picture/trace": (ImageDesign, image_trace),
     "/v2/picture/preview": (ImagePreview, image_to_cad),
+    "/v2/goals/goal-define": (goals.GoalRequest, goals.goal_define),
+    "/v2/goals/goal-decompose": (goals.GoalRef, goals.goal_decompose),
+    "/v2/goals/system-model": (goals.GoalRef, goals.system_model),
+    "/v2/goals/architecture-generate": (goals.GoalPage, goals.architecture_generate),
+    "/v2/goals/architecture-combine": (goals.GoalCross, goals.architecture_combine),
+    "/v2/goals/flow-analyze": (goals.GoalChoice, goals.flow_analyze),
+    "/v2/goals/bottleneck-find": (goals.GoalChoice, goals.bottleneck_find),
+    "/v2/goals/sensitivity-analyze": (goals.GoalSweep, goals.sensitivity_analyze),
+    "/v2/goals/experiment-plan": (goals.GoalRef, goals.experiment_plan),
+    "/v2/goals/design-optimize": (goals.GoalRequest, goals.design_optimize),
+    "/v2/goals/decision-explain": (goals.GoalRef, goals.decision_explain),
+    "/v2/goals/decision-reconsider": (goals.Reconsider, goals.decision_reconsider),
+    "/v2/goals/goal-layout": (goals.GoalChoice, goals.goal_layout),
     "/v2/mechanisms/recognize": (MechanismScan, mechanism_recognize),
     "/v2/mechanisms/review": (MechanismQuery, mechanism_review),
     "/v2/mechanisms/video": (MechanismMovie, mechanism_video),

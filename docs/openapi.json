@@ -731,6 +731,630 @@
         }
       }
     },
+    "/v2/goals/goal-define": {
+      "post": {
+        "operationId": "goalDefine",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/goal-decompose": {
+      "post": {
+        "operationId": "goalDecompose",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/system-model": {
+      "post": {
+        "operationId": "systemModel",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/architecture-generate": {
+      "post": {
+        "operationId": "architectureGenerate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalPage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/architecture-combine": {
+      "post": {
+        "operationId": "architectureCombine",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalCross"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/flow-analyze": {
+      "post": {
+        "operationId": "flowAnalyze",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/bottleneck-find": {
+      "post": {
+        "operationId": "bottleneckFind",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/sensitivity-analyze": {
+      "post": {
+        "operationId": "sensitivityAnalyze",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalSweep"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/experiment-plan": {
+      "post": {
+        "operationId": "experimentPlan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/design-optimize": {
+      "post": {
+        "operationId": "designOptimize",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/decision-explain": {
+      "post": {
+        "operationId": "decisionExplain",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/decision-reconsider": {
+      "post": {
+        "operationId": "decisionReconsider",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reconsider"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/goals/goal-layout": {
+      "post": {
+        "operationId": "goalLayout",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/mechanisms/recognize": {
       "post": {
         "operationId": "mechanismRecognize",
@@ -11551,6 +12175,91 @@
         "title": "CamSetup",
         "type": "object"
       },
+      "Caps": {
+        "additionalProperties": false,
+        "properties": {
+          "mass_kg": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mass Kg"
+          },
+          "watts": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Watts"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cost"
+          },
+          "length_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Length Mm"
+          },
+          "width_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Width Mm"
+          },
+          "height_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Height Mm"
+          }
+        },
+        "title": "Caps",
+        "type": "object"
+      },
       "CatalogDevice": {
         "additionalProperties": false,
         "properties": {
@@ -15936,6 +16645,317 @@
           "key"
         ],
         "title": "GeometryRef",
+        "type": "object"
+      },
+      "Goal": {
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Title",
+            "type": "string"
+          },
+          "goal": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Goal",
+            "type": "string"
+          },
+          "item": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Item",
+            "type": "string"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/Mission"
+          },
+          "inlet": {
+            "items": {
+              "$ref": "#/components/schemas/Station"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Inlet",
+            "type": "array"
+          },
+          "storage": {
+            "items": {
+              "$ref": "#/components/schemas/Storage"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Storage",
+            "type": "array"
+          },
+          "transfer": {
+            "items": {
+              "$ref": "#/components/schemas/Station"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Transfer",
+            "type": "array"
+          },
+          "outlet": {
+            "items": {
+              "$ref": "#/components/schemas/Station"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Outlet",
+            "type": "array"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/Caps"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Evidence",
+            "type": "array"
+          },
+          "gap_mm": {
+            "default": 5,
+            "maximum": 500,
+            "minimum": 0,
+            "title": "Gap Mm",
+            "type": "number"
+          },
+          "seed": {
+            "default": 17,
+            "maximum": 2147483647,
+            "minimum": 0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "trials": {
+            "default": 24,
+            "maximum": 96,
+            "minimum": 8,
+            "title": "Trials",
+            "type": "integer"
+          },
+          "finalists": {
+            "default": 6,
+            "maximum": 12,
+            "minimum": 2,
+            "title": "Finalists",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title",
+          "goal",
+          "item",
+          "inlet",
+          "storage",
+          "transfer",
+          "outlet",
+          "assumptions"
+        ],
+        "title": "Goal",
+        "type": "object"
+      },
+      "GoalChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "pattern": "^[0-4][1-4](-[0-4][1-4]){3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Candidate"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "GoalChoice",
+        "type": "object"
+      },
+      "GoalCross": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "first": {
+            "pattern": "^[0-4][1-4](-[0-4][1-4]){3}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[0-4][1-4](-[0-4][1-4]){3}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "inherit": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Inherit",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "first",
+          "second",
+          "inherit"
+        ],
+        "title": "GoalCross",
+        "type": "object"
+      },
+      "GoalPage": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 40,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "GoalPage",
+        "type": "object"
+      },
+      "GoalRef": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "GoalRef",
+        "type": "object"
+      },
+      "GoalRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "study": {
+            "$ref": "#/components/schemas/Goal"
+          }
+        },
+        "required": [
+          "project",
+          "study"
+        ],
+        "title": "GoalRequest",
+        "type": "object"
+      },
+      "GoalSweep": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "pattern": "^[0-4][1-4](-[0-4][1-4]){3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Candidate"
+          },
+          "deliver_seconds": {
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 120,
+              "multipleOf": 0.25,
+              "type": "number"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Deliver Seconds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "deliver_seconds"
+        ],
+        "title": "GoalSweep",
         "type": "object"
       },
       "Grid": {
@@ -20494,6 +21514,121 @@
         "title": "MirrorLock",
         "type": "object"
       },
+      "Mission": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "default": "cycle",
+            "enum": [
+              "cycle",
+              "continuous",
+              "burst"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "collect_s": {
+            "default": 6,
+            "maximum": 120,
+            "minimum": 0,
+            "multipleOf": 0.25,
+            "title": "Collect S",
+            "type": "number"
+          },
+          "travel_s": {
+            "default": 2,
+            "maximum": 120,
+            "minimum": 0,
+            "multipleOf": 0.25,
+            "title": "Travel S",
+            "type": "number"
+          },
+          "deliver_s": {
+            "default": 4,
+            "maximum": 120,
+            "minimum": 0,
+            "multipleOf": 0.25,
+            "title": "Deliver S",
+            "type": "number"
+          },
+          "supply_per_s": {
+            "default": 100,
+            "exclusiveMinimum": 0,
+            "maximum": 10000,
+            "title": "Supply Per S",
+            "type": "number"
+          },
+          "preload": {
+            "default": 12,
+            "description": "Burst only",
+            "maximum": 100000,
+            "minimum": 1,
+            "title": "Preload",
+            "type": "integer"
+          },
+          "sphere_diameter_mm": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 10000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "If specified, screen spherical products for storage span and total volume. This cannot prove packing.",
+            "title": "Sphere Diameter Mm"
+          },
+          "staging_slots": {
+            "default": 4,
+            "maximum": 10000,
+            "minimum": 1,
+            "title": "Staging Slots",
+            "type": "integer"
+          },
+          "yield_fraction": {
+            "default": 1,
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "title": "Yield Fraction",
+            "type": "number"
+          },
+          "speed_spread": {
+            "default": 0.15,
+            "maximum": 0.9,
+            "minimum": 0,
+            "title": "Speed Spread",
+            "type": "number"
+          },
+          "objective": {
+            "default": "mean",
+            "enum": [
+              "mean",
+              "lower_decile"
+            ],
+            "title": "Objective",
+            "type": "string"
+          },
+          "target_per_s": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 100000,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Target Per S"
+          }
+        },
+        "title": "Mission",
+        "type": "object"
+      },
       "ModelTree": {
         "additionalProperties": false,
         "properties": {
@@ -23552,6 +24687,32 @@
         "title": "Recheck",
         "type": "object"
       },
+      "Reconsider": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "replace": {
+            "$ref": "#/components/schemas/RevisionInputs"
+          }
+        },
+        "required": [
+          "handle",
+          "reason",
+          "replace"
+        ],
+        "title": "Reconsider",
+        "type": "object"
+      },
       "Recovery": {
         "additionalProperties": false,
         "properties": {
@@ -25080,6 +26241,169 @@
           "second"
         ],
         "title": "RevisionDiff",
+        "type": "object"
+      },
+      "RevisionInputs": {
+        "additionalProperties": false,
+        "properties": {
+          "mission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mission"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "limits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Caps"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "inlet": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Station"
+                },
+                "maxItems": 5,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Inlet"
+          },
+          "storage": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Storage"
+                },
+                "maxItems": 5,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Storage"
+          },
+          "transfer": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Station"
+                },
+                "maxItems": 5,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Transfer"
+          },
+          "outlet": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Station"
+                },
+                "maxItems": 5,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Outlet"
+          },
+          "assumptions": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Assumptions"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Evidence"
+          },
+          "gap_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Gap Mm"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Seed"
+          },
+          "trials": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Trials"
+          }
+        },
+        "title": "RevisionInputs",
         "type": "object"
       },
       "RevisionList": {
@@ -27673,6 +28997,86 @@
         "title": "StartSession",
         "type": "object"
       },
+      "Station": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Name",
+            "type": "string"
+          },
+          "mass_kg": {
+            "maximum": 1000000.0,
+            "minimum": 0,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "watts": {
+            "maximum": 10000000.0,
+            "minimum": 0,
+            "title": "Watts",
+            "type": "number"
+          },
+          "cost": {
+            "maximum": 100000000.0,
+            "minimum": 0,
+            "title": "Cost",
+            "type": "number"
+          },
+          "size_mm": {
+            "description": "Single module [length along flow, width, height] in mm.",
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Size Mm",
+            "type": "array"
+          },
+          "rate": {
+            "description": "Items per second per lane when running.",
+            "exclusiveMinimum": 0,
+            "maximum": 1000,
+            "title": "Rate",
+            "type": "number"
+          },
+          "max_lanes": {
+            "default": 2,
+            "maximum": 4,
+            "minimum": 1,
+            "title": "Max Lanes",
+            "type": "integer"
+          },
+          "stops_per_min": {
+            "default": 0,
+            "maximum": 60,
+            "minimum": 0,
+            "title": "Stops Per Min",
+            "type": "number"
+          },
+          "recovery_s": {
+            "default": 1,
+            "maximum": 120,
+            "minimum": 0,
+            "title": "Recovery S",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "mass_kg",
+          "watts",
+          "cost",
+          "size_mm",
+          "rate"
+        ],
+        "title": "Station",
+        "type": "object"
+      },
       "StockPart": {
         "additionalProperties": false,
         "properties": {
@@ -27748,6 +29152,65 @@
           "observed"
         ],
         "title": "StockReference",
+        "type": "object"
+      },
+      "Storage": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Name",
+            "type": "string"
+          },
+          "mass_kg": {
+            "maximum": 1000000.0,
+            "minimum": 0,
+            "title": "Mass Kg",
+            "type": "number"
+          },
+          "watts": {
+            "maximum": 10000000.0,
+            "minimum": 0,
+            "title": "Watts",
+            "type": "number"
+          },
+          "cost": {
+            "maximum": 100000000.0,
+            "minimum": 0,
+            "title": "Cost",
+            "type": "number"
+          },
+          "size_mm": {
+            "description": "Single module [length along flow, width, height] in mm.",
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 10000,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Size Mm",
+            "type": "array"
+          },
+          "capacity": {
+            "description": "Usable input buffer in whole items.",
+            "maximum": 100000,
+            "minimum": 1,
+            "title": "Capacity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "mass_kg",
+          "watts",
+          "cost",
+          "size_mm",
+          "capacity"
+        ],
+        "title": "Storage",
         "type": "object"
       },
       "StructuralLoad": {

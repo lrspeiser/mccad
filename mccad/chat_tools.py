@@ -10,6 +10,7 @@ from mcp.server.fastmcp import FastMCP
 from pydantic import Field, model_validator
 
 from .api import WORKER_PROGRESS, outputs
+from .assembly_edit import Handle
 from .bom import BOM
 from .bom import bom_generate as generate_bom
 from .brief_checks import Contract, read_turn
@@ -90,6 +91,7 @@ from .validation import Strict
 
 
 class Context(Strict):
+    goal_handle: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
     project: Project
     branch: Branch = Field(default="main", exclude_if=lambda value: value == "main")
     base: Sha | None = None
@@ -625,7 +627,7 @@ def profile(path: Path):
         if not receipts:
             raise ValueError("Publish a CAD draft checkpoint before asking a question")
         receipt = json.loads(max(receipts, key=lambda file: file.stat().st_mtime_ns).read_text())
-        workflow_decision(
+        changed = workflow_decision(
             WorkflowDecision(
                 project=context.project,
                 branch=context.branch,
@@ -633,6 +635,8 @@ def profile(path: Path):
                 draft=receipt["handle"],
             )
         )
+        if workflow_pin.exists() and expected_workflow_version() == changed["version"] - 1:
+            write_pin(changed)
         result = {"questions": [questions[0].model_dump()]}
         save(path, "questions.json", result)
         return result
@@ -646,7 +650,7 @@ def profile(path: Path):
         if not pending.is_file():
             raise ValueError("No earlier question is pending for this turn")
         prompt = json.loads(pending.read_text())["prompt"]
-        workflow_decision(
+        changed = workflow_decision(
             WorkflowDecision(
                 project=context.project,
                 branch=context.branch,
@@ -654,6 +658,8 @@ def profile(path: Path):
                 answer=answer,
             )
         )
+        if workflow_pin.exists() and expected_workflow_version() == changed["version"] - 1:
+            write_pin(changed)
         save(path, "resolved-question.json", {"prompt": prompt})
         return {"resolved": prompt}
 
@@ -951,7 +957,9 @@ def profile(path: Path):
         )
 
     from .chat_extensions import register
+    from .goal_chat import register as register_goals
 
+    register_goals(server, context, path)
     register(server, context, check_native_context, stage)
     return server
 

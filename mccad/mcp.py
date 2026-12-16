@@ -5,6 +5,7 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
+from . import goals
 from .agent_sessions import SessionTool, StartSession, agent_session_handoff
 from .agent_sessions import agent_session_start as start_session
 from .agent_sessions import agent_session_tool as use_session
@@ -233,6 +234,19 @@ from .wiring import harness_assembly
 server = FastMCP("mccad")
 server.tool()(image_trace)
 server.tool()(image_to_cad)
+server.tool()(goals.goal_define)
+server.tool()(goals.goal_decompose)
+server.tool()(goals.system_model)
+server.tool()(goals.architecture_generate)
+server.tool()(goals.architecture_combine)
+server.tool()(goals.flow_analyze)
+server.tool()(goals.bottleneck_find)
+server.tool()(goals.sensitivity_analyze)
+server.tool()(goals.experiment_plan)
+server.tool()(goals.design_optimize)
+server.tool()(goals.decision_explain)
+server.tool()(goals.decision_reconsider)
+server.tool()(goals.goal_layout)
 server.tool()(mechanism_recognize)
 server.tool()(mechanism_review)
 server.tool()(mechanism_video)

@@ -1,9 +1,12 @@
 """The CAD capabilities and review rules shared by desktop chat adapters."""
 
 from .chat_extensions import EXTRA_LABELS
+from .goal_chat import GUIDANCE
+from .goal_chat import LABELS as GOAL_LABELS
 
 LABELS = {
     **EXTRA_LABELS,
+    **GOAL_LABELS,
     "geometry_query": "Finding geometry on the model",
     "geometry_measure": "Measuring the selected geometry",
     "estimate_viewed_parts": "Checking parts and cost",
@@ -71,7 +74,7 @@ MAX_CALLS_PER_ROUND = 8
 
 
 def instructions(request):
-    return (
+    return GUIDANCE + (
         "You are Outpace's CAD agent. Use millimetres. Only tool results establish geometry "
         "or engineering checks. For a rectangular aluminum plate with a centered through hole, "
         "use plate_preview. Its origin is the lower left corner. For set_brief_checks always use the "
@@ -183,7 +186,8 @@ def instructions(request):
         "Use geometry_measure for its dimensions and model_tree to identify its editable source "
         "feature before proposing changes. The user chooses and applies the signed preview in the app. "
         "Summarize the options and measured results briefly. The app displays revision IDs and checks. "
-        f"Current project, pinned native revision and selection: {request.context.model_dump_json()}\n"
+        f"Pinned flow study available: {bool(getattr(request.context, 'goal_handle', None))}. "
+        f"Current project, pinned native revision and selection: {request.context.model_dump_json(exclude={'goal_handle'})}\n"
         f"Current project brief and reference context: {getattr(request, 'brief', '')}"
     )
 
@@ -204,7 +208,9 @@ async def call_tool(session, name, arguments, emit):
 
 
 def report_tool(name, result, emit):
-    if name == "engineering_review":
+    if name == "goal_layout":
+        emit("iteration", checkpoint=result)
+    elif name == "engineering_review":
         emit("engineering", run=result["run"], recorded=result["recorded"])
     elif name == "set_workflow_review":
         emit("workflow_review", version=result["version"])
