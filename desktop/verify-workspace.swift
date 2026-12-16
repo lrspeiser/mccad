@@ -251,7 +251,42 @@ import ScreenCaptureKit
         workspace.showLibraries = false
     }
 
+    // Run only against an isolated workspace with previously materialized test revisions.
+    func verifySharing(_ runs: String) async throws {
+        guard ProcessInfo.processInfo.environment["MCCAD_OUT"] == dest.appendingPathComponent("workspace").path else {
+            throw ReviewError.invalid("Sharing check requires isolated storage.")
+        }
+        try await Task.sleep(nanoseconds:1_200_000_000)
+        guard let state = workspace.sketchReview else { throw ReviewError.invalid("Missing design viewer") }
+        let local = try await ShareCommand.call(["action":"list"])
+        try check(local["projects"] is [JSONObject], "Sharing workflow returns local project bindings")
+        for (i,id) in runs.components(separatedBy:",").enumerated() {
+            state.refresh(followResults:false)
+            guard let item=state.options.first(where:{ $0.id == id }), let project=item.editableProject else {
+                throw ReviewError.invalid("Expected a materialized native revision")
+            }
+            let key=CADProjectKey(project:project,branch:item.branch)
+            chat.openProject(key,revision:item.revision,title:item.title)
+            state.showProject(key,item:item)
+            try await Task.sleep(nanoseconds:2_500_000_000)
+            try check(state.active?.id == id && chat.history.revision == item.revision, "Shared CAD opens as an editable design")
+            try await windowImage("design-\(i)")
+            if i == 0 {
+                workspace.showSharing = true
+                try await Task.sleep(nanoseconds:6_500_000_000)
+                try check(window.attachedSheet != nil, "Project sharing sheet opened")
+                try await windowImage("sharing")
+                workspace.showSharing = false
+                try await Task.sleep(nanoseconds:850_000_000)
+            }
+        }
+    }
+
     func verify() async throws {
+        if let runs = ProcessInfo.processInfo.environment["OUTPACE_TEST_SHARE_RUNS"] {
+            try await verifySharing(runs)
+            return
+        }
         if ProcessInfo.processInfo.environment["OUTPACE_TEST_FILES"] == "restore" {
             guard ProcessInfo.processInfo.environment["MCCAD_OUT"] == dest.appendingPathComponent("workspace").path,
                   ProcessInfo.processInfo.environment["MCCAD_STUDIO_DIR"] == dest.appendingPathComponent("studies").path

@@ -36,7 +36,12 @@ def test_trash_is_scoped(tmp_path, monkeypatch):
     turn = "f" * 32
     original = save(root / "original.step", one)
     cache = save(root / "desktop/conversations/left/main.json", other)
+    sharing = root / "sharing"
+    other_link = save(sharing / ("b" * 64 + ".json"), other)
+    device = save(sharing / "owner.key", {})
     paths = [
+        save(sharing / ("a" * 64 + ".json"), one),
+        save(sharing / ("a" * 64 + ".snapshot"), {}),
         save(desktop / "conversations/box/main.json", one),
         save(desktop / "briefs/box/main.md", one),
         save(desktop / "chat-history.json", one),
@@ -90,6 +95,7 @@ def test_trash_is_scoped(tmp_path, monkeypatch):
     assert trash.empty_trash(root, root / "studio", **args)["deleted"] == 1
     assert json.loads(index.read_bytes())["entries"] == []
     assert not any(path.exists() for path in paths)
+    assert other_link.exists() and device.exists()
     assert cache.exists() and original.exists()
     assert len(list((root / "workflow-files").iterdir())) == 2
     with ledger() as db:

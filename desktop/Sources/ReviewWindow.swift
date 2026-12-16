@@ -72,6 +72,7 @@ final class OutpaceWorkspace: StudioWorkspace {
     let placementChat = CADChatState(workspace: AppPaths.workspace.appendingPathComponent("placement-chats"))
     @Published var removal: TrashRemoval?
     @Published var showLibraries = false
+    @Published var showSharing = false
     @Published var fileTrash = (try? FileTrash.read()) ?? FileTrash()
     @Published var panel: WorkspacePanel? = .files
     @Published var placementParts: [PlacementInfo.Part] = []
@@ -134,6 +135,9 @@ struct ReviewWindow: View {
     @StateObject private var state = ReviewState()
     @ObservedObject var chat: CADChatState
     @ObservedObject var workspace: OutpaceWorkspace
+    @State private var nextSharedCheck = Date.distantPast
+    @State private var syncingProject = false
+    @State private var syncNotice = ""
     @AppStorage("cadChatProvider") private var sketchProvider: CADChatProvider = .codex
     @AppStorage("codexModelChoice") private var sketchModel = ""
     @State private var inspector = Inspector.issues
@@ -279,6 +283,7 @@ struct ReviewWindow: View {
             state.refresh(files: handleFiles)
             workflow.refresh()
             chat.discoverAgentProjects()
+            checkSharedUpdates()
         }
         .onChange(of: fileSnapshot, initial: true) { _, snapshot in
             do { try snapshot.publish() } catch { state.problem = error.localizedDescription }
@@ -365,6 +370,11 @@ struct ReviewWindow: View {
             else if inspector == .motion || inspector == .joint || inspector == .analysis || inspector == .thermal || inspector == .mass || inspector == .delivery || inspector == .electronics || inspector == .harness || (inspector == .mates && state.evidence.mates.isEmpty) {
                 inspector = .issues
             }
+        }
+        .sheet(isPresented: $workspace.showSharing) {
+            ProjectSharing(key:chat.history.key,
+                revision: workspace.page == .design && standaloneResult == nil && !reviewingHistory ? chat.history.revision : nil,
+                title:currentTitle, received:showSharedResult)
         }
         .sheet(isPresented: $workspace.showLibraries) { LibraryManager() }
         .sheet(item: $workspace.removal) { EmptyTrashConfirmation(removal: $0) }
@@ -736,6 +746,38 @@ struct ReviewWindow: View {
         return item
     }
 
+    private func showSharedResult(_ run: String) {
+        state.refresh(followResults:false)
+        if let item = state.options.first(where:{ $0.id == run }) { openResult(item) }
+        workflow.refresh()
+    }
+
+    private func checkSharedUpdates() {
+        guard !syncingProject, !workspace.showSharing, libraryReady, workspace.page == .design,
+              standaloneResult == nil, !reviewingHistory, Date() >= nextSharedCheck else { return }
+        nextSharedCheck = Date().addingTimeInterval(60)
+        let key = chat.history.key
+        guard let repo = ShareCommand.automatic(key) else { syncNotice = ""; return }
+        syncingProject = true
+        Task {
+            defer { syncingProject = false }
+            do {
+                let result = try await ShareCommand.call(["action":"sync","repo":repo,"confirm":true,"render":true])
+                if result["state"] as? String == "published", ShareCommand.automatic(key) == repo {
+                    // GitHub has the master even when the other Mac misses the short direct offer.
+                    Task { _ = try? await ShareCommand.call(["action":"offer","repo":repo,"confirm":true,"seconds":80]) }
+                }
+                guard chat.history.key == key, workspace.page == .design else { return }
+                syncNotice = ""
+                if let run = result["run"] as? String, ["received","current"].contains(result["state"] as? String ?? ""),
+                   libraryReady, !reviewingHistory, standaloneResult == nil { showSharedResult(run) }
+                if result["state"] as? String == "conflict" { syncNotice = "Conflicting edits. Both copies are saved. Open Share to review." }
+                if result["state"] as? String == "offline" { syncNotice = "Offline. Will retry sync when this design is idle." }
+                if let error = result["render_error"] as? String { syncNotice = error }
+            } catch { syncNotice = error.localizedDescription }
+        }
+    }
+
     private func openResult(_ item: ReviewItem) {
         guard canChangeDesign else { return }
         if let key = item.projectID, trash.entries.contains(where: {
@@ -807,8 +849,12 @@ struct ReviewWindow: View {
     private var fileSnapshot: FileSnapshot {
         let hidden = Set(trash.entries.map(\.id))
         var rows = projects.map { project in
-            LibraryEntry(id: LibraryEntry.design(project.id), kind: .design, title: project.title,
-                         detail: project.id.project + (project.id.branch == "main" ? "" : " / " + project.id.branch))
+            let branch = project.id.branch
+            let detail: String
+            if branch.hasPrefix("incoming-") { detail = "Incoming · " + String(branch.suffix(6)) }
+            else if branch.hasPrefix("outgoing-") { detail = "Local copy · " + String(branch.suffix(6)) }
+            else { detail = project.id.project + (branch == "main" ? "" : " / " + branch) }
+            return LibraryEntry(id: LibraryEntry.design(project.id), kind: .design, title: project.title, detail:detail)
         }
         rows += workspace.recent.map { board in
             LibraryEntry(id: LibraryEntry.board(workspace.placementKey(board.id)), kind: .step,
@@ -1107,6 +1153,10 @@ struct ReviewWindow: View {
             if workspace.page != .design && chat.running {
                 Button("Chat working…") { workspace.page = .design }
             }
+            Button { workspace.showSharing = true } label: {
+                Label("Share", systemImage: !syncNotice.isEmpty ? "exclamationmark.icloud" : syncingProject ? "arrow.triangle.2.circlepath" : "person.2.badge.plus")
+            }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("project-sharing")
+                .help(syncNotice.isEmpty ? "Share or join a project" : syncNotice)
             Menu {
                 Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
                 Button("Engineering Libraries…") { workspace.showLibraries = true }

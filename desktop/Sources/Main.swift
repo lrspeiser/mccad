@@ -144,6 +144,8 @@ struct WorkspaceCommands: Commands {
         if let executable = Bundle.main.executableURL { setenv("MCCAD_EXECUTABLE", executable.path, 1) }
         setenv("PYTHONHOME", runtime.path, 1)
         setenv("PYTHONPATH", engine.path, 1)
+        // Child CAD workers must keep the packaged module search path even in a source checkout.
+        setenv("PYTHONSAFEPATH", "1", 1)
         setenv("PYTHONNOUSERSITE", "1", 1)
         setenv("PYTHONDONTWRITEBYTECODE", "1", 1)
         unsetenv("VIRTUAL_ENV")

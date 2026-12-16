@@ -19,7 +19,11 @@ from .revisions import Materialize
 def main():
     request = json.load(sys.stdin)
     action = request.pop("action")
-    if action == "libraries":
+    if action == "sharing":
+        from .sharing.service import SharingRequest, project_share
+
+        result = project_share(SharingRequest.model_validate(request["sharing"]))
+    elif action == "libraries":
         from .viewer import ViewerLibraries, viewer_libraries
 
         result = viewer_libraries(ViewerLibraries.model_validate(request))

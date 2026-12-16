@@ -146,6 +146,10 @@ def local_files(workspace, keys, steps, runs, protected, threads, paths):
     desktop = workspace / "desktop"
     placement = workspace / "placement-chats" / "desktop"
     turns = set()
+    # Drop local links and cached ciphertext, never the peer or GitHub copy.
+    for file in checked(workspace / "sharing").glob("*.json"):
+        if re.fullmatch(r"[0-9a-f]{64}", file.stem) and scope(read(file)) in keys:
+            paths.update([file, file.with_suffix(".snapshot")])
     for base in (desktop, placement):
         for project, branch in keys:
             if (base == placement) != (project in steps):
@@ -280,6 +284,13 @@ def _empty_trash(workspace, studio, *, expected_ids, confirm):
             raise ValueError("Unknown Trash entry. Restore it and try again")
     keys = native | {(p, "main") for p in steps}
     with ExitStack() as locks, closing(sqlite3.connect(":memory:", timeout=5)) as db, db:
+        sharing = checked(workspace / "sharing")
+        if sharing.is_dir():
+            lock = locks.enter_context(checked(sharing / ".workspace.lock").open("ab"))
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise ValueError("Finish project sharing before emptying Trash") from exc
         threads = step_files(studio, steps, paths, locks)
         stores = {
             "cad": "v2/designs.sqlite",

@@ -28,6 +28,7 @@ project_list,available,Current,Project,read,CAD-01,Page the current native proje
 project_open,available,Current,Project,read,CAD-01,Read the selected native revision and its authored design intent.
 project_bundle,available,Current,Project,artifact,CAD-01 REL-02,Export the pinned native project ancestry as a signed .mccad file.
 project_import,available,Current,Project,write,CAD-01,Recompile and restore registered history to main or a named branch of the common project.
+project_share,available,Current,Project,write,APP-01,"Private GitHub invites, device approvals, Grotto WireGuard transfer, encrypted fallback and conflict handling."
 project_clone,available,Current,Project,write,CAD-01,Clone pinned native history into a new project and map source revision IDs.
 revision_list,available,Current,Revisions,read,CAD-01 CAD-09,Page native history from a pinned revision.
 revision_diff,available,Current,Revisions,read,CAD-09 APP-03,Compare native model fingerprints and design intent across exact revisions.
