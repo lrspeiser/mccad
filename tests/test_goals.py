@@ -211,3 +211,50 @@ def test_video_evidence(tmp_path):
     assert film["summary"]["source_run"] == study["run"]
     assert film["summary"]["film"]["duration_s"] == 21
     assert (tmp_path / "v2" / film["run"] / "flow.mp4").stat().st_size > 10000
+
+
+def test_layout_comparison_is_scoped_and_safe():
+    from mccad.goal_compare import CompareLayouts, compare_data, viewer_goal_compare
+
+    req = line()
+    req.study.assumptions = ["110 mm deck datum.", "a </script><script>alert(1)</script>"]
+    req.study.evidence = ["Opening assumed as 1278 x 565.15 mm trench opening."]
+    result = goals.design_optimize(req)
+    query = CompareLayouts(project=req.project, handle=result["handle"])
+    data = compare_data(query)
+    assert data["initial"][0] == result["summary"]["decision"]
+    assert len(set(data["initial"])) == 2
+    assert data["opening"] == 565.15 and data["deck"] == 110
+    for row in data["layouts"]:
+        saved = next(r for r in result["summary"]["finalists"] if r["id"] == row["id"])
+        assert row["holdout"] == saved["holdout"] and row["totals"] == saved["totals"]
+    html = viewer_goal_compare(query)["html"]
+    assert result["handle"] not in html and "</script><script>" not in html
+    assert "/*STUDY*/" not in html
+    with pytest.raises(ValueError, match="different project"):
+        compare_data(query.model_copy(update={"project": "wrong"}))
+    with pytest.raises(ValueError, match="different project"):
+        compare_data(query.model_copy(update={"branch": "wrong"}))
+
+
+def test_concept_binding_never_guesses_from_display_order():
+    from mccad.goal_compare import _concepts, _height_hint
+
+    a, b = "10-01-11-13", "11-11-11-13"
+
+    def concept(title, text):
+        return {"name": title, "approach": text, "benefits": [], "tradeoffs": []}
+
+    options = [
+        concept("B", b),
+        concept("A", a),
+        concept("both", f"{a} or {b}"),
+        concept("unlinked", "Draft"),
+    ]
+    doc = {"review": {"concepts": options}, "brief_version": 5, "review_brief_version": 5}
+    assert _concepts(doc, {a, b})[a]["name"] == "A"
+    options.append(concept("duplicate", a))
+    assert set(_concepts(doc, {a, b})) == {b}
+    doc["brief_version"] += 1
+    assert not _concepts(doc, {a, b})
+    assert _height_hint(["110 mm", "115 mm"], r"(\d+) mm") is None

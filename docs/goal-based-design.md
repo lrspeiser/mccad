@@ -34,6 +34,16 @@ Open **Mark up** and choose a PDF, an image or an attached reference. Use the pe
 
 Inspect the new option and its checks before choosing **Apply this option** in chat. A message, drawing or proposed brief never approves a design by itself.
 
+### Compare layouts
+
+When a flow study has at least two retested layouts, the placement preview opens a side-by-side comparison. Click **Compare layouts** near the top of CAD Chat to get back to it. The **Options** panel lists the written proposals even before there are detailed CAD alternatives.
+
+Use **Side** to compare height and **Top** to see the number of parallel lanes. The blocks reserve space for proposed modules. They contain no detailed mechanisms. Circles show just one layer of a spherical product. Capacity is an input assumption. Delivered counts come from the simulated rate over one modeled interval. They do not predict scoring accuracy.
+
+Choose a different finalist from either menu. **3D blocks** opens its saved placement if one exists. **Develop in chat** adds a request to the composer for review. Edit it and press Send to continue. No change is automatically applied.
+
+Use the Mac MCP tool `viewer_goal_compare` with `project`, `branch` and the saved study `handle` to retrieve the same comparison as a standalone HTML document. It can include the project's concept notes and assumptions. Keep the file private. The optional `deck_mm` and `opening_mm` values control the clearance diagram. Outpace can prefill an unambiguous deck datum and opening from the study text. Verify both before use. Changing them does not rerun the model.
+
 ## 3. Test the riskiest assumption
 
 Choose **Test**, select the visible design, add the conditions and press **Run test in chat**. The agent can use the existing supported engineering tools. Results depend on the project, available geometry and solver inputs.

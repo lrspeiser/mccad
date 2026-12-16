@@ -266,7 +266,7 @@ struct GoalStudio: View {
                 } label:{ Text(concept.name).font(.headline) }
             }
         }
-        if chat.history.options.isEmpty {
+        if chat.history.options.isEmpty && (workflow.document.review?.concepts.isEmpty ?? true) {
             Text("Compare options to see alternate designs, their compromises and which goals each meets.").foregroundStyle(.secondary)
         }
         if !plan.choice.isEmpty { Label("Preferred direction · "+plan.choice,systemImage:"checkmark.circle") }

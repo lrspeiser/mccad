@@ -1,0 +1,98 @@
+import SwiftUI
+import WebKit
+
+extension ReviewItem {
+    /// Stage IDs repeat across experiments. Only link a run with the same study key.
+    func layoutCandidate(in study: GoalStudy, project: CADProjectKey) -> String? {
+        guard projectID == project.project, branch == project.branch, isFlowLayout else { return nil }
+        let command = json(folder.appendingPathComponent("command.json"))
+        guard let key = command["key"] as? String else { return nil }
+        return study.summary.finalists.first { key == "flow-" + study.run + "-" + $0.id }?.id
+    }
+}
+
+struct LayoutComparison: View {
+    let study: GoalStudy
+    let key: CADProjectKey
+    let models: [ReviewItem]
+    let open: (String) -> Void
+    let draft: (String) -> Void
+    @State private var page: String?
+    @State private var issue: String?
+    @State private var notice: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let notice {
+                Text(notice).foregroundStyle(OutpacePalette.teal).padding(9)
+            }
+            if let page {
+                ComparisonWebPage(html: page, action: handle)
+                    .accessibilityLabel("Compare layouts")
+            } else if let issue {
+                ContentUnavailableView("Comparison unavailable", systemImage: "square.on.square",
+                    description: Text(issue))
+            } else {
+                ProgressView("Reading saved layouts…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(OutpacePalette.surface)
+        .task {
+            do {
+                let result = try await GoalMCP().comparison(study: study, project: key)
+                if !Task.isCancelled { page = result }
+            } catch {
+                if !Task.isCancelled { issue = error.localizedDescription }
+            }
+        }
+    }
+
+    private func handle(_ action: String, _ candidate: String) {
+        guard let row = study.summary.finalists.first(where: { $0.id == candidate }) else { return }
+        switch action {
+        case "draft":
+            draft("Develop layout \(row.id) (\(row.name)) into a working mechanism. Start with the limiting stage, show actual parts and interfaces, and tell me which dimensions you need from me. Keep estimates separate from measured results. Show a preview before applying.")
+            notice = "Added a request to chat. Edit it and press Send when ready."
+        case "blocks":
+            if let model = models.first(where: { $0.layoutCandidate(in: study, project: key) == row.id }) {
+                open(model.id)
+            } else {
+                notice = "This finalist has no saved 3D layout. Ask chat to preview layout " + row.id + "."
+            }
+        default: break
+        }
+    }
+}
+
+private struct ComparisonWebPage: NSViewRepresentable {
+    let html: String
+    let action: (String, String) -> Void
+    @MainActor final class Bridge: NSObject, WKScriptMessageHandler {
+        var action: ((String, String) -> Void)?
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.frameInfo.isMainFrame, message.webView?.url?.absoluteString == "about:blank",
+                  let object = message.body as? [String:String],
+                  let verb = object["action"], let id = object["candidate"] else { return }
+            action?(verb, id)
+        }
+    }
+    func makeCoordinator() -> Bridge { Bridge() }
+    func makeNSView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.userContentController.add(context.coordinator, name: "layoutAction")
+        context.coordinator.action = action
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.underPageBackgroundColor = NSColor(OutpacePalette.surface)
+        web.loadHTMLString(html, baseURL: nil)
+        return web
+    }
+    func updateNSView(_ web: WKWebView, context: Context) {
+        context.coordinator.action = action
+    }
+    static func dismantleNSView(_ web: WKWebView, coordinator: Bridge) {
+        coordinator.action = nil
+        web.configuration.userContentController.removeScriptMessageHandler(forName: "layoutAction")
+        web.stopLoading()
+    }
+}

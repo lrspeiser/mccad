@@ -155,6 +155,8 @@ struct ReviewWindow: View {
     @State private var purging = false
     @State private var progressText: String?
     @State private var showingTrash = false
+    @State private var blockView: String?
+    @State private var requestedStudy: String?
     @State private var pendingTrash: TrashPrompt?
     private var trash: FileTrash {
         get { workspace.fileTrash }
@@ -236,7 +238,10 @@ struct ReviewWindow: View {
                 else { workspace.unread = [:]; workspace.visibleChanges = [] }
                 state.publishContext()
             }
-            .onChange(of: workspace.panel) { _, _ in state.publishContext() }
+            .onChange(of: workspace.panel) { _, panel in
+                if panel == .options && workspace.page == .design && visibleStudy != nil { compareLatest() }
+                state.publishContext()
+            }
             .onChange(of: panels) { _, available in
                 if let panel = workspace.panel, !available.contains(panel) { workspace.panel = .files }
             }
@@ -314,7 +319,12 @@ struct ReviewWindow: View {
         .onChange(of: state.workflowFocusID) { _, _ in
             if let section = state.workflowFocus { openProjectSection(section) }
         }
-        .onChange(of: chat.history.key) { _, _ in workspace.leaveDrawing(); showChatProject() }
+        .onChange(of: chat.history.key) { _, _ in
+            requestedStudy = nil
+            blockView = nil
+            workspace.leaveDrawing()
+            showChatProject()
+        }
         .onChange(of: workflow.document.decision) { _, decision in
             chat.syncDecision(decision)
         }
@@ -329,6 +339,7 @@ struct ReviewWindow: View {
             routeCAD(url)
         }
         .onChange(of: state.active?.id) { _, _ in
+            requestedStudy = nil
             if state.validation?.robots != nil || state.validation?.picture != nil { openProjectSection(.cad) }
             if workspace.page == .design, workspace.sketchPad?.run != state.active?.id {
                 let keep = workspace.drawingMode && state.active != nil && state.active?.iteration == false
@@ -515,7 +526,7 @@ struct ReviewWindow: View {
                         }
                     }
                     Divider()
-                    selectionStrip
+                    if visibleStudy == nil || blockView != nil || workspace.drawingMode { selectionStrip }
                 }.frame(minWidth: 345, maxWidth: .infinity, maxHeight: .infinity)
                     .overlay { if workspace.page == .design { drawingCanvas } }
                 Divider()
@@ -530,7 +541,8 @@ struct ReviewWindow: View {
                                 select: { reviewingHistory = false; state.openRun($0, iteration: $1) },
                                 engineering: engineering, openProjectSection: openProjectSection,
                                 activity: workflow.document.activity ?? [],
-                                workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)})
+                                workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
+                                compareLayouts: comparableStudy == nil ? nil : compareLatest)
                         .frame(width: 340)
                 }
             }
@@ -1205,7 +1217,7 @@ struct ReviewWindow: View {
                         if enabled { workspace.startSketch(chat, readOnly:standaloneResult != nil || reviewingHistory) }
                         else { workspace.drawingMode=false }
                     })) {
-                    Text("3D CAD").tag(false)
+                    Text(workspace.page == .design && visibleStudy != nil && blockView == nil ? "Layouts" : "3D CAD").tag(false)
                     Text("Drawing").tag(true)
                 }.pickerStyle(.segmented).labelsHidden().frame(width:188)
                     .disabled(!workspace.drawingMode && (chat.running || !chat.history.queue.isEmpty || workflow.busy || state.operation != nil || workspace.preview))
@@ -1314,7 +1326,62 @@ struct ReviewWindow: View {
         }
     }
 
+    private var comparableStudy: GoalStudy? {
+        guard !reviewingHistory, standaloneResult == nil,
+              let study = chat.history.flowStudies?.last, study.base == chat.history.revision,
+              study.summary.finalists.count >= 2 else { return nil }
+        return study
+    }
+
+    private func compareLatest() {
+        guard let study = comparableStudy, !workspace.drawingMode else { return }
+        requestedStudy = study.run
+        blockView = nil
+    }
+
+    private var visibleStudy: GoalStudy? {
+        guard let study = comparableStudy, state.comparison == nil else { return nil }
+        if requestedStudy == study.run { return study }
+        guard let item = state.active else { return nil }
+        if item.id == study.checkpoint?.id { return study }
+        return item.layoutCandidate(in:study, project:chat.history.key) == nil ? nil : study
+    }
+
     @ViewBuilder private var viewport: some View {
+        if !workspace.drawingMode, let study = visibleStudy {
+            VStack(spacing: 0) {
+                HStack {
+                    if blockView == study.run {
+                        Button("Compare layouts", systemImage:"rectangle.split.2x1", action:compareLatest)
+                            .buttonStyle(.borderedProminent)
+                        Text("Blocks reserve space for future parts.").font(.callout)
+                    } else {
+                        Label("Concept study", systemImage: "rectangle.split.2x1").font(.headline)
+                        Spacer()
+                        Button(state.active?.isFlowLayout == true ? "3D blocks" : "Back to canvas") {
+                            requestedStudy = nil
+                            blockView = study.run
+                        }
+                    }
+                }.padding(9)
+                Divider()
+                if blockView == study.run {
+                    singleViewport
+                } else {
+                    LayoutComparison(study:study, key:chat.history.key, models:state.options,
+                        open: { run in
+                            blockView = study.run
+                            state.openRun(run)
+                        }, draft:prepareChat)
+                        .id(study.run + String(workflow.document.review_version ?? 0))
+                }
+            }
+        } else {
+            geometryViewport
+        }
+    }
+
+    @ViewBuilder private var geometryViewport: some View {
         if let comparison = state.comparison, let model = state.model {
             comparisonViewport(comparison, model: model)
         } else {

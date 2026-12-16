@@ -19,6 +19,7 @@ struct CADChatPane: View {
     let reviewingHistory: Bool
     var placementMode = false
     var startMarkup:(()->Void)? = nil
+    var compareLayouts: (() -> Void)? = nil
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -67,6 +68,19 @@ struct CADChatPane: View {
                         visible:sameProjectSelection ? visibleRun : nil,current:sameProjectSelection ? active : nil,area:area,
                         open:{select($0,nil)},section:openProjectSection,sketch:startMarkup)
                 }
+            if !placementMode && (compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
+                HStack {
+                    if let compareLayouts {
+                        Button("Compare layouts", systemImage:"rectangle.split.2x1", action:compareLayouts)
+                            .buttonStyle(.borderedProminent).accessibilityIdentifier("compare-layouts")
+                    }
+                    if chat.history.options.isEmpty, let count = workflow.document.review?.concepts.count, count > 0 {
+                        Button("Options (\(count))",systemImage:"square.on.square") {
+                            openProjectSection(.concepts)
+                        }
+                    }
+                }.controlSize(.small).padding(.horizontal,10).padding(.bottom,6)
+            }
             Divider()
             ScrollViewReader { reader in
                 ScrollView {

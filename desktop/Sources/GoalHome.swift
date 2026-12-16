@@ -62,18 +62,30 @@ actor GoalMCP {
 
   func connect(_ file: URL) throws -> URL {
     close()
-    guard let binary = Bundle.main.executableURL else {
-      throw ReviewError.invalid("Missing app executable.")
-    }
     let folder = AppPaths.workspace.appendingPathComponent(
       "desktop/goal-reviews/" + UUID().uuidString)
     source = file
     granted = file.startAccessingSecurityScopedResource()
+    try launch(["--goal-session", "--source", file.path, "--directory", folder.path])
+    let list = try rpc("tools/list", [:])["tools"] as? [JSONObject] ?? []
+    guard
+      Set(list.compactMap { $0["name"] as? String })
+        == Set(["review_step", "compare_paths", "revise_from_markup", "approve_design"])
+    else {
+      throw ReviewError.invalid("Unexpected review tools.")
+    }
+    return folder
+  }
+
+  private func launch(_ arguments: [String]) throws {
+    guard let binary = Bundle.main.executableURL else {
+      throw ReviewError.invalid("Missing app executable.")
+    }
     let proc = Process()
     let input = Pipe()
     let output = Pipe()
     proc.executableURL = binary
-    proc.arguments = ["--goal-session", "--source", file.path, "--directory", folder.path]
+    proc.arguments = arguments
     proc.standardInput = input
     proc.standardOutput = output
     proc.standardError = FileHandle.standardError
@@ -88,14 +100,19 @@ actor GoalMCP {
         "clientInfo": ["name": "Outpace Desktop", "version": "1.0"], "capabilities": JSONObject(),
       ])
     try send(["jsonrpc": "2.0", "method": "notifications/initialized"])
-    let list = try rpc("tools/list", [:])["tools"] as? [JSONObject] ?? []
-    guard
-      Set(list.compactMap { $0["name"] as? String })
-        == Set(["review_step", "compare_paths", "revise_from_markup", "approve_design"])
-    else {
-      throw ReviewError.invalid("Unexpected review tools.")
-    }
-    return folder
+  }
+
+  /// A separate, short-lived client. Only the comparison document reaches the web view.
+  func comparison(study: GoalStudy, project: CADProjectKey) throws -> String {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("viewer_goal_compare", ["request": [
+      "handle": study.handle, "project": project.project, "branch": project.branch
+    ]])
+    guard result["run"] as? String == study.run,
+      result["base"] as? String == study.base, let html = result["html"] as? String
+    else { throw ReviewError.invalid("The study no longer matches this revision.") }
+    return html
   }
 
   func call(_ tool: String, _ arguments: JSONObject) throws -> JSONObject {

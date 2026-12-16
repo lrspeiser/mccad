@@ -82,6 +82,11 @@ import SwiftUI
       let all = chat.history.flowStudies!
       let current = all.last!
       try check(current.checkpoint != nil, "STEP checkpoint \(i)")
+      if current.summary.finalists.count > 1 {
+        let comparison = try await GoalMCP().comparison(study:current, project:project)
+        try check(comparison.contains("Compare layouts") && !comparison.contains(current.handle),
+                  "Standalone comparison for the current study")
+      }
       if let step = current.checkpoint {
         let path = AppPaths.workspace.appendingPathComponent("v2").appendingPathComponent(step.id)
         guard let item = ReviewItem.load(folder: path, sample: false) else {

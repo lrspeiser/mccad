@@ -38,6 +38,11 @@ GUIDANCE = (
     "Call update_design_brief to preserve the goal and confirmed inputs. Distinguish the selected "
     "search design from holdout leaders. Report holdout and assumption limits. These are only "
     "space envelopes and a discrete queue model. No hardware claims or fabricated parts. "
+    "Explain what the blocks stand for before describing the tradeoffs. Call the result a layout, "
+    "never a finished machine. If the user supplied a document, distinguish that from imported CAD. "
+    "When presenting alternatives, include each exact finalist ID in the corresponding concept "
+    "approach. State which stages changed, and which did not. Point to Compare layouts for "
+    "the side-by-side view only when there are at least two retested finalists. "
     "Do not use these tools for unrelated CAD changes. "
 )
 

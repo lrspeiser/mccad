@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Outpace · Compare layouts</title>
+<style>
+:root{color-scheme:dark;--bg:#0b161b;--card:#112329;--line:#2a4248;--a:#51e2cd;--b:#ffbe6b;--muted:#acbfc3}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#f1f8f9;font:14px/1.44 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;margin:0}
+main{max-width:1200px;margin:auto;padding:clamp(14px,2.7vw,34px)}
+header,.bar,.pair,.metrics,.control,.legend{display:flex;align-items:center;gap:12px}
+header,.bar,.control{justify-content:space-between}
+header,.bar,.legend{flex-wrap:wrap}
+header{color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);padding-bottom:12px}
+b.brand{font-size:16px;color:var(--a);letter-spacing:-.3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(22px,3vw,34px);line-height:1.15;letter-spacing:-.7px;margin:18px 0 6px}
+h2{font-size:clamp(16px,2vw,22px);line-height:1.17;letter-spacing:-.25px}
+h3{font-size:15px}
+.sub,small,.legend,summary{color:var(--muted)}
+.sub{font-size:14px}
+.pair{align-items:stretch;gap:14px;margin:12px 0}
+article{flex:1 1 0;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:clamp(12px,1.9vw,22px);--ink:var(--a);display:flex;flex-direction:column;overflow-wrap:anywhere}
+article+article{--ink:var(--b)}
+.badge{color:var(--ink);border:1px solid currentColor;font-size:14px;border-radius:8px;height:28px;width:28px;text-align:center;line-height:26px;font-weight:650;flex-shrink:0}
+select,button,input{font:inherit;color:#ecf7f6;background:#162f36;border:1px solid #37555c;border-radius:8px;min-height:31px;padding:4px 8px}
+button,select,summary{cursor:pointer}
+select{font-size:13px;width:100%;min-width:0;text-overflow:ellipsis}
+button:hover,select:hover{border-color:var(--a)}
+button[aria-pressed=true]{color:var(--a);border-color:var(--a)}button:disabled{opacity:.55;cursor:default}
+input{width:83px;font-variant-numeric:tabular-nums}
+.control{margin-bottom:12px;gap:9px}
+.metrics{align-items:start;justify-content:space-between;gap:6px;border-top:1px solid var(--line);padding:11px 0;margin-top:8px;flex-wrap:wrap}
+.metrics strong{display:block;font-size:clamp(18px,2.1vw,25px);font-weight:590;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.25}
+.metrics small{font-size:12px}
+.ink{color:var(--ink)}
+h2{min-height:2.38em}
+svg{width:100%;display:block;overflow:visible}
+.legend{font-size:12px;gap:14px;margin-top:16px}
+.legend b{font-weight:500;display:flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block;background:currentColor}
+.adv,.cost{font-size:14px;margin-top:7px}
+.adv{color:#c3f1e6}
+.cost{color:#f3d4aa}
+details{padding:10px 0}
+summary{font-weight:500}
+p+p{margin-top:7px}
+details p,li{margin-top:7px}
+footer{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:9px}
+.foot{color:var(--muted);font-size:13px}
+.buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:12px}
+.buttons button{font-size:13px}
+.primary{background:var(--ink);color:#062323;border-color:transparent;font-weight:600}
+.callout{padding:13px 16px;background:#133033;border-radius:12px;display:grid;gap:5px;margin-bottom:16px}
+.callout b{color:var(--a)}
+label{display:inline-flex;gap:6px;align-items:center}
+.bar{justify-content:flex-start;font-size:13px}
+#warning{color:#ffcf8c}
+@media(max-width:760px){body{font-size:13px}.sub,.adv,.cost{font-size:13px}.pair{gap:8px}article{padding:10px}.legend{gap:8px}.metrics small{font-size:11px}.metrics{column-gap:9px}.metrics strong{font-size:17px}main{padding:12px}}
+@media(max-width:539px){.pair{display:grid;grid-template-columns:minmax(0,1fr)}h2{min-height:0}}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.buttons{display:none}}
+</style>
+<main>
+<header><b class="brand">Outpace <span style="color:#739798"> / </span> Compare layouts</b><span id="title"></span></header>
+<section aria-live="polite">
+<h1 id="headline"></h1>
+<p id="difference" class="sub"></p>
+<p id="warning"></p>
+</section>
+<div class="legend"><b><i style="color:#89b5ed"></i>Intake</b><b><i style="color:#51e2cd"></i>Storage A</b><b><i style="color:#ffbe6b"></i>Storage B</b><b><i style="color:#c3a6ff"></i>Transfer</b><b><i style="color:#86cad9"></i>Outlet</b><div role="group" aria-label="Diagram projection"><button id="side" aria-pressed="true">Side</button> <button id="top" aria-pressed="false">Top</button></div><span id="viewHint">Same scale · one layer shown</span></div>
+<div class="pair" id="cards"></div>
+<div class="callout"><b>What the blocks mean</b><p id="scope"></p><div class="bar"><label>Deck (mm) <input type="number" min="0" max="100000" step="any" id="deck" placeholder="Optional"></label><label>Opening (mm) <input type="number" min="1" max="100000" step="any" id="opening" placeholder="Optional"></label></div><span class="foot" id="clearanceHint">Check both dimensions before relying on the clearance. Changing them only updates the diagram.</span></div>
+<footer>
+<h3 id="timing"></h3>
+<p id="conditions" class="foot"></p>
+<details><summary>Show study assumptions and limitations</summary><ul id="assumptions"></ul></details>
+</footer>
+</main>
+<script>
+'use strict';
+const study=/*STUDY*/;
+const $=id=>document.getElementById(id), ids=[...study.initial], rows=study.layouts;
+const phases=['inlet','storage','transfer','outlet'], labels=['Intake','Storage','Transfer','Outlet'];
+const colors=['#89b5ed',null,'#c3a6ff','#86cad9'];
+const n=(x,p=2)=>Number(x.toFixed(p)).toLocaleString('en-US',{maximumFractionDigits:p});
+const time=study.duration,m=study.mission;
+const mean=r=>r.holdout.mean*time;
+const make=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el};
+const set=(id,text)=>$(id).textContent=text;
+const get=id=>$(id).value!==''&&$(id).validity.valid?$(id).valueAsNumber:null;
+let topView=false;
+const host=window.webkit?.messageHandlers?.layoutAction;
+function post(action,r){host?.postMessage({action,candidate:r.id})}
+function plan(row,k,L,W){
+ const chart=make('div'),scale=Math.min(374/L,157/W),ink=k?'#ffbe6b':'#51e2cd';
+ let svg='',x=(412-row.totals.length_mm*scale)/2;
+ for(let j=0;j<4;j++){
+  const part=row.parts[phases[j]],a=part.size_mm[0]*scale,b=part.size_mm[1]*scale,c=colors[j]||ink;
+  const gap=study.gap*scale,y0=96-(part.lanes*b+(part.lanes-1)*gap)/2;
+  for(let lane=0;lane<part.lanes;lane++){
+   const y=y0+lane*(b+gap);
+   svg+=`<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="3" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-width="1.5"/>`;
+   if(j===1&&m.sphere_diameter_mm){
+    const d=m.sphere_diameter_mm*scale,nx=Math.floor(a/d),ny=Math.floor(b/d);
+    if(nx*ny<=96)for(let i=0;i<Math.min(part.capacity,nx*ny);i++){
+     svg+=`<circle cx="${x+(a-nx*d)/2+(i%nx+.5)*d}" cy="${y+(b-ny*d)/2+(Math.floor(i/nx)+.5)*d}" r="${d*.5}" stroke="${c}" fill="${c}" fill-opacity=".32"/>`;
+    }
+   }else if(a>22&&b>16){
+    svg+=`<text x="${x+a/2}" y="${y+b/2+6}" text-anchor="middle" fill="${c}" font-size="16">→</text>`;
+   }
+  }
+  x+=a+gap;
+ }
+ chart.innerHTML=`<svg viewBox="0 0 412 209" aria-hidden="true">${svg}<text x="206" y="200" text-anchor="middle" fill="#b5ced1" font-size="14">${n(row.totals.length_mm)} × ${n(row.totals.width_mm)} mm · Flow →</text></svg>`;
+ return chart
+}
+function profile(row,k,L,H,deck,opening){
+ const chart=make('div'),ink=k?'#ffbe6b':'#51e2cd',w=412;
+ const s=Math.min(374/L,136/H),base=179,zero=base-deck*s;
+ let x=(w-row.totals.length_mm*s)/2,svg='';
+ for(let j=0;j<4;j++){
+  const part=row.parts[phases[j]],a=part.size_mm[0]*s,b=part.size_mm[2]*s,c=colors[j]||ink;
+  svg+=`<rect x="${x}" y="${zero-b}" width="${a}" height="${b}" rx="3" fill="${c}" fill-opacity=".15" stroke="${c}" stroke-width="1.6"/>`;
+  if(j===1&&m.sphere_diameter_mm){
+   const d=m.sphere_diameter_mm*s;
+   const nx=Math.floor(a/d),ny=Math.floor(b/d);
+   // One projected layer at true scale. Never imply packing or usable capacity.
+   if(nx*ny<=96)for(let idx=0;idx<Math.min(part.capacity,nx*ny);idx++){
+    svg+=`<circle cx="${x+(a-nx*d)/2+(idx%nx+.5)*d}" cy="${zero-(Math.floor(idx/nx)+.5)*d}" r="${d*.5}" stroke="${c}" fill="${c}" fill-opacity=".35"/>`
+   }
+  }
+  if(a>=21&&b>=15&&j!==1)svg+=`<text text-anchor="middle" x="${x+a/2}" y="${zero-b/2+5}" fill="${c}" font-size="15" font-weight="600">${part.lanes}×</text>`;
+  x+=a+study.gap*s;
+ }
+ if(deck>0)svg+=`<rect x="18" y="${zero}" width="376" height="${base-zero}" fill="#243a40"/>`;
+ svg+=`<path d="M12 ${base} H400" stroke="#769298" stroke-width="1.25"/>`;
+ const top=row.totals.height_mm+deck;
+ if(opening!=null){
+  let y=base-opening*s;
+  svg+=`<path d="M6 ${y} H406" stroke="#fff" stroke-width="1.4" stroke-dasharray="6 5"/><text x="5" y="20" fill="#bfd2d4" font-size="14">Opening ${n(opening)} mm</text><text x="407" y="20" text-anchor="end" fill="${opening>=top?'#73efd3':'#ffae82'}" font-size="15" font-weight="600">${n(Math.abs(opening-top))} mm ${opening>=top?'clear':'over'}</text>`
+ }
+ svg+=`<text x="206" y="200" text-anchor="middle" fill="#b5ced1" font-size="14">${n(row.totals.length_mm)} mm  ·  Flow →</text>`;
+ chart.innerHTML=`<svg viewBox="0 0 412 209" aria-hidden="true">${svg}</svg>`;
+ return chart
+}
+function metric(value,label,cls){const e=make('div');e.append(make('strong',value,cls),make('small',label));return e}
+function card(row,k,L,H,deck,opening){
+ const box=make('article'),bar=make('div',null,'control'),sel=make('select'),letter=k?'B':'A',concept=row.concept;
+ sel.setAttribute('aria-label','Layout '+letter);
+ for(const r of rows){const o=make('option',r.name);o.value=r.id;o.selected=r.id===row.id;o.disabled=r.id===ids[1-k];sel.append(o)}
+ sel.onchange=()=>{ids[k]=sel.value;render();document.querySelectorAll('select')[k].focus()};
+ bar.append(make('span',letter,'badge'),sel);
+ box.append(bar,make('h2',concept?.name||row.parts.storage.name+' · '+row.parts.inlet.name+' / '+row.parts.outlet.name));
+ box.append(topView?plan(row,k,L,H):profile(row,k,L,H,deck??0,deck==null?null:opening));
+ const metrics=make('div',null,'metrics');
+ metrics.append(metric(n(row.parts.storage.capacity),'Capacity¹','ink'),metric(n(row.totals.height_mm+(deck??0))+' mm',deck!=null?'Top height¹':'Layout height'),metric(n(mean(row)),'Delivered / '+n(time)+' s¹'));
+ box.append(metrics);
+ const info=make('details');info.append(make('summary','Parts and assumptions'));
+ phases.forEach((stage,i)=>{const p=row.parts[stage];info.append(make('p',labels[i]+' · '+p.lanes+' × '+p.name+' · '+p.size_mm.map(v=>n(v)).join(' × ')+' mm each'))});
+ info.append(make('p','Estimated modules · '+n(row.totals.mass_kg)+' kg · '+n(row.totals.watts)+' W'));
+ if(concept){
+  const original=deck===study.deck&&opening===study.opening&&ids.every((id,i)=>id===study.initial[i]);
+  if(original){
+   const benefit=concept.benefits.find(t=>t.toLowerCase().includes('headroom'))||concept.benefits[0]||concept.approach;
+   box.append(make('p',benefit,'adv'),make('p',concept.tradeoffs[0]||'','cost'));
+  }
+  info.append(make('p',concept.approach),make('p','From the original proposal'));
+  for(const line of [...concept.benefits,...concept.tradeoffs])info.append(make('p',line))
+ }
+ info.append(make('p','Study ID · '+row.id,'foot'));box.append(info);
+ if(host){
+  const wrap=make('div',null,'buttons'),ask=make('button','Develop '+letter+' in chat','primary');
+  ask.onclick=()=>post('draft',row);const blocks=make('button','3D blocks');
+  blocks.onclick=()=>post('blocks',row);
+  wrap.append(ask,blocks);box.append(wrap)
+ }else{
+  const next=make('details'),note=make('p','Develop layout '+row.id+' ('+row.name+') into working CAD. Start with the stage that limits throughput. Show real parts and interfaces. Tell me what dimensions or reference CAD you need, then show a preview before applying changes.');
+  next.append(make('summary','Next request for Outpace chat'),note);
+  box.append(next)
+ }
+ return box
+}
+function render(){
+ const [a,b]=ids.map(id=>rows.find(r=>r.id===id)),deck=get('deck'),opening=get('opening');
+ const L=Math.max(...[a,b].map(r=>r.totals.length_mm)),H=topView?Math.max(a.totals.width_mm,b.totals.width_mm):Math.max(...[a,b].map(r=>r.totals.height_mm+(deck??0)),deck==null?0:opening??0);
+ const diff=mean(b)-mean(a), h=b.totals.height_mm-a.totals.height_mm, cap=b.parts.storage.capacity-a.parts.storage.capacity;
+ const changed=phases.map((s,i)=>JSON.stringify(a.parts[s])!==JSON.stringify(b.parts[s])?labels[i].toLowerCase():null).filter(Boolean);
+ const speed=diff===0?'Same modeled output':Math.abs(diff)<0.005?'Similar modeled output':'More modeled output from '+(diff>0?'B':'A');
+ set('headline',speed+(cap===0?'':' · '+Math.abs(cap)+' more storage slots in '+(cap>0?'B':'A')));
+ set('difference',(changed.length===1?'Only '+changed[0]+' changes. ':'Changes in '+changed.join(', ')+'. ')+(h!==0?(h>0?'B':'A')+' is '+n(Math.abs(h))+' mm taller. ':'')+'Values compare one '+n(time)+' s interval.');
+ set('clearanceHint',(deck===null)!==(opening===null)?'Enter both the deck height and opening to see nominal clearance.':'Check both dimensions before relying on the clearance. Changing them only updates the diagram.');
+ $('cards').replaceChildren(card(a,0,L,H,deck,opening),card(b,1,L,H,deck,opening))
+}
+for(const name of ['side','top']){
+ $(name).onclick=()=>{
+  topView=name==='top';
+  for(const b of ['side','top'])$(b).setAttribute('aria-pressed',b===name?'true':'false');
+  render()
+ }
+}
+if(!m.sphere_diameter_mm)set('viewHint','Same scale');
+set('title',study.title);
+set('scope','Each block reserves room for a module. The side view shows the lane count. Switch to Top to see the lanes. Mounts and working mechanisms still need to be designed.'+(m.sphere_diameter_mm?' Circles show one layer at the assumed object size. Actual packing needs a physical test.':''));
+set('timing',m.mode==='cycle'?n(m.collect_s)+' s collection  →  '+n(m.travel_s)+' s travel  →  '+n(m.deliver_s)+' s discharge':study.title+' · '+m.mode+' · '+n(time)+' seconds');
+set('conditions','¹ Estimated capacity and dimensions. Delivered means average '+study.item+' output over the interval in fresh simulations. Scoring and physical fit are unverified. '+study.simulated+' layouts simulated.');
+set('warning',study.status!=='provisional'?'Study status · '+study.status.replaceAll('_',' '):study.sensitive?'This result is sensitive to the simulation time step.':'');
+for(const note of study.assumptions)$('assumptions').append(make('li',note));
+for(const key of ['deck','opening']){$(key).value=study[key]??'';$(key).oninput=render}
+render()
+</script>
+</html>

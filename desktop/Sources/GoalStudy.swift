@@ -84,7 +84,7 @@ struct GoalStudyCard: View {
                     Text(r.name)
                     Text("Retest mean \(goalNumber(r.holdout.mean)) \(s.item)/s · estimated")
                 }
-                Button("Compare layouts & decisions…") { showing = latest }
+                Button("Simulation results & assumptions…") { showing = latest }
                     .controlSize(.small)
             }
             .font(.caption).textSelection(.enabled)
