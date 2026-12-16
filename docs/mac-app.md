@@ -4,9 +4,9 @@ Outpace for Mac is a native review window for the local CAD engine and an MCP-ca
 
 ## Start with a drawing or manual
 
-Choose **Files → New** and open **Sketch & Chat**. Draw in Front, Side or Top. Use **Move** to position projected lines and **Text** to label a feature or add a note. **Generate CAD** requests a preview. Review and apply it, then reopen the whiteboard to mark changes on the model. [Whiteboard guide and examples](sketch-chat.md)
+Choose **Files → New** and switch to **Drawing**. Use the pen, lines, boxes and ovals. Choose **Dimensions** to build a dimensioned solid, or **Generate with chat** for an interpretation of your drawing and notes. Edit a teal dimension and press Return, inspect the new views and choose **Apply this option** to save the revision. Switch back to **3D CAD** to inspect it. STEP assemblies support **Save markup** with read-only overall spans. [Drawing guide and examples](sketch-chat.md)
 
-Use the paperclip under chat → **Attach reference…** to add a PDF. Ask about a specific page or rule. The project reference reports how many pages have text. [Document limits and page search](sketch-chat.md#search-a-reference-document)
+Use the paperclip under chat → **Attach reference…** to add a PDF. Ask about a page or rule. The app runs OCR on pages without embedded text and reports blank pages separately. [Document limits and page search](sketch-chat.md#search-a-reference-document)
 
 ## Inspect an unfamiliar assembly
 
@@ -62,7 +62,7 @@ The agent can publish alternatives as revisions or as separate projects. Use **F
 
 Use the [left sidebar](design-studio.md) to review the brief, compare options, inspect checks, refresh parts and cost, open CAD and shop files, or revisit History. The workspace keeps one viewer and one CAD Chat. Agent messages can link directly to a section and a signed result. Use **More workspace actions** for follow-agent settings, the detailed Inspector, and external-agent setup.
 
-**Design** displays the project's notes, references and requirements. Ask Chat to update the brief or refresh the engineering review. Attach PDF, DOCX, plain text, Markdown, PNG, or JPEG from the paperclip in Chat. Add a page image for a scanned reference. ChatGPT via Codex can use the saved notes, extracted text, and images in a normal Chat turn. The agent starts from provisional CAD and shows one design question after a draft exists. Answer it directly or keep discussing the design.
+**Design** displays the project's notes, references and requirements. Ask Chat to update the brief or refresh the engineering review. Attach PDF, DOCX, plain text, Markdown, PNG, or JPEG from the paperclip in Chat. Attach a clearer page image if OCR cannot read the original. ChatGPT via Codex can use the saved notes, extracted text, and images in a normal Chat turn. The agent starts from provisional CAD and shows one design question after a draft exists. Answer it directly or keep discussing the design.
 
 **Options** and **Checks** bind results to revisions. **Parts & cost** recalculates quantities on the visible CAD result and refreshes supported WCP SKUs from exact storefront matches. Unpriced lines and observed prices remain visible alongside supplier links. **Files** holds recognized STEP, drawing, BOM, and fabrication files. Review release blockers before relying on shop output.
 

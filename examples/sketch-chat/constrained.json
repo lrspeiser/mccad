@@ -1,0 +1,9 @@
+{
+  "project": "drawing-constraints",
+  "width": 720,
+  "height": 720,
+  "strokes": [
+    {"view": "top", "tool": "box", "points": [[110, 220], [610, 500]]},
+    {"view": "top", "tool": "oval", "color": "red", "points": [[340, 340], [380, 380]]}
+  ]
+}

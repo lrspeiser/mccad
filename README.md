@@ -8,17 +8,17 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
-## Three-view whiteboard in 0.19.29
+## Drawing and 3D CAD in 0.19.30
 
-Choose **Files → New**, then click **Sketch & Chat**. Draw in Front, Side or Top and watch the other views update. Use **Move** to set the position of a dashed projection. Choose **Text**, click a line and type what it represents, or click empty space for a note. Give at least one real dimension for scale.
+Choose **Files → New** and switch the canvas to **Drawing**. Draw a box in Top, add an oval inside it and choose **Dimensions**. Set width to 80 mm, depth to 45 mm, height to 8 mm and diameter to 6 mm. Click **Build solid**. The CAD engine works locally without a chat call.
 
-Click **Generate CAD** to see a draft. Answer one question at a time or keep chatting. **Apply this option** saves a revision and exports STEP. Reopen Sketch & Chat on an editable design to annotate the same part from three directions.
+Change a teal dimension in any view and press Return. Outpace rebuilds the preview and redraws all three views. Choose **Apply this option** to save a revision and export STEP. Switch back to **3D CAD** to orbit the model. For rough ideas, use **Generate with chat** to share the drawing, notes and relevant project context with your configured model.
 
-[Watch the whiteboard walkthrough](examples/milestones/92-whiteboard.mp4) · [Open the first STEP](examples/sketch-chat/whiteboard-before.step) · [Open the edited STEP](examples/sketch-chat/whiteboard-after.step) · [Try it through MCP or HTTP](docs/sketch-chat.md)
+[Watch the canvas and dimension edits](examples/milestones/94-linked-dimensions.mp4) · [Open the first STEP](examples/sketch-chat/constraint-start.step) · [Open the final STEP](examples/sketch-chat/constraint-finish.step) · [Try it through MCP or HTTP](docs/sketch-chat.md)
 
-**Bring a manual.** Use the chat paperclip → **Attach reference…**. Ask for a rule or a specific PDF page. Outpace indexes text locally and flags pages without text. Reattach files that failed in an earlier version.
+**Open an existing design.** Edit supported native feature dimensions or draw over a projected view. On imported STEP assemblies you can measure the overall spans and save markup with the placement revision. The imported spans are read-only.
 
-Sketch chat shares the drawing, visible model background and relevant project context with your configured model. Labels guide the model. Verify dimensions and fit before applying. Imported STEP files use the separate placement editor.
+**Bring a manual.** Use the paperclip → **Attach reference…**. Outpace searches embedded text and runs local OCR on pages with no text layer. Chat can cite the page used. Verify OCR dimensions against the original. Reattach older files to refresh their index.
 
 ## More ways to use Outpace
 

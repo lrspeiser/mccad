@@ -4,6 +4,10 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Drawing and 3D CAD
+
+[Edit three linked views and a centered bore](examples/milestones/94-linked-dimensions.mp4) · [Run the MCP example](docs/sketch-chat.md#build-and-edit-locally) · [First saved STEP](examples/sketch-chat/constraint-resized.step) · [Final STEP](examples/sketch-chat/constraint-finish.step)
+
 ## Sketch & Chat
 
 [Draw on three linked views and revise the hole](examples/milestones/92-whiteboard.mp4) · [Replay through MCP](docs/sketch-chat.md) · [Original STEP](examples/sketch-chat/whiteboard-before.step) · [Revised STEP](examples/sketch-chat/whiteboard-after.step)
