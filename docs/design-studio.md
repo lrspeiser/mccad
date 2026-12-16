@@ -9,11 +9,15 @@ The header shows Outpace's version and build, the current file name and a short 
 
 ## Start fresh and restore projects
 
-In Outpace 0.19.31, click the trash icon next to a file or right-click it and choose **Move to Trash**. The confirmation names the file. A design row represents one project branch, with all its tabs and chat. Other branches and separate STEP placements keep their own rows. Moving the active file to Trash opens a blank **New Design**. Finish any running jobs and save or discard a pending STEP move first.
+In Outpace 0.19.32, click the trash icon next to a file or right-click it and choose **Move to Trash**. The confirmation names the file. A design row represents one project branch, with all its tabs and chat. Other branches and separate STEP placements keep their own rows. Moving the active file to Trash opens a blank **New Design**. Finish any running jobs and save or discard a pending STEP move first.
 
 Choose **Files → Start Fresh…** to move every listed entry to Outpace Trash. Check the count and confirm. You get one blank design, a clean canvas and an empty chat. Sign-in, preferences, cached assets and existing data stay on your Mac. This tests a fresh project workspace with the existing app setup. To recover a file, choose **Files → Trash** and click its restore arrow, or use **Restore All**. Select the restored row to reopen it. The new design remains available too.
 
-Outpace Trash is a reversible list filter. It does not reclaim disk space, erase project content, revoke agent access or move original files to the Finder Trash. A client with a known project ID may still read its data. The default workspace is `~/Library/Application Support/McCAD/Workspace/`. Native revisions and generated bundles live in `v2/`, design conversations and briefs in `desktop/`, workflow records in `workflows.sqlite` and uploads in `workflow-files/`. STEP boards and placement chats use `studio/` and `placement-chats/`. A custom STEP storage location or `MCCAD_OUT` can move these paths. Keep the whole workspace together when backing it up.
+Moving a file to Outpace Trash is reversible and leaves project content on disk until you explicitly empty it. A client with a known project ID may still read its data. The default workspace is `~/Library/Application Support/McCAD/Workspace/`. Native revisions and generated bundles live in `v2/`, design conversations and briefs in `desktop/`, workflow records in `workflows.sqlite` and uploads in `workflow-files/`. STEP boards and placement chats use `studio/` and `placement-chats/`. A custom STEP storage location or `MCCAD_OUT` can move these paths. Keep the whole workspace together when backing it up.
+
+Choose **Files → Trash → Empty Trash…** to permanently delete the listed local entries. Review the names and confirm on this Mac. This clears project-owned conversations, history, briefs, sketches, inventory, generated CAD, unshared attachments and their PDF text indexes, STEP boards and their last unshared import copies. A main branch with surviving branches is protected. Move the branches together or restore main. A STEP board in a different storage folder requires returning to that folder first.
+
+Original external files, shared references, unattributed legacy files, exports outside the workspace, backups, settings and [engineering libraries](distribution-sharing.md) remain. This operation cannot be undone in Outpace. It does not securely wipe the disk or remove copies held by other people.
 
 With Outpace open, call desktop MCP `viewer_files` with `{"request":{"operation":"list"}}`, or POST `{"operation":"list"}` to `/v2/viewer/files`. This returns the most recently published sidebar snapshot. Read `version` and the exact `library.files[].id` or `library.trash[].id`. For changes, use the following request fields inside the MCP request wrapper or directly in the HTTP body.
 
@@ -23,8 +27,9 @@ With Outpace open, call desktop MCP `viewer_files` with `{"request":{"operation"
 | `start_fresh` | `version`, `confirm: true` |
 | `restore` | `version`, `entry` |
 | `restore_all` | `version` |
+| `empty_trash` | `version`, `confirm: true` and explicit approval in the Mac confirmation sheet |
 
-Only confirm a move after the user agrees. A queued response contains the command ID. Poll `viewer_context` with that ID in `command` until the receipt reports applied or rejected. List again before another change. The Mac rejects stale targets. To run the isolated Mac regression, set `OUTPACE_TEST_FILES=1` when running `desktop/verify-workspace.sh` with the app path and a fresh absolute output folder.
+Only confirm a change after the user agrees. For Empty Trash, the Mac shows the entries and waits for approval. The receipt can report `awaiting_confirmation`, `running`, `cancelled`, `applied` or `rejected`. A queued response contains the command ID. Poll `viewer_context` with that ID in `command` until the receipt reports applied, cancelled or rejected. List again before another change. The Mac rejects stale targets. To run the isolated Mac regression, set `OUTPACE_TEST_FILES=1` when running `desktop/verify-workspace.sh` with the app path and a fresh absolute output folder.
 
 ## Find the right section
 

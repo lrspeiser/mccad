@@ -283,6 +283,8 @@ final class CADChatState: ObservableObject {
     }
 
     private var lastAgentArrival: Date?
+    func refreshLibrary() { projects = library.projects }
+
     func discoverAgentProjects() {
         let marker = desktopDirectory.appendingPathComponent("agent-arrival")
         guard let stamp = try? marker.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,

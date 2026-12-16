@@ -960,7 +960,10 @@ extension ReviewState {
                 guard command.created + 600 >= Date().timeIntervalSince1970 else {
                     throw ReviewError.invalid("This viewer command expired before the workspace opened.")
                 }
-                if command.action == .library { try library?(command) }
+                if command.action == .library {
+                    try library?(command)
+                    if command.operation == "empty_trash" { receipt["status"] = "awaiting_confirmation" }
+                }
                 else { try perform(command, live: live) }
                 if workspace?.page != .assembly, let active { receipt["run"] = active.id }
             } catch {

@@ -19,7 +19,19 @@ from .revisions import Materialize
 def main():
     request = json.load(sys.stdin)
     action = request.pop("action")
-    if action == "engineering":
+    if action == "libraries":
+        from .viewer import ViewerLibraries, viewer_libraries
+
+        result = viewer_libraries(ViewerLibraries.model_validate(request))
+    elif action == "empty_trash":
+        import os
+        from pathlib import Path
+
+        from .api import outputs
+        from .trash import empty_trash
+
+        result = empty_trash(outputs(), Path(os.environ["MCCAD_STUDIO_DIR"]), **request)
+    elif action == "engineering":
         from .design_review import LocalReview, local_review
 
         result = local_review(LocalReview.model_validate(request))

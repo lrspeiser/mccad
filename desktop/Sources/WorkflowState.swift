@@ -132,7 +132,7 @@ enum DesktopWorkflowCommand {
             let input = Pipe()
             let output = Pipe()
             child.executableURL = executable
-            if request["action"] as? String == "drawing_step" {
+            if ["drawing_step","empty_trash"].contains(request["action"] as? String ?? "") {
                 var env = ProcessInfo.processInfo.environment
                 env["MCCAD_STUDIO_DIR"] = await DesignStudio.Bridge.storageLocation.path
                 child.environment = env

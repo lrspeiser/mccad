@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-// Files is an index. Never unlink a backing store: one STEP import, revision or
+// Moving to Trash edits only the index. The purge checks ownership because one STEP import, revision or
 // attachment may be used by several projects. Include the STEP storage location
 // in the identity so changing Studio folders can't hide an unrelated board.
 struct LibraryEntry: Identifiable, Codable, Equatable {
@@ -70,5 +70,19 @@ struct FileSnapshot: Codable, Equatable {
             let library: FileSnapshot
         }
         try JSONEncoder().encode(Snapshot(version: version, library: self)).write(to: file, options: .atomic)
+    }
+}
+
+struct TrashRemoval: Identifiable {
+    let id = UUID()
+    let entries: [LibraryEntry]
+    let resolve: (Bool) -> Void
+
+    static func receipt(_ command: String?, status: String, error: String? = nil) throws {
+        guard let command else { return }
+        var body: JSONObject = ["action": "library", "id": command, "status": status]
+        if let error { body["error"] = error }
+        let url = AppPaths.workspace.appendingPathComponent("desktop/commands/" + command + ".receipt")
+        try JSONSerialization.data(withJSONObject: body).write(to: url, options: .atomic)
     }
 }

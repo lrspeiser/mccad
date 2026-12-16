@@ -70,6 +70,8 @@ final class OutpaceWorkspace: StudioWorkspace {
     }
 
     let placementChat = CADChatState(workspace: AppPaths.workspace.appendingPathComponent("placement-chats"))
+    @Published var removal: TrashRemoval?
+    @Published var showLibraries = false
     @Published var fileTrash = (try? FileTrash.read()) ?? FileTrash()
     @Published var panel: WorkspacePanel? = .files
     @Published var placementParts: [PlacementInfo.Part] = []
@@ -145,6 +147,8 @@ struct ReviewWindow: View {
         let version: String
         let count: Int
     }
+    @State private var purging = false
+    @State private var progressText: String?
     @State private var showingTrash = false
     @State private var pendingTrash: TrashPrompt?
     private var trash: FileTrash {
@@ -256,6 +260,7 @@ struct ReviewWindow: View {
             default: return false
             }
         })
+        .disabled(purging)
         .navigationTitle(currentTitle)
         .textSelection(.enabled)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -268,6 +273,8 @@ struct ReviewWindow: View {
             if let estimate, estimate.run == pricingRun { parts.show(estimate) }
         }
         .onReceive(tick) { _ in
+            progressText = LibraryManager.status
+            guard !purging else { return }
             if let saved = try? FileTrash.read(), saved != trash { trash = saved }
             state.refresh(files: handleFiles)
             workflow.refresh()
@@ -359,6 +366,8 @@ struct ReviewWindow: View {
                 inspector = .issues
             }
         }
+        .sheet(isPresented: $workspace.showLibraries) { LibraryManager() }
+        .sheet(item: $workspace.removal) { EmptyTrashConfirmation(removal: $0) }
         .sheet(isPresented: $connection) { connectionSheet }
         .sheet(item: $dimensionEdit) { edit in
             PositionEditor(title: "Edit " + edit.dimension.title, detail: "Feature " + edit.feature,
@@ -745,7 +754,7 @@ struct ReviewWindow: View {
         workspace.panel = .files
     }
 
-    private var canChangeDesign: Bool { !chat.running && state.operation == nil && !workflow.busy }
+    private var canChangeDesign: Bool { !purging && !chat.running && state.operation == nil && !workflow.busy }
 
     private func newDesign() {
         showingTrash = false
@@ -872,7 +881,64 @@ struct ReviewWindow: View {
         guard let op = command.operation, let version = command.version else {
             throw ReviewError.invalid("A Files action and version are required.")
         }
+        if op == "empty_trash" {
+            try confirmRemoval(version: version, command: command.id)
+            return
+        }
+        guard workspace.removal == nil else { throw ReviewError.invalid("Finish the Trash confirmation first.") }
         try changeFiles(op, entry: command.entry, version: version)
+    }
+
+    private func confirmRemoval(version: String, command: String? = nil) throws {
+        let snapshot = fileSnapshot
+        guard workspace.removal == nil, snapshot.ready, snapshot.version == version,
+              !snapshot.trash.isEmpty, !snapshot.trash.contains(where: { $0.id == snapshot.active }),
+              try FileTrash.read() == trash else {
+            throw ReviewError.invalid("Files changed or are busy. Review Trash and try again.")
+        }
+        workspace.panel = .files
+        showingTrash = true
+        workspace.removal = TrashRemoval(entries: snapshot.trash) { accepted in
+            workspace.removal = nil
+            guard accepted else {
+                do { try TrashRemoval.receipt(command, status: "cancelled") }
+                catch { state.problem = error.localizedDescription }
+                return
+            }
+            Task { await purge(snapshot, command: command) }
+        }
+    }
+
+    @MainActor private func purge(_ snapshot: FileSnapshot, command: String?) async {
+        defer { purging = false }
+        do {
+            guard fileSnapshot == snapshot, try FileTrash.read() == trash else {
+                throw ReviewError.invalid("The Files list changed. Review Trash again.")
+            }
+            purging = true
+            let ids = snapshot.trash.map(\.id)
+            let placement = workspace.placementChat
+            if ids.contains(LibraryEntry.board(placement.history.key)) {
+                placement.newChat()
+                guard !ids.contains(LibraryEntry.board(placement.history.key)) else {
+                    throw ReviewError.invalid("Could not close the STEP conversation.")
+                }
+            }
+            try TrashRemoval.receipt(command, status: "running")
+            _ = try await DesktopWorkflowCommand.run(["action": "empty_trash", "expected_ids": ids, "confirm": true])
+            workspace.recent.removeAll { ids.contains(LibraryEntry.board(workspace.placementKey($0.id))) }
+            chat.refreshLibrary()
+            placement.refreshLibrary()
+            state.refresh(followResults: false)
+            trash = try FileTrash.read()
+            showingTrash = false
+            purging = false
+            try fileSnapshot.publish()
+            try TrashRemoval.receipt(command, status: "applied")
+        } catch {
+            state.problem = error.localizedDescription
+            try? TrashRemoval.receipt(command, status: "rejected", error: error.localizedDescription)
+        }
     }
 
     private func requestFiles(_ op: String, _ row: LibraryEntry? = nil) {
@@ -980,8 +1046,13 @@ struct ReviewWindow: View {
             }
             Divider()
             if showingTrash {
-                Button("Restore All") { requestFiles("restore_all") }.disabled(!libraryReady || entries.isEmpty)
-                    .padding(.bottom, 10)
+                VStack(spacing: 8) {
+                    Button("Restore All") { requestFiles("restore_all") }
+                    Button(purging ? "Emptying…" : "Empty Trash…", role: .destructive) {
+                        do { try confirmRemoval(version: snapshot.version) }
+                        catch { state.problem = error.localizedDescription }
+                    }.accessibilityIdentifier("files-empty-trash")
+                }.disabled(!libraryReady || entries.isEmpty).padding(.bottom, 10)
             } else {
                 HStack {
                     Button("Trash (\(snapshot.trash.count))") { showingTrash = true }
@@ -1016,6 +1087,10 @@ struct ReviewWindow: View {
                 Text(fileDetail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }.help(currentTitle + "\n" + fileDetail).accessibilityIdentifier("active-file")
             Spacer(minLength: 4)
+            if let progressText {
+                ProgressView().controlSize(.small)
+                Text(progressText).lineLimit(1).font(.caption)
+            }
             if workspace.page == .design || (workspace.page == .assembly && workspace.assemblyID != nil) {
                 Picker("Canvas",selection:Binding(
                     get:{ workspace.drawingMode },
@@ -1034,6 +1109,7 @@ struct ReviewWindow: View {
             }
             Menu {
                 Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
+                Button("Engineering Libraries…") { workspace.showLibraries = true }
                 Button("Import CAD for review…") { state.openCAD() }.disabled(!canChangeDesign)
                 if state.options.contains(where: { !$0.sample }) {
                     Menu("CAD results") {

@@ -210,6 +210,45 @@ import ScreenCaptureKit
                   final.trash.isEmpty && final.files.count == 5,
                   "Restored assembly, geometry and STEP chat")
         try await windowImage("files-restored")
+        try await files("start_fresh")
+        let saved = try snapshot()
+        let directory = AppPaths.workspace.appendingPathComponent("desktop/commands")
+        for approve in [false,true] {
+            let id = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+            let packet: JSONObject = ["action": "library", "id": id, "created": Date().timeIntervalSince1970,
+                                      "operation": "empty_trash", "version": saved.version]
+            try JSONSerialization.data(withJSONObject: packet).write(to: directory.appendingPathComponent(id + ".json"), options: .atomic)
+            let url = directory.appendingPathComponent(id + ".receipt")
+            for _ in 0..<80 {
+                if workspace.removal != nil { break }
+                try await pause()
+            }
+            guard let pending = workspace.removal else { throw ReviewError.invalid("Missing Empty Trash confirmation") }
+            try check(json(url)["status"] as? String == "awaiting_confirmation" && pending.entries == saved.trash,
+                      "An agent cannot silently empty Trash")
+            try await Task.sleep(nanoseconds:650_000_000)
+            try await windowImage("trash-confirmation")
+            pending.resolve(approve)
+            for _ in 0..<120 {
+                try await pause()
+                if !["running","awaiting_confirmation"].contains(json(url)["status"] as? String ?? "") { break }
+            }
+            let result = json(url)
+            try check(result["status"] as? String == (approve ? "applied" : "cancelled"), "Empty Trash receipt \(result)")
+            if !approve { try check(try snapshot() == saved, "Cancelled purge preserves all files") }
+            try await Task.sleep(nanoseconds:700_000_000)
+        }
+        try await Task.sleep(nanoseconds:2_000_000_000)
+        let after = try snapshot()
+        try check(after.files == saved.files && after.trash.isEmpty && chat.projects.count == 1 &&
+                  !FileManager.default.fileExists(atPath: dest.appendingPathComponent("studies/boards/" + board).path) &&
+                  !FileManager.default.fileExists(atPath: AppPaths.workspace.appendingPathComponent("desktop/conversations/fixture/trial.json").path),
+                  "Only the blank project survived, including after another discovery cycle")
+        try await windowImage("trash-emptied")
+        workspace.showLibraries = true
+        try await Task.sleep(nanoseconds:4_000_000_000)
+        try await windowImage("libraries")
+        workspace.showLibraries = false
     }
 
     func verify() async throws {

@@ -272,8 +272,21 @@ def viewer_set_view(request: ViewStyle) -> dict[str, object]:
     return enqueue("style", run=request.run, style=options)
 
 
+class ViewerLibraries(Strict):
+    install: Literal["geometry", "vision", "gpu", "physics", "numerics", "meshing"] | None = None
+
+
+def viewer_libraries(request: ViewerLibraries) -> dict[str, object]:
+    """List packaged Mac libraries, download sizes and cache state. Set install to prefetch one for offline use."""
+    from .components import libraries
+
+    return libraries(request.install)
+
+
 class ViewerFiles(Strict):
-    operation: Literal["list", "delete", "restore", "start_fresh", "restore_all"] = "list"
+    operation: Literal["list", "delete", "restore", "start_fresh", "restore_all", "empty_trash"] = (
+        "list"
+    )
     version: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     entry: str | None = Field(default=None, min_length=1, max_length=180)
     confirm: bool = False
@@ -285,15 +298,18 @@ class ViewerFiles(Strict):
             raise ValueError("Supply an entry ID only for delete or restore")
         if self.operation != "list" and not self.version:
             raise ValueError("List Files first and supply its version")
+        if self.operation == "empty_trash" and not self.confirm:
+            raise ValueError("Confirm requesting permanent deletion of all Trash entries")
         if self.operation in ("delete", "start_fresh") and not self.confirm:
             raise ValueError("Confirm moving the selected entries to Outpace Trash")
         return self
 
 
 def viewer_files(request: ViewerFiles) -> dict[str, object]:
-    """List the Mac Files sidebar or queue a reversible Trash action. List first.
-    Use confirm=true for delete or start_fresh after user approval. Check the
-    command receipt via viewer_context. No project data is permanently erased.
+    """List the Mac Files sidebar or queue a Trash action. List first.
+    Use confirm=true for delete, start_fresh or empty_trash after user approval.
+    Empty Trash requires final approval on the Mac and permanently removes local project data.
+    Check viewer_context for the final receipt.
     """
     path = outputs() / "desktop" / "files.json"
     if not path.is_file():
@@ -306,7 +322,7 @@ def viewer_files(request: ViewerFiles) -> dict[str, object]:
     library = snapshot["library"]
     if not library["ready"]:
         raise ValueError("Wait for the active operation to finish")
-    scope = "trash" if request.operation in ("restore", "restore_all") else "files"
+    scope = "trash" if request.operation in ("restore", "restore_all", "empty_trash") else "files"
     if not any(request.entry is None or row["id"] == request.entry for row in library[scope]):
         raise ValueError("No matching entry in the requested list")
     return enqueue(

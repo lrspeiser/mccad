@@ -168,7 +168,10 @@ def test_files_scope_and_confirmation(tmp_path, monkeypatch):
         viewer_files(ViewerFiles(operation="restore_all", version="b" * 64))
     with pytest.raises(ValueError, match="matching"):
         viewer_files(ViewerFiles(operation="restore", entry=entry, version=version))
+    with pytest.raises(ValueError, match="Confirm"):
+        ViewerFiles(operation="empty_trash", version=version)
     for op, key in (
+        ("empty_trash", None),
         ("delete", entry),
         ("restore", "step/other"),
         ("start_fresh", None),

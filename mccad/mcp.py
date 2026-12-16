@@ -1130,6 +1130,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
         viewer_context,
         viewer_files,
         viewer_highlight,
+        viewer_libraries,
         viewer_open,
         viewer_set_view,
     )
@@ -1138,6 +1139,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
         viewer_open,
         viewer_context,
         viewer_files,
+        viewer_libraries,
         viewer_highlight,
         viewer_compare,
         viewer_set_view,
