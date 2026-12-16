@@ -1,6 +1,6 @@
 # Goal Based Design
 
-**Files → New** or **⌘N** opens Goal Based Design in the Mac preview. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.34. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
 
 ## 1. Decide what success means
 
