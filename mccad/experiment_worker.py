@@ -5,20 +5,25 @@ from pathlib import Path
 
 from .dynamic_studies import DYNAMIC_TYPES
 from .experiments import _TYPES
+from .mechanisms import MechanismMovie, MechanismScan
 from .packages import save
 from .roller_requests import RailSearch, Recovery, ResolutionStudy
 from .roller_studies import BankStudy, Survey
 
 
 def run(root, kind):
-    if kind not in {"drive-redesign", "material-identify"}:
+    if kind not in {"drive-redesign", "material-identify", "mechanism-recognition"}:
         try:
             import cv2 as cv
         except ImportError as exc:
             raise ValueError("Install the tracking extra") from exc
         cv.setNumThreads(1)
         cv.setRNGSeed(43)
-    if kind == "roller-survey":
+    if kind == "mechanism-recognition":
+        from .mechanism_patterns import scan as handler
+    elif kind == "mechanism-video":
+        from .mechanism_video import movie as handler
+    elif kind == "roller-survey":
         from .roller_measure import measure as handler
     elif kind == "roller-replay":
         from .roller_recovery import replay as handler
@@ -50,6 +55,8 @@ def run(root, kind):
         _TYPES
         | DYNAMIC_TYPES
         | {
+            "mechanism-recognition": MechanismScan,
+            "mechanism-video": MechanismMovie,
             "roller-replay": ResolutionStudy,
             "roller-recovery": Recovery,
             "roller-redesign": RailSearch,

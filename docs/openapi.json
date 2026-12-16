@@ -731,6 +731,150 @@
         }
       }
     },
+    "/v2/mechanisms/recognize": {
+      "post": {
+        "operationId": "mechanismRecognize",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MechanismScan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/mechanisms/review": {
+      "post": {
+        "operationId": "mechanismReview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MechanismQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/mechanisms/video": {
+      "post": {
+        "operationId": "mechanismVideo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MechanismMovie"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/robots/subsystems": {
       "post": {
         "operationId": "robotSubsystems",
@@ -20031,6 +20175,126 @@
           "study"
         ],
         "title": "Mechanism",
+        "type": "object"
+      },
+      "MechanismMovie": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "groups": {
+            "description": "One to six zero-based candidate IDs returned by mechanism_review",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Groups",
+            "type": "array"
+          }
+        },
+        "required": [
+          "handle",
+          "groups"
+        ],
+        "title": "MechanismMovie",
+        "type": "object"
+      },
+      "MechanismQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Handle",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "parallel_row",
+                  "parallel_path",
+                  "coaxial_stack",
+                  "shaft_in_bore",
+                  "sphere_ring"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "offset": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 50,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "MechanismQuery",
+        "type": "object"
+      },
+      "MechanismScan": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source",
+            "type": "string"
+          },
+          "min_aspect": {
+            "default": 2.5,
+            "description": "Minimum length / diameter for a long roller or rod",
+            "maximum": 100,
+            "minimum": 1,
+            "title": "Min Aspect",
+            "type": "number"
+          },
+          "similarity": {
+            "default": 0.05,
+            "description": "Relative tolerance for repeated diameters and spans",
+            "exclusiveMinimum": 0,
+            "maximum": 0.2,
+            "title": "Similarity",
+            "type": "number"
+          },
+          "max_pitch_ratio": {
+            "default": 5.0,
+            "description": "Maximum consecutive center pitch / diameter",
+            "maximum": 15,
+            "minimum": 1,
+            "title": "Max Pitch Ratio",
+            "type": "number"
+          },
+          "fit_ratio": {
+            "default": 0.025,
+            "description": "Maximum diametral clearance / shaft diameter for coaxial fits",
+            "maximum": 0.1,
+            "minimum": 0,
+            "title": "Fit Ratio",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "MechanismScan",
         "type": "object"
       },
       "MemberPage": {

@@ -2,10 +2,11 @@
 
 [Check a revised design](validation-cycle.md) covers saved specifications, review history, swept electrical branches, machining replay and desktop scene selection.
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 173 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 176 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
+| Unlabeled assemblies | [`mechanism_recognize`, `mechanism_review`, `mechanism_video`](mechanisms.md) | Extend geometric hypotheses to confirmed motion with independent evidence. |
 | Picture reconstruction | [`image_trace`, `image_to_cad`](vision-and-robots.md) | Register oblique product photos and expose per-feature uncertainty. |
 | Feed interruptions | [`roller_recovery`, `roller_redesign`, `roller_replay`](roller-recovery.md) | Compare drive interventions, check guide fit and revisit a single trial. |
 | Roller geometry | [`roller_survey`, `roller_compare`](roller-bank.md) | Measure a CAD assembly and rerun transport comparisons. |

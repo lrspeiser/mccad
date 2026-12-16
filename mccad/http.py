@@ -164,6 +164,14 @@ from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
 from .materials import mass_properties as measure_mass
+from .mechanisms import (
+    MechanismMovie,
+    MechanismQuery,
+    MechanismScan,
+    mechanism_recognize,
+    mechanism_review,
+    mechanism_video,
+)
 from .metrology import (
     GeometryMeasure,
     GeometryQuery,
@@ -321,6 +329,9 @@ COMMANDS = {
     "/v2/eda/route": (RouteBoard, eda_route),
     "/v2/picture/trace": (ImageDesign, image_trace),
     "/v2/picture/preview": (ImagePreview, image_to_cad),
+    "/v2/mechanisms/recognize": (MechanismScan, mechanism_recognize),
+    "/v2/mechanisms/review": (MechanismQuery, mechanism_review),
+    "/v2/mechanisms/video": (MechanismMovie, mechanism_video),
     "/v2/robots/subsystems": (Inventory, robot_subsystems),
     "/v2/robots/field": (FieldTest, robot_field),
     "/v2/robots/mount": (MountCheck, robot_mount_check),

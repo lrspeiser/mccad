@@ -1,5 +1,9 @@
 """Preserve the STEP product tree and tessellate each unique body once (millimetres)."""
 
+import os
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
+
 import cadquery as cq
 import numpy as np
 from OCP.BRepMesh import BRepMesh_IncrementalMesh
@@ -312,20 +316,40 @@ def mesh(root, ref, body, *, deflection=0.14, angle=0.27):
     return len(t)
 
 
+def audit_body(entry):
+    root, k = entry
+    obj = cq.Shape.importBin(str(root / (k + ".bin")))
+    data = {
+        "kind": obj.ShapeType(),
+        "bounds_mm": [round(float(v), 4) for v in extents(obj)],
+        "faces": sorted((f.geomType(), round(f.Area(), 4)) for f in obj.Faces()),
+        "edges": sorted((e.geomType(), round(e.Length(), 4)) for e in obj.Edges()),
+    }
+    return k, {
+        "valid": obj.isValid(),
+        "triangles": mesh(root, k, obj),
+        "geometry_signature": digest(data),
+    }
+
+
 def audit(root, defs, occ):
-    for j, (k, meta) in enumerate(defs.items()):
-        obj = cq.Shape.importBin(str(root / (k + ".bin")))
-        data = {
-            "kind": meta["kind"],
-            "bounds_mm": [round(float(v), 4) for v in extents(obj)],
-            "faces": sorted((f.geomType(), round(f.Area(), 4)) for f in obj.Faces()),
-            "edges": sorted((e.geomType(), round(e.Length(), 4)) for e in obj.Edges()),
-        }
-        meta.update(
-            valid=obj.isValid(), triangles=mesh(root, k, obj), geometry_signature=digest(data)
-        )
-        if j % 80 == 0:
-            print("body", j, len(defs), flush=True)
+    # Each process opens its own immutable BREP and writes only its own mesh.
+    # Preserve the original definition order and propagate failures before publication.
+    workers = max(1, min(int(os.getenv("MCCAD_IMPORT_WORKERS", "1")), 8, len(defs)))
+    entries = [(root, k) for k in defs]
+
+    def collect_results(results):
+        for j, (k, props) in enumerate(results):
+            defs[k].update(props)
+            if j % 80 == 0:
+                print("body", j, len(defs), flush=True)
+
+    if workers > 1:
+        entries.sort(key=lambda item: -(root / (item[1] + ".bin")).stat().st_size)
+        with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
+            collect_results(pool.map(audit_body, entries))
+    else:
+        collect_results(map(audit_body, entries))
     save(root, "tree.json", {"definitions": defs, "instances": occ})
 
 

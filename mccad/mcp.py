@@ -117,6 +117,7 @@ from .materials import AssignMaterial, LookupMaterial, MassProperties
 from .materials import assign as assign_material
 from .materials import lookup as lookup_material
 from .materials import mass_properties as measure_mass
+from .mechanisms import mechanism_recognize, mechanism_review, mechanism_video
 from .metrology import GeometryMeasure, GeometryQuery, ReferenceResolve
 from .metrology import geometry_measure as measure_geometry
 from .metrology import geometry_query as query_geometry
@@ -232,6 +233,9 @@ from .wiring import harness_assembly
 server = FastMCP("mccad")
 server.tool()(image_trace)
 server.tool()(image_to_cad)
+server.tool()(mechanism_recognize)
+server.tool()(mechanism_review)
+server.tool()(mechanism_video)
 server.tool()(robot_subsystems)
 server.tool()(robot_field)
 server.tool()(robot_mount_check)

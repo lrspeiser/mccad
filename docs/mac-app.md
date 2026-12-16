@@ -2,6 +2,10 @@
 
 Outpace for Mac is a native review window for the local CAD engine and an MCP-capable chat client. Install one app on an Apple silicon Mac. The app bundles the Rust model compiler, Python, OCCT/CadQuery, MuJoCo, structural meshing and solver tools, and the MCP server. The included robot designs work offline. The vendor-detail option uses the separately pinned WCP STEP.
 
+## Inspect an unfamiliar assembly
+
+In the development build, an agent can [identify geometric patterns](mechanisms.md), make a dimensioned video and open the isolated bodies with `viewer_open`. The model retains its original placements.
+
 ## Share a native project
 
 Choose **Save project…** while viewing an accepted native revision. The .mccad file carries editable source and ancestry. Open it through **Open CAD** to rebuild the viewer and STEP files in another workspace. [Portable project guide](portable-projects.md)
