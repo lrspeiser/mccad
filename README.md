@@ -1,6 +1,6 @@
 # Outpace
 
-[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.34/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.34 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.34)
+[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.35/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.35 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.35)
 
 Describe a part or assembly in chat. Outpace builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
 
@@ -8,19 +8,21 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
+## Share a project in 0.19.35
+
+Choose **Files → Shared with me → Continue with GitHub**. GitHub CLI and Grotto Link are built in. Review the GitHub CLI permission request, which can cover private repositories, organization reads and gists. Local CAD still works without signing in.
+
+Open a saved design and choose **Share** to create a private GitHub project. Invite your teammate by GitHub username. Compare fingerprints and approve the new Mac. The team can sync CAD history, brief notes and optional attachments. Chat stays on each Mac. New shares have automatic sync selected. A private encrypted copy on GitHub lets an offline teammate catch up later.
+
+**Distributed compute starts off.** Approve it on each participating Mac to compare masses at several sketch dimensions or split the carrier benchmark. No paid machines are requested. Project sharing is experimental and supports native main-branch designs with encrypted snapshots up to 32 MiB. The walkthrough used two clients on one Mac. Testing on two physical Macs remains open.
+
+**Delete** moves a project to Trash. Removing the last design leaves Files empty. Use **New** to start another project or **Trash** to restore one.
+
+[Watch the 38-second walkthrough](examples/milestones/99-grotto-sdk.mp4) · [Sharing, compute, MCP and API guide](docs/distribution-sharing.md#share-a-native-project-in-outpace-01935) · [Earlier conflict and recovery walkthrough](examples/milestones/98-project-sharing.mp4)
+
 ## Goal Based Design is the default in 0.19.34
 
 Use **⌘N** to [rank product goals, compare options and mark up drawings](docs/goal-based-design.md). The dark workspace uses teal controls. Inspect a single STEP, compare bore sections, mark up the alternative and ask Astra to revise it. Approve the checked design copy or continue in chat. The [paired drawing trials](examples/benchcad/README.md) are an optional private evaluation. These features are in the development build.
-
-## Share a design with a teammate in 0.19.33
-
-Open a saved native design and click **Share** beside the canvas. Create a private GitHub repository, invite a teammate by GitHub username and approve their Mac after comparing device fingerprints. **Sync now** exchanges the saved CAD history and brief notes. Sharing brief attachments is optional. Chat stays local.
-
-For direct transfers, install Grotto on both Macs. When a teammate is offline, an encrypted copy stays in the private GitHub repository for their next sync. If you both edit, Outpace preserves both versions. Automatic sync is opt-in while the project is open and idle.
-
-This experimental feature needs [GitHub CLI](https://cli.github.com/) and GitHub connectivity. It works on native main-branch designs up to 32 MiB per encrypted snapshot. The walkthrough uses two clients on one Mac. Physical Mac-to-Mac testing remains open.
-
-[Watch the sharing walkthrough](examples/milestones/98-project-sharing.mp4) · [Set up sharing, review access and use MCP or HTTP](docs/distribution-sharing.md#share-a-native-project-in-outpace-01933)
 
 ## A smaller download and Empty Trash in 0.19.32
 
@@ -82,7 +84,7 @@ Change a teal dimension in any view and press Return. Outpace rebuilds the previ
 
 ## Make your first part
 
-1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.34 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
+1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.35 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
 2. **Choose how to start.** To try a project, open the [sensor fixture](examples/sensor-fixture.mccad) with **Open CAD**. To design in chat, install [Codex](https://developers.openai.com/codex/quickstart), sign in with ChatGPT and choose **ChatGPT via Codex**. Each send shares relevant design context with OpenAI and uses your plan.
 3. **Start a project.** Choose **Files → New**. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
 
