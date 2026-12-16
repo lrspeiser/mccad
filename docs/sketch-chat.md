@@ -25,6 +25,8 @@ For an incomplete drawing use **Text** on a line or empty space, describe your i
 
 On supported native models the feature menu includes dimensions on rectangular extrusions, cylinders, polygon profiles, named linear sketch constraints and enclosure parameters. If an exposed parameter is unavailable, use the native feature inspector or chat. Use **Mark up view** for the current oblique camera. Turn off **Show model** for a clean whiteboard. Keep the current project open until you save or send your work. Switching files discards unsent strokes.
 
+[Watch MCP switch views and retrieve a STEP annotation](../examples/milestones/95-step-and-mcp.mp4). The video uses a reopened native design and a separate import of the final STEP. Both show a 120 × 45 × 15 mm part. The last frame is the annotated PNG returned by `drawing_step`.
+
 Open a STEP assembly and finish any pending placement. **Drawing** projects the current placed meshes into three views. The overall spans are reference dimensions from the placed bounding boxes. Use **Save markup** to store the marks for that placement revision. This leaves the STEP geometry alone. A STEP file does not supply the originating CAD feature history. Use the placement editor to move imported components. On standalone results, annotations are temporary.
 
 Sketch references are local to a project, branch and base revision. Select a thumbnail to review a past drawing. The active reference stays attached to follow-ups until you detach it, replace it, apply a revision or move to another base. Detaching stops future sends of the image and preserves its original chat entry. A new sketch supersedes the old reference.

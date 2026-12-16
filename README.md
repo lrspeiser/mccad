@@ -1,6 +1,6 @@
 # Outpace
 
-[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.29/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.29 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.29)
+[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.30/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.30 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.30)
 
 Describe a part or assembly in chat. Outpace builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
 
@@ -54,7 +54,7 @@ Change a teal dimension in any view and press Return. Outpace rebuilds the previ
 
 ## Make your first part
 
-1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.29 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
+1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.30 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
 2. **Choose how to start.** To look around offline, open the [sensor fixture](examples/sensor-fixture.mccad) with **Open CAD**. To design in chat, install [Codex](https://developers.openai.com/codex/quickstart), sign in with ChatGPT and choose **ChatGPT via Codex**. Each send shares relevant design context with OpenAI and uses your plan.
 3. **Start a project.** Choose **Files → New**. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
 

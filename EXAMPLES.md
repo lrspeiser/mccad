@@ -6,7 +6,7 @@ These examples span several releases. Each replay or dataset shows a specific bu
 
 ## Drawing and 3D CAD
 
-[Edit three linked views and a centered bore](examples/milestones/94-linked-dimensions.mp4) · [Run the MCP example](docs/sketch-chat.md#build-and-edit-locally) · [First saved STEP](examples/sketch-chat/constraint-resized.step) · [Final STEP](examples/sketch-chat/constraint-finish.step)
+[Edit three linked views and a centered bore](examples/milestones/94-linked-dimensions.mp4) · [Reopen a STEP and retrieve its markup](examples/milestones/95-step-and-mcp.mp4) · [Run the MCP example](docs/sketch-chat.md#build-and-edit-locally) · [First saved STEP](examples/sketch-chat/constraint-resized.step) · [Final STEP](examples/sketch-chat/constraint-finish.step)
 
 ## Sketch & Chat
 
