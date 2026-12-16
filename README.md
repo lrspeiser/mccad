@@ -10,6 +10,8 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 ## New in the development build
 
+**Design from a throughput goal.** [Compare flow layouts in Mac chat or MCP](docs/goal-studies.md), replay finite queues, change the operating cycle and inspect review-only STEP layouts. Try the robot or tea-carton example.
+
 **Find mechanisms without part names.** [Scan an unfamiliar STEP assembly](docs/mechanisms.md) for possible roller banks, shaft and bore fits, spacer stacks and bearing rings. Ask the agent to show dimensioned gaps and open the selected bodies in the Mac viewer. Motion and throughput stay unknown unless you supply operating data.
 
 **Investigate a feed interruption.** [Compare continuous drive with a pause](examples/milestones/88-drive-interruptions.mp4), [screen new guides against installed CAD](examples/milestones/89-guide-clearance.mp4) and [replay a failure at smaller time steps](docs/roller-recovery.md).

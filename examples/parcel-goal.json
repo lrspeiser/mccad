@@ -1,0 +1,163 @@
+{
+  "project": "line",
+  "branch": "main",
+  "base": null,
+  "study": {
+    "title": "Parcel sorter",
+    "goal": "Maximize accepted parcels per second",
+    "item": "parcels",
+    "mission": {
+      "mode": "continuous",
+      "collect_s": 6.0,
+      "travel_s": 2.0,
+      "deliver_s": 15,
+      "supply_per_s": 100.0,
+      "preload": 12,
+      "staging_slots": 4,
+      "yield_fraction": 1.0,
+      "speed_spread": 0.15,
+      "objective": "mean",
+      "target_per_s": null
+    },
+    "inlet": [
+      {
+        "name": "loader",
+        "mass_kg": 2.0,
+        "watts": 40.0,
+        "cost": 120.0,
+        "size_mm": [
+          100.0,
+          140.0,
+          200.0
+        ],
+        "rate": 4.0,
+        "max_lanes": 2,
+        "stops_per_min": 2.0,
+        "recovery_s": 1.0
+      },
+      {
+        "name": "belt",
+        "mass_kg": 2.0,
+        "watts": 40.0,
+        "cost": 120.0,
+        "size_mm": [
+          100.0,
+          140.0,
+          200.0
+        ],
+        "rate": 6.0,
+        "max_lanes": 2,
+        "stops_per_min": 2.0,
+        "recovery_s": 1.0
+      }
+    ],
+    "storage": [
+      {
+        "name": "rack18",
+        "mass_kg": 1.8,
+        "watts": 0.0,
+        "cost": 80.0,
+        "size_mm": [
+          180.0,
+          300.0,
+          200.0
+        ],
+        "capacity": 18
+      },
+      {
+        "name": "rack36",
+        "mass_kg": 3.6,
+        "watts": 0.0,
+        "cost": 80.0,
+        "size_mm": [
+          360.0,
+          300.0,
+          200.0
+        ],
+        "capacity": 36
+      }
+    ],
+    "transfer": [
+      {
+        "name": "belt",
+        "mass_kg": 2.0,
+        "watts": 40.0,
+        "cost": 120.0,
+        "size_mm": [
+          100.0,
+          140.0,
+          200.0
+        ],
+        "rate": 3.0,
+        "max_lanes": 2,
+        "stops_per_min": 2.0,
+        "recovery_s": 1.0
+      },
+      {
+        "name": "lift",
+        "mass_kg": 2.0,
+        "watts": 40.0,
+        "cost": 120.0,
+        "size_mm": [
+          100.0,
+          140.0,
+          200.0
+        ],
+        "rate": 6.0,
+        "max_lanes": 2,
+        "stops_per_min": 2.0,
+        "recovery_s": 1.0
+      }
+    ],
+    "outlet": [
+      {
+        "name": "packer",
+        "mass_kg": 2.0,
+        "watts": 40.0,
+        "cost": 120.0,
+        "size_mm": [
+          100.0,
+          140.0,
+          200.0
+        ],
+        "rate": 2.0,
+        "max_lanes": 2,
+        "stops_per_min": 2.0,
+        "recovery_s": 1.0
+      },
+      {
+        "name": "chute",
+        "mass_kg": 2.0,
+        "watts": 40.0,
+        "cost": 120.0,
+        "size_mm": [
+          100.0,
+          140.0,
+          200.0
+        ],
+        "rate": 4.0,
+        "max_lanes": 2,
+        "stops_per_min": 2.0,
+        "recovery_s": 1.0
+      }
+    ],
+    "limits": {
+      "mass_kg": null,
+      "watts": 220.0,
+      "cost": null,
+      "length_mm": null,
+      "width_mm": null,
+      "height_mm": null
+    },
+    "assumptions": [
+      "All speeds, stops, module sizes, capacity, costs and budgets are illustrative.",
+      "Steady supply. Treat each successful exit as one accepted parcel."
+    ],
+    "evidence": [],
+    "gap_mm": 5.0,
+    "seed": 17,
+    "trials": 24,
+    "finalists": 6,
+    "simulation_limit": 500
+  }
+}
