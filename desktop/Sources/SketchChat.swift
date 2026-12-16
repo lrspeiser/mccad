@@ -100,17 +100,38 @@ struct SketchStroke {
     @Published var board: BoardImages?
     var currentBackground: Data? { markup ? png : showModel ? board?.png : nil }
     @Published var note: String
+    @Published var feature = ""
+    @Published var drivers: [String:[String:Double]] = [:]
+    @Published var values: [String:String] = [:]
+    @Published var constrained = false
+    @Published var reference: [Double] = []
+    @Published var notice: String?
+    var placement: (thread:String, revision:Int)?
+    var viewOnly = false
+
+    init(key:CADProjectKey, thread:String, revision:Int) {
+        self.key=key
+        placement=(thread,revision)
+        base=nil
+        run=nil
+        png=nil
+        snapshot=nil
+        markup=false
+        note=""
+        busy=true
+    }
     @Published var busy = false
     @Published var problem: String?
     var size: CGSize { markup ? snapshot!.size : CGSize(width: BoardFace.sideLength, height: BoardFace.sideLength) }
 
-    init(chat: CADChatState, state: ReviewState) throws {
+    init(chat: CADChatState, state: ReviewState, readOnly:Bool = false) throws {
+        viewOnly = readOnly
         key = chat.history.key
         base = chat.history.revision
         note = chat.draft
         run = state.active?.id
         if let item = state.active {
-            guard item.projectID == key.project, item.branch == key.branch,
+            guard readOnly || (item.projectID == key.project && item.branch == key.branch),
                   !item.iteration, state.comparison == nil, state.delta.allSatisfy({ $0 == 0 }),
                   let view = state.model?.drawingView, view.window != nil else {
                 throw ReviewError.invalid("Open the current design or an option in the single viewer and finish any pending move first.")
@@ -142,6 +163,7 @@ struct SketchStroke {
                 catch { markup = true; problem = error.localizedDescription }
             }
         } else {
+            focus = .top
             snapshot = nil
             png = nil
             markup = false

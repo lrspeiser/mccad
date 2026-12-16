@@ -124,9 +124,63 @@ import ScreenCaptureKit
         pad.finishStroke()
     }
 
+    func verifyConstraints() async throws {
+        let pad = try await sketch("01-blank")
+        try check(window.attachedSheet == nil && workspace.drawingMode,"In-place canvas")
+        try await draw(pad,"02-stock",.box,.blue,CGPoint(x:110,y:220),CGPoint(x:610,y:500),.top)
+        try await draw(pad,"03-hole",.oval,.red,CGPoint(x:340,y:340),CGPoint(x:380,y:380),.top)
+        pad.constrained=true
+        pad.values=["width":"80","depth":"45","height":"8","diameter":"6"]
+        try await windowImage("04-sized")
+        workspace.drawingMode=false
+        try await pause()
+        workspace.startSketch(chat)
+        try check(workspace.sketchPad === pad,"Toggle keeps unsubmitted ink")
+        await workspace.rebuild(chat)
+        try check(chat.running,pad.problem ?? "Started native constraint solve")
+        try await waitForModel("05-solid")
+        func driven(_ name:String) async throws -> SketchPad {
+            for _ in 1...160 {
+                if let p = workspace.sketchPad, p.drivers["board_stock"] != nil && p.run == workspace.sketchReview?.active?.id {
+                    try await windowImage(name)
+                    return p
+                }
+                try await pause()
+            }
+            throw ReviewError.invalid(workspace.sketchPad?.problem ?? workspace.sketchReview?.problem ?? "Driving controls missing on "+name)
+        }
+        let active = try await driven("06-projections")
+        try check(active.values["width"]=="80","Width read back from first preview")
+        workspace.drawingMode=false
+        try await windowImage("07-3d")
+        workspace.startSketch(chat)
+        active.values["width"]="120"
+        active.values["height"]="15"
+        try await windowImage("08-width")
+        await workspace.rebuild(chat)
+        try check(chat.running,active.problem ?? "Resize draft")
+        try await waitForModel("09-rebuilt")
+        let resized = try await driven("10-linked")
+        try check(resized.values["width"]=="120" && resized.values["height"]=="15","Dimensions read back")
+        try await apply("11-saved")
+        let accepted=try await driven("12-accepted")
+        accepted.choose("board_hole_1")
+        accepted.values["diameter"]="14"
+        try await windowImage("13-diameter")
+        await workspace.rebuild(chat)
+        try check(chat.running,accepted.problem ?? "Edit applied design")
+        try await waitForModel("14-revised")
+        let final=try await driven("15-final")
+        try check(final.drivers["board_hole_1"]?["diameter"]==14,"Updated through-hole")
+        workspace.drawingMode=false
+        try await windowImage("16-review")
+        try await apply("17-export")
+    }
+
     func verify() async throws {
         for _ in 1...6 { try await pause() }
         try check(chat.history.revision == nil && chat.history.messages.isEmpty, "Isolated blank design")
+        if ProcessInfo.processInfo.environment["OUTPACE_VERIFY_DRIVERS"] == "1" { return try await verifyConstraints() }
         try await windowImage("01-new")
         let pad = try await sketch("02-blank")
         try await draw(pad,"02-edge",.line,.blue,CGPoint(x:104,y:385),CGPoint(x:616,y:385),.front)

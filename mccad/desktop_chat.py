@@ -34,6 +34,7 @@ from .design_workflow import (
     workflow_read,
 )
 from .desktop_bridge import Present, desktop_present
+from .drawing import DrawingEdit
 from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
 from .packages import materialize, save, verified_manifest
@@ -93,7 +94,15 @@ class FeaturePreview(Strict):
     label: str = Field(min_length=1, max_length=80)
 
 
-EditPreview = DimensionPreview | FeaturePreview
+class DrawPreview(Strict):
+    action: Literal["drawing"]
+    turn: Token
+    context: Context
+    edit: DrawingEdit
+    label: str = Field(max_length=80)
+
+
+EditPreview = DimensionPreview | FeaturePreview | DrawPreview
 
 
 class Apply(Strict):
@@ -222,7 +231,21 @@ async def chat_turn(request: Prompt | EditPreview, command, args, respond=emit):
     async with stdio_client(params) as (reader, writer), TracedSession(reader, writer) as session:
         session.report_event = respond
         await session.initialize()
-        if isinstance(request, DimensionPreview):
+        if isinstance(request, DrawPreview):
+            emit("status", text="Solving dimensions and rebuilding the solid")
+            reply = await session.call_tool(
+                "drawing_preview",
+                {"edit": request.edit.model_dump(exclude_none=True), "label": request.label},
+            )
+            if reply.isError:
+                raise ValueError(
+                    next(
+                        (part.text for part in reply.content if part.type == "text"),
+                        "Drawing preview failed",
+                    )[:600]
+                )
+            emit("option", option=reply.structuredContent)
+        elif isinstance(request, DimensionPreview):
             await dimension_turn(request, session)
         elif isinstance(request, FeaturePreview):
             await preview_edit(request, session, request.label)
@@ -412,7 +435,7 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         return
     if agent:
         request = attach_current(request)
-    if request.context.sketch:
+    if request.context.sketch and not isinstance(request, DrawPreview):
         if not agent or request.workflow_review:
             raise ValueError("Use Sketch & Chat with a connected CAD agent")
         from .sketch_chat import reference

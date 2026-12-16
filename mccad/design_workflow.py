@@ -316,7 +316,7 @@ def workflow_save_notes(request):
         return state
 
 
-def media(filename, data, pdf_pages=None):
+def media(filename, data, pdf_pages=None, pdf_info=None):
     suffix = Path(filename).suffix.lower()
     truncated = False
     if suffix in {".png", ".jpg", ".jpeg"}:
@@ -332,7 +332,7 @@ def media(filename, data, pdf_pages=None):
     if suffix == ".pdf":
         from .project_pdf import extract_pages
 
-        pages = extract_pages(data)
+        pages = extract_pages(data, pdf_info)
         if pdf_pages is not None:
             pdf_pages.extend(pages)
         text = "\n".join(pages).strip()
@@ -371,7 +371,8 @@ def upload_attachment(request, data):
     if not data or len(data) > MAX_ATTACHMENT:
         raise ValueError("Use an attachment between 1 byte and 8 MiB")
     pages = []
-    mime, text, size, truncated = media(request.filename, data, pages)
+    pdf_info = {}
+    mime, text, size, truncated = media(request.filename, data, pages, pdf_info)
     digest = hashlib.sha256(data).hexdigest()
     attachment = {
         "id": digest,
@@ -384,9 +385,17 @@ def upload_attachment(request, data):
         "truncated": truncated,
     }
     with store(request, write=True) as state:
-        if any(item["id"] == digest for item in state["attachments"]):
+        existing = next((item for item in state["attachments"] if item["id"] == digest), None)
+        if existing and (
+            not pages
+            or (
+                existing.get("ocr_pages") is not None
+                and not existing.get("unavailable_pages")
+                and not existing.get("unreadable_pages")
+            )
+        ):
             return state
-        if len(state["attachments"]) >= MAX_FILES:
+        if not existing and len(state["attachments"]) >= MAX_FILES:
             raise ValueError("A brief can contain up to eight attachments")
         file = blob(attachment)
         file.parent.mkdir(mode=0o700, exist_ok=True)
@@ -395,11 +404,15 @@ def upload_attachment(request, data):
             from .project_pdf import cache_pages
 
             attachment.update(
+                **pdf_info,
                 pages=len(pages),
                 no_text_pages=[i for i, t in enumerate(pages, 1) if not t],
                 index_sha256=cache_pages(file, pages),
             )
-        state["attachments"].append(attachment)
+        if existing:
+            existing.update(attachment)
+        else:
+            state["attachments"].append(attachment)
         change_brief(state)
         log_step(state, "brief", "Reference attached", request.filename)
         return state
@@ -493,7 +506,11 @@ def review_inputs(request):
         attachment = {key: item[key] for key in ("filename", "media_type", "text", "truncated")}
         if item["media_type"] == "application/pdf":
             attachment.update(
-                id=item["id"], pages=item.get("pages"), no_text_pages=item.get("no_text_pages", [])
+                id=item["id"],
+                pages=item.get("pages"),
+                no_text_pages=item.get("no_text_pages", []),
+                ocr_pages=item.get("ocr_pages", []),
+                blank_pages=item.get("blank_pages", []),
             )
         if item["image_size"]:
             file = blob(item)

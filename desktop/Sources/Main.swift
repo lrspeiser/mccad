@@ -46,6 +46,9 @@ struct WorkspaceCommands: Commands {
     static func main() {
         let command = Array(CommandLine.arguments.dropFirst())
         switch command.first {
+        case "--ocr-pdf":
+            do { try DocumentOCR.read(Array(command.dropFirst())) }
+            catch { fail("Could not render this document for text recognition.") }
         case "--studio-client":
             runPython(["-m", "mccad.studio.client"] + command.dropFirst())
         case "--studio-turn":

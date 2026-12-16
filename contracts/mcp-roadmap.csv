@@ -158,6 +158,9 @@ revision_recheck,available,Current,Design,variant,CAD-01,"Rebuild geometry and r
 eda_route,available,Current,Electronics,variant,EDA-01,"Routing front copper between named KiCad pads."
 joint_compare,available,Current,Analysis,artifact,ENG-02 BUY-01,"Compare substitute hardware on the same CAD and reprice matched quantities."
 review_history,available,Current,Review,read,CAD-09 APP-03,Find signed machining and wiring reviews and rejected checked edits by revision.
+drawing_inspect,available,Current,Modeling,read,CAD-03,Inspect driving dimensions on the current model or preview.
+drawing_preview,available,Current,Modeling,preview,CAD-03,Build a constrained drawing or resize a named feature in millimeters.
+drawing_step,available,Current,Exchange,artifact,CAD-02,Project a STEP placement revision and store drawing markup.
 sketch_submit,available,Current,Modeling,artifact,CAD-01,"Save blank pen strokes or a marked CAD view for an agent session"
 sketch_chat,available,Current,Modeling,artifact,CAD-01,"Generate and revise CAD with signed-in ChatGPT from a pinned sketch"
 sketch_read,available,Current,Modeling,artifact,CAD-01,"Read project-pinned ink and its rendered image"

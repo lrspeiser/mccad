@@ -43,6 +43,9 @@ from .design_workflow import (
     workflow_save_review,
 )
 from .desktop_bridge import Present, desktop_present
+from .drawing import DrawingEdit
+from .drawing import command as drawing_command
+from .drawing import drawing_inspect as inspect_drawing
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import CheckFit
 from .eda import mcad_ecad_check as check_ecad
@@ -858,6 +861,20 @@ def profile(path: Path):
         save(path, name + ".tmp", option | {"handle": result["handle"]})
         (path / (name + ".tmp")).replace(path / (name + ".json"))
         return option
+
+    @server.tool()
+    def drawing_inspect() -> dict[str, object]:
+        """Read driving feature dimensions on the current model in millimeters."""
+        return inspect_drawing(context)
+
+    @server.tool()
+    def drawing_preview(edit: DrawingEdit, label: str) -> dict[str, object]:
+        """Edit named millimeter dimensions. For new drawings use the attached sketch handle with width, depth, height and optional single Top bore diameter."""
+        if context.sketch and not edit.feature and not edit.sketch:
+            edit = edit.model_copy(update={"sketch": context.sketch})
+        if edit.sketch and edit.sketch != context.sketch:
+            raise ValueError("Use this session's drawing")
+        return stage(drawing_command(context, edit), label)
 
     @server.tool()
     def sketch_preview(

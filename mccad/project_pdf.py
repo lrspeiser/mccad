@@ -24,7 +24,7 @@ class PDFSearch(WorkflowProject):
     limit: int = Field(default=5, ge=1, le=10)
 
 
-def extract_pages(data):
+def extract_pages(data, info=None):
     from pypdf import PdfReader
 
     try:
@@ -52,9 +52,25 @@ def extract_pages(data):
         raise
     except Exception as exc:
         raise ValueError("Could not open this PDF. Export an unlocked PDF and try again.") from exc
+    from .page_ocr import recognize
+
+    missing = [i for i, text in enumerate(pages, 1) if not text]
+    results = recognize(data, missing)
+    statuses = {"ocr_pages": [], "blank_pages": [], "unreadable_pages": [], "unavailable_pages": []}
+    for i in missing:
+        row = results.get(i, {})
+        status = row.get("status", "unreadable")
+        statuses[status + "_pages"].append(i)
+        if status == "ocr":
+            pages[i - 1] = row["text"]
+            total += len(row["text"])
+            if total > MAX_CHARS:
+                raise ValueError("PDF text after OCR exceeds 4 million characters. Split the PDF.")
+    if info is not None:
+        info.update(statuses)
     if not any(pages):
         raise ValueError(
-            "No selectable PDF text. Run text recognition (OCR) or attach a page as a picture."
+            "OCR found no readable text. Check for blank pages, install Poppler and Tesseract on headless servers, or attach a clearer picture."
         )
     return pages
 
@@ -97,6 +113,10 @@ def workflow_pdf_search(request: PDFSearch) -> dict[str, object]:
         raise Missing("Choose a PDF attached to this project and branch")
     pages = _read_pages(row)
     result = {
+        **{
+            k: row.get(k, [])
+            for k in ("ocr_pages", "blank_pages", "unreadable_pages", "unavailable_pages")
+        },
         "filename": row["filename"],
         "pages": len(pages),
         "no_text_pages": [i for i, s in enumerate(pages, 1) if not s],
@@ -109,6 +129,14 @@ def workflow_pdf_search(request: PDFSearch) -> dict[str, object]:
         return {
             **result,
             "page": request.page,
+            "source": next(
+                (
+                    key.removesuffix("_pages")
+                    for key in ("ocr_pages", "blank_pages", "unreadable_pages", "unavailable_pages")
+                    if request.page in result[key]
+                ),
+                "text" if text else "unknown",
+            ),
             "text": text[request.offset : end],
             "next_offset": end if end < len(text) else None,
         }
@@ -126,7 +154,16 @@ def workflow_pdf_search(request: PDFSearch) -> dict[str, object]:
         pos = lower.find(query)
         rank = (pos >= 0, len(hits), -i)
         start = max(0, (pos if pos >= 0 else min(hits)) - 360)
-        matches.append((rank, {"page": i, "excerpt": text[start : start + 1200]}))
+        matches.append(
+            (
+                rank,
+                {
+                    "page": i,
+                    "source": "ocr" if i in result["ocr_pages"] else "text",
+                    "excerpt": text[start : start + 1200],
+                },
+            )
+        )
     matches.sort(reverse=True)
     end = request.offset + request.limit
     return {

@@ -81,6 +81,7 @@ from .design_workflow import (
     workflow_save_notes,
     workflow_save_review,
 )
+from .drawing import drawing_inspect, drawing_preview
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .dynamic_studies import (
     drive_redesign,
@@ -202,6 +203,7 @@ from .roller_studies import roller_compare, roller_survey
 from .sketch import SketchSolve, solve
 from .sketch_chat import SketchTurn, sketch_chat, sketch_read, sketch_submit
 from .sourcing_inputs import ProductKey
+from .step_board import drawing_step
 from .stock import parts_catalog
 from .structural import ReadStructural, RunStructural, StructuralPlan
 from .structural import analysis_result as read_analysis
@@ -239,6 +241,9 @@ from .wiring import harness_assembly
 
 server = FastMCP("mccad")
 server.tool()(workflow_pdf_search)
+server.tool()(drawing_inspect)
+server.tool()(drawing_preview)
+server.tool()(drawing_step)
 server.tool()(sketch_submit)
 server.tool()(sketch_read)
 server.tool()(image_trace)

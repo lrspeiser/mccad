@@ -35,6 +35,14 @@ def main():
         from .robot_compare import RobotComparison, robot_compare
 
         result = {"run": robot_compare(RobotComparison.model_validate(request))["run"]}
+    elif action == "drawing_step":
+        from .step_board import StepBoard, drawing_step
+
+        result = drawing_step(StepBoard.model_validate(request))
+    elif action == "drawing_inspect":
+        from .drawing import DrawingRef, drawing_inspect
+
+        result = drawing_inspect(DrawingRef.model_validate(request))
     elif action == "sketch":
         from .sketch_chat import SketchInput, sketch_submit
 

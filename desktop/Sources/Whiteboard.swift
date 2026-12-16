@@ -74,6 +74,7 @@ extension SketchStroke {
 // Offscreen cameras keep the original model, visible layers and viewing angle intact.
 @MainActor struct BoardImages {
     let views: [BoardFace:NSImage]
+    var iso: NSImage?
     let png: Data
     init(_ model: ReviewScene) throws {
         let length = Int(BoardFace.sideLength)
@@ -117,6 +118,10 @@ extension SketchStroke {
         }
         png = data
         views = captures
+        camera.simdPosition = center + CameraPreset.isometric.direction*(2*span)
+        camera.simdLook(at:center,up:CameraPreset.isometric.up,localFront:[0,0,-1])
+        camera.camera?.orthographicScale = Double(span)*0.78
+        iso = renderer.snapshot(atTime:0,with:square,antialiasingMode:.multisampling4X)
     }
 }
 
@@ -222,25 +227,28 @@ struct BoardMove {
     var started=false
 }
 
-private let boardAccent = Color(red:0.01,green:0.5,blue:0.51)
+let boardAccent = Color(red:0.01,green:0.5,blue:0.51)
 
 struct SketchChatSheet: View {
     @ObservedObject var pad: SketchPad
-    let title: String
-    let close: () -> Void
+    let running:Bool
+    let rebuild: () -> Void
     let send: () -> Void
     @FocusState private var typing: Bool
 
     var body: some View {
-        VStack(alignment:.leading,spacing:12) {
+        VStack(alignment:.leading,spacing:8) {
             HStack {
-                Label("Sketch & Chat",systemImage:"pencil.and.outline").font(.title2.bold())
-                Text(title).foregroundStyle(.secondary).lineLimit(1)
+                Label("Drawing",systemImage:"pencil.and.outline").font(.headline)
+                if pad.busy || running {
+                    ProgressView().controlSize(.small)
+                    Text(running ? "Rebuilding…" : "Working…").font(.caption)
+                }
                 Spacer()
+                if !pad.markup, pad.board != nil {
+                    Toggle("Show model",isOn:$pad.showModel).toggleStyle(.switch).controlSize(.small)
+                }
                 if pad.snapshot != nil {
-                    if !pad.markup, pad.board != nil {
-                        Toggle("Show model",isOn:$pad.showModel).toggleStyle(.switch).controlSize(.small)
-                    }
                     Picker("Surface",selection:$pad.markup) {
                         Text("Whiteboard").tag(false)
                         Text("Mark up view").tag(true)
@@ -250,29 +258,49 @@ struct SketchChatSheet: View {
                         .onChange(of:pad.markup) { _, _ in pad.redoStack=[]; pad.undoStack=[]; pad.focus=nil }
                 }
             }
-            controls
+            ScrollView(.horizontal,showsIndicators:false) { controls }
+            if !pad.markup && (pad.newDrawing || !pad.drivers.isEmpty) {
+                DrivingRow(pad:pad,rebuild:rebuild)
+            }
             GeometryReader { proxy in
                 let width = max(1, (proxy.size.width-24)/3)
                 let height = proxy.size.height
                 if pad.markup {
-                    BoardPanel(pad:pad,face:nil).frame(width:proxy.size.width,height:height)
+                    BoardPanel(pad:pad,face:nil,rebuild:rebuild).frame(width:proxy.size.width,height:height)
                 } else if let face = pad.focus {
                     HStack(spacing:12) {
-                        BoardPanel(pad:pad,face:face).frame(width:width*2+12)
+                        BoardPanel(pad:pad,face:face,rebuild:rebuild).frame(width:width*2+12)
                         VStack(spacing:8) {
                             ForEach(BoardFace.allCases.filter { $0 != face }) { other in
-                                BoardPanel(pad:pad,face:other).frame(height:(height-8)/2)
+                                BoardPanel(pad:pad,face:other,rebuild:rebuild).frame(height:(height-8)/2)
                             }
                         }.frame(width:width)
+                    }
+                } else if let image=pad.board?.iso, pad.showModel, proxy.size.width < height*2.25 {
+                    VStack(spacing:8) {
+                        HStack(spacing:8) {
+                            BoardPanel(pad:pad,face:.top,rebuild:rebuild)
+                            VStack(spacing:0) {
+                                Label("3D CAD",systemImage:"cube").font(.headline)
+                                    .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12).frame(height:34)
+                                Image(nsImage:image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius:7))
+                                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+                            }
+                            .padding(4).background(.quaternary.opacity(0.5),in:RoundedRectangle(cornerRadius:10))
+                        }.frame(height:(height-8)/2)
+                        HStack(spacing:8) {
+                            BoardPanel(pad:pad,face:.front,rebuild:rebuild)
+                            BoardPanel(pad:pad,face:.side,rebuild:rebuild)
+                        }.frame(height:(height-8)/2)
                     }
                 } else {
                     HStack(spacing:12) {
                         ForEach(BoardFace.allCases) { face in
-                            BoardPanel(pad:pad,face:face).frame(width:width,height:height)
+                            BoardPanel(pad:pad,face:face,rebuild:rebuild).frame(width:width,height:height)
                         }
                     }
                 }
-            }.frame(minHeight:277,maxHeight:.infinity)
+            }.frame(minHeight:100,maxHeight:.infinity)
             if !pad.markup {
                 HStack(spacing:8) {
                     Capsule().fill(Color.blue).frame(width:22,height:3)
@@ -280,7 +308,7 @@ struct SketchChatSheet: View {
                     Text("┄┄").font(.body.bold())
                     Text("Linked projection")
                     Spacer()
-                    Text("Use Move to drag a dashed line and set depth. A dot means an end-on view.")
+                    Text("Drag a dashed line with Move to set depth.")
                 }.font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing:9) {
@@ -299,25 +327,35 @@ struct SketchChatSheet: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }.frame(height:28)
-            HStack {
-                TextField("Describe the design or change, or submit the drawing on its own.",text:$pad.note,axis:.vertical)
-                    .lineLimit(1...2).textFieldStyle(.roundedBorder)
-                Button("Cancel",action:close).keyboardShortcut(.cancelAction)
-                Button(pad.busy ? "Submitting…" : "Generate CAD",action:send)
-                    .disabled(pad.strokes.isEmpty || pad.note.utf8.count>4000)
-                    .buttonStyle(.borderedProminent).keyboardShortcut(.return,modifiers:.command)
+            if pad.placement != nil {
+                HStack {
+                    Text("STEP reference · " + pad.reference.map {String(format:"%.2f",$0)}.joined(separator:" × ") + " mm")
+                        .font(.callout.monospacedDigit()).textSelection(.enabled)
+                    Spacer()
+                    Button("Save markup") { Task { await pad.saveStep() } }.disabled(pad.board == nil)
+                }
+            } else if !pad.viewOnly {
+                HStack {
+                    TextField("Optional note for chat",text:$pad.note,axis:.vertical)
+                        .lineLimit(1...2).textFieldStyle(.roundedBorder)
+                    Button("Generate with chat",action:send)
+                        .disabled(pad.strokes.isEmpty || pad.note.utf8.count>4000)
+                        .keyboardShortcut(.return,modifiers:.command)
+                }
             }
             if let issue = pad.problem {
                 Text(issue).font(.callout).foregroundStyle(.red).textSelection(.enabled)
             } else {
-                Text("Chat receives this board and note. Review the draft before applying.").font(.caption).foregroundStyle(.secondary)
+                Text(pad.notice ?? (pad.placement != nil ? "Reference dimensions only. Markup does not resize STEP components." :
+                    pad.viewOnly ? "Review drawing · temporary annotations" :
+                    pad.constrained ? (pad.newDrawing ? "First outline defines stock. Top ovals inside it cut through. Density defaults to 1 g/cm³." :
+                    "Press Return to rebuild the selected feature. Apply the preview to save it.") :
+                    "Only Generate with chat shares this drawing with your model."))
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
-        .padding(18)
-        .frame(width:min(1240,max(950,(NSScreen.main?.visibleFrame.width ?? 1260)-74)),
-               height:min(pad.focus == nil ? 704 : 830,max(570,(NSScreen.main?.visibleFrame.height ?? 800)-110)))
-        .disabled(pad.busy).interactiveDismissDisabled(pad.busy || !pad.strokes.isEmpty)
-        .background(MoveUndoKeys { pad.undo() })
+        .padding(12).frame(maxWidth:.infinity,maxHeight:.infinity)
+        .disabled(pad.busy || running)
         .onChange(of:pad.editingLabel) { _, edit in
             if edit {
                 DispatchQueue.main.async { typing=true; pad.editingLabel=false }
@@ -330,9 +368,10 @@ struct SketchChatSheet: View {
     private var controls: some View {
         HStack(spacing:5) {
             ForEach(SketchStroke.Tool.allCases,id:\.self) { tool in
-                let title = tool == .select ? "Move" : tool.rawValue.capitalized
+                let title = tool == .select ? "Move" : tool == .pen ? "Free draw" : tool.rawValue.capitalized
                 Button { pad.tool=tool; typing=false } label: {
-                    Label(title,systemImage:tool.symbol).font(.callout.weight(.medium))
+                    Label(title,systemImage:tool.symbol).labelStyle(.iconOnly).font(.system(size:15,weight:.medium))
+                        .frame(width:18)
                         .padding(.horizontal,7).frame(height:30)
                         .background(tool==pad.tool ? boardAccent : Color.clear,in:RoundedRectangle(cornerRadius:6))
                         .foregroundStyle(tool==pad.tool ? Color.white : .primary)
@@ -358,6 +397,7 @@ struct SketchChatSheet: View {
 private struct BoardPanel: View {
     @ObservedObject var pad: SketchPad
     let face: BoardFace?
+    let rebuild: () -> Void
     @State private var dragging = false
 
     var body: some View {
@@ -365,7 +405,7 @@ private struct BoardPanel: View {
             if let face {
                 HStack {
                     Text(face.title).font(.headline)
-                    Text(face.axes).font(.caption).foregroundStyle(.secondary)
+                    Text(face.axes).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
                     Spacer()
                     Button {
                         pad.focus = pad.focus == face ? nil : face
@@ -373,6 +413,23 @@ private struct BoardPanel: View {
                         Image(systemName:pad.focus == face ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
                     }.buttonStyle(.plain).help(pad.focus == face ? "Show equal views" : "Enlarge this view")
                 }.padding(.horizontal,12).frame(height:34)
+            }
+            if let face, pad.constrained && !pad.values.isEmpty {
+                let keys = face == .front ? ["width","height"] : face == .side ? ["depth","height"] : ["width","depth","diameter"]
+                HStack(spacing:4) {
+                    ForEach(keys.filter { pad.values[$0] != nil },id:\.self) { key in
+                        Text(key == "diameter" ? "Ø" : String(key.prefix(1)).uppercased())
+                            .font(.caption.bold()).foregroundStyle(.secondary)
+                        TextField("mm",text:Binding(get:{pad.values[key] ?? ""},set:{pad.values[key]=$0}))
+                            .font(.callout.monospacedDigit().weight(.semibold)).foregroundStyle(.primary)
+                            .textFieldStyle(.plain).multilineTextAlignment(.center)
+                            .frame(minWidth:26,maxWidth:54)
+                            .padding(.vertical,3)
+                            .background(boardAccent.opacity(0.23),in:RoundedRectangle(cornerRadius:4))
+                            .onSubmit(rebuild)
+                            .help("Change "+key+" in mm and press Return to rebuild")
+                    }
+                }.padding(.bottom,4)
             }
             GeometryReader { geo in
                 let scale = min(geo.size.width/pad.size.width,geo.size.height/pad.size.height)

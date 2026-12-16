@@ -635,6 +635,150 @@
         }
       }
     },
+    "/v2/drawing/inspect": {
+      "post": {
+        "operationId": "drawingInspect",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawingRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/drawing/preview": {
+      "post": {
+        "operationId": "drawingPreview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DrawingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/drawing/step": {
+      "post": {
+        "operationId": "drawingStep",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepBoard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/sketch/submit": {
       "post": {
         "operationId": "sketchSubmit",
@@ -14516,6 +14660,152 @@
           "loops"
         ],
         "title": "Drawing",
+        "type": "object"
+      },
+      "DrawingEdit": {
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "default": "",
+            "maxLength": 120,
+            "title": "Feature",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "maxProperties": 32,
+            "minProperties": 1,
+            "title": "Values",
+            "type": "object"
+          },
+          "sketch": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sketch"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "title": "DrawingEdit",
+        "type": "object"
+      },
+      "DrawingRef": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "include_png": {
+            "default": false,
+            "title": "Include Png",
+            "type": "boolean"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "viewed_run": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Viewed Run"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "DrawingRef",
+        "type": "object"
+      },
+      "DrawingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "include_png": {
+            "default": false,
+            "title": "Include Png",
+            "type": "boolean"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "viewed_run": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Viewed Run"
+          },
+          "edit": {
+            "$ref": "#/components/schemas/DrawingEdit"
+          }
+        },
+        "required": [
+          "project",
+          "edit"
+        ],
+        "title": "DrawingRequest",
         "type": "object"
       },
       "DrawingSection": {
@@ -30232,6 +30522,48 @@
         "title": "Station",
         "type": "object"
       },
+      "StepBoard": {
+        "additionalProperties": false,
+        "properties": {
+          "thread": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "title": "Thread",
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "strokes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Ink"
+                },
+                "maxItems": 128,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Strokes"
+          },
+          "include_png": {
+            "default": true,
+            "title": "Include Png",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "thread",
+          "revision"
+        ],
+        "title": "StepBoard",
+        "type": "object"
+      },
       "StockPart": {
         "additionalProperties": false,
         "properties": {
@@ -33714,6 +34046,22 @@
             "pattern": "^[a-f0-9]{32}$",
             "title": "Run",
             "type": "string"
+          },
+          "canvas": {
+            "anyOf": [
+              {
+                "enum": [
+                  "cad",
+                  "drawing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Canvas"
           },
           "preset": {
             "anyOf": [

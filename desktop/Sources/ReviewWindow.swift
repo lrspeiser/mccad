@@ -19,18 +19,53 @@ private struct SidebarProject: Identifiable {
 
 final class OutpaceWorkspace: StudioWorkspace {
     @Published var sketchPad: SketchPad?
+    @Published var drawingMode = false
+    var nextFeature = ""
+    func leaveDrawing() {
+        drawingMode = false
+        sketchPad = nil
+    }
     weak var sketchReview: ReviewState?
+    weak var sketchChat: CADChatState?
 
-    @MainActor func startSketch(_ chat: CADChatState) {
-        guard let state = sketchReview, !chat.running, chat.history.queue.isEmpty, page == .design else { return }
-        do { sketchPad = try SketchPad(chat: chat, state: state) }
-        catch { state.problem = error.localizedDescription }
+    @MainActor func startSketch(_ chat: CADChatState, readOnly:Bool = false, refreshing:Bool = false) {
+        guard let state = sketchReview, refreshing || (!chat.running && chat.history.queue.isEmpty) else { return }
+        if let pad=sketchPad, pad.run==state.active?.id, pad.key==chat.history.key,
+           pad.base==chat.history.revision, pad.viewOnly==readOnly, page == .design {
+            drawingMode=true
+            return
+        }
+        if page == .assembly, let id=assemblyID {
+            if let old=sketchPad?.placement, old.thread==id && old.revision==placementRevision {
+                drawingMode=true
+                return
+            }
+            let pad = SketchPad(key:placementKey(id),thread:id,revision:placementRevision)
+            sketchPad=pad
+            drawingMode=true
+            Task { await pad.loadStep() }
+        } else if page == .design {
+            do {
+                let pad = try SketchPad(chat:chat,state:state,readOnly:readOnly)
+                sketchPad=pad
+                drawingMode=true
+                let feature = nextFeature
+                nextFeature = ""
+                Task { await pad.inspect(preferred:feature) }
+            } catch { state.problem = error.localizedDescription; leaveDrawing() }
+        }
+    }
+
+    @MainActor func rebuild(_ chat:CADChatState) async {
+        guard let pad=sketchPad, let state=sketchReview, page == .design else { return }
+        nextFeature=pad.feature
+        await pad.rebuild(chat:chat,state:state)
     }
 
     @MainActor func modelSketch(_ chat: CADChatState, provider: CADChatProvider, model: String) async {
         guard let pad = sketchPad, let state = sketchReview, page == .design else { return }
         if await pad.submit(chat: chat, state: state, provider: provider, model: model) {
-            sketchPad = nil
+            leaveDrawing()
         }
     }
 
@@ -187,25 +222,21 @@ struct ReviewWindow: View {
                 if let item = state.options.first(where: { $0.id == id }) { openResult(item) }
             }
             .onChange(of:workspace.page) { _, _ in
+                workspace.leaveDrawing()
                 NSApp.keyWindow?.makeFirstResponder(nil)
                 state.publishContext()
             }
-            .onChange(of: workspace.assemblyID) { _, _ in state.publishContext() }
+            .onChange(of: workspace.assemblyID) { _, _ in workspace.leaveDrawing(); state.publishContext() }
             .onChange(of: workspace.openingTitle) { _, _ in state.publishContext() }
-            .onChange(of: workspace.placementRevision) { _, _ in state.publishContext() }
+            .onChange(of: workspace.placementRevision) { _, _ in if workspace.sketchPad?.placement != nil { workspace.leaveDrawing() }; state.publishContext() }
             .onChange(of: workspace.selectedID) { _, _ in state.publishContext() }
             .onChange(of:workspace.openFile) { _, _ in chooseCAD() }
             .onChange(of:workspace.problem) { _, problem in
                 if let problem {state.problem=problem;workspace.problem=nil}
             }
         }
-        .sheet(item: $workspace.sketchPad) { pad in
-            SketchChatSheet(pad: pad, title: currentTitle, close: { workspace.sketchPad = nil }) {
-                let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
-                Task { await workspace.modelSketch(chat, provider: provider, model: provider == .codex ? sketchModel : chat.planModel) }
-            }
-        }
         .background(MoveUndoKeys {
+            if workspace.drawingMode { return workspace.sketchPad?.undo() ?? false }
             switch workspace.page {
             case .assembly: return workspace.undoPlacement()
             case .design: return state.undoOffset()
@@ -227,16 +258,18 @@ struct ReviewWindow: View {
         .onAppear {
             state.workspace = workspace
             workspace.sketchReview = state
+            workspace.sketchChat = chat
             chat.canvasContext = { [weak state] key in state?.chatCanvas(key) }
             workspace.placementChat.canvasContext = chat.canvasContext
             state.refresh(followResults: false)
             showChatProject()
             if let tab = state.active?.validationTab { openProjectSection(tab) }
         }
+        .onChange(of: workspace.drawingMode) { _, _ in state.publishContext() }
         .onChange(of: state.workflowFocusID) { _, _ in
             if let section = state.workflowFocus { openProjectSection(section) }
         }
-        .onChange(of: chat.history.key) { _, _ in showChatProject() }
+        .onChange(of: chat.history.key) { _, _ in workspace.leaveDrawing(); showChatProject() }
         .onChange(of: workflow.document.decision) { _, decision in
             chat.syncDecision(decision)
         }
@@ -252,6 +285,18 @@ struct ReviewWindow: View {
         }
         .onChange(of: state.active?.id) { _, _ in
             if state.validation?.robots != nil || state.validation?.picture != nil { openProjectSection(.cad) }
+            if workspace.page == .design, workspace.sketchPad?.run != state.active?.id {
+                let keep = workspace.drawingMode && state.active != nil && state.active?.iteration == false
+                workspace.leaveDrawing()
+                if keep {
+                    Task { @MainActor in
+                        await Task.yield()
+                        if workspace.page == .design && state.active != nil {
+                            workspace.startSketch(chat, readOnly:standaloneResult != nil || reviewingHistory, refreshing:true)
+                        }
+                    }
+                }
+            }
             chat.rememberView(state.active)
             vendorFit = state.active.flatMap { item in
                 let file = item.folder.appendingPathComponent("vendor-fit.json")
@@ -340,6 +385,7 @@ struct ReviewWindow: View {
             HStack(spacing: 0) {
                 DesignStudio(workspace: workspace, assembly: true)
                     .id(workspace.storageRevision)
+                    .overlay { if workspace.page == .assembly { drawingCanvas } }
                 if let id = workspace.assemblyID, workspace.openingTitle == nil,
                    workspace.placementChat.history.key == workspace.placementKey(id) {
                     Divider()
@@ -365,6 +411,17 @@ struct ReviewWindow: View {
         }
     }
 
+    @ViewBuilder private var drawingCanvas:some View {
+        if workspace.drawingMode, let pad=workspace.sketchPad {
+            SketchChatSheet(pad:pad, running:chat.running, rebuild:{
+                Task { await workspace.rebuild(chat) }
+            }, send:{
+                let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
+                Task { await workspace.modelSketch(chat, provider:provider, model:provider == .codex ? sketchModel : chat.planModel) }
+            }).background(Color(nsColor:.windowBackgroundColor)).id(pad.id)
+        }
+    }
+
     private var designContent:some View {
         VStack(spacing:0) {
             HStack(spacing: 0) {
@@ -382,6 +439,7 @@ struct ReviewWindow: View {
                     Divider()
                     selectionStrip
                 }.frame(minWidth: 345, maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay { if workspace.page == .design { drawingCanvas } }
                 Divider()
                 if standaloneResult != nil {
                     ContentUnavailableView("CAD result", systemImage: "doc.text.magnifyingglass",
@@ -760,10 +818,18 @@ struct ReviewWindow: View {
                 Text(fileDetail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }.help(currentTitle + "\n" + fileDetail).accessibilityIdentifier("active-file")
             Spacer(minLength: 4)
-            if workspace.page == .design && standaloneResult == nil {
-                Button("Sketch & Chat", systemImage: "pencil.and.outline") { workspace.startSketch(chat) }
-                    .disabled(chat.running || !chat.history.queue.isEmpty || reviewingHistory || workflow.busy || state.operation != nil)
-                    .help("Draw an idea or mark up this design. Chat will build a preview.")
+            if workspace.page == .design || (workspace.page == .assembly && workspace.assemblyID != nil) {
+                Picker("Canvas",selection:Binding(
+                    get:{ workspace.drawingMode },
+                    set:{ enabled in
+                        if enabled { workspace.startSketch(chat, readOnly:standaloneResult != nil || reviewingHistory) }
+                        else { workspace.drawingMode=false }
+                    })) {
+                    Text("3D CAD").tag(false)
+                    Text("Drawing").tag(true)
+                }.pickerStyle(.segmented).labelsHidden().frame(width:188)
+                    .disabled(!workspace.drawingMode && (chat.running || !chat.history.queue.isEmpty || workflow.busy || state.operation != nil || workspace.preview))
+                    .help("Draw in the same canvas or return to your 3D model.")
             }
             if workspace.page != .design && chat.running {
                 Button("Chat working…") { workspace.page = .design }

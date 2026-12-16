@@ -508,6 +508,24 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
+    func previewDrawing(_ edit: JSONObject, run: String?, title: String) {
+        guard !running, history.queue.isEmpty else { return }
+        var context: JSONObject = ["project":history.key.project, "branch":history.key.branch]
+        if let base = history.revision { context["base"] = base }
+        if let run { context["viewed_run"] = run }
+        if let sketch = edit["sketch"] { context["sketch"] = sketch }
+        let turn = UUID().uuidString.lowercased().replacingOccurrences(of:"-",with:"")
+        history.turn = turn
+        history.sketch = nil
+        history.options = []
+        history.optionsTurn = nil
+        history.applied = nil
+        history.needsExport = nil
+        persist()
+        launch(["action":"drawing", "turn":turn, "context":context, "edit":edit, "label":title],
+               stoppable:true, initialStatus:"Solving whiteboard dimensions")
+    }
+
     func previewDimension(project: String, revision: String, branch: String, feature: String,
                           dimension: SketchDimensionRow, value: Double) {
         var edit: JSONObject = ["op": dimension.formed ? "feature.dimension" : "sketch.dimension",

@@ -750,7 +750,7 @@ final class ReviewState: ObservableObject {
 
     private func visibleContext() -> JSONObject? {
         if let workspace, workspace.page != .design {
-            var viewport: JSONObject = ["editor": workspace.page.rawValue]
+            var viewport: JSONObject = ["editor": workspace.page.rawValue, "canvas": workspace.drawingMode ? "drawing" : "cad"]
             var context: JSONObject = ["updated": Date().timeIntervalSince1970]
             if workspace.page == .assembly {
                 context["title"] = String((workspace.openingTitle ?? workspace.assemblyName).prefix(260))
@@ -781,7 +781,7 @@ final class ReviewState: ObservableObject {
             if let focusedProject {
                 return ["title": "New Design", "project": focusedProject.project,
                                 "branch": focusedProject.branch, "updated": Date().timeIntervalSince1970,
-                                "viewport": ["editor": "design", "empty": true]]
+                                "viewport": ["editor": "design", "empty": true, "canvas": workspace?.drawingMode == true ? "drawing" : "cad"]]
             }
             return nil
         }
@@ -792,6 +792,7 @@ final class ReviewState: ObservableObject {
         ]
         if let model {
             var viewport: JSONObject = [
+                "canvas": workspace?.drawingMode == true ? "drawing" : "cad",
                 "preset": manualCamera ? "manual" : preset.rawValue, "display": display.rawValue,
                 "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
@@ -1064,6 +1065,15 @@ extension ReviewState {
                 }
                 setDisplay(style.display ?? display)
                 if style.preset != nil || style.projection != nil { resetCamera() }
+                if let canvas=style.canvas, let workspace, let chat=workspace.sketchChat {
+                    if canvas=="drawing" {
+                        guard !left, comparison == nil, !chat.running, let active, !active.iteration else {
+                            throw ReviewError.invalid("Open one stationary CAD result before drawing.")
+                        }
+                        MainActor.assumeIsolated { workspace.startSketch(chat,readOnly:active.projectID != chat.history.project || active.branch != chat.history.key.branch) }
+                        guard workspace.drawingMode else { throw ReviewError.invalid("Cannot open Drawing in the current view.") }
+                    } else if canvas=="cad" { workspace.drawingMode=false }
+                }
             } else {
                 throw ReviewError.invalid("Malformed viewer command.")
             }

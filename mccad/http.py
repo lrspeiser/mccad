@@ -108,6 +108,7 @@ from .design_workflow import (
     workflow_save_notes,
     workflow_save_review,
 )
+from .drawing import DrawingRef, DrawingRequest, drawing_inspect, drawing_preview
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .dynamic_studies import (
     CompressionTest,
@@ -268,6 +269,7 @@ from .roller_studies import BankStudy, Survey, roller_compare, roller_survey
 from .sketch import SketchSolve, solve
 from .sketch_chat import SketchInput, SketchRef, SketchTurn, sketch_chat, sketch_read, sketch_submit
 from .sourcing_inputs import ProductKey
+from .step_board import StepBoard, drawing_step
 from .stock import parts_catalog
 from .structural import ReadStructural, RunStructural, StructuralPlan, analysis_result, analysis_run
 from .structural import case_plan as analysis_case_plan
@@ -333,6 +335,9 @@ from .wiring import HarnessAssembly, harness_assembly
 COMMANDS = {
     "/v2/analysis/joint/compare": (CompareFasteners, joint_compare),
     "/v2/eda/route": (RouteBoard, eda_route),
+    "/v2/drawing/inspect": (DrawingRef, drawing_inspect),
+    "/v2/drawing/preview": (DrawingRequest, drawing_preview),
+    "/v2/drawing/step": (StepBoard, drawing_step),
     "/v2/sketch/submit": (SketchInput, sketch_submit),
     "/v2/sketch/chat": (SketchTurn, sketch_chat),
     "/v2/sketch/read": (SketchRef, sketch_read),
@@ -670,7 +675,7 @@ async def project_dispatch(req):
     )
     if req.url.path == "/v2/workflow/attachments":
         limit = 12 * 1024 * 1024
-    if req.url.path == "/v2/sketch/submit":
+    if req.url.path in ("/v2/sketch/submit", "/v2/drawing/step"):
         limit = 7 * 1024 * 1024
     if req.url.path == "/v2/video/signals":
         limit = 5 * 1024 * 1024

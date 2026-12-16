@@ -12,6 +12,8 @@ struct WorkflowFile: Decodable, Identifiable {
     let truncated: Bool
     let pages: Int?
     let no_text_pages: [Int]?
+    let blank_pages: [Int]?
+    let ocr_pages: [Int]?
     let `extension`: String
 
     var localFile: URL {
@@ -23,8 +25,12 @@ struct WorkflowFile: Decodable, Identifiable {
         if media_type.hasPrefix("image/") { return "Picture" }
         if text?.isEmpty != false { return "No text found. Add a picture of a scanned page." }
         if let pages {
-            let missing = no_text_pages ?? []
-            return "\(pages - missing.count) of \(pages) pages searchable in Chat"
+            let missing = (no_text_pages ?? []).filter { !(blank_pages ?? []).contains($0) }
+            let ocr = ocr_pages?.count ?? 0
+            let blanks = blank_pages?.count ?? 0
+            return "\(pages - missing.count - blanks) of \(pages) pages searchable in Chat"
+                + (ocr > 0 ? " · OCR on \(ocr) pages, verify measurements" : "")
+                + (blanks > 0 ? " · \(blanks) blank" : "")
                 + (missing.isEmpty ? "" : " · No text on pages " + missing.prefix(10).map { String($0) }.joined(separator: ", ") + (missing.count > 10 ? "…" : ""))
         }
         if truncated { return "Text extracted · only the first 8,000 characters are supplied" }
@@ -126,6 +132,11 @@ enum DesktopWorkflowCommand {
             let input = Pipe()
             let output = Pipe()
             child.executableURL = executable
+            if request["action"] as? String == "drawing_step" {
+                var env = ProcessInfo.processInfo.environment
+                env["MCCAD_STUDIO_DIR"] = await DesignStudio.Bridge.storageLocation.path
+                child.environment = env
+            }
             child.arguments = ["--workflow"] + (file.map { [$0.path] } ?? [])
             child.standardInput = input
             child.standardOutput = output
