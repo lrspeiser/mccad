@@ -135,6 +135,7 @@ struct QueuedPrompt: Codable, Identifiable {
 }
 
 struct CADChatHistory: Codable {
+    var flowStudies: [GoalStudy]?
     var pending: [QueuedPrompt]?
     var queue: [QueuedPrompt] { pending ?? [] }
 
@@ -443,6 +444,7 @@ final class CADChatState: ObservableObject {
 
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
+        if let prior=history.flowStudies?.last { context["goal_handle"]=prior.handle }
         if let base = history.revision { context["base"] = base }
         if let viewing { context["viewed_run"] = viewing }
         if let part = selected ?? history.selection { context["selection"] = part }
@@ -665,6 +667,17 @@ final class CADChatState: ObservableObject {
 
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "goal":
+            guard let value=message["study"], let data=try? JSONSerialization.data(withJSONObject:value),
+                  let study=try? JSONDecoder().decode(GoalStudy.self,from:data) else {
+                error="The study could not be displayed. Open the chat trace for the study ID."
+                return
+            }
+            if !(history.flowStudies ?? []).contains(where: { $0.id == study.run }) {
+                history.flowStudies=(history.flowStudies ?? []) + [study]
+                if history.title == nil { history.title=study.summary.title }
+                persist()
+            }
         case "engineering":
             if message["recorded"] as? Bool == true { engineeringRefresh = UUID().uuidString }
         case "trace":

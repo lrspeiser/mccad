@@ -15,6 +15,10 @@ from mccad.revisions import Missing, Read, Write, commit, read
 
 CHAT_TOOL_NAMES = frozenset(
     {
+        "design_optimize",
+        "goal_layout",
+        "decision_explain",
+        "decision_reconsider",
         "harness_tree_solve",
         "image_trace",
         "image_to_cad",

@@ -65,11 +65,16 @@ struct CADChatPane: View {
                     VStack(alignment: .leading, spacing: 11) {
                         if activity.isEmpty && chat.history.messages.isEmpty && chat.history.options.isEmpty &&
                            !chat.running && chat.error == nil {
-                            Text("Describe a part or a change and review the model’s CAD options here.")
+                            Text("Describe a part, a change or a throughput goal to compare design options.")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                         ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
                             threadRow(row)
+                        }
+                        if let studies=chat.history.flowStudies, !studies.isEmpty {
+                            GoalStudyCard(studies: studies, base: chat.history.revision, select: select, ask: { text in
+                                chat.draft += (chat.draft.isEmpty ? "" : "\n") + text
+                            })
                         }
                         if let question = chat.history.questions?.first {
                             if chat.running {
