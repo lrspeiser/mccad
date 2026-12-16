@@ -83,7 +83,33 @@ import ScreenCaptureKit
         try await pause()
     }
 
+    func verifyReadState() throws {
+        let directory = dest.appendingPathComponent("inbox-test")
+        var inbox = PanelInbox()
+        var feed = PanelFeed(scope: "device/main", panel: "design")
+        inbox.receive(feed, root: directory)
+        feed.add(.parts, "price-1", "3 screws")
+        feed.add(.parts, "price-2", "8 nuts")
+        feed.add(.checks, "check-1", "Fit checked")
+        for _ in 0..<2 { inbox.receive(feed, root: directory) }
+        try check(inbox.counts == ["parts": 2, "checks": 1], "Repeated reads do not duplicate badges")
+        for key in ["console/main", "device/other"] {
+            inbox.receive(PanelFeed(scope: key, panel: "design"), root: directory)
+            try check(inbox.counts.isEmpty && inbox.highlights.isEmpty, "Separate read state for " + key)
+        }
+        inbox = PanelInbox()
+        inbox.receive(feed, root: directory)
+        try check(inbox.counts == ["parts": 2, "checks": 1], "Unread state survives relaunch")
+        inbox.receive(PanelFeed(scope: feed.scope, panel: "parts", events: feed.events), root: directory)
+        try check(inbox.highlights == ["3 screws", "8 nuts"] && inbox.counts == ["checks": 1],
+                  "All updates in the opened tab are highlighted together")
+        inbox = PanelInbox()
+        inbox.receive(feed, root: directory)
+        try check(inbox.counts == ["checks": 1] && inbox.highlights.isEmpty, "Read state survives relaunch")
+    }
+
     func verify() async throws {
+        try verifyReadState()
         let root=window.contentView!
         try check(workspace.page == .design && workspace.pending == nil, "New workspace opens its design")
         let originalChat = chat.history.key

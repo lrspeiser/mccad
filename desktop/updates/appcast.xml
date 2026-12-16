@@ -2,20 +2,20 @@
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
-    <title>Outpace CAD for Mac</title>
+    <title>Outpace for Mac</title>
     <link>https://github.com/lrspeiser/mccad/releases</link>
     <sparkle:bundleIdentifier>com.mccad.desktop</sparkle:bundleIdentifier>
     <item>
-      <title>Outpace CAD 0.19.8</title>
-      <link>https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.8</link>
-      <pubDate>Tue, 15 Dec 2026 17:30:09 GMT</pubDate>
-      <sparkle:version>27</sparkle:version>
-      <sparkle:shortVersionString>0.19.8</sparkle:shortVersionString>
+      <title>Outpace 0.19.27</title>
+      <link>https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.27</link>
+      <pubDate>Wed, 16 Dec 2026 04:13:32 GMT</pubDate>
+      <sparkle:version>48</sparkle:version>
+      <sparkle:shortVersionString>0.19.27</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.8/Outpace-CAD.zip" length="490318562" type="application/octet-stream" sparkle:edSignature="XgMNL1pPkpSXhLuufQdkl/DAg7Xe47VPFwFesnRyiLK4FanXgksqjc2xehV+YEnmGEE83Bo0t6avYyEI3vNdCA=="></enclosure>
+      <enclosure url="https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.27/Outpace.zip" length="577654236" type="application/octet-stream" sparkle:edSignature="oe77S3uBGWGYj8UZz/YNx0ng/5Ml41JTGEQRmV4Jg3vfNN/PG+AU+rBZTLxiA7tGERVcYCUp89geoIMyfhZ3AA=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: XQ5d7NLHutYbia5O0nHfrPyHi6nyKUS493fKieiOyIQ06T39PxGkerrufObSS9xGrkDiNmIeC7nWumgp3X2fDA==
-length: 1247
+edSignature: jtuoKtPa2dPntvD28DositY7lbjmbgtXkzE8ed4DBpOdY0zfPy+QNKzchjXCeCM4LXNghVjlGY2onfZzA62mAA==
+length: 1239
 -->

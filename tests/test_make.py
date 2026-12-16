@@ -80,3 +80,44 @@ def test_canvas_context_is_descriptive_not_a_second_project(part):
     )
     prompt = prompt.model_copy(update={"context": native})
     assert '"panel":"make"' in instructions(prompt) and "gear" in instructions(prompt)
+
+
+def test_supplier_counts_follow_the_same_sku_but_stay_in_branch(tmp_path, monkeypatch):
+    from mccad.packages import save
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    monkeypatch.delenv("MCCAD_TEAM", raising=False)
+    monkeypatch.delenv("MCCAD_PROJECTS", raising=False)
+    folder = tmp_path / "v2"
+    folder.mkdir()
+
+    def revision(project, branch, number):
+        root = folder / "source"
+        root.mkdir()
+        members = {f"unit{i}": {"part": "support"} for i in range(number)}
+        save(root, "plan.json", {"model": {"occurrences": members}})
+        url = "https://wcproducts.com/products/wcp-0922"
+        (root / "buy.csv").write_text(
+            "sku,item,quantity,order_url,reference_url,note\n"
+            f"WCP-0922,Tube,{number},{url},{url},Fixture\n"
+        )
+        return publish_files(
+            root,
+            {"project": project, "branch": branch, "solids": number, "swerve": {"vendor": None}},
+        )["run"]
+
+    def inventory(run):
+        return {
+            row["id"]: row for row in make_action(MakeRequest(run=run, op="inventory"))["items"]
+        }
+
+    before = revision("housing", "main", 4)
+    after = revision("housing", "main", 8)
+    sku = "sku/wcp/WCP-0922"
+    for key in inventory(before):
+        make_action(MakeRequest(run=before, op="count", item=key, pieces=6))
+    assert inventory(before)[sku]["missing"] == 0
+    assert inventory(after)[sku]["missing"] == 2
+    assert all(row["have"] is None for key, row in inventory(after).items() if key != sku)
+    for other in (revision("housing", "alternate", 8), revision("testbench", "main", 8)):
+        assert all(row["have"] is None for row in inventory(other).values())

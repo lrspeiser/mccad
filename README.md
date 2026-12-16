@@ -1,14 +1,14 @@
 # Outpace
 
-[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.8/Outpace-CAD.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.8 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.8)
+[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.27/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.27 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.27)
 
 Describe a part or assembly in chat. Outpace builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
 
 [Watch a design go from blank project to STEP](examples/milestones/40-project-setup.mp4) · [Try a sample project](examples/sensor-fixture.mccad) · [Browse all examples](EXAMPLES.md)
 
-**Development preview** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md). These changes are on the main branch and require a newer build than the public download.
+**Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
-## New in the development build
+## New in 0.19.27
 
 **One project, one canvas.** Start with **Files → New**. Switch between Design, Options, Simulate, Checks, Electrical, Parts, Make and History while keeping the model and conversation in view. A numbered badge opens a summary of changes for that section. Chat uses the active tab, selection and structured view state to understand phrases like “this part.” Press Control-Z or Command-Z to undo a placement.
 
@@ -42,14 +42,14 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 ## Make your first part
 
-1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.8 ZIP contains `Outpace CAD.app`. The viewer and CAD engine run on your Mac. You do not need to host a server.
+1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.27 ZIP contains `Outpace.app`. If your existing app has **Check for Updates…**, you can update from the app menu. The viewer and CAD engine run on your Mac. You do not need to host a server.
 2. **Choose how to start.** To look around offline, open the [sensor fixture](examples/sensor-fixture.mccad) with **Open CAD**. To design in chat, install [Codex](https://developers.openai.com/codex/quickstart), sign in with ChatGPT and choose **ChatGPT via Codex**. Each send shares relevant design context with OpenAI and uses your plan.
-3. **Start a project.** Choose **New** in Projects. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
+3. **Start a project.** Choose **Files → New**. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
 
 > Make an 80 × 45 × 8 mm rectangular plate from 6061-T6 aluminum. Put a 6 mm through-hole at the center, 40 mm from the left edge and 22.5 mm from the bottom. Show me the preview and verify the dimensions.
 
 4. **Inspect the result.** Choose **View**, drag to orbit and scroll to zoom. Check the plate dimensions, bore diameter and material. If a check fails, ask Outpace to explain the mismatch. An open check means the result still needs evidence.
-5. **Try a revision.** Ask for the change below. Choose **Apply** on the option you want once its required checks pass. **Show STEP** reveals the exported solid in Finder. **Save project…** keeps the editable design and revision history in a portable `.mccad` file.
+5. **Try a revision.** Ask for the change below. Choose **Apply** on the option you want once its required checks pass. **Make → Show STEP in Finder** reveals the exported solid in Finder. **Make → Save editable project…** keeps the editable design and revision history in a portable `.mccad` file.
 
 > Enlarge only the hole to 8 mm. Keep it centered, preserve the outline and thickness, and tell me how the mass changed.
 
@@ -78,11 +78,11 @@ Give the agent dimensions, units, intended loads and fixed interfaces when you k
 
 **The Mac download** includes the local engine, viewer, project chat, editable previews, STEP export and an MCP connector. Open **Connect agent** to copy the configuration for an external chat client. Turn on **Follow agent** to see new CAD in the window. [Mac guide](docs/mac-app.md) · [Troubleshooting chat](docs/chat-providers.md)
 
-**[The main branch](https://github.com/lrspeiser/mccad/tree/main)** adds the project drawer, shared brief, options, checks, vendor pricing, history and live CAD progress. Its newer work includes queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. These changes are separate from the 0.19.8 download. [See the X2i design and its limitations](https://github.com/lrspeiser/mccad/blob/main/docs/x2i-workspace-qualification.md)
+**The project sidebar** brings the brief, options, checks, vendor pricing and history together. This build also supports queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. [See the X2i design and its limitations](https://github.com/lrspeiser/mccad/blob/main/docs/x2i-workspace-qualification.md)
 
-### Try the newer workflow on the main branch
+### Review a change
 
-Start a project and describe the change in chat. The project drawer keeps the brief, choices, checks, electrical plan, cost and history next to the same viewer. Try this on a fitted X2i base with the WCP module file available.
+Start a project and describe the change in chat. The sidebar keeps the brief, choices, checks, electrical plan, cost and history next to the same viewer. Try this on a fitted X2i base with the WCP module file available.
 
 > Lay the battery flat. Keep the same frame and motor positions. Show the old and new designs side by side, highlight interference, and measure motor clearance from the floor.
 
