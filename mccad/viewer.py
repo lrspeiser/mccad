@@ -270,3 +270,45 @@ def viewer_set_view(request: ViewStyle) -> dict[str, object]:
     """Switch the canvas between cad and drawing or change the camera, clipping, wireframe or visibility on the pinned open model."""
     options = request.model_dump(exclude={"run"}, exclude_none=True, mode="json")
     return enqueue("style", run=request.run, style=options)
+
+
+class ViewerFiles(Strict):
+    operation: Literal["list", "delete", "restore", "start_fresh", "restore_all"] = "list"
+    version: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    entry: str | None = Field(default=None, min_length=1, max_length=180)
+    confirm: bool = False
+
+    @model_validator(mode="after")
+    def scoped_operation(self):
+        single = self.operation in ("delete", "restore")
+        if single != (self.entry is not None):
+            raise ValueError("Supply an entry ID only for delete or restore")
+        if self.operation != "list" and not self.version:
+            raise ValueError("List Files first and supply its version")
+        if self.operation in ("delete", "start_fresh") and not self.confirm:
+            raise ValueError("Confirm moving the selected entries to Outpace Trash")
+        return self
+
+
+def viewer_files(request: ViewerFiles) -> dict[str, object]:
+    """List the Mac Files sidebar or queue a reversible Trash action. List first.
+    Use confirm=true for delete or start_fresh after user approval. Check the
+    command receipt via viewer_context. No project data is permanently erased.
+    """
+    path = outputs() / "desktop" / "files.json"
+    if not path.is_file():
+        raise ValueError("Open Outpace to publish its Files list")
+    snapshot = json.loads(path.read_bytes())
+    if request.operation == "list":
+        return snapshot
+    if snapshot["version"] != request.version:
+        raise ValueError("Files changed. List Files again")
+    library = snapshot["library"]
+    if not library["ready"]:
+        raise ValueError("Wait for the active operation to finish")
+    scope = "trash" if request.operation in ("restore", "restore_all") else "files"
+    if not any(request.entry is None or row["id"] == request.entry for row in library[scope]):
+        raise ValueError("No matching entry in the requested list")
+    return enqueue(
+        "library", operation=request.operation, version=request.version, entry=request.entry
+    )

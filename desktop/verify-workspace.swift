@@ -108,7 +108,122 @@ import ScreenCaptureKit
         try check(inbox.counts == ["checks": 1] && inbox.highlights.isEmpty, "Read state survives relaunch")
     }
 
+    private var snapshotFile: URL { AppPaths.workspace.appendingPathComponent("desktop/files.json") }
+
+    func snapshot() throws -> FileSnapshot {
+        struct Payload: Decodable { let library: FileSnapshot }
+        return try JSONDecoder().decode(Payload.self, from: Data(contentsOf: snapshotFile)).library
+    }
+
+    func files(_ op: String, _ entry: String? = nil, stale: Bool = false) async throws {
+        let directory = AppPaths.workspace.appendingPathComponent("desktop/commands")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let id = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
+        let version = try snapshot().version
+        var packet: JSONObject = ["action": "library", "id": id, "created": Date().timeIntervalSince1970,
+                                  "operation": op, "version": stale ? String(repeating: "f", count: 64) : version]
+        if let entry { packet["entry"] = entry }
+        try JSONSerialization.data(withJSONObject: packet).write(to: directory.appendingPathComponent(id + ".json"), options: .atomic)
+        let url = directory.appendingPathComponent(id + ".receipt")
+        for _ in 0..<50 {
+            try await pause()
+            if FileManager.default.fileExists(atPath: url.path) { break }
+        }
+        let receipt = json(url)
+        try check(receipt["status"] as? String == (stale ? "rejected" : "applied"), "Files \(op) receipt \(receipt)")
+        for _ in 0..<90 {
+            try await pause()
+            let latest = try snapshot()
+            if latest.ready && (stale || latest.version != version) { return }
+        }
+        try check(false, "Files did not become ready")
+    }
+
+    func verifyFiles() async throws {
+        guard ProcessInfo.processInfo.environment["MCCAD_OUT"] == dest.appendingPathComponent("workspace").path,
+              ProcessInfo.processInfo.environment["MCCAD_STUDIO_DIR"] == dest.appendingPathComponent("studies").path
+        else { throw ReviewError.invalid("Files test requires isolated storage.") }
+        let original = chat.history.key
+        chat.draft = "Keep the original design"
+        chat.openProject(.init(project: "fixture", branch: "trial"), title: "Motor mount")
+        chat.draft = "Check mounting clearance"
+        try await pause()
+        for _ in 0..<120 {
+            if (try? snapshot().ready) == true { break }
+            try await pause()
+        }
+        let first = try snapshot()
+        try check(first.ready && first.files.count == 2, "Two independent projects")
+        let inactive = LibraryEntry.design(original)
+        try await files("delete", inactive, stale: true)
+        try check(try snapshot().trash.isEmpty, "Rejected stale deletion")
+        try await files("delete", inactive)
+        try check(try snapshot().files.count == 1 && chat.draft == "Check mounting clearance", "Inactive delete keeps active draft")
+        try await files("restore", inactive)
+        try await files("delete", first.active)
+        try check(chat.history.displayName == "New Design" && chat.draft.isEmpty && chat.history.messages.isEmpty,
+                  "Deleting the active design clears the chat")
+        try await files("restore", first.active)
+        chat.openProject(.init(project: "fixture", branch: "trial"))
+        try check(chat.draft == "Check mounting clearance", "Restored the exact project branch and draft")
+        let source = AppPaths.engine.appendingPathComponent("mccad/studio/assets/enclosure.step")
+        let bytes = try Data(contentsOf: source)
+        workspace.request("import", file: source)
+        for _ in 0..<180 {
+            try await pause()
+            if workspace.assemblyID != nil && !workspace.isOpening && (try? snapshot().ready) == true { break }
+        }
+        let before = try snapshot()
+        try check(workspace.partCount == 14 && before.files.count == 4 && before.active.hasPrefix("step/"),
+                  "Local STEP and the three native designs are listed")
+        workspace.placementChat.draft = "Keep this STEP draft"
+        try await windowImage("files-before")
+        try await files("start_fresh")
+        let clean = try snapshot()
+        try check(clean.files.count == 1 && clean.trash.count == 4 && workspace.page == .design &&
+                  chat.history.displayName == "New Design" && chat.draft.isEmpty && workspace.assemblyID == nil,
+                  "Start Fresh opens a single blank design")
+        try check(try Data(contentsOf: source) == bytes, "Original STEP is unchanged")
+        try await windowImage("files-fresh")
+    }
+
+    func verifyRestoredFiles() async throws {
+        let clean = try snapshot()
+        for _ in 0..<150 {
+            try await pause()
+            if !workspace.initialising && (try? snapshot().ready) == true { break }
+        }
+        let current = try snapshot()
+        try check(current.trash.count == 4 && current.files.count == 1 && current.files == clean.files &&
+                  workspace.page == .design && workspace.pending == nil && workspace.recent.count == 1,
+                  "Trash survives discovery and process relaunch")
+        let board = workspace.recent[0].id
+        try await files("restore_all")
+        try check(try snapshot().files.count == 5 && snapshot().trash.isEmpty, "Restore All recovers the list")
+        workspace.request("resume", id: board)
+        for _ in 0..<150 {
+            try await pause()
+            if !workspace.isOpening && workspace.assemblyID == board && workspace.partCount == 14 { break }
+        }
+        let final = try snapshot()
+        try check(workspace.placementChat.draft == "Keep this STEP draft" && workspace.partCount == 14 &&
+                  final.trash.isEmpty && final.files.count == 5,
+                  "Restored assembly, geometry and STEP chat")
+        try await windowImage("files-restored")
+    }
+
     func verify() async throws {
+        if ProcessInfo.processInfo.environment["OUTPACE_TEST_FILES"] == "restore" {
+            guard ProcessInfo.processInfo.environment["MCCAD_OUT"] == dest.appendingPathComponent("workspace").path,
+                  ProcessInfo.processInfo.environment["MCCAD_STUDIO_DIR"] == dest.appendingPathComponent("studies").path
+            else { throw ReviewError.invalid("Files test requires isolated storage.") }
+            try await verifyRestoredFiles()
+            return
+        }
+        if ProcessInfo.processInfo.environment["OUTPACE_TEST_FILES"] == "1" {
+            try await verifyFiles()
+            return
+        }
         try verifyReadState()
         let root=window.contentView!
         try check(workspace.page == .design && workspace.pending == nil, "New workspace opens its design")

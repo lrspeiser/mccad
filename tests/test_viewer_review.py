@@ -135,3 +135,66 @@ def test_desktop_stdio_advertises_the_viewer_and_returns_a_receipt(tmp_path, mon
             assert receipt.structuredContent["receipt"]["status"] == "queued"
 
     asyncio.run(inspect())
+
+
+def test_files_scope_and_confirmation(tmp_path, monkeypatch):
+    from mccad.viewer import ViewerFiles, viewer_files
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    with pytest.raises(ValueError, match="Open Outpace"):
+        viewer_files(ViewerFiles())
+    version = "c" * 64
+    entry = "design/desk/main"
+    snapshot = {
+        "version": version,
+        "library": {
+            "files": [{"id": entry}],
+            "trash": [{"id": "step/other"}],
+            "active": entry,
+            "ready": True,
+        },
+    }
+    root = tmp_path / "desktop"
+    root.mkdir(exist_ok=True)
+    (root / "files.json").write_text(json.dumps(snapshot))
+    assert viewer_files(ViewerFiles()) == snapshot
+    with pytest.raises(ValueError, match="Confirm"):
+        ViewerFiles(operation="delete", entry=entry, version=version)
+    with pytest.raises(ValueError, match="Confirm"):
+        ViewerFiles(operation="start_fresh", version=version)
+    with pytest.raises(ValueError, match="entry ID"):
+        ViewerFiles(operation="start_fresh", version=version, entry=entry, confirm=True)
+    with pytest.raises(ValueError, match="changed"):
+        viewer_files(ViewerFiles(operation="restore_all", version="b" * 64))
+    with pytest.raises(ValueError, match="matching"):
+        viewer_files(ViewerFiles(operation="restore", entry=entry, version=version))
+    for op, key in (
+        ("delete", entry),
+        ("restore", "step/other"),
+        ("start_fresh", None),
+        ("restore_all", None),
+    ):
+        result = viewer_files(ViewerFiles(operation=op, entry=key, version=version, confirm=True))
+        assert result["status"] == "queued"
+        data = json.loads((root / "commands" / (result["command"] + ".json")).read_bytes())
+        assert (
+            data["action"] == "library" and data["operation"] == op and data["version"] == version
+        )
+        assert data["entry"] == key
+    assert viewer_files(ViewerFiles()) == snapshot  # Only the Mac applies the change.
+
+
+def test_trash_filters_chat_discovery_by_branch_before_paging(tmp_path, monkeypatch):
+    from mccad.project_chat import ProjectChatList, list_project_chats
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    folder = tmp_path / "desktop" / "conversations" / "desk"
+    folder.mkdir(parents=True)
+    for branch in ["main", "test"]:
+        (folder / f"{branch}.json").write_text(json.dumps({"project": "desk", "branch": branch}))
+    trash = tmp_path / "desktop" / "file-trash.json"
+    trash.write_text(json.dumps({"entries": [{"id": "design/desk/main"}]}))
+    visible = list_project_chats(ProjectChatList(limit=1))
+    assert visible["next_offset"] is None and visible["projects"][0]["branch"] == "test"
+    trash.write_text('{"entries":[]}')
+    assert len(list_project_chats(ProjectChatList())["projects"]) == 2

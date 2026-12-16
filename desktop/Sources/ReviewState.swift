@@ -133,7 +133,7 @@ final class ReviewState: ObservableObject {
         publishContext()
     }
 
-    func refresh(followResults: Bool = true) {
+    func refresh(followResults: Bool = true, files: ((ViewerCommand) throws -> Void)? = nil) {
         do { try AppPaths.ensureWorkspace() }
         catch { problem = error.localizedDescription; return }
         let previous = Dictionary(uniqueKeysWithValues: options.map { ($0.folder, $0) })
@@ -179,7 +179,7 @@ final class ReviewState: ObservableObject {
                   let first = current.first(where: { !$0.iteration && isFocused($0) }) {
             choose(first)
         }
-        receiveViewerCommands(live)
+        receiveViewerCommands(live, library: files)
         publishContext()
     }
 
@@ -941,7 +941,7 @@ final class ReviewState: ObservableObject {
 }
 
 extension ReviewState {
-    private func receiveViewerCommands(_ live: [ReviewItem]) {
+    private func receiveViewerCommands(_ live: [ReviewItem], library: ((ViewerCommand) throws -> Void)?) {
         let directory = AppPaths.workspace.appendingPathComponent("desktop/commands")
         let files = (try? FileManager.default.contentsOfDirectory(at: directory,
                      includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
@@ -954,12 +954,14 @@ extension ReviewState {
             return (file, command)
         }
         for (file, command) in pending.sorted(by: { $0.1.created < $1.1.created }).prefix(24) {
+            if command.action == .library && library == nil { continue }
             var receipt: JSONObject = ["id": command.id, "action": command.action.rawValue, "status": "applied"]
             do {
                 guard command.created + 600 >= Date().timeIntervalSince1970 else {
                     throw ReviewError.invalid("This viewer command expired before the workspace opened.")
                 }
-                try perform(command, live: live)
+                if command.action == .library { try library?(command) }
+                else { try perform(command, live: live) }
                 if workspace?.page != .assembly, let active { receipt["run"] = active.id }
             } catch {
                 receipt["status"] = "rejected"
@@ -1003,6 +1005,7 @@ extension ReviewState {
             return item
         }
         switch command.action {
+        case .library: throw ReviewError.invalid("Files is unavailable.")
         case .workflow:
             guard let project = command.project, let panel = command.panel.flatMap(WorkflowTab.init(panel:)),
                   focusedProject == CADProjectKey(project: project, branch: command.branch ?? "main") else {

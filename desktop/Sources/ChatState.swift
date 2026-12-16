@@ -293,6 +293,8 @@ final class CADChatState: ObservableObject {
         if !arrivals.isEmpty { projects.insert(contentsOf: arrivals, at: 0) }
     }
 
+    func saveDraft() -> Bool { !running && persist() }
+
     func newChat() {
         guard !running, persist() else { return }
         switchHistory(to: CADChatHistory(isDraft: true))

@@ -47,7 +47,10 @@ def list_project_chats(request: ProjectChatList):
     older = read_saved(outputs() / "desktop" / "chat-history.json")
     if older and "project" in older:
         summaries.setdefault((older["project"], older.get("branch") or "main"), older)
-    items, next_offset = paged(sorted(summaries), request)
+    trash = read_saved(outputs() / "desktop" / "file-trash.json") or {}
+    hidden = {row.get("id") for row in trash.get("entries", []) if isinstance(row, dict)}
+    visible = [key for key in sorted(summaries) if f"design/{key[0]}/{key[1]}" not in hidden]
+    items, next_offset = paged(visible, request)
     return {
         "projects": [
             {

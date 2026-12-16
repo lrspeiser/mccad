@@ -7883,6 +7883,54 @@
         }
       }
     },
+    "/v2/viewer/files": {
+      "post": {
+        "operationId": "viewerFiles",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewerFiles"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/viewer/highlight": {
       "post": {
         "operationId": "viewerHighlight",
@@ -34239,6 +34287,57 @@
           }
         },
         "title": "ViewerContext",
+        "type": "object"
+      },
+      "ViewerFiles": {
+        "additionalProperties": false,
+        "properties": {
+          "operation": {
+            "default": "list",
+            "enum": [
+              "list",
+              "delete",
+              "restore",
+              "start_fresh",
+              "restore_all"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Version"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "maxLength": 180,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Entry"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "title": "ViewerFiles",
         "type": "object"
       },
       "ViewerHighlight": {

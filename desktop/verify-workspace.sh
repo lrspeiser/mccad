@@ -30,3 +30,6 @@ if [[ -n "${OUTPACE_TEST_CACHE:-}" ]]; then
     ditto "$OUTPACE_TEST_CACHE/kitbot" "$MCCAD_STUDIO_DIR/assets/kitbot"
 fi
 "$exe" --verify-workspace "$dest"
+if [[ "${OUTPACE_TEST_FILES:-}" == 1 ]]; then
+    OUTPACE_TEST_FILES=restore "$exe" --verify-workspace "$dest"
+fi

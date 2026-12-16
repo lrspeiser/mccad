@@ -1,11 +1,30 @@
-# One project, one canvas in Outpace 0.19.27
+# One project, one canvas in Outpace
 
-The header shows Outpace's version and build, the current file name and a short identifier. Click **Files** to show or hide the file list. A checkmark marks the open file. Files with the same name have distinct identifiers.
+The header shows Outpace's version and build, the current file name and a short identifier. Click **Files** to show or hide the file list. A teal highlight marks the open file. Files with the same name have distinct identifiers.
 
 - **Files → New** (⌘N) opens an empty **New Design** with its own chat. Use the sidebar to move between activities without changing projects. Click a section again to collapse it.
 - **Open CAD…** (⌘O) opens editable projects or imports STEP and STP files. Each STEP has its own saved placement and conversation. Select a part and ask **STEP Chat** for its name, instance ID or dimensions. Chat sees the saved revision and axis-aligned bounds. Pending offsets are separate from saved bounds. Use **Move** and **Check & apply** for placement edits. For the original import and inspection workflow, choose **… → Import CAD for review…**.
 - **New placement copy** creates a separate STEP from a design's verified export. It leaves the original design, feature history and chat intact. You can return to the original by selecting its name under **Designs**. To restore the last STEP after quitting, Outpace looks up its exact ID. It reports a missing file if it cannot find that ID.
 - A numbered badge marks changes you have not read. Open the section to see **What changed** and clear that section’s badge. Read state stays on this Mac and is scoped to the project and branch or the individual STEP file.
+
+## Start fresh and restore projects
+
+In Outpace 0.19.31, click the trash icon next to a file or right-click it and choose **Move to Trash**. The confirmation names the file. A design row represents one project branch, with all its tabs and chat. Other branches and separate STEP placements keep their own rows. Moving the active file to Trash opens a blank **New Design**. Finish any running jobs and save or discard a pending STEP move first.
+
+Choose **Files → Start Fresh…** to move every listed entry to Outpace Trash. Check the count and confirm. You get one blank design, a clean canvas and an empty chat. Sign-in, preferences, cached assets and existing data stay on your Mac. This tests a fresh project workspace with the existing app setup. To recover a file, choose **Files → Trash** and click its restore arrow, or use **Restore All**. Select the restored row to reopen it. The new design remains available too.
+
+Outpace Trash is a reversible list filter. It does not reclaim disk space, erase project content, revoke agent access or move original files to the Finder Trash. A client with a known project ID may still read its data. The default workspace is `~/Library/Application Support/McCAD/Workspace/`. Native revisions and generated bundles live in `v2/`, design conversations and briefs in `desktop/`, workflow records in `workflows.sqlite` and uploads in `workflow-files/`. STEP boards and placement chats use `studio/` and `placement-chats/`. A custom STEP storage location or `MCCAD_OUT` can move these paths. Keep the whole workspace together when backing it up.
+
+With Outpace open, call desktop MCP `viewer_files` with `{"request":{"operation":"list"}}`, or POST `{"operation":"list"}` to `/v2/viewer/files`. This returns the most recently published sidebar snapshot. Read `version` and the exact `library.files[].id` or `library.trash[].id`. For changes, use the following request fields inside the MCP request wrapper or directly in the HTTP body.
+
+| Operation | Required fields besides operation |
+| --- | --- |
+| `delete` | `version`, `entry`, `confirm: true` |
+| `start_fresh` | `version`, `confirm: true` |
+| `restore` | `version`, `entry` |
+| `restore_all` | `version` |
+
+Only confirm a move after the user agrees. A queued response contains the command ID. Poll `viewer_context` with that ID in `command` until the receipt reports applied or rejected. List again before another change. The Mac rejects stale targets. To run the isolated Mac regression, set `OUTPACE_TEST_FILES=1` when running `desktop/verify-workspace.sh` with the app path and a fresh absolute output folder.
 
 ## Find the right section
 

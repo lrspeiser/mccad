@@ -472,6 +472,7 @@ def definition():
         ("/v2/projects/chat/read", "projectChatRead", "OperationResult"),
         ("/v2/viewer/open", "viewerOpen", "OperationResult"),
         ("/v2/viewer/context", "viewerContext", "OperationResult"),
+        ("/v2/viewer/files", "viewerFiles", "OperationResult"),
         ("/v2/viewer/highlight", "viewerHighlight", "OperationResult"),
         ("/v2/viewer/compare", "viewerCompare", "OperationResult"),
         ("/v2/viewer/style", "viewerSetView", "OperationResult"),
