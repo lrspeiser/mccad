@@ -8,7 +8,15 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
-## New in 0.19.27
+## Sketch & Chat in 0.19.28
+
+Choose **Files → New → Sketch & Chat** and draw the part. Or open an editable Outpace design, rotate it and mark the feature to change. Add a note if you like, then click **Start modeling**. The agent drafts the CAD and can ask one question at a time. Pick a suggestion or type an answer to see a revised preview. **Apply this option** saves the revision and exports STEP.
+
+[Watch the 49-second walkthrough](examples/milestones/91-sketch-chat.mp4) · [Open the first STEP](examples/sketch-chat/before.step) · [Open the edited STEP](examples/sketch-chat/after.step) · [Use Sketch & Chat through MCP or HTTP](docs/sketch-chat.md)
+
+Sketch chat uses your configured model and shares the sketch, visible markup background and relevant project context with it. Marks are visual guidance. Check inferred dimensions before applying. Imported STEP files use the separate placement editor.
+
+## More ways to use Outpace
 
 **One project, one canvas.** Start with **Files → New**. Switch between Design, Options, Simulate, Checks, Electrical, Parts, Make and History while keeping the model and conversation in view. A numbered badge opens a summary of changes for that section. Chat uses the active tab, selection and structured view state to understand phrases like “this part.” Press Control-Z or Command-Z to undo a placement.
 
@@ -36,7 +44,7 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Check a third photo.** In Brief choose **Three views**. Supply a plan, a front view and the right side. [See how the side catches excess material](examples/milestones/70-three-views.mp4). Agents can also combine separately photographed components into one editable assembly.
 
-**Start with a picture.** In **Brief**, draw a closed outline or attach a photo. Give Outpace a width, then inspect the CAD overlay before saving. A second front view can reveal a sideways hole that is invisible from above. [Watch the two-view bracket test](examples/milestones/69-two-view-bracket.mp4).
+**Start with a picture.** In **Design**, choose **Draw part** for a closed outline or add a picture. Give Outpace a width, then inspect the CAD overlay before saving. A second front view can reveal a sideways hole that is invisible from above. [Watch the two-view bracket test](examples/milestones/69-two-view-bracket.mp4).
 
 **Try a hybrid.** In **Checks**, compare saved swerve designs under the same width, height and sprint goals. Outpace tries compatible module swaps, flags collisions and compares drive predictions. [Watch two robots become four options](examples/milestones/68-robot-hybrids.mp4) or [download the example CAD and simulation data](examples/vision-and-robots.zip). The drive results use illustrative parameters and have no hardware validation.
 

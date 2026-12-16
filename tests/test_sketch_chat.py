@@ -137,3 +137,62 @@ def test_bad_ink(tmp_path, monkeypatch):
     image.write_bytes(b"changed")
     with pytest.raises(ValueError, match="modified"):
         sketch_read(SketchRef(project=INK["project"], sketch=handle))
+
+
+@pytest.mark.parametrize("multiple", [False, True])
+def test_conversation_tokens(tmp_path, monkeypatch, multiple):
+    """No sign-in in CI. Exercise the real turn protocol up to the provider boundary."""
+    import subprocess
+
+    from mccad.chat_tools import turn_path
+    from mccad.sketch_chat import SketchTurn, sketch_chat
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    sketch = sketch_submit(SketchInput(**INK))["sketch"]
+    request = SketchTurn(project=INK["project"], sketch=sketch, text="Draft the sketch.")
+    prompts = []
+
+    def turn(command, **kwargs):
+        payload = json.loads(kwargs["input"])
+        assert payload["provider"] == "codex" and payload["context"]["sketch"] == sketch
+        prompts.append(payload)
+        folder = turn_path(payload["turn"])
+        folder.mkdir(parents=True)
+        receipt = {"id": "a" * 32, "revision": "b" * 64}
+        (folder / ("option-" + receipt["id"] + ".json")).write_text(json.dumps(receipt))
+        if multiple:
+            second = {"id": "c" * 32, "revision": "d" * 64}
+            (folder / ("option-" + second["id"] + ".json")).write_text(json.dumps(second))
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            stdout='{"event":"iteration","checkpoint":{"phase":"fit"}}\n{"event":"done"}\n',
+        )
+
+    monkeypatch.setattr(subprocess, "run", turn)
+    first = sketch_chat(request)
+    assert not first["applied"] and first["iterations"] == [{"phase": "fit"}]
+    follow = request.model_copy(
+        update={"continuation": first["continuation"], "text": "Change width."}
+    )
+    if multiple:
+        with pytest.raises(ValueError, match="Select a preview"):
+            sketch_chat(follow)
+        follow = follow.model_copy(update={"option": first["options"][1]["id"]})
+    with pytest.raises(ValueError, match="question"):
+        sketch_chat(follow.model_copy(update={"answer_question": "Stale question"}))
+    with pytest.raises(ValueError, match="same sketch"):
+        sketch_chat(
+            follow.model_copy(update={"sketch": sketch_submit(SketchInput(**INK))["sketch"]})
+        )
+    sketch_chat(follow)
+    assert prompts[-1]["candidate"]["turn"] == prompts[0]["turn"]
+    assert prompts[-1]["candidate"]["option"] == ("c" if multiple else "a") * 32
+    assert prompts[-1]["history"][0]["content"] == request.text
+    assert len(prompts) == 2
+    (turn_path(prompts[0]["turn"]) / "dialogue.json").write_text("{}")
+    with pytest.raises(ValueError, match="changed"):
+        sketch_chat(follow)
+    monkeypatch.setenv("MCCAD_TEAM", "1")
+    with pytest.raises(ValueError, match="local workspace"):
+        sketch_chat(request)
