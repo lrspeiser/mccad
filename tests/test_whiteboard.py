@@ -142,3 +142,36 @@ def test_long_document(tmp_path, monkeypatch):
         upload_attachment(a, pdf(1))
     with pytest.raises(ValueError, match="password-protected"):
         upload_attachment(a, pdf(3, locked=True))
+
+
+def test_whiteboard_and_pdf_http(tmp_path, monkeypatch):
+    from starlette.testclient import TestClient
+
+    from mccad.http import app
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    monkeypatch.setenv("MCCAD_TOKEN", "drawing-test")
+    route = "/v2/workflow/pdf/search"
+    project = {"project": "shelf"}
+    with TestClient(app) as client:
+        assert client.post(route, json=project).status_code == 401
+        client.headers.update({"Authorization": "Bearer drawing-test"})
+        attach = client.put("/v2/workflow/attachments/shelf/main/guide.pdf", content=pdf(166))
+        assert attach.status_code == 200
+        key = project | {"id": attach.json()["attachments"][0]["id"]}
+        search = client.post(route, json=key | {"query": "pilot diameter"})
+        assert search.json()["matches"][0]["page"] == 166
+        assert "13 mm" in client.post(route, json=key | {"page": 166}).json()["text"]
+        mark = {
+            "view": "side",
+            "tool": "line",
+            "points": [[100, 80], [250, 80]],
+            "label": "Shelf depth",
+        }
+        submit = client.post(
+            "/v2/sketch/submit", json=project | {"width": 320, "height": 320, "strokes": [mark]}
+        )
+        assert submit.status_code == 200
+        read = client.post("/v2/sketch/read", json=project | {"sketch": submit.json()["sketch"]})
+        assert read.json()["strokes"][0]["label"] == "Shelf depth"
+        assert read.json()["projections"][0]["top"] == [[159.5, 219], [159.5, 69]]

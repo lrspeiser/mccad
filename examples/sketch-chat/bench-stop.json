@@ -1,0 +1,11 @@
+{
+  "project": "bench-stop",
+  "width": 500,
+  "height": 500,
+  "strokes": [
+    {"view":"front","tool":"pen","points":[[50,329],[50,170],[169,170],[169,270],[449,270],[449,329],[50,329]]},
+    {"view":"side","tool":"pen","points":[[150,329],[150,170],[269,170],[349,250],[349,329],[150,329]]},
+    {"view":"top","tool":"box","points":[[50,150],[449,349]],"label":"100 mm overall"},
+    {"view":"top","tool":"oval","points":[[309,229],[349,269]],"label":"Through"}
+  ]
+}

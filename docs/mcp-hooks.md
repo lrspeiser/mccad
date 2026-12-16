@@ -2,13 +2,14 @@
 
 [Check a revised design](validation-cycle.md) covers saved specifications, review history, swept electrical branches, machining replay and desktop scene selection.
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 199 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 200 generally available hooks, eight desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
 | [Design Studio](design-studio.md) | `studio_chat`, `studio_history`, `studio_control` | Local stdio for chat, queued edits, marker strokes, revision history, background STEP status, retry, cancellation and replay. |
 | KitBot Lab | [`kitbot_trial`](kitbot.md) | Return the frozen task, check a model proposal or solve the grid without a provider call. |
 | Unlabeled assemblies | [`mechanism_recognize`, `mechanism_review`, `mechanism_video`](mechanisms.md) | Extend geometric hypotheses to confirmed motion with independent evidence. |
+| [Reference PDFs](sketch-chat.md#search-a-reference-document) | `workflow_attach`, `workflow_read`, `workflow_pdf_search` and session action `search_project_pdf` | Add text recognition for scanned pages. |
 | [Sketch & Chat](sketch-chat.md) | `sketch_submit`, `sketch_read`, `sketch_chat` and session action `sketch_preview` | Associate strokes with precise 3D faces on imported assemblies. |
 | Picture reconstruction | [`image_trace`, `image_to_cad`](vision-and-robots.md) | Register oblique product photos and expose per-feature uncertainty. |
 | Feed interruptions | [`roller_recovery`, `roller_redesign`, `roller_replay`](roller-recovery.md) | Compare drive interventions, check guide fit and revisit a single trial. |
@@ -19,7 +20,7 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised
 | Intake motion | [`robot_articulate`, `robot_motion_pose`, `robot_motion_compare`, `robot_video_review`](intake-motion.md) | Check deployed swaps, passage and annotated evidence. Validate with calibrated trials. |
 | Imported robots | [`robot_subsystems`, `robot_hybrid_study`, `robot_hybrid_export`, `robot_field`, `robot_mount_check`](reefscape.md) | Attach adapters to measured mounting interfaces and validate moving pickup paths. |
 | Robot comparison | [`robot_inputs`, `robot_compare`, `robot_hybrid_preview`](vision-and-robots.md) | Support multi-interface adapters, steering dynamics and game-specific trials. |
-| Local agent sessions | `agent_session_start`, `agent_session_tool`, `agent_session_handoff` | [Discover the same 94 actions as native chat](agent-studies.md). Test every action under each permitted role. |
+| Local agent sessions | `agent_session_start`, `agent_session_tool`, `agent_session_handoff` | [Discover the same 95 actions as native chat](agent-studies.md). Test every action under each permitted role. |
 | Workspace, model and revisions | `review_history`, `workspace_capabilities`, `project_create`, `project_configure`, `requirements_read`, `requirements_update`, `project_list`, `project_open`, `project_bundle`, `project_import`, `project_clone`, `revision_list`, `revision_diff`, `revision_branch_list`, `revision_branch`, `revision_merge_preview`, `revision_restore`, `design_schema`, `sketch_solve`, `model_tree`, `feature_plan`, `geometry_query`, `geometry_measure`, `reference_resolve`, `change_preview`, `change_commit`, `revision_read`, `revision_write`, `revision_build`, `profile_compose`, `revision_recheck` | Project templates, geometry-bound parameters, general sketch constraints, arbitrary geometry references and live synchronization. |
 | Exchange and delivery | `artifact_register`, `cad_import`, `cad_export`, `cad_heal`, `cad_validate_exchange`, `assembly_review`, `assembly_match`, `artifact_read`, `artifact_manifest`, `drawing_plan`, `drawing_generate`, `fabrication_packet` | Broader surface and solid repair, artifact manifest discovery, more CAD formats, GD&T and process-specific shop packets. |
 | Assembly and motion | `four_bar_solve`, `four_bar_travel`, `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_tree`, `assembly_solve`, `assembly_mate_plan`, `assembly_check_fit`, `assembly_sweep`, `design_motion`, `motion_case_plan`, `motion_run` | Closed-loop mates, tolerance analysis and service access. |

@@ -4,6 +4,12 @@
 
 These examples span several releases. Each replay or dataset shows a specific build, geometry, inputs and assumptions. Check the linked guide for the required software and any vendor assets.
 
+## Sketch & Chat
+
+[Draw on three linked views and revise the hole](examples/milestones/92-whiteboard.mp4) · [Replay through MCP](docs/sketch-chat.md) · [Original STEP](examples/sketch-chat/whiteboard-before.step) · [Revised STEP](examples/sketch-chat/whiteboard-after.step)
+
+[Build a stepped part from three outlines](examples/milestones/93-three-view-step.mp4) · [Run the local MCP example](docs/sketch-chat.md#rebuild-the-three-view-bench-stop-without-chat) · [Open the part](examples/sketch-chat/bench-stop.step)
+
 ## Video tracking and CAD diagnosis
 
 **Investigate a feed interruption.** [Compare continuous drive with a pause](examples/milestones/88-drive-interruptions.mp4), [screen new guides against installed CAD](examples/milestones/89-guide-clearance.mp4) and [replay a failure at smaller time steps](docs/roller-recovery.md).

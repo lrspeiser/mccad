@@ -1,0 +1,102 @@
+{
+  "project": "three-view-plate",
+  "branch": "main",
+  "base": null,
+  "width": 720,
+  "height": 720,
+  "strokes": [
+    {
+      "tool": "line",
+      "color": "blue",
+      "points": [
+        [
+          104.0,
+          385.0
+        ],
+        [
+          616.0,
+          385.0
+        ]
+      ],
+      "view": "front",
+      "depth": 215.0,
+      "label": "80 mm wide",
+      "label_at": [
+        480.0,
+        320.0
+      ]
+    },
+    {
+      "tool": "line",
+      "color": "green",
+      "points": [
+        [
+          215.0,
+          385.0
+        ],
+        [
+          503.0,
+          385.0
+        ]
+      ],
+      "view": "side",
+      "label": "45 mm deep",
+      "label_at": [
+        467.0,
+        320.0
+      ]
+    },
+    {
+      "tool": "box",
+      "color": "blue",
+      "points": [
+        [
+          104.0,
+          216.0
+        ],
+        [
+          616.0,
+          504.0
+        ]
+      ],
+      "view": "top"
+    },
+    {
+      "tool": "oval",
+      "color": "red",
+      "points": [
+        [
+          341.0,
+          341.0
+        ],
+        [
+          379.0,
+          379.0
+        ]
+      ],
+      "view": "top",
+      "label": "Ø6 mm through, centered",
+      "label_at": [
+        215.0,
+        110.0
+      ]
+    },
+    {
+      "tool": "text",
+      "color": "blue",
+      "points": [
+        [
+          96.0,
+          115.0
+        ]
+      ],
+      "view": "front",
+      "label": "Aluminum plate. Ask about thickness.",
+      "label_at": [
+        96.0,
+        115.0
+      ]
+    }
+  ],
+  "viewed_run": null
+}

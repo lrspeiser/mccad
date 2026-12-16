@@ -8,13 +8,17 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
-## Sketch & Chat in 0.19.28
+## Three-view whiteboard in 0.19.29
 
-Choose **Files → New → Sketch & Chat** and draw the part. Or open an editable Outpace design, rotate it and mark the feature to change. Add a note if you like, then click **Start modeling**. The agent drafts the CAD and can ask one question at a time. Pick a suggestion or type an answer to see a revised preview. **Apply this option** saves the revision and exports STEP.
+Choose **Files → New**, then click **Sketch & Chat**. Draw in Front, Side or Top and watch the other views update. Use **Move** to set the position of a dashed projection. Choose **Text**, click a line and type what it represents, or click empty space for a note. Give at least one real dimension for scale.
 
-[Watch the 49-second walkthrough](examples/milestones/91-sketch-chat.mp4) · [Open the first STEP](examples/sketch-chat/before.step) · [Open the edited STEP](examples/sketch-chat/after.step) · [Use Sketch & Chat through MCP or HTTP](docs/sketch-chat.md)
+Click **Generate CAD** to see a draft. Answer one question at a time or keep chatting. **Apply this option** saves a revision and exports STEP. Reopen Sketch & Chat on an editable design to annotate the same part from three directions.
 
-Sketch chat uses your configured model and shares the sketch, visible markup background and relevant project context with it. Marks are visual guidance. Check inferred dimensions before applying. Imported STEP files use the separate placement editor.
+[Watch the whiteboard walkthrough](examples/milestones/92-whiteboard.mp4) · [Open the first STEP](examples/sketch-chat/whiteboard-before.step) · [Open the edited STEP](examples/sketch-chat/whiteboard-after.step) · [Try it through MCP or HTTP](docs/sketch-chat.md)
+
+**Bring a manual.** Use the chat paperclip → **Attach reference…**. Ask for a rule or a specific PDF page. Outpace indexes text locally and flags pages without text. Reattach files that failed in an earlier version.
+
+Sketch chat shares the drawing, visible model background and relevant project context with your configured model. Labels guide the model. Verify dimensions and fit before applying. Imported STEP files use the separate placement editor.
 
 ## More ways to use Outpace
 
