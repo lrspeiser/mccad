@@ -397,7 +397,7 @@ struct ReviewWindow: View {
                 Label("Projects", systemImage: "folder")
             }.fixedSize()
             VStack(alignment: .leading, spacing: 2) {
-                Text("Outpace").font(.caption).foregroundStyle(.secondary)
+                OutpaceIdentity()
                 Text(chat.history.displayName).font(.headline).lineLimit(1)
             }
             Spacer()

@@ -6,7 +6,7 @@ import SwiftUI
 struct DesktopApp: App {
     @StateObject private var chat = CADChatState()
     #if canImport(Sparkle)
-    @StateObject private var updates = AppUpdates()
+    @StateObject private var updates = AppUpdates.shared
     #endif
 
     var body: some Scene {
