@@ -51,6 +51,7 @@ class SharingRequest(Strict):
     device: Sha | None = None
     revision: Sha | None = None
     enabled: bool | None = None
+    auto_sync: bool = False
     include_attachments: bool = False
     confirm: bool = False
     transport: Literal["auto", "github", "wireguard"] = "auto"
@@ -82,6 +83,8 @@ class SharingRequest(Strict):
             raise ValueError("Choose a GitHub username")
         if self.action in ("invite", "revoke") and not self.github_id:
             raise ValueError("Look up and confirm the numeric GitHub account ID")
+        if self.action not in ("join", "create") and self.auto_sync:
+            raise ValueError("Set automatic sync when joining or creating a project")
         if self.action != "create" and self.include_attachments:
             raise ValueError("Only the owner can set document scope when creating the share")
         if self.action == "create" and (not self.project or not self.revision):
@@ -129,6 +132,8 @@ def listed():
                     "include",
                     "updated",
                     "auto_sync",
+                    "last_sync",
+                    "compute_device",
                     "conflict",
                     "transport",
                     "device",
@@ -270,6 +275,8 @@ class ProjectSync:
             "administrator": owner,
             "members": [{"login": login, "id": uid} for uid, login in self.members.items()],
             "auto_sync": self.local.get("auto_sync", False),
+            "last_sync": self.local.get("last_sync"),
+            "compute_enabled": self.local.get("compute_device") == self.fp,
             "include": self.local.get("include", False),
             "approved": self.fp in self.devices,
             "sequence": self.header["sequence"],
@@ -324,6 +331,10 @@ class ProjectSync:
         self.index = index
         self.cache(encrypted)
         self.save(
+            last_sync=int(time.time()),
+            last_edit=int(time.time())
+            if self.local.get("base") != marker
+            else self.local.get("last_edit"),
             pending_render=None,
             team_digest=c.sha(c.encode(team["body"])),
             owner_device=team["body"]["root"],
@@ -354,6 +365,7 @@ class ProjectSync:
             raise ValueError("Create a new private repository for this project")
         plain, revision, marker = exported
         team = self.signed_team({self.fp: self.device}, 1)
+        self.local["auto_sync"] = request.auto_sync
         return self.publish(
             plain,
             marker,
@@ -438,6 +450,7 @@ class ProjectSync:
 
     def synced(self, **kwargs):
         self.save(
+            last_sync=int(time.time()),
             team_digest=c.sha(c.encode(self.team)),
             sequence=self.header["sequence"],
             epoch=self.team["epoch"],
@@ -562,7 +575,7 @@ class ProjectSync:
             if self.fp not in self.devices and self.fp not in self.requests():
                 self.git.enroll(c.signed(self.device, self.signer))
             if not self.local:
-                self.save(state="pending", owner_device=self.root)
+                self.save(state="pending", owner_device=self.root, auto_sync=req.auto_sync)
             if self.fp not in self.devices:
                 return {
                     "state": "pending",

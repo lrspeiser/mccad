@@ -254,6 +254,7 @@ struct ChatTurnProgress {
 
 final class CADChatState: ObservableObject {
     @Published private(set) var history: CADChatHistory
+    @Published private(set) var noSelection = false
     @Published private(set) var projects: [CADChatProject]
     @Published private(set) var presentation: CADChatPresentation?
     @Published private(set) var reviewedEstimate: ProjectEstimate?
@@ -281,10 +282,13 @@ final class CADChatState: ObservableObject {
         desktopDirectory = workspace.appendingPathComponent("desktop", isDirectory: true)
         let library = CADChatLibrary(workspace: workspace)
         self.library = library
-        let active = library.active
+        // A closed workspace is distinct from an intentional new, empty project.
+        let closed = FileManager.default.fileExists(atPath: desktopDirectory.appendingPathComponent("no-selection").path)
+        let active = closed ? nil : library.active
         history = active ?? CADChatHistory(isDraft: true)
         projects = library.projects
         draft = history.composerText ?? ""
+        noSelection = closed
         // Migrate the last conversation from older versions and register an empty new workspace.
         persist()
     }
@@ -304,8 +308,18 @@ final class CADChatState: ObservableObject {
 
     func saveDraft() -> Bool { !running && persist() }
 
+    private var closedMarker: URL { desktopDirectory.appendingPathComponent("no-selection") }
+
+    func closeProject() throws {
+        guard !running, persist() else { throw ReviewError.invalid("Could not save the current chat.") }
+        try Data().write(to: closedMarker, options: .atomic)
+        noSelection = true
+        switchHistory(to: CADChatHistory(isDraft:true))
+    }
+
     func newChat() {
         guard !running, persist() else { return }
+        noSelection = false
         switchHistory(to: CADChatHistory(isDraft: true))
         persist()
     }
@@ -318,6 +332,7 @@ final class CADChatState: ObservableObject {
             let saved = library.history(key) ?? CADChatHistory(
                 project: key.project, title: title, isDraft: revision == nil, revision: revision,
                 branch: key.branch, brief: readBrief(project: key.project, branch: key.branch))
+            noSelection = false
             switchHistory(to: saved)
         }
         if let revision, history.revision != revision {
@@ -660,10 +675,14 @@ final class CADChatState: ObservableObject {
 
     @discardableResult
     private func persist() -> Bool {
+        guard !noSelection else { return true }
         do {
             var snapshot = history
             snapshot.composerText = draft.isEmpty ? nil : draft
             try library.save(snapshot)
+            if FileManager.default.fileExists(atPath: closedMarker.path) {
+                try FileManager.default.removeItem(at: closedMarker)
+            }
             let project = CADChatProject(snapshot)
             if let index = projects.firstIndex(where: { $0.id == project.id }) {
                 if projects[index] != project { projects[index] = project }

@@ -14,7 +14,13 @@ An agent can [identify geometric patterns](mechanisms.md), make a dimensioned vi
 
 ## Share a native project
 
+Select **Share → Continue with GitHub** to create a private project. Use **Files → Shared with me** on a second Mac. Verify and approve that Mac, then sync. Distributed studies are a separate opt-in. [Sharing, device approval and compute](distribution-sharing.md#share-a-native-project-in-outpace-01935)
+
 Choose **Make → Save editable project…** while viewing an accepted native revision. The .mccad file carries editable source and ancestry. Open it through **Open CAD** to rebuild the viewer and STEP files in another workspace. [Portable project guide](portable-projects.md)
+
+## Delete and restore
+
+Use the trash icon on a file to move that project and its local tabs to Trash. Outpace selects a remaining design or shows **No design open**. It does not create a replacement. Open **Trash** to restore the project or use **Empty Trash** for permanent local removal. Copies already shared with others or stored in GitHub remain. **Start Fresh** is the separate action that moves all files to Trash and opens one blank design.
 
 ## Work in CAD Chat
 

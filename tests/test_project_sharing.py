@@ -20,7 +20,7 @@ from mccad.design_workflow import (
     workflow_save_notes,
 )
 from mccad.revisions import Write, commit
-from mccad.sharing import crypto, github, link, service, snapshot
+from mccad.sharing import crypto, github, link, network, service, snapshot
 
 project = "fixture"
 repo = "alice/outpace-0123456789abcdef"
@@ -36,6 +36,7 @@ class Store:
         self.files = {}
         self.users = {1: "alice", 2: "bob"}
         self.comments = []
+        self.boxes = {}
         self.lock = threading.Lock()
 
     def close(self):
@@ -51,6 +52,14 @@ class Store:
 
     def create(self, name):
         return repo
+
+    def mailboxes(self):
+        return list(self.boxes.values())
+
+    def put_mailbox(self, key, body):
+        key = key or len(self.boxes) + 1
+        self.boxes[key] = {"id": key, "body": body, "user": {"id": self.uid}}
+        return key
 
     def members(self):
         return self.users.copy()
@@ -93,6 +102,7 @@ def edit(width):
 def pair(tmp_path, monkeypatch):
     store = Store()
     monkeypatch.setattr(service, "GitHub", lambda: store)
+    monkeypatch.setattr(network, "GitHub", lambda: store)
 
     def switch(uid):
         store.uid = uid
@@ -281,7 +291,29 @@ def test_http_sharing_requires_auth_and_explicit_scope(tmp_path, monkeypatch):
     url = "/v2/projects/share"
     with TestClient(app) as client:
         assert client.post(url, json={"action": "list"}).status_code == 401
+        sdk = "/v2/projects/grotto"
+        assert client.post(sdk, json={"action": "account"}).status_code == 401
         client.headers["Authorization"] = "Bearer local"
+        assert client.post(sdk, json={"action": "account"}).json() == {"state": "signed_out"}
+        assert client.post(sdk, json={"action": "sign_in"}).status_code == 422
+        assert (
+            client.post(
+                sdk, json={"action": "compute_permission", "enabled": True, "repo": repo}
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                sdk,
+                json={
+                    "action": "compute_start",
+                    "recipe": {"kind": "shell"},
+                    "confirm": True,
+                    "repo": repo,
+                },
+            ).status_code
+            == 422
+        )
         assert client.post(url, json={"action": "list"}).json() == {"projects": []}
         assert client.post(url, json={"action": "join", "repo": repo}).status_code == 422
         monkeypatch.setenv("MCCAD_PROJECTS", '{"one":"local"}')
@@ -343,6 +375,7 @@ def test_scope_and_private_attachments(tmp_path, monkeypatch):
     monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
     store = Store()
     monkeypatch.setattr(service, "GitHub", lambda: store)
+    monkeypatch.setattr(network, "GitHub", lambda: store)
     revision = edit(70)
     upload_attachment(AttachmentName(project=project, filename="personal.md"), b"Private document")
     packed, _, _ = snapshot.export(project, "main", False)
@@ -378,3 +411,95 @@ def test_render_failure_retries_without_second_download(pair, monkeypatch):
     )
     assert call("sync", render=True)["run"] == "retried"
     assert "run" not in call("sync", render=True)
+
+
+def g(action, **kwargs):
+    return network.grotto_project(
+        network.GrottoRequest(action=action, repo=repo, confirm=True, **kwargs)
+    )
+
+
+def test_grotto_presence_opt_in_and_revoke(pair):
+    store, switch, _ = pair
+    call("sync")
+    assert not g("pulse")["compute_enabled"]
+    with pytest.raises(ValueError, match="Enable compute"):
+        g("compute_start", recipe={"kind": "carrier.v1"})
+    with pytest.raises(ValueError, match="Confirm"):
+        network.GrottoRequest(action="compute_permission", repo=repo, enabled=True)
+    assert "editing" not in store.boxes[1]["body"]
+    switch(1)
+    seen = g("pulse")
+    assert {p["login"] for p in seen["people"]} == {"alice", "bob"}
+    assert not any(p["compute"] for p in seen["people"])
+    g("compute_permission", enabled=True)
+    with pytest.raises(ValueError, match="second approved"):
+        g("compute_start", recipe={"kind": "carrier.v1"})
+    switch(2)
+    edit(88)
+    assert g("pulse")["people"][0]["activity"] == "editing"
+    store.boxes[1]["body"] = store.boxes[1]["body"][:-20] + "ab"
+    switch(1)
+    assert [p["login"] for p in g("presence")["people"]] == ["alice"]
+    store.online = False
+    assert not g("compute_permission", enabled=False)["compute_enabled"]
+    store.online = True
+    assert not g("pulse")["compute_enabled"]
+
+
+def test_grotto_two_workers(pair):
+    from mccad.study import Study, screen
+
+    store, switch, _ = pair
+    call("sync")
+    g("compute_permission", enabled=True)
+    switch(1)
+    g("compute_permission", enabled=True)
+    start = g("compute_start", recipe={"kind": "carrier.v1"})["job"]
+    assert start["state"] == "waiting" and start["completed"] == 1
+    switch(2)
+    g("pulse")
+    switch(1)
+    job = g("compute_status")["job"]
+    assert job["state"] == "completed" and job["devices"] == 2
+    assert job["selected"] == screen(Study())[0]["selected"]
+    assert g("compute_cancel")["job"]["state"] == "idle"
+    assert len(store.boxes) == 2
+    start = g(
+        "compute_start",
+        recipe={
+            "kind": "sketch_mass.v1",
+            "sweep": {"feature": "outline", "dimension": "width", "values_mm": [80, 90, 100, 110]},
+        },
+    )["job"]
+    switch(2)
+    g("pulse")
+    switch(1)
+    job = g("compute_status")["job"]
+    assert job["state"] == "completed" and job["evaluated"] == 4, job
+    assert job["lightest"]["mm"] == 80 and job["rows"][-1]["mass_g"] > job["lightest"]["mass_g"]
+    assert not g("compute_permission", enabled=False)["compute_enabled"]
+
+
+def test_failed_registration_stays_disabled_and_signout_revokes(pair, monkeypatch):
+    store, switch, _ = pair
+    call("sync")
+    with monkeypatch.context() as m:
+
+        def interrupted(*args):
+            raise github.Offline("connection lost")
+
+        m.setattr(store, "put_mailbox", interrupted)
+        with pytest.raises(github.Offline):
+            g("compute_permission", enabled=True)
+    assert not g("pulse")["compute_enabled"]
+    g("compute_permission", enabled=True)
+    assert (
+        network.grotto_project(network.GrottoRequest(action="sign_out", confirm=True))["state"]
+        == "signed_out"
+    )
+    assert not call("list")["projects"][0]["compute_device"]
+    switch(1)
+    edit(92)
+    call("sync")
+    assert g("pulse")["people"][0]["last_edit"]

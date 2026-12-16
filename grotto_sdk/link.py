@@ -14,7 +14,8 @@ from tempfile import TemporaryDirectory
 import httpx
 
 from .crypto import b64, decrypt, encode, encrypt, raw, sha, signed, verify
-from .github import MAX_BYTES
+
+MAX_BYTES = 32 * 1024 * 1024
 
 BLOCK = 4 * 1024 * 1024
 OFFER = "link/offer.json"
@@ -23,7 +24,7 @@ ANSWER = "link/answer.json"
 
 def binary():
     candidates = [
-        Path(__file__).resolve().parents[2] / "bin/grotto-idle-link",
+        Path(__file__).resolve().parents[1] / "bin/grotto-idle-link",
         Path.home() / "Applications/Grotto.app/Contents/MacOS/grotto-idle-link",
         Path("/Applications/Grotto.app/Contents/MacOS/grotto-idle-link"),
     ]
@@ -41,7 +42,7 @@ def binary():
             if check.returncode:
                 continue
         return str(path)
-    raise ValueError("Install the signed Grotto Mac app or use GitHub sync")
+    raise ValueError("Grotto Link is unavailable. Check the signed app or use GitHub sync")
 
 
 class Link:
@@ -190,7 +191,7 @@ def offer(
                 if roster[answer["device"]]["uid"] not in git.members():
                     raise ValueError("Peer no longer has access")
                 link.send({"peer": answer["peer"]})
-                path = link.wait("connected", 10)["path"]
+                path = link.wait("connected", 18)["path"]
                 # Only report delivery when the peer confirms the complete object digest.
                 while time.time() < until:
                     ack = message(git, ANSWER, key, scope, roster, fp)
@@ -215,7 +216,7 @@ def receive(git, scope, key, fp, signer, roster, *, local=False):
         answer = {"nonce": msg["nonce"], "expires": msg["expires"], "peer": link.peer}
         signal(git, ANSWER, key, scope, fp, signer, answer)
         link.send({"peer": msg["peer"]})
-        path = link.wait("connected", 12)["path"]
+        path = link.wait("connected", 22)["path"]
         if not link.listener.startswith("127.0.0.1:"):
             raise ValueError("Expected a local Grotto Link")
         blocks = []

@@ -200,6 +200,7 @@ from .robot_systems import robot_mount_check, robot_subsystems
 from .robot_video import robot_video_review
 from .roller_requests import roller_recovery, roller_redesign, roller_replay
 from .roller_studies import roller_compare, roller_survey
+from .sharing.network import grotto_project
 from .sharing.service import project_share
 from .sketch import SketchSolve, solve
 from .sketch_chat import SketchTurn, sketch_chat, sketch_read, sketch_submit
@@ -1120,6 +1121,7 @@ def artifact_read(request: Artifact) -> dict[str, object]:
     return artifact(request)
 
 
+server.tool()(grotto_project)
 server.tool()(project_share)
 
 if os.getenv("MCCAD_DESKTOP") == "1":

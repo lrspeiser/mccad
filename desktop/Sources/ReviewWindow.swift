@@ -73,6 +73,7 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published var removal: TrashRemoval?
     @Published var showLibraries = false
     @Published var showSharing = false
+    var joinShared = false
     @Published var fileTrash = (try? FileTrash.read()) ?? FileTrash()
     @Published var panel: WorkspacePanel? = .files
     @Published var placementParts: [PlacementInfo.Part] = []
@@ -299,7 +300,7 @@ struct ReviewWindow: View {
             do {
                 trash = try FileTrash.read()
                 let hidden = Set(trash.entries.map(\.id))
-                if hidden.contains(LibraryEntry.design(chat.history.key)) { chat.newChat() }
+                if hidden.contains(LibraryEntry.design(chat.history.key)) { try chat.closeProject() }
                 if let board = workspace.pending?["id"], hidden.contains(LibraryEntry.board(workspace.placementKey(board))) {
                     workspace.pending = nil
                     workspace.openingTitle = nil
@@ -375,7 +376,7 @@ struct ReviewWindow: View {
         .sheet(isPresented: $workspace.showSharing) {
             ProjectSharing(key:chat.history.key,
                 revision: workspace.page == .design && standaloneResult == nil && !reviewingHistory ? chat.history.revision : nil,
-                title:currentTitle, received:showSharedResult)
+                title:currentTitle, received:showSharedResult, joining:workspace.joinShared)
         }
         .sheet(isPresented: $workspace.showLibraries) { LibraryManager() }
         .sheet(item: $workspace.removal) { EmptyTrashConfirmation(removal: $0) }
@@ -439,7 +440,17 @@ struct ReviewWindow: View {
 
     private var editors: some View {
         ZStack {
-            if startWithGoals {
+            if chat.noSelection && standaloneResult == nil {
+                ContentUnavailableView {
+                    Label("No design open", systemImage:"folder")
+                } description: {
+                    Text("Choose a file or open Trash to restore a design.")
+                } actions: {
+                    Button("New Design",action:newDesign)
+                    Button("Open CAD…") { state.openCAD() }
+                }.frame(maxWidth:.infinity,maxHeight:.infinity)
+                    .accessibilityIdentifier("no-open-design").workspacePage(workspace.page == .design)
+            } else if startWithGoals {
                 GoalHome(saved:chat.history.goalBrief,store:{ chat.saveGoals($0) },go:{ withBrief in
                     if withBrief,let plan=chat.history.goalBrief,chat.draft.isEmpty {
                         chat.draft="Compare two directions for this goal and explain the tradeoffs. "+plan.mission
@@ -553,7 +564,7 @@ struct ReviewWindow: View {
 
     private var currentTitle:String {
         switch workspace.page {
-        case .design: return standaloneResult?.title ?? chat.history.displayName
+        case .design: return standaloneResult?.title ?? (chat.noSelection ? "Files" : chat.history.displayName)
         case .assembly: return workspace.openingTitle ?? workspace.assemblyName
         case .drivetrain: return "Drivetrain study"
         case .trials: return "KitBot benchmarks"
@@ -600,7 +611,7 @@ struct ReviewWindow: View {
     }
 
     private func select(_ project: SidebarProject) {
-        if standaloneResult == nil && chat.history.key == project.id {
+        if !chat.noSelection && standaloneResult == nil && chat.history.key == project.id {
             workspace.page = .design
             return
         }
@@ -772,15 +783,25 @@ struct ReviewWindow: View {
     private func checkSharedUpdates() {
         guard !syncingProject, !workspace.showSharing, libraryReady, workspace.page == .design,
               standaloneResult == nil, !reviewingHistory, Date() >= nextSharedCheck else { return }
-        nextSharedCheck = Date().addingTimeInterval(60)
+        nextSharedCheck = Date().addingTimeInterval(5)
         let key = chat.history.key
-        guard let repo = ShareCommand.automatic(key) else { syncNotice = ""; return }
+        guard let (repo,automatic) = ShareCommand.background(key), !chat.noSelection else { syncNotice = ""; return }
+        nextSharedCheck = Date().addingTimeInterval(60)
         syncingProject = true
         Task {
             defer { syncingProject = false }
             do {
+                if !automatic {
+                    _ = try await ShareCommand.grotto(["action":"pulse","repo":repo,"confirm":true])
+                    syncNotice = ""
+                    return
+                }
                 let result = try await ShareCommand.call(["action":"sync","repo":repo,"confirm":true,"render":true])
-                if result["state"] as? String == "published", ShareCommand.automatic(key) == repo {
+                if ["received","published","current"].contains(result["state"] as? String ?? ""),
+                   ShareCommand.background(key)?.0 == repo {
+                    _ = try? await ShareCommand.grotto(["action":"pulse","repo":repo,"confirm":true])
+                }
+                if result["state"] as? String == "published", ShareCommand.background(key)?.0 == repo {
                     // GitHub has the master even when the other Mac misses the short direct offer.
                     Task { _ = try? await ShareCommand.call(["action":"offer","repo":repo,"confirm":true,"seconds":80]) }
                 }
@@ -830,6 +851,7 @@ struct ReviewWindow: View {
         switch workspace.page {
         case .design:
             if let result = standaloneResult { return "Review · " + result.id.prefix(8) }
+            if chat.noSelection { return "No design open" }
             let branch = chat.history.key.branch
             let revision = state.active?.revision.map { " · " + $0.prefix(8) } ?? ""
             return "Design · " + chat.history.project + (branch == "main" ? "" : " / " + branch) + revision
@@ -855,7 +877,7 @@ struct ReviewWindow: View {
             return LibraryEntry.board(workspace.placementKey(id))
         }
         if let result = standaloneResult { return LibraryEntry.review(result.id) }
-        return LibraryEntry.design(chat.history.key)
+        return chat.noSelection ? "" : LibraryEntry.design(chat.history.key)
     }
 
     private var libraryReady: Bool {
@@ -907,7 +929,23 @@ struct ReviewWindow: View {
         if moving {
             let closesActive = ids.contains(snapshot.active) || operation == "start_fresh"
             let closesNative = ids.contains(LibraryEntry.design(chat.history.key))
-            if closesActive || closesNative {
+            if operation == "delete" && (closesActive || closesNative) {
+                let remaining = snapshot.files.filter { !ids.contains($0.id) }
+                let next = projects.first { project in remaining.contains { $0.id == LibraryEntry.design(project.id) } }
+                do {
+                    if let next {
+                        chat.openProject(next.id,revision:next.item?.revision,title:next.title)
+                        guard chat.history.key == next.id else { throw ReviewError.invalid("Could not switch designs.") }
+                        bypassGoals=next.id
+                    } else {
+                        try chat.closeProject()
+                    }
+                } catch {
+                    try JSONEncoder().encode(original).write(to: FileTrash.file, options:.atomic)
+                    trash=original
+                    throw error
+                }
+            } else if closesActive || closesNative {
                 let previous = chat.history.key
                 chat.newChat()
                 guard chat.history.key != previous else {
@@ -1089,6 +1127,12 @@ struct ReviewWindow: View {
                 Button(action: chooseCAD) {
                     Label("Open CAD…", systemImage: "folder").frame(maxWidth: .infinity)
                 }.disabled(state.operation != nil).padding(.horizontal, 12).help("Open a CAD file (⌘O)")
+                Button {
+                    workspace.joinShared = true
+                    workspace.showSharing = true
+                } label: {
+                    Label("Shared with me", systemImage:"person.2").frame(maxWidth:.infinity)
+                }.padding(.horizontal,12).disabled(!libraryReady || syncingProject).accessibilityIdentifier("shared-with-me")
             }
             Divider()
             ScrollViewReader { proxy in
@@ -1154,7 +1198,7 @@ struct ReviewWindow: View {
                 ProgressView().controlSize(.small)
                 Text(progressText).lineLimit(1).font(.caption)
             }
-            if workspace.page == .design || (workspace.page == .assembly && workspace.assemblyID != nil) {
+            if (workspace.page == .design && (!chat.noSelection || standaloneResult != nil)) || (workspace.page == .assembly && workspace.assemblyID != nil) {
                 Picker("Canvas",selection:Binding(
                     get:{ workspace.drawingMode },
                     set:{ enabled in
@@ -1170,7 +1214,7 @@ struct ReviewWindow: View {
             if workspace.page != .design && chat.running {
                 Button("Chat working…") { workspace.page = .design }
             }
-            Button { workspace.showSharing = true } label: {
+            Button { workspace.joinShared = false; workspace.showSharing = true } label: {
                 Label("Share", systemImage: !syncNotice.isEmpty ? "exclamationmark.icloud" : syncingProject ? "arrow.triangle.2.circlepath" : "person.2.badge.plus")
             }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("project-sharing")
                 .help(syncNotice.isEmpty ? "Share or join a project" : syncNotice)

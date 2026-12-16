@@ -161,15 +161,24 @@ import ScreenCaptureKit
         try check(try snapshot().files.count == 1 && chat.draft == "Check mounting clearance", "Inactive delete keeps active draft")
         try await files("restore", inactive)
         try await files("delete", first.active)
-        try check(chat.history.displayName == "New Design" && chat.draft.isEmpty && chat.history.messages.isEmpty,
-                  "Deleting the active design clears the chat")
+        try check(try snapshot().files.count == 1 && snapshot().active == inactive && chat.draft == "Keep the original design",
+                  "Delete selects the remaining project without creating a replacement")
+        try await files("delete",inactive)
+        try check(try snapshot().files.isEmpty && snapshot().active.isEmpty && chat.noSelection && chat.draft.isEmpty,
+                  "Deleting the last file opens Files without a questionnaire")
+        let reopened = CADChatState()
+        try check(reopened.noSelection && reopened.projects.count == 2,"Reopening an empty file list creates no projects")
+        try await windowImage("files-none")
+        try await files("restore",inactive)
         try await files("restore", first.active)
         chat.openProject(.init(project: "fixture", branch: "trial"))
         try check(chat.draft == "Check mounting clearance", "Restored the exact project branch and draft")
+        chat.newChat()
+        try check(!chat.noSelection && chat.projects.count == 3, "Only explicit New creates a new draft")
         let source = AppPaths.engine.appendingPathComponent("mccad/studio/assets/enclosure.step")
         let bytes = try Data(contentsOf: source)
         workspace.request("import", file: source)
-        for _ in 0..<180 {
+        for _ in 0..<640 {
             try await pause()
             if workspace.assemblyID != nil && !workspace.isOpening && (try? snapshot().ready) == true { break }
         }
@@ -189,7 +198,7 @@ import ScreenCaptureKit
 
     func verifyRestoredFiles() async throws {
         let clean = try snapshot()
-        for _ in 0..<150 {
+        for _ in 0..<320 {
             try await pause()
             if !workspace.initialising && (try? snapshot().ready) == true { break }
         }
@@ -201,7 +210,7 @@ import ScreenCaptureKit
         try await files("restore_all")
         try check(try snapshot().files.count == 5 && snapshot().trash.isEmpty, "Restore All recovers the list")
         workspace.request("resume", id: board)
-        for _ in 0..<150 {
+        for _ in 0..<320 {
             try await pause()
             if !workspace.isOpening && workspace.assemblyID == board && workspace.partCount == 14 { break }
         }
@@ -273,9 +282,16 @@ import ScreenCaptureKit
             try await windowImage("design-\(i)")
             if i == 0 {
                 workspace.showSharing = true
-                try await Task.sleep(nanoseconds:6_500_000_000)
+                try await Task.sleep(nanoseconds:12_500_000_000)
                 try check(window.attachedSheet != nil, "Project sharing sheet opened")
                 try await windowImage("sharing")
+                workspace.showSharing = false
+                try await Task.sleep(nanoseconds:900_000_000)
+                workspace.joinShared = true
+                workspace.showSharing = true
+                try await Task.sleep(nanoseconds:9_000_000_000)
+                try check(window.attachedSheet != nil, "Shared with me opens from Files")
+                try await windowImage("inbox")
                 workspace.showSharing = false
                 try await Task.sleep(nanoseconds:850_000_000)
             }

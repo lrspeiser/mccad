@@ -266,6 +266,7 @@ from .roller_requests import (
     roller_replay,
 )
 from .roller_studies import BankStudy, Survey, roller_compare, roller_survey
+from .sharing.network import GrottoRequest, grotto_project
 from .sharing.service import SharingRequest, project_share
 from .sketch import SketchSolve, solve
 from .sketch_chat import SketchInput, SketchRef, SketchTurn, sketch_chat, sketch_read, sketch_submit
@@ -514,6 +515,7 @@ COMMANDS = {
     "/v2/projects/open": (Read, project_open),
     "/v2/projects/bundle": (Read, project_bundle),
     "/v2/projects/import": (ImportProject, import_project),
+    "/v2/projects/grotto": (GrottoRequest, grotto_project),
     "/v2/projects/share": (SharingRequest, project_share),
     "/v2/projects/clone": (CloneProject, project_clone),
     "/v2/revisions/list": (RevisionList, history),

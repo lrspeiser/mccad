@@ -7883,6 +7883,54 @@
         }
       }
     },
+    "/v2/projects/grotto": {
+      "post": {
+        "operationId": "grottoProject",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrottoRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/projects/share": {
       "post": {
         "operationId": "projectShare",
@@ -9235,7 +9283,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Sweep"
+                "$ref": "#/components/schemas/mccad__revisions__Sweep"
               }
             }
           }
@@ -17858,6 +17906,78 @@
         "title": "Grid",
         "type": "object"
       },
+      "GrottoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "account",
+              "sign_in",
+              "sign_out",
+              "shared",
+              "presence",
+              "pulse",
+              "compute_permission",
+              "compute_start",
+              "compute_status",
+              "compute_cancel"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "pattern": "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?/outpace-[a-f0-9]{16}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Repo"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "use_existing": {
+            "default": false,
+            "title": "Use Existing",
+            "type": "boolean"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Enabled"
+          },
+          "recipe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recipe"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "GrottoRequest",
+        "type": "object"
+      },
       "GuideObserve": {
         "additionalProperties": false,
         "properties": {
@@ -26033,6 +26153,46 @@
         "title": "Recheck",
         "type": "object"
       },
+      "Recipe": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "carrier.v1",
+              "sketch_mass.v1"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "study": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Study"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sweep": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/mccad__sharing__solver__Sweep"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Recipe",
+        "type": "object"
+      },
       "Reconsider": {
         "additionalProperties": false,
         "properties": {
@@ -29494,6 +29654,11 @@
             "default": null,
             "title": "Enabled"
           },
+          "auto_sync": {
+            "default": false,
+            "title": "Auto Sync",
+            "type": "boolean"
+          },
           "include_attachments": {
             "default": false,
             "title": "Include Attachments",
@@ -32118,43 +32283,6 @@
           "diameter_mm"
         ],
         "title": "Survey",
-        "type": "object"
-      },
-      "Sweep": {
-        "additionalProperties": false,
-        "properties": {
-          "project": {
-            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
-            "title": "Project",
-            "type": "string"
-          },
-          "branch": {
-            "default": "main",
-            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
-            "title": "Branch",
-            "type": "string"
-          },
-          "revision": {
-            "anyOf": [
-              {
-                "pattern": "^[a-f0-9]{64}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Revision"
-          },
-          "grid": {
-            "$ref": "#/components/schemas/Grid"
-          }
-        },
-        "required": [
-          "project"
-        ],
-        "title": "Sweep",
         "type": "object"
       },
       "Swerve": {
@@ -36025,6 +36153,43 @@
         "title": "Replace",
         "type": "object"
       },
+      "mccad__revisions__Sweep": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          },
+          "grid": {
+            "$ref": "#/components/schemas/Grid"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "Sweep",
+        "type": "object"
+      },
       "mccad__robot_systems__Inventory": {
         "additionalProperties": false,
         "properties": {
@@ -36105,6 +36270,37 @@
           "center_mm"
         ],
         "title": "Payload",
+        "type": "object"
+      },
+      "mccad__sharing__solver__Sweep": {
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Feature",
+            "type": "string"
+          },
+          "dimension": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Dimension",
+            "type": "string"
+          },
+          "values_mm": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 24,
+            "minItems": 2,
+            "title": "Values Mm",
+            "type": "array"
+          }
+        },
+        "required": [
+          "feature",
+          "dimension",
+          "values_mm"
+        ],
+        "title": "Sweep",
         "type": "object"
       },
       "mccad__sketch__Anchor": {

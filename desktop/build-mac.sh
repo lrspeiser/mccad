@@ -58,6 +58,10 @@ mkdir -p "$site"
 cp -cR "$packages"/. "$site/"
 rm -f "$site/.installed"
 rsync -a --exclude '__pycache__' "$repo/mccad/" "$engine/mccad/"
+rsync -a --exclude "__pycache__" "$repo/grotto_sdk/" "$engine/grotto_sdk/"
+if [[ -n "${MCCAD_MAC_SIGN_ID:-}" || -n "${GROTTO_LINK_DIR:-}" ]]; then
+    bash "$repo/desktop/install-sharing.sh" "$engine"
+fi
 cp -cR "$repo/contracts" "$engine/"
 cp -cR "$repo/crates/model/src" "$engine/crates/model/"
 cp "$repo/uv.lock" "$repo/Cargo.lock" "$engine/"

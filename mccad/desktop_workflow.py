@@ -19,7 +19,11 @@ from .revisions import Materialize
 def main():
     request = json.load(sys.stdin)
     action = request.pop("action")
-    if action == "sharing":
+    if action == "grotto":
+        from .sharing.network import GrottoRequest, grotto_project
+
+        result = grotto_project(GrottoRequest.model_validate(request["grotto"]))
+    elif action == "sharing":
         from .sharing.service import SharingRequest, project_share
 
         result = project_share(SharingRequest.model_validate(request["sharing"]))

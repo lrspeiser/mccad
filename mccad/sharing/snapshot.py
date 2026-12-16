@@ -6,6 +6,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+from grotto_sdk.crypto import b64, encode, raw, sha
+
 from ..api import outputs
 from ..design_workflow import (
     MAX_ATTACHMENT,
@@ -22,7 +24,6 @@ from ..design_workflow import (
 )
 from ..project_archive import read_archive, write_archive
 from ..revisions import Missing, Read, checked, head, ledger, row_at, set_head, write_record
-from .crypto import b64, encode, raw, sha
 from .github import MAX_BYTES, Changed
 
 

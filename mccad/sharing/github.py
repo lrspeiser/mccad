@@ -3,9 +3,6 @@
 import base64
 import json
 import re
-import shutil
-import subprocess
-from pathlib import Path
 
 import httpx
 
@@ -24,24 +21,18 @@ class Changed(ValueError):
     pass
 
 
-def gh_path():
-    for p in ("/opt/homebrew/bin/gh", "/usr/local/bin/gh", shutil.which("gh")):
-        if p and Path(p).is_file():
-            return p
-    raise ValueError("Install GitHub CLI from cli.github.com and run gh auth login on this Mac.")
+def auth_folder():
+    from ..api import outputs
+
+    return outputs() / "grotto" / "account"
 
 
 def credential():
-    # The app never puts this credential in a URL, command argument, tool output or file.
-    result = subprocess.run(
-        [gh_path(), "auth", "token", "--hostname", "github.com"],
-        capture_output=True,
-        timeout=15,
-        check=False,
-    )
-    if result.returncode or not result.stdout.strip():
-        raise ValueError("Sign in on this Mac with gh auth login --hostname github.com")
-    return result.stdout.decode().strip()
+    from grotto_sdk import auth
+
+    from .service import bindings
+
+    return auth.credential(auth_folder(), legacy=bool(bindings()) or not auth.HELPER.exists())
 
 
 class GitHub:
@@ -94,7 +85,13 @@ class GitHub:
             ) from error
 
     def identity(self):
-        return self.api("/user")
+        from grotto_sdk import auth
+
+        user = self.api("/user")
+        account = auth.status(auth_folder())
+        if account.get("state") == "signed_in" and account.get("id") != user.get("id"):
+            raise ValueError("The GitHub account changed. Sign in again before sharing.")
+        return user
 
     def create(self, name):
         info = self.api(
@@ -181,7 +178,7 @@ class GitHub:
             for row in self.api("/user/repository_invitations?per_page=100")
             if row["repository"].get("private")
             and re.fullmatch(REPOSITORY, row["repository"]["full_name"])
-            and row["repository"].get("description") == MARKER
+            and row["repository"].get("description") in (None, MARKER)
         ]
 
     def accept(self, invitation):
@@ -208,8 +205,52 @@ class GitHub:
             {"body": ENROLL + json.dumps(device, separators=(",", ":"))},
         )
 
+    def shared(self):
+        rows = []
+        for page in range(1, 11):
+            items = self.api(
+                f"/user/repos?affiliation=collaborator,owner&visibility=private&sort=updated&per_page=100&page={page}"
+            )
+            rows.extend(
+                {"repo": i["full_name"], "owner": i["owner"]["login"], "updated": i["updated_at"]}
+                for i in items
+                if i.get("private")
+                and not i.get("fork")
+                and i.get("description") == MARKER
+                and re.fullmatch(REPOSITORY, i["full_name"])
+            )
+            if len(items) < 100:
+                break
+        return rows
+
+    def comments(self):
+        for page in range(1, 11):
+            items = self.api(self.base + f"/issues/1/comments?per_page=100&page={page}")
+            yield from items
+            if len(items) < 100:
+                return
+        raise ValueError("The project device log is full")
+
+    def mailboxes(self):
+        from grotto_sdk.channel import PREFIX
+
+        return [item for item in self.comments() if (item.get("body") or "").startswith(PREFIX)]
+
+    def put_mailbox(self, comment, body):
+        from grotto_sdk.channel import PREFIX
+
+        if not body.startswith(PREFIX):
+            raise ValueError("Invalid Grotto record")
+        if comment:
+            url = self.base + f"/issues/comments/{int(comment)}"
+            existing = self.api(url)
+            if existing["body"].splitlines()[:2] != body.splitlines()[:2]:
+                raise Changed("Device record changed. Refresh before trying again.")
+            return self.api(url, "PATCH", {"body": body})["id"]
+        return self.api(self.base + "/issues/1/comments", "POST", {"body": body})["id"]
+
     def requests(self):
-        rows = self.api(self.base + "/issues/1/comments?per_page=100")
+        rows = self.comments()
         for row in rows:
             if row["created_at"] != row["updated_at"] or not row["body"].startswith(ENROLL):
                 continue
