@@ -1,6 +1,6 @@
 # Outpace
 
-[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.33/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.33 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.33)
+[outpace.is](https://outpace.is/) · **[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.34/Outpace.zip)** · Apple silicon · macOS 14 or later · [Version 0.19.34 release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.34)
 
 Describe a part or assembly in chat. Outpace builds a 3D model, checks the geometry, and lets you revise it before you export a STEP file. You can watch the work in the Mac app or let an agent run the same CAD engine through MCP or HTTP.
 
@@ -8,7 +8,7 @@ Describe a part or assembly in chat. Outpace builds a 3D model, checks the geome
 
 **Engineering guides** · [Draw a part, trace a product photo or compare robot hybrids](docs/vision-and-robots.md) · [Watch five new CAD checks and get the STEP files](docs/validation-cycle.md) · [Seven engineering walkthroughs and review files](docs/engineering-cycle.md) · [Compare hundreds of alternatives over MCP](docs/agent-studies.md) · [Watch Outpace catch a collision](examples/milestones/54-fixture-study.mp4) · [What still needs work](docs/primary-cad-gaps.md).
 
-## Goal Based Design is the default for new designs in the Mac preview
+## Goal Based Design is the default in 0.19.34
 
 Use **⌘N** to [rank product goals, compare options and mark up drawings](docs/goal-based-design.md). The dark workspace uses teal controls. Inspect a single STEP, compare bore sections, mark up the alternative and ask Astra to revise it. Approve the checked design copy or continue in chat. The [paired drawing trials](examples/benchcad/README.md) are an optional private evaluation. These features are in the development build.
 
@@ -82,7 +82,7 @@ Change a teal dimension in any view and press Return. Outpace rebuilds the previ
 
 ## Make your first part
 
-1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.33 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
+1. **Install the app.** Unzip the download, move the app to Applications and open it. The 0.19.34 ZIP contains `Outpace.app`. Production users can choose **Check for Updates…** in the app menu. If you have the Studio Preview, install the ZIP once to join the production update feed. The viewer and CAD engine run on your Mac. You do not need to host a server.
 2. **Choose how to start.** To try a project, open the [sensor fixture](examples/sensor-fixture.mccad) with **Open CAD**. To design in chat, install [Codex](https://developers.openai.com/codex/quickstart), sign in with ChatGPT and choose **ChatGPT via Codex**. Each send shares relevant design context with OpenAI and uses your plan.
 3. **Start a project.** Choose **Files → New**. In CAD Chat, paste the request below and press Return. Shift-Return adds a line.
 
