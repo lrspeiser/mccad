@@ -123,6 +123,7 @@ class Canvas(Strict):
 
 
 class Context(Strict):
+    sketch: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
     canvas: Canvas | None = Field(default=None, exclude_if=lambda value: value is None)
     placement: Placement | None = Field(default=None, exclude_if=lambda value: value is None)
     goal_handle: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -137,7 +138,9 @@ class Context(Strict):
     def topology_scope(self):
         if self.canvas and (self.canvas.editor == "assembly") != bool(self.placement):
             raise ValueError("Attach only the canvas for this editor")
-        if self.placement and any((self.base, self.viewed_run, self.selection, self.goal_handle)):
+        if self.placement and any(
+            (self.base, self.viewed_run, self.selection, self.goal_handle, self.sketch)
+        ):
             raise ValueError("A STEP conversation cannot include another project's CAD context")
         if self.topology and (self.base is None or self.topology.occurrence != self.selection):
             raise ValueError("Attach the edge and its accepted occurrence on the same revision")
@@ -832,6 +835,14 @@ def profile(path: Path):
         save(path, name + ".tmp", option | {"handle": result["handle"]})
         (path / (name + ".tmp")).replace(path / (name + ".json"))
         return option
+
+    @server.tool()
+    def sketch_preview(width_mm: float, thickness_mm: float, label: str) -> dict[str, object]:
+        """Extrude a blank new sketch's closed outline and inner cutouts. Checks its projection. Use change_preview for inferred shapes or edits."""
+        from .sketch_chat import profile_command
+
+        command, reference = profile_command(context, width_mm, thickness_mm)
+        return stage(command, label, picture_reference=reference)
 
     @server.tool()
     def iteration_preview(request: Write, label: str, phase: Phase) -> dict[str, object]:

@@ -34,6 +34,7 @@ struct CADWireframe: Decodable {
 }
 
 final class ReviewScene {
+    weak var drawingView: SCNView?
     let scene = SCNScene()
     let camera = SCNNode()
     private let aim = SCNNode()

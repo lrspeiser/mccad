@@ -76,6 +76,21 @@ async def turn(client, account, request, session, emit):
         "stream": True,
         "max_output_tokens": 4000,
     }
+    if getattr(request.context, "sketch", None):
+        import base64
+
+        from .sketch_chat import reference
+
+        ink, image = reference(request.context)
+        mode = "Marked model view" if ink["viewed_run"] else "Blank canvas sketch"
+        payload["input"][-1]["content"] = [
+            {"type": "input_text", "text": mode + "\n" + request.text},
+            {
+                "type": "input_image",
+                "image_url": "data:image/png;base64,"
+                + base64.b64encode(image.read_bytes()).decode("ascii"),
+            },
+        ]
     for _ in range(MAX_ROUNDS):
         emit("status", text="Waiting for ChatGPT")
         output = await response(client, bearer(account), payload, emit)

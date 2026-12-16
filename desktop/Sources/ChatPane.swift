@@ -83,7 +83,7 @@ struct CADChatPane: View {
                             if chat.running {
                                 Label("Open decision · " + question.prompt, systemImage: "questionmark.circle")
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                            } else { questionCard(question) }
+                            } else { questionCard(question).id("open-decision") }
                         }
                         if !chat.history.options.isEmpty {
                             Button("Open Options (\(chat.history.options.count))", systemImage: "square.on.square") {
@@ -110,13 +110,18 @@ struct CADChatPane: View {
                 }
                 .onAppear { reader.scrollTo("chat-end", anchor: .bottom) }
                 .onChange(of: chat.running) { _, running in
-                    if running { reader.scrollTo("chat-end", anchor: .bottom) }
+                    if !running && chat.history.questions?.first != nil {
+                        DispatchQueue.main.async { reader.scrollTo("open-decision", anchor: .center) }
+                    } else { reader.scrollTo("chat-end", anchor: .bottom) }
                 }
                 .onChange(of: chat.history.key) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.messages.last?.text) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: activity.count) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.options.count) { _, _ in reader.scrollTo("chat-end") }
                 .onChange(of: chat.error) { _, _ in reader.scrollTo("chat-end") }
+                .onChange(of: chat.history.questionAnswers?[0]?.choice) { _, choice in
+                    if choice == .custom { reader.scrollTo("open-decision", anchor: .center) }
+                }
                 .onChange(of: chat.history.questionText) { _, _ in reader.scrollTo("chat-end") }
             }
             if !chat.history.queue.isEmpty { ChatQueueBar(chat: chat) }
@@ -164,6 +169,9 @@ struct CADChatPane: View {
                         .textSelection(.enabled)
                 }.padding(9).background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
             } else if message.role == "user" {
+                if let handle = message.sketch, let url = chat.sketchImage(handle) {
+                    SketchAttachment(url: url)
+                }
                 ChatBubble(author: "You", text: message.text, mine: true,
                            reuse: chat.draft.isEmpty ? { chat.draft = message.text } : nil)
             } else {
@@ -321,6 +329,13 @@ struct CADChatPane: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if chat.history.sketch != nil {
+                HStack {
+                    Label("Sketch attached to follow-ups", systemImage: "pencil.and.outline")
+                    Spacer()
+                    Button("Detach") { chat.detachSketch() }.disabled(queueing)
+                }.font(.caption).controlSize(.small)
+            }
             if reviewingHistory {
                 Label("Viewing earlier CAD · chat uses the current revision", systemImage: "clock")
                     .font(.caption).foregroundStyle(.secondary)

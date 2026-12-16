@@ -635,6 +635,150 @@
         }
       }
     },
+    "/v2/sketch/submit": {
+      "post": {
+        "operationId": "sketchSubmit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SketchInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/sketch/chat": {
+      "post": {
+        "operationId": "sketchChat",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SketchTurn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/sketch/read": {
+      "post": {
+        "operationId": "sketchRead",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SketchRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/picture/trace": {
       "post": {
         "operationId": "imageTrace",
@@ -18977,6 +19121,54 @@
         "title": "IndexedSetup",
         "type": "object"
       },
+      "Ink": {
+        "additionalProperties": false,
+        "properties": {
+          "tool": {
+            "enum": [
+              "pen",
+              "line",
+              "box",
+              "oval",
+              "arrow"
+            ],
+            "title": "Tool",
+            "type": "string"
+          },
+          "color": {
+            "default": "blue",
+            "enum": [
+              "blue",
+              "red",
+              "green"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "items": {
+                "maximum": 4096,
+                "minimum": 0,
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 2048,
+            "minItems": 2,
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tool",
+          "points"
+        ],
+        "title": "Ink",
+        "type": "object"
+      },
       "Insert": {
         "additionalProperties": false,
         "properties": {
@@ -29020,6 +29212,136 @@
         "title": "SketchDriver",
         "type": "object"
       },
+      "SketchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "width": {
+            "maximum": 2048,
+            "minimum": 64,
+            "title": "Width",
+            "type": "integer"
+          },
+          "height": {
+            "maximum": 2048,
+            "minimum": 64,
+            "title": "Height",
+            "type": "integer"
+          },
+          "strokes": {
+            "items": {
+              "$ref": "#/components/schemas/Ink"
+            },
+            "maxItems": 128,
+            "minItems": 1,
+            "title": "Strokes",
+            "type": "array"
+          },
+          "viewed_run": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Viewed Run"
+          },
+          "background_png": {
+            "anyOf": [
+              {
+                "maxLength": 6000000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "For markup only, a base64 PNG of the viewed run at canvas resolution.",
+            "title": "Background Png"
+          }
+        },
+        "required": [
+          "project",
+          "width",
+          "height",
+          "strokes"
+        ],
+        "title": "SketchInput",
+        "type": "object"
+      },
+      "SketchRef": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "sketch": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Sketch",
+            "type": "string"
+          },
+          "include_png": {
+            "default": false,
+            "title": "Include Png",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project",
+          "sketch"
+        ],
+        "title": "SketchRef",
+        "type": "object"
+      },
       "SketchSolve": {
         "additionalProperties": false,
         "properties": {
@@ -29076,6 +29398,94 @@
           "height"
         ],
         "title": "SketchSolve",
+        "type": "object"
+      },
+      "SketchTurn": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          },
+          "sketch": {
+            "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+            "title": "Sketch",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "continuation": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Continuation"
+          },
+          "answer_question": {
+            "anyOf": [
+              {
+                "maxLength": 280,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Answer Question"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Select a preview from the preceding turn if it returned multiple options.",
+            "title": "Option"
+          }
+        },
+        "required": [
+          "project",
+          "sketch",
+          "text"
+        ],
+        "title": "SketchTurn",
         "type": "object"
       },
       "Slide": {
@@ -29535,6 +29945,19 @@
             ],
             "default": null,
             "title": "Viewed"
+          },
+          "sketch": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}\\.[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sketch"
           }
         },
         "required": [

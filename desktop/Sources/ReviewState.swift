@@ -1182,6 +1182,7 @@ struct CanvasView: NSViewRepresentable {
         view.selected = select
         view.edges = edges
         view.edgeSelected = edgeSelected
+        model.drawingView = view
         view.review = model
         view.cameraChanged = cameraChanged
         view.defaultCameraController.inertiaEnabled = cameraChanged == nil
@@ -1189,6 +1190,7 @@ struct CanvasView: NSViewRepresentable {
     }
 
     func updateNSView(_ view: PartView, context: Context) {
+        model.drawingView = view
         view.selected = select
         view.edges = edges
         view.edgeSelected = edgeSelected

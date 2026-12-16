@@ -6,10 +6,11 @@ struct CADChatMessage: Codable, Identifiable {
     let id = UUID().uuidString
     let role: String
     var text: String
+    var sketch: String?
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -135,6 +136,7 @@ struct QueuedPrompt: Codable, Identifiable {
 }
 
 struct CADChatHistory: Codable {
+    var sketch: String?
     var flowStudies: [GoalStudy]?
     var pending: [QueuedPrompt]?
     var queue: [QueuedPrompt] { pending ?? [] }
@@ -309,6 +311,7 @@ final class CADChatState: ObservableObject {
         }
         if let revision, history.revision != revision {
             history.revision = revision
+            history.sketch = nil
             history.options = []
             history.optionsTurn = nil
             history.applied = nil
@@ -371,9 +374,28 @@ final class CADChatState: ObservableObject {
         persist()
     }
 
+    func detachSketch() {
+        guard !running, history.queue.isEmpty else { return }
+        history.sketch = nil
+        persist()
+    }
+
+    func sketchImage(_ handle: String) -> URL? {
+        guard handle.range(of: #"^[a-f0-9]{32}\.[a-f0-9]{64}$"#, options: .regularExpression) != nil else { return nil }
+        return desktopDirectory.appendingPathComponent("sketches/" + handle.prefix(32) + "/view.png")
+    }
+
+    func sendSketch(_ handle: String, text: String, provider: CADChatProvider, model: String,
+                    viewing: String?, selected: String?, edge: CADTopologyReference?) -> Bool {
+        guard !running, history.queue.isEmpty, placement == nil else { return false }
+        send(text, provider: provider, model: model, clearDraft: true, viewing: viewing, selected: selected,
+             edge: edge, newSketch: handle)
+        return running
+    }
+
     func submitDesignAnswers(provider: CADChatProvider, model: String) {
         guard let answers = history.designAnswers else { return }
-        send(answers, provider: provider, model: model, clearDraft: false, answering: true)
+        send(answers, provider: provider, model: model, clearDraft: false, viewing: history.viewedRun, answering: true)
     }
 
     func send(provider: CADChatProvider, model: String, viewing: String?,
@@ -435,7 +457,7 @@ final class CADChatState: ObservableObject {
 
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
                       viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
-                      answering: Bool = false) {
+                      answering: Bool = false, newSketch: String? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
@@ -446,6 +468,7 @@ final class CADChatState: ObservableObject {
 
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
+        if let sketch = newSketch ?? history.sketch { context["sketch"] = sketch }
         let canvas = canvasContext?(history.key)
         if let canvas { context["canvas"] = canvas }
         if let placement { context["placement"] = placement }
@@ -478,7 +501,8 @@ final class CADChatState: ObservableObject {
 
         if !history.options.isEmpty && history.optionsTurn == nil { history.optionsTurn = history.turn }
         history.turn = turn
-        messages.append(CADChatMessage(role: "user", text: text))
+        if let newSketch { history.sketch = newSketch }
+        messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch))
         history.messages = messages
         if clearDraft { draft = "" }
         persist()
@@ -785,6 +809,7 @@ final class CADChatState: ObservableObject {
             }
             persist()
         case "accepted":
+            history.sketch = nil
             history.revision = message["revision"] as? String
             history.topology = nil
             history.applied = message["option"] as? String

@@ -35,6 +35,10 @@ def main():
         from .robot_compare import RobotComparison, robot_compare
 
         result = {"run": robot_compare(RobotComparison.model_validate(request))["run"]}
+    elif action == "sketch":
+        from .sketch_chat import SketchInput, sketch_submit
+
+        result = sketch_submit(SketchInput.model_validate(request))
     elif action == "picture":
         from uuid import uuid4
 

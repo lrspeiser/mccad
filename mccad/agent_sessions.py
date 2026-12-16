@@ -26,6 +26,7 @@ class StartSession(Strict):
     base: Sha | None = None
     brief: str = Field(min_length=1, max_length=6000)
     viewed: Handle | None = None
+    sketch: Handle | None = None
 
 
 class SessionTool(Strict):
@@ -64,8 +65,16 @@ def agent_session_start(request: StartSession) -> dict[str, object]:
     _pin(request)
     run = None
     draft = None
-    if request.viewed:
-        root, m, *_ = verified_manifest(request.viewed)
+    viewed = request.viewed
+    if request.sketch:
+        from .design_review import local_handle
+        from .sketch_chat import reference
+
+        ink, _ = reference(request)
+        if not viewed and ink["viewed_run"]:
+            viewed = local_handle(ink["viewed_run"])
+    if viewed:
+        root, m, *_ = verified_manifest(viewed)
         if (
             scope_project(root, m) != (request.project, request.branch)
             or (m.get("base") if m.get("status") == "preview" else m.get("revision"))
@@ -75,7 +84,13 @@ def agent_session_start(request: StartSession) -> dict[str, object]:
         run = m["run"]
         if m.get("status") == "preview" and {"command.json", "source.json"} <= set(m["sha256"]):
             draft = draft_from_manifest(root, m)
-    ctx = Context(project=request.project, branch=request.branch, base=request.base, viewed_run=run)
+    ctx = Context(
+        project=request.project,
+        branch=request.branch,
+        base=request.base,
+        viewed_run=run,
+        sketch=request.sketch,
+    )
     folder = outputs() / "agent-sessions" / uuid4().hex
     folder.mkdir(mode=0o700, parents=True)
     save(folder, "context.json", ctx.model_dump())
@@ -198,6 +213,7 @@ def agent_session_handoff(request: Handoff) -> dict[str, object]:
                 "project": context.project,
                 "branch": context.branch,
                 "revision": context.base,
+                "sketch": context.sketch,
                 "title": request.title,
                 "turn": turn,
                 "optionsTurn": turn,

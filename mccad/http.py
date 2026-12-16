@@ -265,6 +265,7 @@ from .roller_requests import (
 )
 from .roller_studies import BankStudy, Survey, roller_compare, roller_survey
 from .sketch import SketchSolve, solve
+from .sketch_chat import SketchInput, SketchRef, SketchTurn, sketch_chat, sketch_read, sketch_submit
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
 from .structural import ReadStructural, RunStructural, StructuralPlan, analysis_result, analysis_run
@@ -331,6 +332,9 @@ from .wiring import HarnessAssembly, harness_assembly
 COMMANDS = {
     "/v2/analysis/joint/compare": (CompareFasteners, joint_compare),
     "/v2/eda/route": (RouteBoard, eda_route),
+    "/v2/sketch/submit": (SketchInput, sketch_submit),
+    "/v2/sketch/chat": (SketchTurn, sketch_chat),
+    "/v2/sketch/read": (SketchRef, sketch_read),
     "/v2/picture/trace": (ImageDesign, image_trace),
     "/v2/picture/preview": (ImagePreview, image_to_cad),
     "/v2/goals/goal-define": (goals.GoalRequest, goals.goal_define),
@@ -662,6 +666,8 @@ async def project_dispatch(req):
         if req.url.path in ("/v2/picture/trace", "/v2/picture/preview", "/v2/robots/compare")
         else 65536
     )
+    if req.url.path == "/v2/sketch/submit":
+        limit = 7 * 1024 * 1024
     if req.url.path == "/v2/video/signals":
         limit = 5 * 1024 * 1024
     async for chunk in req.stream():

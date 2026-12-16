@@ -18,6 +18,22 @@ private struct SidebarProject: Identifiable {
 }
 
 final class OutpaceWorkspace: StudioWorkspace {
+    @Published var sketchPad: SketchPad?
+    weak var sketchReview: ReviewState?
+
+    @MainActor func startSketch(_ chat: CADChatState) {
+        guard let state = sketchReview, !chat.running, chat.history.queue.isEmpty, page == .design else { return }
+        do { sketchPad = try SketchPad(chat: chat, state: state) }
+        catch { state.problem = error.localizedDescription }
+    }
+
+    @MainActor func modelSketch(_ chat: CADChatState, provider: CADChatProvider, model: String) async {
+        guard let pad = sketchPad, let state = sketchReview, page == .design else { return }
+        if await pad.submit(chat: chat, state: state, provider: provider, model: model) {
+            sketchPad = nil
+        }
+    }
+
     let placementChat = CADChatState(workspace: AppPaths.workspace.appendingPathComponent("placement-chats"))
     @Published var panel: WorkspacePanel? = .files
     @Published var placementParts: [PlacementInfo.Part] = []
@@ -80,6 +96,8 @@ struct ReviewWindow: View {
     @StateObject private var state = ReviewState()
     @ObservedObject var chat: CADChatState
     @ObservedObject var workspace: OutpaceWorkspace
+    @AppStorage("cadChatProvider") private var sketchProvider: CADChatProvider = .codex
+    @AppStorage("codexModelChoice") private var sketchModel = ""
     @State private var inspector = Inspector.issues
     @State private var filter = ""
     @State private var jointIndex = 0
@@ -181,6 +199,12 @@ struct ReviewWindow: View {
                 if let problem {state.problem=problem;workspace.problem=nil}
             }
         }
+        .sheet(item: $workspace.sketchPad) { pad in
+            SketchChatSheet(pad: pad, title: currentTitle, close: { workspace.sketchPad = nil }) {
+                let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
+                Task { await workspace.modelSketch(chat, provider: provider, model: provider == .codex ? sketchModel : chat.planModel) }
+            }
+        }
         .background(MoveUndoKeys {
             switch workspace.page {
             case .assembly: return workspace.undoPlacement()
@@ -202,6 +226,7 @@ struct ReviewWindow: View {
         .onReceive(tick) { _ in state.refresh(); workflow.refresh(); chat.discoverAgentProjects() }
         .onAppear {
             state.workspace = workspace
+            workspace.sketchReview = state
             chat.canvasContext = { [weak state] key in state?.chatCanvas(key) }
             workspace.placementChat.canvasContext = chat.canvasContext
             state.refresh(followResults: false)
@@ -735,6 +760,11 @@ struct ReviewWindow: View {
                 Text(fileDetail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }.help(currentTitle + "\n" + fileDetail).accessibilityIdentifier("active-file")
             Spacer(minLength: 4)
+            if workspace.page == .design && standaloneResult == nil {
+                Button("Sketch & Chat", systemImage: "pencil.and.outline") { workspace.startSketch(chat) }
+                    .disabled(chat.running || !chat.history.queue.isEmpty || reviewingHistory || workflow.busy || state.operation != nil)
+                    .help("Draw an idea or mark up this design. Chat will build a preview.")
+            }
             if workspace.page != .design && chat.running {
                 Button("Chat working…") { workspace.page = .design }
             }
@@ -2066,7 +2096,7 @@ private extension View {
 }
 
 // Route both shortcuts only in this window. Keep native typing undo and other windows intact.
-private struct MoveUndoKeys: NSViewRepresentable {
+struct MoveUndoKeys: NSViewRepresentable {
     var undo: () -> Bool
 
     final class Listener: NSView {

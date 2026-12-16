@@ -103,6 +103,7 @@ CHAT_TOOL_NAMES = frozenset(
         "remove_project_reference",
         "link_concept_preview",
         "sketch_solve",
+        "sketch_preview",
         "thermal_case_plan",
         "thermal_result",
         "thermal_run",

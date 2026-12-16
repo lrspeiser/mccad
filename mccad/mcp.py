@@ -199,6 +199,7 @@ from .robot_video import robot_video_review
 from .roller_requests import roller_recovery, roller_redesign, roller_replay
 from .roller_studies import roller_compare, roller_survey
 from .sketch import SketchSolve, solve
+from .sketch_chat import SketchTurn, sketch_chat, sketch_read, sketch_submit
 from .sourcing_inputs import ProductKey
 from .stock import parts_catalog
 from .structural import ReadStructural, RunStructural, StructuralPlan
@@ -236,6 +237,8 @@ from .video import video_inspect, video_replay, video_track
 from .wiring import harness_assembly
 
 server = FastMCP("mccad")
+server.tool()(sketch_submit)
+server.tool()(sketch_read)
 server.tool()(image_trace)
 server.tool()(image_to_cad)
 server.tool()(goals.goal_define)
@@ -301,6 +304,12 @@ server.tool()(four_bar_travel)
 server.tool()(agent_session_handoff)
 server.tool()(harness_tree_solve)
 server.tool()(four_bar_solve)
+
+
+@server.tool(name="sketch_chat")
+async def chat_about_sketch(request: SketchTurn) -> dict[str, object]:
+    """Send ink to local ChatGPT via Codex for CAD. For answers, send continuation, answer_question (exact prompt) and text. Never applies."""
+    return await asyncio.to_thread(sketch_chat, request)
 
 
 @server.tool()

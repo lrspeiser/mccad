@@ -412,6 +412,16 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         return
     if agent:
         request = attach_current(request)
+    if request.context.sketch:
+        if not agent or request.workflow_review:
+            raise ValueError("Use Sketch & Chat with a connected CAD agent")
+        from .sketch_chat import reference
+
+        ink, image = reference(request.context)
+        emit(
+            "status",
+            text="Reading the marked CAD view" if ink["viewed_run"] else "Reading your sketch",
+        )
     save(path, "context.json", request.context.model_dump())
     if agent:
         user_messages = [message.content for message in request.history if message.role == "user"]
@@ -424,9 +434,19 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                 read_candidate(request.context, turn_path, request.candidate),
             )
 
+        elif request.context.sketch and ink["viewed_run"]:
+            from .chat_iterations import draft_from_manifest
+            from .project_parts import stored_result
+
+            root, manifest = stored_result(ink["viewed_run"])
+            if manifest.get("status") == "preview":
+                save(path, "candidate.json", draft_from_manifest(root, manifest))
+
     project = WorkflowProject(project=request.context.project, branch=request.context.branch)
     pending = workflow_read(project).get("decision")
     answer_question = request.answer_question if isinstance(request, Prompt) else None
+    if request.context.sketch and answer_question and not pending:
+        raise ValueError("This design question was already answered. Refresh the project.")
     if pending and answer_question:
         updated = workflow_decision(
             WorkflowDecision(
@@ -452,7 +472,15 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         save(path, "workflow-pin.json", {"expected_version": verified["version"]})
         if request.provider == "codex":
             workflow = review_inputs(project)
-            data, _ = workflow
+            data, images = workflow
+            if request.context.sketch:
+                images.append(image)
+                data["sketch"] = {
+                    "image_index": len(images),
+                    "original_view": ink["viewed_run"],
+                    "mode": "markup" if ink["viewed_run"] else "blank",
+                    "tools": [row["tool"] for row in ink["strokes"]],
+                }
             save(path, "workflow-pin.json", {"expected_version": data["version"]})
             if request.workflow_review and not (data["notes"].strip() or data["sources"]):
                 raise ValueError("Add brief notes or references before structuring the brief")
@@ -574,6 +602,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                     f"and {ground['motor_floor_mm']:.2f} mm above the nominal floor. "
                     "Loaded clearance, battery orientation and retention still need verification."
                 )
+        if request.context.sketch and workflow_read(project).get("decision"):
+            status.append("Draft only. Answer the open question to refine the model.")
         emit("delta", text="\n\n".join(status))
     elif attempted_cad or any(path.glob("iteration-*.json")):
         summary = "Brief updated. " if (path / "brief.json").is_file() else ""
