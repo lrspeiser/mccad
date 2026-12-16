@@ -77,6 +77,12 @@ def worker(name, root, *extra, timeout_s=None):
 
             return generate(root)
     timeout = timeout_s or (420 if name == "swerve_vendor" else 240 if name == "solids" else 120)
+    if timeout_s is None and (Path(__file__).parent.parent / "components.json").exists():
+        from .components import loader
+
+        if loader and not loader.directory("geometry").is_dir():
+            # Allow one cold download. Explicit study deadlines still win.
+            timeout += 660
     try:
         proc = subprocess.run(
             [sys.executable, "-m", f"mccad.{name}", str(root), *extra],

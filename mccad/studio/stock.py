@@ -6,8 +6,6 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from ..kitbot.source import SHA
-
 REV = "11f8381810846a2e52a23dbbe07f8271b314967624eee53f56e59a3ece05c75e"
 REV_URL = "https://www.revrobotics.com/content/cad/REV-21-3005.STEP"
 
@@ -22,7 +20,7 @@ def prepare(folder, name, supplied=None):
 
     from .. import wcp
     from ..exchange import components, read, transform
-    from ..kitbot.source import acquire
+    from ..kitbot.source import SHA, acquire
     from ..solids import extents
     from ..swerve_stock import catalog
 

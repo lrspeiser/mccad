@@ -99,8 +99,15 @@ find "$engine" -type f \( -name '*.so' -o -name '*.dylib' -o -perm -0100 \) -pri
                 --sign "$MCCAD_INTERNAL_SIGN_ID" "$1"
         fi
     ' mccad-sign
+if [[ -n "${MCCAD_COMPONENT_TAG:-}" ]]; then
+    "$python_binary" "$repo/desktop/pack-components.py" "$engine" "${output%/*}/$MCCAD_COMPONENT_TAG" "$MCCAD_COMPONENT_TAG"
+fi
 /usr/bin/codesign --force --options runtime "$timestamp" --sign "$identity" "$app"
 /usr/bin/codesign --verify --deep --strict "$app"
-"$app/Contents/MacOS/McCAD" --engine-check
+if [[ -z "${MCCAD_COMPONENT_TAG:-}" ]]; then
+    "$app/Contents/MacOS/McCAD" --engine-check
+else
+    "$app/Contents/MacOS/McCAD" --viewer-check
+fi
 mv "$app" "$output"
 printf '%s\n' "$output"
