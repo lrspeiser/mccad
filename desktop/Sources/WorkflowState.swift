@@ -10,6 +10,8 @@ struct WorkflowFile: Decodable, Identifiable {
     let media_type: String
     let text: String?
     let truncated: Bool
+    let pages: Int?
+    let no_text_pages: [Int]?
     let `extension`: String
 
     var localFile: URL {
@@ -20,6 +22,11 @@ struct WorkflowFile: Decodable, Identifiable {
     var description: String {
         if media_type.hasPrefix("image/") { return "Picture" }
         if text?.isEmpty != false { return "No text found. Add a picture of a scanned page." }
+        if let pages {
+            let missing = no_text_pages ?? []
+            return "\(pages - missing.count) of \(pages) pages searchable in Chat"
+                + (missing.isEmpty ? "" : " · No text on pages " + missing.prefix(10).map { String($0) }.joined(separator: ", ") + (missing.count > 10 ? "…" : ""))
+        }
         if truncated { return "Text extracted · only the first 8,000 characters are supplied" }
         return "Text extracted"
     }

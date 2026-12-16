@@ -447,6 +447,7 @@ def definition():
         ("/v2/workflow/read", "workflowRead", "OperationResult"),
         ("/v2/workflow/notes", "workflowSaveNotes", "OperationResult"),
         ("/v2/workflow/attachments", "workflowAttach", "OperationResult"),
+        ("/v2/workflow/pdf/search", "workflowPdfSearch", "OperationResult"),
         ("/v2/workflow/attachments/read", "workflowAttachmentRead", "OperationResult"),
         ("/v2/workflow/attachments/remove", "workflowAttachmentRemove", "OperationResult"),
         ("/v2/workflow/analyze", "workflowAnalyze", "OperationResult"),

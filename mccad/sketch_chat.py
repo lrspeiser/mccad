@@ -9,9 +9,10 @@ import secrets
 from typing import Literal
 from uuid import uuid4
 
-from PIL import Image, ImageDraw
+from PIL import Image
 from pydantic import Field
 
+from . import whiteboard
 from .api import outputs
 from .assembly_edit import Handle
 from .design_workflow import WorkflowProject
@@ -22,9 +23,14 @@ from .validation import Strict
 
 
 class Ink(Strict):
-    tool: Literal["pen", "line", "box", "oval", "arrow"]
+    tool: Literal["pen", "line", "box", "oval", "arrow", "text"]
     color: Literal["blue", "red", "green"] = "blue"
-    points: list[Point] = Field(min_length=2, max_length=2048)
+    points: list[Point] = Field(min_length=1, max_length=2048)
+    view: whiteboard.View | None = None
+    depth: float | None = Field(default=None, ge=0)
+    end_depth: float | None = Field(default=None, ge=0)
+    label: str | None = Field(default=None, max_length=240)
+    label_at: Point | None = None
 
 
 class SketchInput(WorkflowProject):
@@ -36,7 +42,7 @@ class SketchInput(WorkflowProject):
     background_png: str | None = Field(
         default=None,
         max_length=6_000_000,
-        description="For markup only, a base64 PNG of the viewed run at canvas resolution.",
+        description="For markup only, a base64 PNG of the viewed run. For linked views join front, side and top horizontally without headers.",
     )
 
 
@@ -53,9 +59,10 @@ def _pin(ctx):
         require_head(db, ctx.project, ctx.branch, ctx.base)
 
 
-def _background(request):
+def _background(request, linked):
+    width = request.width * (3 if linked else 1)
     if request.viewed_run is None and request.background_png is None:
-        return Image.new("RGB", (request.width, request.height), "white")
+        return Image.new("RGB", (width, request.height), "white")
     if not request.viewed_run or not request.background_png:
         raise ValueError("Send both the displayed CAD run and its PNG for markup")
     from .design_review import project
@@ -68,7 +75,7 @@ def _background(request):
     try:
         data = base64.b64decode(request.background_png, validate=True)
         with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
-            if image.size != (request.width, request.height) or image.is_animated:
+            if image.size != (width, request.height) or image.is_animated:
                 raise ValueError("Match the canvas to a single PNG frame")
             # Flatten transparency so hidden pixels cannot reach the model.
             rgba = image.convert("RGBA")
@@ -107,36 +114,21 @@ def _handle(folder):
 
 
 def sketch_submit(request: SketchInput) -> dict[str, object]:
-    """Save pen strokes in pixels from top left, optionally on a pinned CAD snapshot. Pass sketch to agent_session_start."""
+    """Set view on each mark for a linked square whiteboard. Label marks or place text. Use pixels from top left. Pass sketch to agent_session_start."""
     _pin(request)
     if sum(len(s.points) for s in request.strokes) > 16384:
         raise ValueError("Simplify the drawing to at most 16384 points")
-    canvas = _background(request)
-    draw = ImageDraw.Draw(canvas)
-    for stroke in request.strokes:
-        if any(x >= request.width or y >= request.height for x, y in stroke.points):
-            raise ValueError("Draw inside the canvas")
-        points = _shape(stroke)
-        if all(p == points[0] for p in points):
-            raise ValueError("Drag to make a line")
-        if stroke.tool == "arrow":
-            (x, y), (u, v) = points
-            angle = math.atan2(v - y, u - x)
-            for delta in (-0.52, 0.52):
-                points.extend(
-                    [(u - 24 * math.cos(angle + delta), v - 24 * math.sin(angle + delta)), (u, v)]
-                )
-        color = {"blue": "#115BE0", "red": "#E23A29", "green": "#00865F"}[stroke.color]
-        if request.viewed_run:
-            draw.line(points, fill="white", width=7, joint="curve")
-        draw.line(points, fill=color, width=4, joint="curve")
+    linked = whiteboard.validate(request)
+    canvas = whiteboard.render(request, _background(request, linked), linked, _shape)
     folder = outputs() / "desktop" / "sketches" / uuid4().hex
     folder.mkdir(mode=0o700, parents=True)
-    save(folder, "ink.json", request.model_dump(exclude={"background_png"}))
+    data = request.model_dump(exclude={"background_png"})
+    data["strokes"] = [s.model_dump(exclude_none=True) for s in request.strokes]
+    save(folder, "ink.json", data)
     canvas.save(folder / "view.png")
     return {
         "sketch": _handle(folder),
-        "mode": "markup" if request.viewed_run else "blank",
+        "mode": "whiteboard" if linked else "markup" if request.viewed_run else "blank",
         "strokes": len(request.strokes),
     }
 
@@ -159,6 +151,10 @@ def reference(ctx):
 def sketch_read(request: SketchRef) -> dict[str, object]:
     """Return the original vector reference. Set include_png to get the flattened image as base64."""
     data, image = reference(request)
+    if data["strokes"][0].get("view"):
+        data["projections"] = [
+            whiteboard.projections(Ink.model_validate(s), data["width"]) for s in data["strokes"]
+        ]
     if request.include_png:
         data["png"] = base64.b64encode(image.read_bytes()).decode("ascii")
     return data
@@ -172,15 +168,32 @@ def profile_command(ctx, width_mm, thickness_mm):
     data, _ = reference(ctx)
     if data["viewed_run"]:
         raise ValueError("Markup describes changes to the model, not an extrusion")
-    loops = []
+    from .picture import PictureInput
+
+    loops = {}
     for entry in data["strokes"]:
         stroke = Ink.model_validate(entry)
+        if stroke.tool in ("arrow", "text"):
+            continue
         points = _shape(stroke)
-        if stroke.tool in ("arrow", "line") or math.dist(points[0], points[-1]) > 12:
+        if stroke.tool == "line" or math.dist(points[0], points[-1]) > 12:
             raise ValueError(
                 "Use closed contours for tracing or model the intent with change_preview"
             )
-        loops.append([list(p) for p in points])
+        loops.setdefault(stroke.view or "top", []).append([list(p) for p in points])
+    if set(loops) not in ({"top"}, {"top", "front"}, {"top", "front", "side"}):
+        raise ValueError(
+            "Trace a top profile with optional front and side contours, or infer the geometry with change_preview"
+        )
+
+    def drawing(view):
+        return Drawing(width=data["width"], height=data["height"], loops=loops[view])
+
+    paired = "front" in loops
+    if paired and thickness_mm is not None:
+        raise ValueError(
+            "The front silhouette defines height. Omit thickness_mm or use change_preview for explicit dimensions."
+        )
     return prepare_image(
         ImagePreview(
             project=ctx.project,
@@ -188,7 +201,10 @@ def profile_command(ctx, width_mm, thickness_mm):
             key="ink-" + uuid4().hex,
             width_mm=width_mm,
             thickness_mm=thickness_mm,
-            drawing=Drawing(width=data["width"], height=data["height"], loops=loops),
+            drawing=drawing("top"),
+            mode="paired" if paired else "flat",
+            front=PictureInput(drawing=drawing("front")) if paired else None,
+            right=PictureInput(drawing=drawing("side")) if "side" in loops else None,
         )
     )
 

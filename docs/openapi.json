@@ -6683,6 +6683,54 @@
         }
       }
     },
+    "/v2/workflow/pdf/search": {
+      "post": {
+        "operationId": "workflowPdfSearch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PDFSearch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/workflow/attachments/read": {
       "post": {
         "operationId": "workflowAttachmentRead",
@@ -19130,7 +19178,8 @@
               "line",
               "box",
               "oval",
-              "arrow"
+              "arrow",
+              "text"
             ],
             "title": "Tool",
             "type": "string"
@@ -19157,9 +19206,84 @@
               "type": "array"
             },
             "maxItems": 2048,
-            "minItems": 2,
+            "minItems": 1,
             "title": "Points",
             "type": "array"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "enum": [
+                  "front",
+                  "side",
+                  "top"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "View"
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Depth"
+          },
+          "end_depth": {
+            "anyOf": [
+              {
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "End Depth"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Label"
+          },
+          "label_at": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 4096,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Label At"
           }
         },
         "required": [
@@ -23057,6 +23181,67 @@
           "bom"
         ],
         "title": "OrderWorksheet",
+        "type": "object"
+      },
+      "PDFSearch": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "query": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Query",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "maximum": 600,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Page"
+          },
+          "offset": {
+            "default": 0,
+            "maximum": 4000000,
+            "minimum": 0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "limit": {
+            "default": 5,
+            "maximum": 10,
+            "minimum": 1,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "id"
+        ],
+        "title": "PDFSearch",
         "type": "object"
       },
       "Pair": {
@@ -29284,7 +29469,7 @@
               }
             ],
             "default": null,
-            "description": "For markup only, a base64 PNG of the viewed run at canvas resolution.",
+            "description": "For markup only, a base64 PNG of the viewed run. For linked views join front, side and top horizontally without headers.",
             "title": "Background Png"
           }
         },

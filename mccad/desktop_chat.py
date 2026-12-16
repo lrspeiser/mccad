@@ -474,11 +474,18 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             workflow = review_inputs(project)
             data, images = workflow
             if request.context.sketch:
+                from .whiteboard import describe
+
                 images.append(image)
                 data["sketch"] = {
                     "image_index": len(images),
                     "original_view": ink["viewed_run"],
-                    "mode": "markup" if ink["viewed_run"] else "blank",
+                    "mode": "whiteboard"
+                    if ink["strokes"][0].get("view")
+                    else "markup"
+                    if ink["viewed_run"]
+                    else "blank",
+                    **describe(ink),
                     "tools": [row["tool"] for row in ink["strokes"]],
                 }
             save(path, "workflow-pin.json", {"expected_version": data["version"]})

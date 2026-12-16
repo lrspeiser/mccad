@@ -154,6 +154,7 @@ from .project_history import (
 )
 from .project_history import project_open as open_native_project
 from .project_parts import ProjectPartsRequest, project_parts
+from .project_pdf import workflow_pdf_search
 from .project_setup import (
     ProjectConfigure,
     ProjectCreate,
@@ -237,6 +238,7 @@ from .video import video_inspect, video_replay, video_track
 from .wiring import harness_assembly
 
 server = FastMCP("mccad")
+server.tool()(workflow_pdf_search)
 server.tool()(sketch_submit)
 server.tool()(sketch_read)
 server.tool()(image_trace)

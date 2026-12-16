@@ -316,7 +316,7 @@ def workflow_save_notes(request):
         return state
 
 
-def media(filename, data):
+def media(filename, data, pdf_pages=None):
     suffix = Path(filename).suffix.lower()
     truncated = False
     if suffix in {".png", ".jpg", ".jpeg"}:
@@ -329,21 +329,16 @@ def media(filename, data):
         except (OSError, Image.DecompressionBombError) as error:
             raise ValueError("The picture is not a supported PNG or JPEG") from error
         return mime, None, photo.size, False
-    try:
-        if suffix == ".pdf":
-            from pypdf import PdfReader
+    if suffix == ".pdf":
+        from .project_pdf import extract_pages
 
-            pdf = PdfReader(io.BytesIO(data), strict=True)
-            if not 1 <= len(pdf.pages) <= 40:
-                raise ValueError("Upload a PDF of at most 40 pages")
-            text = ""
-            for page in pdf.pages:
-                text += (page.extract_text() or "") + "\n"
-                if len(text) > TEXT_LIMIT:
-                    truncated = True
-                    break
-            mime = "application/pdf"
-        elif suffix == ".docx":
+        pages = extract_pages(data)
+        if pdf_pages is not None:
+            pdf_pages.extend(pages)
+        text = "\n".join(pages).strip()
+        return "application/pdf", text[:TEXT_LIMIT], None, len(text) > TEXT_LIMIT
+    try:
+        if suffix == ".docx":
             with ZipFile(io.BytesIO(data)) as doc:
                 entry = doc.getinfo("word/document.xml")
                 if entry.file_size > 2_000_000:
@@ -375,7 +370,8 @@ def blob(attachment):
 def upload_attachment(request, data):
     if not data or len(data) > MAX_ATTACHMENT:
         raise ValueError("Use an attachment between 1 byte and 8 MiB")
-    mime, text, size, truncated = media(request.filename, data)
+    pages = []
+    mime, text, size, truncated = media(request.filename, data, pages)
     digest = hashlib.sha256(data).hexdigest()
     attachment = {
         "id": digest,
@@ -395,6 +391,14 @@ def upload_attachment(request, data):
         file = blob(attachment)
         file.parent.mkdir(mode=0o700, exist_ok=True)
         file.write_bytes(data)
+        if pages:
+            from .project_pdf import cache_pages
+
+            attachment.update(
+                pages=len(pages),
+                no_text_pages=[i for i, t in enumerate(pages, 1) if not t],
+                index_sha256=cache_pages(file, pages),
+            )
         state["attachments"].append(attachment)
         change_brief(state)
         log_step(state, "brief", "Reference attached", request.filename)
@@ -487,6 +491,10 @@ def review_inputs(request):
     sources = []
     for item in state["attachments"]:
         attachment = {key: item[key] for key in ("filename", "media_type", "text", "truncated")}
+        if item["media_type"] == "application/pdf":
+            attachment.update(
+                id=item["id"], pages=item.get("pages"), no_text_pages=item.get("no_text_pages", [])
+            )
         if item["image_size"]:
             file = blob(item)
             if hashlib.sha256(file.read_bytes()).hexdigest() != item["id"]:

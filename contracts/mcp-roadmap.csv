@@ -130,6 +130,7 @@ team_session,team_only,M4,Sharing,read,TEAM-02,Read the authenticated member and
 team_checkout,team_only,M4,Sharing,artifact,TEAM-01 TEAM-02,Download and verify an editable snapshot of a shared revision.
 workflow_read,available,Current,Project,read,APP-03,Read the flexible brief requirements and concept review.
 workflow_save_notes,available,Current,Project,write,APP-03,Save free-form design notes.
+workflow_pdf_search,available,Current,Project,read,APP-03,"Search a project PDF by phrase or read a page by number."
 workflow_attach,available,Current,Project,write,APP-03,Add a project document or reference picture.
 workflow_attachment_read,available,Current,Project,read,APP-03,Fetch bytes from a project reference.
 workflow_attachment_remove,available,Current,Project,write,APP-03,Detach a project reference.

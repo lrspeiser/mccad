@@ -211,6 +211,7 @@ from .project_history import (
     projects,
 )
 from .project_parts import ProjectPartsRequest, project_parts
+from .project_pdf import PDFSearch, workflow_pdf_search
 from .project_setup import (
     ProjectConfigure,
     ProjectCreate,
@@ -402,6 +403,7 @@ COMMANDS = {
     "/v2/workflow/review": (WorkflowReviewWrite, workflow_save_review),
     "/v2/workflow/analyze": (WorkflowProject, workflow_analyze),
     "/v2/workflow/attachments/remove": (AttachmentRemove, workflow_attachment_remove),
+    "/v2/workflow/pdf/search": (PDFSearch, workflow_pdf_search),
     "/v2/workflow/attachments/read": (AttachmentRead, workflow_attachment_read),
     "/v2/workflow/attachments": (AttachmentUpload, workflow_attach),
     "/v2/workflow/notes": (WorkflowNotes, workflow_save_notes),
@@ -666,6 +668,8 @@ async def project_dispatch(req):
         if req.url.path in ("/v2/picture/trace", "/v2/picture/preview", "/v2/robots/compare")
         else 65536
     )
+    if req.url.path == "/v2/workflow/attachments":
+        limit = 12 * 1024 * 1024
     if req.url.path == "/v2/sketch/submit":
         limit = 7 * 1024 * 1024
     if req.url.path == "/v2/video/signals":

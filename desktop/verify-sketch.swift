@@ -113,12 +113,12 @@ import ScreenCaptureKit
     }
 
     func draw(_ pad: SketchPad, _ name: String, _ tool: SketchStroke.Tool, _ ink: SketchStroke.Ink,
-              _ from: CGPoint, _ to: CGPoint) async throws {
+              _ from: CGPoint, _ to: CGPoint, _ face: BoardFace) async throws {
         pad.tool = tool
         pad.ink = ink
         for index in 1...12 {
             let t = CGFloat(index)/12
-            pad.drag(from: from, to: CGPoint(x: from.x + t*(to.x-from.x), y: from.y + t*(to.y-from.y)))
+            pad.drag(from: from, to: CGPoint(x: from.x + t*(to.x-from.x), y: from.y + t*(to.y-from.y)), on: face)
             try await windowImage(name + String(format:"-%02d", index))
         }
         pad.finishStroke()
@@ -129,12 +129,33 @@ import ScreenCaptureKit
         try check(chat.history.revision == nil && chat.history.messages.isEmpty, "Isolated blank design")
         try await windowImage("01-new")
         let pad = try await sketch("02-blank")
-        try await draw(pad, "02-box", .box, .blue, CGPoint(x:166,y:134),CGPoint(x:934,y:566))
-        try await windowImage("03-outline")
-        try await draw(pad, "03-oval", .oval, .blue, CGPoint(x:521,y:321),CGPoint(x:579,y:379))
-        try check(pad.undo() && pad.strokes.count == 1, "Undo ink")
-        if let last = pad.redo.popLast() { pad.strokes.append(last) }
-        pad.note = "80 × 45 mm aluminum plate. Ø6 mm through-hole. Ask me about thickness."
+        try await draw(pad,"02-edge",.line,.blue,CGPoint(x:104,y:385),CGPoint(x:616,y:385),.front)
+        pad.updateLabel("80 mm wide")
+        try check(pad.strokes[0].endpoints(in:.side)[0] == pad.strokes[0].endpoints(in:.side)[1], "End-on side projection")
+        try await windowImage("03-edge")
+        pad.tool = .select
+        let point = CGPoint(x:360,y:359.5)
+        pad.beginMove(at:point,on:.top)
+        pad.move(from:point,to:CGPoint(x:360,y:504),on:.top)
+        pad.movement = nil
+        try check(pad.strokes[0].depth == 215, "Moved only the hidden coordinate")
+        try await windowImage("03-depth")
+        try await draw(pad,"03-side",.line,.green,CGPoint(x:215,y:385),CGPoint(x:503,y:385),.side)
+        pad.updateLabel("45 mm deep")
+        try await windowImage("03-side-label")
+        try await draw(pad,"03-box",.box,.blue,CGPoint(x:104,y:216),CGPoint(x:616,y:504),.top)
+        try await draw(pad,"03-oval",.oval,.red,CGPoint(x:341,y:341),CGPoint(x:379,y:379),.top)
+        try check(pad.undo() && pad.strokes.count == 3, "Undo ink")
+        pad.redoStroke()
+        pad.tool = .text
+        pad.addText(at:CGPoint(x:379,y:379),on:.top)
+        pad.updateLabel("Ø6 mm through, centered")
+        pad.strokes[3].labelAt = CGPoint(x:215,y:110)
+        pad.ink = .blue
+        pad.addText(at:CGPoint(x:96,y:115),on:.front)
+        pad.updateLabel("Aluminum plate. Ask about thickness.")
+        try check(pad.note.isEmpty, "All design intent on the whiteboard")
+        pad.selected = nil
         try await windowImage("04-sketch")
         try await submit("05-draft")
         guard let first = chat.history.options.first, let question = chat.history.questions?.first else {
@@ -150,10 +171,11 @@ import ScreenCaptureKit
         try check(first.revision != next.revision && next.mass_g > 76 && next.mass_g < 78, "Rebuilt the plate at the chosen thickness")
         try await apply("08-saved")
         let overlay = try await sketch("09-overlay")
-        try check(overlay.markup, "Using CAD snapshot")
-        let w = overlay.size.width, h = overlay.size.height
-        try await draw(overlay, "09-arrow", .arrow, .red, CGPoint(x:w*0.78,y:h*0.2),CGPoint(x:w*0.50,y:h*0.44))
-        overlay.note = "Enlarge the hole at the arrow to 16 mm diameter. Keep the rest unchanged."
+        try check(!overlay.markup && overlay.board?.views.count == 3, "Rendering three orthographic CAD views")
+        try await draw(overlay, "09-arrow", .arrow, .red, CGPoint(x:530,y:172),CGPoint(x:365,y:355),.top)
+        overlay.updateLabel("Enlarge to Ø16 mm")
+        overlay.strokes[0].labelAt = CGPoint(x:254,y:64)
+        overlay.note = "Keep all other dimensions unchanged."
         try await windowImage("10-marked")
         try await submit("11-changed")
         guard let last = chat.history.options.first else { throw ReviewError.invalid("Missing edited option") }

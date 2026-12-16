@@ -82,7 +82,11 @@ async def turn(client, account, request, session, emit):
         from .sketch_chat import reference
 
         ink, image = reference(request.context)
+        from .whiteboard import describe
+
         mode = "Marked model view" if ink["viewed_run"] else "Blank canvas sketch"
+        if board := describe(ink):
+            mode = json.dumps(board, ensure_ascii=False)
         payload["input"][-1]["content"] = [
             {"type": "input_text", "text": mode + "\n" + request.text},
             {
