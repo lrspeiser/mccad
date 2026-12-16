@@ -24,6 +24,7 @@ GUIDANCE = (
     "designs. Use the user goal, create distinct plausible engineering choices at each stage "
     "with compact names and explicit estimated inputs, aim at hundreds of layout combinations "
     "(e.g. two alternatives per station allowing three lanes each, two storage choices). "
+    "Use 24 search trials per design by default. For comparing the entire eligible set or matching search budgets use simulation_limit 768. "
     "Use one cost currency. State unconfirmed limits and service rates as assumptions. "
     "Include sphere_diameter_mm for spherical items and state the assumed diameter. Supply exact quarter-second mission times. "
     "Treat every default as illustrative. Include plausible stop and restart uncertainty. "

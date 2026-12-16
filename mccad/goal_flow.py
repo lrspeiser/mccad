@@ -199,6 +199,8 @@ def optimize(g):
     if not eligible:
         return summary, details
     budget = min(768, max(24, int(2500000 / (g.trials * m.duration / DT))))
+    if g.simulation_limit is not None:
+        budget = min(g.simulation_limit, int(25000000 / (g.trials * m.duration / DT)))
     pool = shortlist(eligible, budget, lambda r: (-r["ideal_per_s"], r["totals"]["cost"], r["id"]))
     scores, stops, _ = simulate(m, pool, g.seed, g.trials)
     for r, s, j in zip(pool, scores, stops, strict=True):

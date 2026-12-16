@@ -174,3 +174,40 @@ def test_review_only_layout_and_contract(tmp_path, monkeypatch):
             if c["label"].startswith("Module")
         )
         assert json.loads(Path("docs/openapi.json").read_text())["paths"][url]["post"]
+
+
+def test_screen_budget_geometry_and_null_patch():
+    req = line(parallel=3)
+    req.study.simulation_limit = 6
+    req.study.limits.cost = 200
+    first = goals.design_optimize(req)
+    assert first["summary"]["simulated"] == 6
+    revision = goals.Reconsider.model_validate(
+        {
+            "handle": first["handle"],
+            "reason": "Clear cap and search all",
+            "replace": {"limits": {"cost": None}, "simulation_limit": 400},
+        }
+    )
+    second = goals.decision_reconsider(revision)
+    assert second["summary"]["simulated"] == 54
+    assert not second["summary"]["limits"]
+    assert second["summary"]["revision"]["changes"]["simulation_limit"] == {
+        "before": 6,
+        "after": 400,
+    }
+    req.study.mission.sphere_diameter_mm = 80
+    assert goals.design_optimize(req)["summary"]["violations"]["storage_geometry"] == 54
+
+
+def test_video_evidence(tmp_path):
+    import shutil
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("Requires ffmpeg")
+    pytest.importorskip("cv2")
+    study = goals.design_optimize(line())
+    film = goals.goal_video(goals.GoalRef(handle=study["handle"]))
+    assert film["summary"]["source_run"] == study["run"]
+    assert film["summary"]["film"]["duration_s"] == 21
+    assert (tmp_path / "v2" / film["run"] / "flow.mp4").stat().st_size > 10000

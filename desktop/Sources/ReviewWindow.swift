@@ -1503,7 +1503,8 @@ struct ReviewWindow: View {
             }
             Spacer()
             if let solids = vendorFit?.step_verified_solids ?? state.evidence.solids { Text("\(solids) STEP solids") }
-            if state.pcb == nil, let mass = state.evidence.mass { Text(String(format: vendorFit == nil ? "%.2f kg modeled" : "%.2f kg modeled · modules excluded", mass / 1000)) }
+            if state.active?.isFlowLayout == true { Text("Volume reservations · see Flow study for estimated mass") }
+            else if state.pcb == nil, let mass = state.evidence.mass { Text(String(format: vendorFit == nil ? "%.2f kg modeled" : "%.2f kg modeled · modules excluded", mass / 1000)) }
             if let sag = state.evidence.sag { Text(String(format: "%.3f mm predicted sag", sag)) }
             if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() }.buttonStyle(.link) }
         }.font(.caption).foregroundStyle(.secondary)

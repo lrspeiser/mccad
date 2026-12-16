@@ -1307,6 +1307,54 @@
         }
       }
     },
+    "/v2/goals/goal-video": {
+      "post": {
+        "operationId": "goalVideo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalRef"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/goals/goal-layout": {
       "post": {
         "operationId": "goalLayout",
@@ -16745,10 +16793,25 @@
           },
           "trials": {
             "default": 24,
-            "maximum": 96,
+            "maximum": 128,
             "minimum": 8,
             "title": "Trials",
             "type": "integer"
+          },
+          "simulation_limit": {
+            "anyOf": [
+              {
+                "maximum": 768,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Explicit maximum search simulations, subject to 25 million trial steps. Leave out for a fast initial pass.",
+            "title": "Simulation Limit"
           },
           "finalists": {
             "default": 6,
@@ -26401,6 +26464,18 @@
             ],
             "default": null,
             "title": "Trials"
+          },
+          "simulation_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Simulation Limit"
           }
         },
         "title": "RevisionInputs",

@@ -94,7 +94,14 @@ class Goal(Strict):
     evidence: list[str] = Field(default_factory=list, max_length=12)
     gap_mm: float = Field(default=5, ge=0, le=500)
     seed: int = Field(default=17, ge=0, le=2147483647)
-    trials: int = Field(default=24, ge=8, le=96)
+    trials: int = Field(default=24, ge=8, le=128)
+    simulation_limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=768,
+        exclude_if=lambda x: x is None,
+        description="Explicit maximum search simulations, subject to 25 million trial steps. Leave out for a fast initial pass.",
+    )
     finalists: int = Field(default=6, ge=2, le=12)
 
     @model_validator(mode="after")

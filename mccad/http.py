@@ -342,6 +342,7 @@ COMMANDS = {
     "/v2/goals/design-optimize": (goals.GoalRequest, goals.design_optimize),
     "/v2/goals/decision-explain": (goals.GoalRef, goals.decision_explain),
     "/v2/goals/decision-reconsider": (goals.Reconsider, goals.decision_reconsider),
+    "/v2/goals/goal-video": (goals.GoalRef, goals.goal_video),
     "/v2/goals/goal-layout": (goals.GoalChoice, goals.goal_layout),
     "/v2/mechanisms/recognize": (MechanismScan, mechanism_recognize),
     "/v2/mechanisms/review": (MechanismQuery, mechanism_review),

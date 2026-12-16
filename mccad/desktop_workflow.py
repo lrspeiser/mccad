@@ -23,6 +23,10 @@ def main():
         from .design_review import LocalReview, local_review
 
         result = local_review(LocalReview.model_validate(request))
+    elif action == "goal_video":
+        from .goals import GoalRef, goal_video
+
+        result = {"run": goal_video(GoalRef.model_validate(request))["run"]}
     elif action == "robot_inputs":
         from .robot_inputs import RobotHistory, robot_inputs
 

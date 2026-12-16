@@ -202,3 +202,4 @@ design_optimize,available,Current,Design studies,artifact,OPT-01,"Screen a discr
 decision_explain,available,Current,Design studies,read,OPT-01,"Show the pinned recommendation, independent retest, decision lineage and outstanding evidence."
 decision_reconsider,available,Current,Design studies,artifact,OPT-01,"Patch selected mission or limit fields or replace full module lists, then rerun without modifying the prior study."
 goal_layout,available,Current,Design studies,artifact,OPT-01,"Build a review-only STEP and GLB of the selected module envelopes. No fabrication or automatic Apply."
+goal_video,available,Current,Design studies,artifact,OPT-01,"Render a signed MP4 of optimization, holdout inventory and diagnostic comparisons."

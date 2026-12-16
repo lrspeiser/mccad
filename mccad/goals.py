@@ -71,6 +71,7 @@ class RevisionInputs(Strict):
     gap_mm: float | None = None
     seed: int | None = None
     trials: int | None = None
+    simulation_limit: int | None = None
 
 
 class Reconsider(GoalRef):
@@ -260,8 +261,8 @@ def reconsider(request, *, base=None, use_current=False):
         raise ValueError("Change at least one input or the pinned revision")
     changes = {
         k: {"before": v, "after": new.model_dump()[k]}
-        for k, v in req.study.model_dump().items()
-        if new.model_dump()[k] != v
+        for k, v in {**dict.fromkeys(new.model_dump()), **req.study.model_dump()}.items()
+        if new.model_dump().get(k) != v
     }
     prior = {
         "source_run": meta["run"],
@@ -297,7 +298,9 @@ def goal_layout(request: GoalChoice) -> dict[str, object]:
             "size": [length, width],
             "height": height,
         }
-        graph["parts"][stage] = {"body": stage, "density_kg_m3": 1}
+        # Equivalent bulk density makes the CAD mass equal to the declared module budget.
+        rho = p["mass_kg"] * 1e9 / (length * width * height)
+        graph["parts"][stage] = {"body": stage, "density_kg_m3": min(100000, max(0.001, rho))}
         y = (row["totals"]["width_mm"] - width * p["lanes"] - g.gap_mm * (p["lanes"] - 1)) / 2
         for lane in range(p["lanes"]):
             graph["occurrences"][stage + "_" + str(lane + 1)] = {"part": stage, "origin": [x, y, 0]}
@@ -328,6 +331,10 @@ def goal_layout(request: GoalChoice) -> dict[str, object]:
                     "branch": req.branch,
                     "base": req.base,
                     "key": "flow-" + request.handle.split(".")[0] + "-" + row["id"],
+                    "metadata": {
+                        "title": g.title + " · Module envelopes",
+                        "intent": "Review-only packing study. Input mass budget only.",
+                    },
                     "source": {"kind": "custom.v1", "graph": graph},
                 }
             ),
@@ -340,5 +347,38 @@ def goal_layout(request: GoalChoice) -> dict[str, object]:
         **result,
         "candidate": row["id"],
         "study_run": request.handle.split(".")[0],
-        "scope": "Envelope density is a placeholder. Use the input mass budget, never solid mass.",
+        "input_mass_kg": row["totals"]["mass_kg"],
+        "scope": "Envelope density is illustrative and bounded by CAD limits. Use the input mass budget, never solid mass.",
     }
+
+
+def goal_video(request: GoalRef) -> dict[str, object]:
+    """Film frozen finalists, first holdout inventory and measured sensitivity as a signed MP4. Requires the tracking extra and ffmpeg."""
+    from .goal_video import render
+
+    meta, req, _ = load_goal(request.handle)
+    if not meta["summary"].get("decision"):
+        raise ValueError("Run an eligible optimization first")
+    trial = flow_analyze(GoalChoice(handle=request.handle))
+    row = meta["summary"]["finalists"][0]
+    if row["holdout"] != trial["holdout"]:
+        raise ValueError("This engine cannot reproduce the original retest. Rerun before filming.")
+    with TemporaryDirectory(dir=outputs() / "v2") as tmp:
+        root = Path(tmp)
+        save(root, "replay.json", trial)
+        info = render(meta["summary"], trial, root / "flow.mp4")
+        return publish_files(
+            root,
+            {
+                "status": "review_only",
+                "variant": "goal-video",
+                "project": req.project,
+                "branch": req.branch,
+                "summary": {
+                    "film": info,
+                    "source_run": meta["run"],
+                    "candidate": row["id"],
+                    "scope": "First retest replay of a discrete queue. No contact or hardware evidence.",
+                },
+            },
+        )

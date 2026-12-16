@@ -335,6 +335,7 @@ def definition():
         ("/v2/goals/design-optimize", "designOptimize", "OperationResult"),
         ("/v2/goals/decision-explain", "decisionExplain", "OperationResult"),
         ("/v2/goals/decision-reconsider", "decisionReconsider", "OperationResult"),
+        ("/v2/goals/goal-video", "goalVideo", "OperationResult"),
         ("/v2/goals/goal-layout", "goalLayout", "OperationResult"),
         ("/v2/mechanisms/recognize", "mechanismRecognize", "OperationResult"),
         ("/v2/mechanisms/review", "mechanismReview", "OperationResult"),

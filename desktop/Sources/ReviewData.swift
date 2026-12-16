@@ -67,6 +67,10 @@ struct ReviewItem: Identifiable, Equatable {
     let studyRow: StudyRow?
     let iterationPhase: String?
     var iteration: Bool { iterationPhase != nil }
+    var isFlowLayout: Bool {
+        guard iteration, let label=json(folder.appendingPathComponent("manifest.json"))["label"] as? String else { return false }
+        return label.hasPrefix("Space claim · ")
+    }
     let date: Date
 
     static func load(folder: URL, sample: Bool) -> ReviewItem? {

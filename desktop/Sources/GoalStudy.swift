@@ -106,6 +106,27 @@ struct GoalStudyReview: View {
     let open: (CADIteration) -> Void
     let ask: (String) -> Void
     @Environment(\.dismiss) private var dismiss
+    @State private var filming = false
+    @State private var filmError: String?
+    @State private var movies: [String: URL] = [:]
+
+    @MainActor private func play() async {
+        let study=selected
+        filmError=nil
+        filming=true
+        defer { filming=false }
+        do {
+            if let cached=movies[study.id], NSWorkspace.shared.open(cached) { return }
+            let bytes=try await DesktopWorkflowCommand.run(["action":"goal_video","handle":study.handle])
+            guard let data=try JSONSerialization.jsonObject(with:bytes) as? JSONObject,
+                  let run=data["run"] as? String, run.range(of:"^[a-f0-9]{32}$",options:.regularExpression) != nil
+            else { throw ReviewError.invalid("Missing movie receipt.") }
+            let file=AppPaths.workspace.appendingPathComponent("v2").appendingPathComponent(run).appendingPathComponent("flow.mp4")
+            movies[study.id]=file
+            if !NSWorkspace.shared.open(file) { throw ReviewError.invalid("Could not open the rendered movie.") }
+        } catch { filmError=error.localizedDescription }
+    }
+
     private var s: GoalStudy.Summary { selected.summary }
     private var current: Bool { selected.run == studies.last?.run && selected.base == base }
     private var units: String { s.item + "/s" }
@@ -207,16 +228,20 @@ struct GoalStudyReview: View {
                         }
                     }.fixedSize()
                 }
+                if !s.finalists.isEmpty {
+                    Button(filming ? "Rendering…" : "Watch replay") { Task { await play() } }.disabled(filming)
+                }
                 Button("Done"){ dismiss() }.keyboardShortcut(.cancelAction)
             }
             Divider()
             ScrollView {
                 VStack(alignment:.leading,spacing:12) {
+                    if let problem=filmError { Text(problem).foregroundStyle(.red) }
                     mission
                     ForEach(s.finalists) { candidate in row(candidate) }
                     evidence
                 }.frame(maxWidth:.infinity,alignment:.leading).padding(.trailing,8).textSelection(.enabled)
             }
-        }.padding(20).frame(width:700,height:620)
+        }.padding(20).frame(width:700,height:620).background(Color(nsColor:.windowBackgroundColor))
     }
 }
