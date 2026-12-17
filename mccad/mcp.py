@@ -136,6 +136,7 @@ from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
 from .pcb_route import eda_route
 from .picture import image_to_cad, image_trace
+from .print_bed import PrintBedRequest, project_print_bed
 from .production import ProductionRequest, project_production
 from .profiles import profile_compose
 from .project_archive import (
@@ -368,6 +369,12 @@ async def engineering_review(request: ReviewRequest) -> dict[str, object]:
 def circuit_power_budget(request: PowerCase) -> dict[str, object]:
     """Calculate a constant-current DC budget from explicit load and resistance assumptions."""
     return power_budget(request)
+
+
+@server.tool(name="project_print_bed")
+async def slice_print_bed(request: PrintBedRequest) -> dict[str, object]:
+    """Slice selected occurrences together on one bed using local Bambu Studio defaults. Return time, material and costs, without sending to a printer."""
+    return await asyncio.to_thread(project_print_bed, request)
 
 
 @server.tool(name="project_production")

@@ -101,16 +101,25 @@ class ViewerProduction(Strict):
     quantity: Literal[1, 100, 100000]
     route: Literal["make", "local", "offshore", "tool", "catalog", "auto"] | None = None
     batch_minor: int | None = Field(default=None, gt=0, le=100_000_000_000)
+    cost_mode: Literal["home", "commercial"] | None = None
+    bed_occurrences: list[Instance] | None = Field(default=None, min_length=1, max_length=32)
+    slice_bed: bool = False
 
     @model_validator(mode="after")
     def validate_batch(self):
+        if self.cost_mode and (self.quantity != 1 or self.route):
+            raise ValueError("Choose one product and no route for shared-bed comparison")
+        if not self.cost_mode and (self.slice_bed or self.bed_occurrences):
+            raise ValueError("Choose home or commercial for shared-bed comparison")
+        if self.bed_occurrences and len(set(self.bed_occurrences)) != len(self.bed_occurrences):
+            raise ValueError("Select each occurrence only once")
         if self.batch_minor is not None and self.route in (None, "auto"):
             raise ValueError("Supply a route for the user-entered batch amount")
         return self
 
 
 def viewer_production(request: ViewerProduction) -> dict[str, object]:
-    """Select a CAD occurrence and batch in Parts. Optional route changes this part at this volume only. Optional batch_minor is a user-entered all-in line total in USD cents. Use auto to reset this part and quantity. No edits, orders or model calls."""
+    """Select a CAD occurrence and batch in Parts. Optional route changes this part at this volume only. Optional batch_minor is a user-entered all-in line total in USD cents. Use auto to reset this part and quantity. For one product use cost_mode home or commercial and optional bed_occurrences. Set slice_bed to run local Bambu Studio. No edits, print orders or model calls."""
     root, manifest, view = verified_view(request.handle)
     names, _ = _snapshot(root, manifest)
     if names is not None and request.occurrence not in names:
@@ -122,6 +131,9 @@ def viewer_production(request: ViewerProduction) -> dict[str, object]:
         quantity=request.quantity,
         route=request.route,
         batch_minor=request.batch_minor,
+        cost_mode=request.cost_mode,
+        bed_occurrences=request.bed_occurrences,
+        slice_bed=request.slice_bed,
     )
 
 

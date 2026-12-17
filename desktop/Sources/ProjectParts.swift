@@ -45,10 +45,20 @@ final class ProjectPartsState: ObservableObject {
     @Published var quantity = 1
     @Published var quotes: [Int:[String:[String:Int]]] = [:]
     @Published var overrides: [Int:[String:String]] = [:]
+    @Published var showBed = false
+    @Published var bedMode = BedMode.home
+    @Published var bedItems: Set<String> = []
+    @Published var bedResult: BedResult?
+    @Published var bedError: String?
+    @Published var slicing = false
+    var bedTicket = UUID()
     private var requestID = UUID()
 
     func show(_ answer: ProjectEstimate) {
-        if let production = answer.production { plan = production }
+        if let production = answer.production {
+            if plan?.run != production.run { bedItems = production.suggestedBed }
+            plan = production
+        }
         estimate = answer
         loading = false
         error = nil
@@ -58,7 +68,7 @@ final class ProjectPartsState: ObservableObject {
         let ticket = UUID()
         requestID = ticket
         let changed = estimate?.run != run
-        if changed { estimate = nil; plan = nil; quantity = 1; overrides.removeAll(); quotes.removeAll() }
+        if changed { resetBed(); estimate = nil; plan = nil; quantity = 1; overrides.removeAll(); quotes.removeAll() }
         error = nil
         guard let run, let executable = Bundle.main.executableURL else {
             loading = false
@@ -119,6 +129,9 @@ struct ProjectPartsPane: View {
             if let error = parts.error { Text(error).foregroundStyle(.orange) }
             if let estimate = parts.estimate, estimate.run == run {
                 if let plan = parts.plan, plan.run == run, !plan.parts.isEmpty {
+                    if parts.showBed {
+                        BedPicker(state:parts,plan:plan,swatch:swatch)
+                    } else {
                     Text("\(plan.parts.count) parts · estimated per product")
                         .font(.caption).foregroundStyle(.secondary)
                     ForEach(plan.parts) { p in
@@ -145,6 +158,7 @@ struct ProjectPartsPane: View {
                             .foregroundStyle(active ? OutpacePalette.teal : Color.primary)
                             .background(active ? OutpacePalette.teal.opacity(0.14) : Color.secondary.opacity(0.06),in:RoundedRectangle(cornerRadius:6))
                         }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
+                    }
                     }
                     Divider()
                 }

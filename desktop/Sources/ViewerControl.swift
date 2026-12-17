@@ -181,6 +181,9 @@ struct ViewerCommand: Decodable {
     let quantity: Int?
     let route: String?
     let batch_minor: Int?
+    let cost_mode: BedMode?
+    let bed_occurrences: [String]?
+    let slice_bed: Bool?
     let operation: String?
     let version: String?
     let entry: String?

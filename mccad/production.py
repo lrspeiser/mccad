@@ -324,6 +324,7 @@ def production_plan(root, manifest, rows):
                 "name": row["item"],
                 "count": row["quantity"],
                 "occurrences": row["occurrences"],
+                "has_stl": f"part-{name}.stl" in manifest["sha256"],
                 "grams": grams,
                 "density": density,
                 "family": f.name if f else "Unknown material",

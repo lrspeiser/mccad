@@ -109,6 +109,11 @@ struct ChatQueueBar: View {
     @ObservedObject var chat: CADChatState
     @State private var expanded = false
 
+    init(chat: CADChatState, expanded: Bool = false) {
+        self.chat = chat
+        _expanded = State(initialValue: expanded)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {

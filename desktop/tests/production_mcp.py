@@ -121,6 +121,49 @@ async def exercise(args):
                 await asyncio.sleep(0.1)
             raise AssertionError((receipt, status.get("viewport", {}).keys()))
 
+        if args.bed:
+            keys = sorted(
+                k
+                for part in plan["parts"]
+                if part["has_stl"]
+                and any(r["id"] == "make" and r["sketch"] == "print" for r in part["routes"])
+                for k in part["occurrences"]
+            )
+            assert keys
+            report = await call(api, "project_print_bed", handle=handle, occurrences=keys)
+            assert report["plates"] == 1 and report["parts"] == keys
+            (dest / "plate.json").write_text(json.dumps(report, indent=2))
+            for mode in ("home", "commercial"):
+                packet = await call(
+                    api,
+                    "viewer_production",
+                    handle=handle,
+                    occurrence=keys[0],
+                    quantity=1,
+                    cost_mode=mode,
+                    bed_occurrences=keys,
+                    slice_bed=mode == "home",
+                )
+                for _ in range(500):
+                    state = await call(api, "viewer_context", command=packet["command"])
+                    receipt = state["receipt"]
+                    assert receipt["status"] != "rejected", receipt
+                    live = state.get("viewport", {}).get("production") or {}
+                    if receipt["status"] == "applied" and live.get("cost_mode") == mode:
+                        assert not live.get("error"), live
+                        if live.get("seconds"):
+                            break
+                    await asyncio.sleep(0.2)
+                else:
+                    raise AssertionError((receipt, live))
+                assert live["bed_occurrences"] == keys and not live["cad_changed"]
+                assert not live["slicing"] and live["seconds"] == report["seconds"]
+                assert live["grams"] == report["grams"]
+                assert live["bed_cost_minor"] == report["cost"][mode + "_minor"]
+                await asyncio.sleep(0.6)
+                await call(ui, "user_view", capture="bed-" + mode)
+                print("Verified shared plate", mode, live)
+
         times = []
         results = []
         parts = sorted(plan["parts"], key=lambda p: p["id"] != "part:" + args.focus)
@@ -214,6 +257,11 @@ if __name__ == "__main__":
         "--colors",
         action="store_true",
         help="Test and capture original, vivid and muted assembly colors",
+    )
+    cli.add_argument(
+        "--bed",
+        action="store_true",
+        help="Run local Bambu Studio for the suggested plate and verify both pricing modes",
     )
     cli.add_argument("--quick", action="store_true")
     asyncio.run(exercise(cli.parse_args()))

@@ -20,6 +20,7 @@ struct ProductionPlan: Decodable, Equatable {
         let id, name, family, check: String
         let grams, density, minutes, processing, cycle: Double?
         let rate, count: Int
+        let has_stl: Bool?
         let occurrences: [String]
         let routes: [Route]
     }
@@ -38,7 +39,7 @@ struct ProductionPlan: Decodable, Equatable {
     }
 }
 
-private func dollars(_ cents: Int?, per count: Int = 1) -> String {
+func dollars(_ cents: Int?, per count: Int = 1) -> String {
     guard let cents, count > 0 else { return "—" }
     return (Double(cents) / (100 * Double(count))).formatted(.currency(code:"USD"))
 }
@@ -75,6 +76,7 @@ extension ProjectPartsState {
         quantity = volume
     }
     func snapshot(_ run: String, _ occurrence: String?) -> JSONObject? {
+        if showBed, plan?.run == run { return bedSnapshot }
         guard let plan, plan.run == run, let part = plan.part(occurrence),
               let current = route(part,at:quantity), let lot = current.lot(quantity) else { return nil }
         let total = subtotal(quantity)
@@ -107,7 +109,13 @@ struct ProductionView<CAD: View>: View {
     private var part: ProductionPlan.Part? { plan.part(selected) }
     private var volume: Int { state.quantity }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if state.showBed {
+            PrintBedView(state:state,plan:plan,publish:publish)
+        } else { assembly }
+    }
+
+    private var assembly: some View {
         GeometryReader { frame in
             VStack(spacing:0) {
                 volumeBar
@@ -156,7 +164,11 @@ struct ProductionView<CAD: View>: View {
             HStack {
                 Text("Build quantity").fontWeight(.semibold)
                 Spacer()
-                Text("Parts per product · USD").foregroundStyle(.secondary).font(.caption)
+                if !plan.printableKeys.isEmpty {
+                    Button("Shared print bed",systemImage:"printer") {
+                        state.openBed(.home,keys:state.bedItems)
+                    }.controlSize(.small).help("Compare home prototyping and commercial manufacturing")
+                }
                 Button { details.toggle() } label: {Image(systemName:"info.circle")}
                     .buttonStyle(.plain).help("Estimate assumptions")
                     .popover(isPresented:$details) {
@@ -195,7 +207,7 @@ struct ProductionView<CAD: View>: View {
                     .help("Estimate for \(n.formatted()) products · \(dollars(amount.batch)) in modeled parts")
                 }
             }
-            Text("Illustrative estimates · CAD parts only · excludes assembly and tax").font(.caption2).foregroundStyle(.secondary)
+            Text("Estimated parts per product · USD · excludes assembly and tax").font(.caption2).foregroundStyle(.secondary)
         }.padding(.horizontal,12).padding(.vertical,8)
     }
 

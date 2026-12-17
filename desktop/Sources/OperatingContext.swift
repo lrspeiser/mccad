@@ -86,6 +86,7 @@ struct OperatingReview: Codable, Equatable {
 }
 
 struct OperatingCard: View {
+    @ObservedObject var chat: CADChatState
     let report: OperatingReview
     let canGenerate: Bool
     let stale: Bool
@@ -188,12 +189,25 @@ struct OperatingCard: View {
                             .contentShape(Rectangle())
                         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : []).accessibilityIdentifier("operating-choice-\(i)")
                     }
-                }.disabled(!canGenerate)
+                }
                 MultilineEntry(title:"Or give your own direction",text:$custom)
-                    .disabled(!canGenerate)
                     .onChange(of:custom) { _, text in
                         if !text.isEmpty { overview = false; picked = nil }
                     }
+                if !canGenerate {
+                    VStack(alignment:.leading,spacing:7) {
+                        if !chat.history.queue.isEmpty {
+                            Label(chat.queuePaused ? "Chat is paused. Preview either choice now." : "Chat has pending messages. You can still preview either choice.",systemImage:"bubble.left")
+                                .font(.headline)
+                            Text("To generate comparisons, resume the queue or edit the queued message to return it to Chat without sending.")
+                                .fixedSize(horizontal:false,vertical:true)
+                            ChatQueueBar(chat:chat,expanded:true)
+                        } else {
+                            Label(chat.running ? "Preview either choice while Chat finishes." : "Preview either choice. Finish the current operation before generating comparisons.",systemImage:"info.circle")
+                        }
+                    }.font(.callout).padding(10).frame(maxWidth:.infinity,alignment:.leading)
+                    .background(accent.opacity(0.09),in:RoundedRectangle(cornerRadius:9))
+                }
                 HStack {
                     if let compare {Button("View saved comparison",action:compare)}
                     Spacer()

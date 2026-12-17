@@ -231,6 +231,25 @@ async def exercise(args):
                     else:
                         assert "linked_run" not in result
                 if section == "environment":
+                    original = await call("project_chat_read")
+                    assert original["queued_count"] == 1
+                    for choice in ("Reduce hand effort", "Hold a wet rim"):
+                        preview = await call("viewer_design_preview", choice=choice, show=True)
+                        assert preview["confirmed"] == "Hold a wet rim"
+                        for _ in range(40):
+                            state = await client.call_tool(
+                                "viewer_context", {"request": {"command": preview["command"]}}
+                            )
+                            receipt = state.structuredContent["receipt"]
+                            if receipt["status"] == "applied":
+                                break
+                            assert receipt["status"] != "rejected", receipt
+                            await asyncio.sleep(0.2)
+                        assert receipt.get("selected") == choice, receipt
+                    assert original == await call("project_chat_read")
+                    print(
+                        "Verified previews leave paused message and saved choice intact", flush=True
+                    )
                     assert "Can diameter" in result["text"] and "\n" in result["text"]
                 (dest / (name + "-summary.png")).write_bytes(
                     base64.b64decode(result["png_base64"], validate=True)

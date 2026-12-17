@@ -1508,6 +1508,15 @@ struct ReviewWindow: View {
             if let route = command.route, route != "auto", !part.routes.contains(where:{$0.id == route}) {
                 throw ReviewError.invalid("This route is unavailable for the selected part.")
             }
+            if let mode = command.cost_mode {
+                let requested = command.bed_occurrences.map(Set.init) ?? parts.bedItems
+                guard n == 1, !parts.slicing, !requested.isEmpty,
+                      requested.isSubset(of:plan.printableKeys) else {
+                    throw ReviewError.invalid("Select a single product and one or more parts with individual STL files.")
+                }
+                parts.openBed(mode, keys:requested)
+                if command.slice_bed == true { parts.slicePlate() }
+            } else { parts.showBed = false }
             workspace.panel = .parts
             parts.choose(part,n,command.route,amount:command.batch_minor)
             selectPartRow([key])
@@ -1528,7 +1537,7 @@ struct ReviewWindow: View {
             }
             return id
         }
-        guard canGenerate, workspace.page == .design, !workspace.drawingMode, state.comparison == nil,
+        guard !reviewingHistory, !chat.noSelection, workflow.key == chat.history.key, workspace.page == .design, !workspace.drawingMode, state.comparison == nil,
               command.project == chat.history.project, command.branch == chat.history.key.branch,
               let report = situation, command.question == report.question,
               command.brief_version == workflow.document.brief_version,
@@ -1694,7 +1703,7 @@ struct ReviewWindow: View {
                 Text("Design starts after you choose a direction.").foregroundStyle(.secondary)
             }.frame(maxWidth:.infinity,maxHeight:.infinity).background(OutpacePalette.surface)
         } else if showingSituation, let report = situation {
-            OperatingCard(report:report,canGenerate:canGenerate,stale:!chat.running && report.brief_version != workflow.document.brief_version,
+            OperatingCard(chat:chat,report:report,canGenerate:canGenerate,stale:!chat.running && report.brief_version != workflow.document.brief_version,
                           submit:{ decide(report,$0) }, refresh:{ choice in
                               rememberedChoice = choice
                               discoverEnvironment()

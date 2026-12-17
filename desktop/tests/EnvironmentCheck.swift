@@ -127,6 +127,11 @@ import SceneKit
         precondition(chat.confirmOperatingChoice(report,answer:source,version:doc.brief_version))
         precondition(CADChatState().history.operatingReview?.answer == source)
         precondition(chat.confirmOperatingChoice(report,answer:report.answer!,version:doc.brief_version))
+        // A restored, paused queue must allow previews without sending anything.
+        chat.draft = "Keep this pending while I compare directions."
+        chat.enqueue(provider:.codex, model:"")
+        let queued = chat.history.queue.first!
+        precondition(chat.queuePaused && !chat.running)
         let win=NSWindow(contentRect:NSRect(x:-4000,y:-4000,width:1360,height:865),styleMask:[.borderless],backing:.buffered,defer:false)
         let host=NSHostingView(rootView: ReviewWindow(chat:chat,workspace:workspace)
             .frame(width:1360,height:865).environment(\.colorScheme,.dark).tint(OutpacePalette.teal))
@@ -144,6 +149,13 @@ import SceneKit
                 }
             }
             if !ready { throw CocoaError(.fileReadUnknown) }
+            if name == "options" {
+                precondition(chat.history.queue.map(\.id) == [queued.id] && chat.queuePaused && !chat.running)
+                precondition(chat.history.operatingReview?.answer == report.answer && chat.history.messages.count == mock.messages.count)
+                chat.removeQueued(queued.id,edit:true)
+                precondition(chat.history.queue.isEmpty && chat.draft == queued.text)
+                chat.draft = ""
+            }
             try await Task.sleep(nanoseconds:550_000_000)
             host.layoutSubtreeIfNeeded()
             let image:NSBitmapImageRep

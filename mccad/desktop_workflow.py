@@ -86,6 +86,10 @@ def main():
         from .make import MakeRequest, make_action
 
         result = make_action(MakeRequest.model_validate(request))
+    elif action == "print_bed":
+        from .print_bed import LocalPrintBed, desktop_print_bed
+
+        result = desktop_print_bed(LocalPrintBed.model_validate(request))
     elif action == "parts":
         from .project_parts import LocalPartsRequest, desktop_parts
 

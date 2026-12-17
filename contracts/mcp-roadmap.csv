@@ -146,6 +146,7 @@ workflow_analyze,available,Current,Project,write,APP-03,Structure project notes 
 workflow_save_review,available,Current,Project,write,APP-03,Save structured requirements concepts and validation plans.
 workflow_link_evidence,available,Current,Project,write,APP-03,Link verified CAD evidence to a concept.
 workflow_decision,available,Current,Project,write,APP-03,Ask one question after CAD and record the user's answer.
+project_print_bed,available,Current,Sourcing,read,BUY-02,Slice selected CAD occurrences locally with Bambu Studio for a single shared plate.
 project_production,available,Current,Sourcing,read,BUY-02,Model make and buy routes with per-part batch costs and design changes.
 project_parts,available,Current,Sourcing,read,BUY-02,Read CAD parts and refresh exact storefront offers for a signed result.
 workflow_activity_append,available,Current,Project,write,APP-03,Link an external agent update and signed CAD to project chat.
