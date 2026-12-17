@@ -27,6 +27,35 @@ import SceneKit
         return nil
     }
 
+    // Locate the wide teal action in one column of the fixed-size, offscreen
+    // comparison. Dispatch the mouse events only to the test window.
+    static func pressOption(_ host:NSView, window:NSWindow, first:Bool) throws {
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in:host.bounds) else {
+            throw CocoaError(.fileReadUnknown)
+        }
+        host.cacheDisplay(in:host.bounds,to:bitmap)
+        let x:CGFloat = first ? 435 : 757
+        func teal(_ x:CGFloat, _ y:CGFloat) -> Bool {
+            let px = Int(x * CGFloat(bitmap.pixelsWide)/host.bounds.width)
+            let py = Int(y * CGFloat(bitmap.pixelsHigh)/host.bounds.height)
+            guard let color = bitmap.colorAt(x:px,y:py)?.usingColorSpace(.sRGB) else {return false}
+            return color.greenComponent - color.redComponent > 0.2 && color.greenComponent > 0.7 && color.blueComponent > 0.6
+        }
+        guard let row = stride(from:CGFloat(140),through:host.bounds.height-42,by:2).first(where:{ y in
+            [0,15,175,190].allSatisfy { dx in teal(x+CGFloat(dx),y) && teal(x+CGFloat(dx),y+14) }
+        }) else {throw CocoaError(.fileReadUnknown)}
+        let local = NSPoint(x:x,y:host.isFlipped ? row+9 : host.bounds.height-row-9)
+        let location = host.convert(local,to:nil)
+        print("Clicking native action",local)
+        fflush(stdout)
+        for kind:NSEvent.EventType in [.leftMouseDown,.leftMouseUp] {
+            guard let event=NSEvent.mouseEvent(with:kind,location:location,modifierFlags:[],
+                timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:window.windowNumber,
+                context:nil,eventNumber:1,clickCount:1,pressure:1) else {throw CocoaError(.fileReadUnknown)}
+            window.sendEvent(event)
+        }
+    }
+
     static func checkColors() {
         func cube(_ start: Float) -> Bounds {
             Bounds(lo: SIMD3(start,0,0), hi: SIMD3(start+1,1,1))
@@ -99,7 +128,25 @@ import SceneKit
         let doc=workflow.document
         precondition(doc.review?.concepts.count==2)
         let source="Keep a wet rim engaged.\n\nCheck slippage.\nMeasure hand force."
-        let report=OperatingReview(setting:"At a kitchen counter with damp hands and limited drawer space.",
+        let setup = UseScene.opener(.setting)
+        let cans = setup.parts.filter { $0.shape == "cylinder" && $0.size[1] > 20 }
+        precondition(cans.count == 3 && setup.parts.count <= 24)
+        // Neither reference can may occupy the space swept by the handles.
+        precondition(cans.allSatisfy { $0.center[0] + $0.size[0]/2 < 0 })
+        for (i, can) in cans.enumerated() {
+            for other in cans.dropFirst(i + 1) {
+                let d = hypot(can.center[0]-other.center[0],can.center[2]-other.center[2])
+                precondition(d > (can.size[0]+other.size[0])/2)
+            }
+        }
+        for scene in [setup, .opener(.powered), .opener(.spring)] {
+            precondition(scene.parts.count <= 24)
+            precondition(scene.parts.allSatisfy { part in
+                part.size.allSatisfy { $0 > 0 && $0 <= 160 } && part.center.allSatisfy { abs($0) <= 100 }
+            })
+        }
+        precondition(UseScene.opener(.spring) != UseScene.opener(.powered))
+        let report=OperatingReview(view:setup, setting:"At a kitchen counter with damp hands and limited drawer space.",
             interfaces:["Can rim","Lid","User’s hand"], job:"Open a can without losing grip on the rim.",
             scene:"workspace",steps:["Grip the rim","Cut the lid","Release the lid"],
             limits:[
@@ -138,28 +185,34 @@ import SceneKit
         win.appearance=NSAppearance(named:.darkAqua)
         win.contentView=host
         win.orderBack(nil)
-        for name in ["environment","options","design","second"] {
+        let ids = doc.review!.concepts.map(\.id)
+        for name in ["environment","options","design","second","pressFirst","pressSecond"] {
             var ready=false
             for _ in 0..<160 {
                 try await Task.sleep(nanoseconds:250_000_000)
                 let id=chat.history.chosen(in:doc)?.id
-                if name=="second" ? id=="wheel" : workspace.panel?.id == name {
+                if name == "second" ? id == ids[1] : workspace.panel?.id == (name.hasPrefix("press") ? "options" : name) {
                     ready=true
                     break
                 }
             }
             if !ready { throw CocoaError(.fileReadUnknown) }
-            if name == "options" {
-                precondition(chat.history.queue.map(\.id) == [queued.id] && chat.queuePaused && !chat.running)
-                precondition(chat.history.operatingReview?.answer == report.answer && chat.history.messages.count == mock.messages.count)
-                chat.removeQueued(queued.id,edit:true)
-                precondition(chat.history.queue.isEmpty && chat.draft == queued.text)
-                chat.draft = ""
-            }
+            precondition(chat.history.queue.map(\.id) == [queued.id] && chat.queuePaused && !chat.running)
+            precondition(chat.history.operatingReview?.answer == report.answer && chat.history.messages.count == mock.messages.count)
+            if name == "options" { precondition(chat.canChooseConcept) }
             try await Task.sleep(nanoseconds:550_000_000)
             host.layoutSubtreeIfNeeded()
+            if name.hasPrefix("press") {
+                let target = name == "pressFirst" ? ids[0] : ids[1]
+                try pressOption(host,window:win,first:name == "pressFirst")
+                try await Task.sleep(nanoseconds:600_000_000)
+                precondition(workspace.panel == .design && chat.history.chosen(in:doc)?.id == target)
+                precondition(chat.history.queue.map(\.id) == [queued.id] && chat.queuePaused && !chat.running)
+                print("Pressed native Select design",target)
+                host.layoutSubtreeIfNeeded()
+            }
             let image:NSBitmapImageRep
-            if !doc.evidence.isEmpty && (name=="design" || name=="second") {
+            if let id = chat.history.chosen(in:doc)?.id, doc.evidence[id]?.review_version == doc.review_version && workspace.panel == .design {
                 // NSView.cacheDisplay omits Metal content. Capture SceneKit directly for CAD.
                 guard let view=partView(host), let tiff=view.snapshot().tiffRepresentation,
                       let result=NSBitmapImageRep(data:tiff) else {throw CocoaError(.fileWriteUnknown)}
@@ -174,10 +227,17 @@ import SceneKit
             fflush(stdout)
         }
         let saved=CADChatState().history
-        precondition(saved.chosen(in:doc)?.id=="wheel" && saved.applied==nil && saved.revision==nil)
+        precondition(saved.chosen(in:doc)?.id == ids[1] && saved.applied==nil && saved.revision==nil)
         var stale=doc
         stale.brief_version += 1
         precondition(saved.chosen(in:stale)==nil)
+        precondition(saved.queue.map(\.id) == [queued.id] && saved.queue.first?.text == queued.text)
+        precondition(!chat.chooseConcept(doc.review!.concepts[0],in:stale))
+        precondition(chat.history.chosen(in:doc)?.id == ids[1])
+        chat.removeQueued(queued.id,edit:true)
+        precondition(chat.history.queue.isEmpty && chat.draft == queued.text)
+        chat.draft = ""
+        print("Both designs selected while chat remained paused. Stale review blocked.")
         print("Selection restored. Stale choice and unintended apply checks passed.")
     }
 }

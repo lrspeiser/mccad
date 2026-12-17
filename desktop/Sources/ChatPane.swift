@@ -162,12 +162,16 @@ struct CADChatPane: View {
                           advance:advance,open:openProjectSection,view:select)
             }
             if !chat.history.queue.isEmpty { ChatQueueBar(chat: chat) }
-            if chat.running {
+            if let run = chat.progress.activity, !chat.noSelection, !reviewingHistory {
+                ChatActivityView(activity: run, live: chat.running, stopping: chat.status == "Stopping")
+                    .id(run.started)
+            } else if chat.running {
                 ChatProgress(status: chat.status ?? "Working", progress: chat.progress)
             }
             Divider()
             composer
         }
+        .task(id: chat.history.traceID) { await chat.restoreActivity() }
         .sheet(isPresented: $showTranscript) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Chat transcript").font(.headline)

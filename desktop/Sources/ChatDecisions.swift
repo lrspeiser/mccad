@@ -7,6 +7,7 @@ struct ChatDecisions: Equatable {
         let title, detail, response:String
         let recommended:Bool
         let drawing:String?
+        var view: UseScene?
         var marks:[CADDesignQuestion.Mark]?
         init(_ raw:String, recommended:Bool=false, drawing:String?=nil) {
             let clean=ChatDecisions.clean(raw)
@@ -57,6 +58,7 @@ struct ChatDecisions: Equatable {
     static func structured(_ question:CADDesignQuestion)->Decision {
         let choices=([question.suggestion]+question.alternatives).enumerated().map { i,value in
             var item=Choice(value,recommended:i==0,drawing:question.principles.flatMap {$0.indices.contains(i) ? $0[i] : nil})
+            item.view=question.views.flatMap {$0.indices.contains(i) ? $0[i] : nil}
             item.marks=question.diagrams.flatMap {$0.indices.contains(i) ? $0[i] : nil}
             return item
         }

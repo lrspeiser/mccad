@@ -13977,6 +13977,17 @@
             ],
             "title": "Principle",
             "type": "string"
+          },
+          "view": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UseScene"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -14782,6 +14793,23 @@
             "maxItems": 1,
             "title": "Alternatives",
             "type": "array"
+          },
+          "views": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/UseScene"
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Views"
           },
           "principles": {
             "anyOf": [
@@ -29239,6 +29267,87 @@
         "title": "Scenario",
         "type": "object"
       },
+      "ScenePart": {
+        "additionalProperties": false,
+        "properties": {
+          "shape": {
+            "enum": [
+              "box",
+              "cylinder",
+              "ring",
+              "sphere",
+              "capsule",
+              "wheel"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "center": {
+            "items": {
+              "maximum": 100,
+              "minimum": -100,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Center",
+            "type": "array"
+          },
+          "size": {
+            "description": "Overall width, height, depth before rotation.",
+            "items": {
+              "exclusiveMinimum": 0,
+              "maximum": 160,
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Size",
+            "type": "array"
+          },
+          "finish": {
+            "enum": [
+              "steel",
+              "rubber",
+              "ceramic",
+              "wood",
+              "context",
+              "contact",
+              "moving"
+            ],
+            "title": "Finish",
+            "type": "string"
+          },
+          "rotation": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 360,
+                  "minimum": -360,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional XYZ Euler angles in degrees. Cylinder, wheel, ring and capsule axes start vertical.",
+            "title": "Rotation"
+          }
+        },
+        "required": [
+          "shape",
+          "center",
+          "size",
+          "finish"
+        ],
+        "title": "ScenePart",
+        "type": "object"
+      },
       "SchematicFile": {
         "additionalProperties": false,
         "properties": {
@@ -34118,6 +34227,58 @@
           "evidence"
         ],
         "title": "UniformProcess",
+        "type": "object"
+      },
+      "UseScene": {
+        "additionalProperties": false,
+        "description": "Illustrate a use assumption or mechanism. Never use these proportions for measurement.",
+        "properties": {
+          "caption": {
+            "maxLength": 108,
+            "minLength": 1,
+            "title": "Caption",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/ScenePart"
+            },
+            "maxItems": 24,
+            "minItems": 2,
+            "title": "Parts",
+            "type": "array"
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "maximum": 100,
+                    "minimum": -100,
+                    "type": "number"
+                  },
+                  "maxItems": 3,
+                  "minItems": 3,
+                  "type": "array"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Start and end of one motion arrow in scene coordinates.",
+            "title": "Motion"
+          }
+        },
+        "required": [
+          "caption",
+          "parts"
+        ],
+        "title": "UseScene",
         "type": "object"
       },
       "ValidateBoard": {

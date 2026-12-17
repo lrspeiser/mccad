@@ -216,7 +216,9 @@ struct ChoicePicture:View {
     let index:Int
     var body:some View {
         Group {
-            if let marks=choice.marks, !marks.isEmpty {
+            if let view=choice.view {
+                InUsePicture(scene:view)
+            } else if let marks=choice.marks, !marks.isEmpty {
                 MarkDiagram(marks:marks)
             } else if opener,let use=UseSketch.match(choice.title) {
                 InterfaceArt(kind:use)
@@ -271,7 +273,9 @@ struct DecisionContext:View {
     var body:some View {
         let chosen=board.answered.compactMap {row in row.selection.map {row.choices[$0]} }
         let sketches=chosen.compactMap {UseSketch.match($0.title)}
-        if board.isCanOpener, let kind=sketches.last(where:{[.handheld,.counter,.cutter,.tab].contains($0)}) ?? sketches.last {
+        if let view=chosen.last?.view {
+            InUsePicture(scene:view)
+        } else if board.isCanOpener, let kind=sketches.last(where:{[.handheld,.counter,.cutter,.tab].contains($0)}) ?? sketches.last {
             DecisionSurface {
                 HStack(spacing:4) {
                     InterfaceArt(kind:kind)
@@ -299,5 +303,89 @@ struct DecisionContext:View {
                 }.padding(15)
             }
         }
+    }
+}
+
+/// Older handheld opener reviews predate 3D use views. Only illustrate the
+/// interfaces they describe. The model-supplied view always takes precedence.
+extension UseScene {
+    enum OpenerView { case setting, spring, powered }
+
+    static func opener(_ style: OpenerView) -> UseScene {
+        var parts: [Part] = []
+        func add(_ shape:String, _ center:[Double], _ size:[Double], _ finish:String, _ rotation:[Double]? = nil) {
+            parts.append(Part(shape:shape,center:center,size:size,finish:finish,rotation:rotation))
+        }
+        func can(_ x:Double, _ z:Double, _ width:Double, _ height:Double, _ focus:Bool) {
+            let y = height - 38
+            add("cylinder",[x,y-height/2,z],[width,height,width],"steel")
+            if !focus {
+                add("ring",[x,y,z],[width+1,1.2,width+1],"steel")
+                return
+            }
+            for elevation in [-37.5,y] {
+                add("ring",[x,elevation,z],[width+1.6,1.6,width+1.6],focus && elevation == y ? "contact":"steel")
+            }
+            add("cylinder",[x,y+0.1,z],[width-4,0.45,width-4],"context")
+            add("ring",[x,y+0.32,z],[width*0.76,0.45,width*0.76],"steel")
+            for offset in [0.19,0.78] {
+                add("ring",[x,y-height*offset,z],[width+0.5,0.8,width+0.5],"context")
+            }
+        }
+        if style == .setting {
+            // Keep both reference cans on the side opposite the handle sweep.
+            add("box",[-16,-40,0],[158,4,82],"wood")
+            can(-68,-14,44,50,false)
+            can(-67,23,21,28,false)
+        }
+        can(-24,0,36,38,true)
+        add("wheel",[-9,1.6,0],[7,2.5,7],"steel",[0,0,90])
+        add("wheel",[-4,-2,0],[6,2.5,6],"contact",[0,0,90])
+        add("box",[-3,5,0],[19,6,12],"steel")
+        add("cylinder",[-1,5,6],[4,1,4],"rubber",[90,0,0])
+        for direction in [-1.0,1.0] {
+            let angle = direction * 8
+            add("box",[11,5+direction*2.5,0],[25,3.7,6],"steel",[0,0,angle])
+            add("capsule",[36,5+direction*6,0],[6,44,7],"rubber",[0,0,angle-90])
+            add("box",[35,5+direction*6,3.3],[32,1.5,0.7],"moving",[0,0,angle])
+        }
+        if style != .powered {add("cylinder",[-5,10,0],[5,8,5],"steel")}
+        let caption:String
+        switch style {
+        case .setting:
+            add("box",[-5,15,0],[20,5,7],"moving")
+            caption = "Assumed counter setup. Check the highlighted rim and room to squeeze."
+        case .spring:
+            add("cylinder",[-5,9,0],[13,3,13],"rubber")
+            for i in 0..<3 {
+                add("ring",[-5,11+Double(i),0],[8.5,0.8,8.5],"contact")
+            }
+            add("box",[-5,16,0],[25,5,8],"moving",[0,-18,0])
+            add("cylinder",[-5,18.6,0],[4,0.6,4],"steel")
+            caption = "Spring assists the first turn. Keep rocking the geared knob."
+        case .powered:
+            add("cylinder",[-5,11,0],[14,7,14],"rubber")
+            add("cylinder",[-5,16,0],[14,4,14],"moving")
+            add("box",[10,10,0],[19,12,14],"context")
+            add("box",[10,10,7],[11,4,1],"rubber")
+            add("box",[10,10,7.6],[8,2,0.5],"moving")
+            add("box",[31,14,0],[26,9,12],"rubber",[0,0,8])
+            add("box",[31,14,6],[17,1.4,0.5],"moving",[0,0,8])
+            caption = "Twist and hold for motor drive. Release to stop."
+        }
+        return UseScene(caption:caption,parts:parts,
+                        motion:style == .setting ? [[40,29,0],[40,16,0]] : [[-16,24,7],[style == .spring ? 7 : -4,24,7]])
+    }
+}
+
+extension WorkflowConcept {
+    var useView: UseScene? {
+        if let view = diagram?.view { return view }
+        let text = (name + " " + approach + " " + (diagram?.action ?? "")).lowercased()
+        guard text.contains("rim"), text.contains("cutter"), text.contains("knob"),
+              text.contains("squeeze"), text.contains("lid") else { return nil }
+        if text.contains("motor") && text.contains("hold") && text.contains("twist") {return .opener(.powered)}
+        if text.contains("spring") && text.contains("gear") && text.contains("rock") {return .opener(.spring)}
+        return nil
     }
 }

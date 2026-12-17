@@ -293,7 +293,7 @@ struct GoalStudio: View {
                         ConceptSummary(concept:concept,item:nil)
                         if let chooseConcept {
                             Button("Select design") { dismiss(); chooseConcept(concept) }
-                                .disabled(locked || workflow.document.reviewNeedsUpdate)
+                                .disabled(!chat.canChooseConcept || workflow.busy || chat.history.key != key || workflow.document.reviewNeedsUpdate)
                         } else {
                             Button("Prefer this direction") {plan.choice=String(concept.name.prefix(300))}
                         }

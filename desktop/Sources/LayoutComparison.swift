@@ -19,6 +19,7 @@ struct LayoutComparison: View {
     let selectConcept: (String) -> Void
     let open: (String) -> Void
     let generate: (String, String?) -> Void
+    let canChoose: Bool
     let canGenerate: Bool
     @State private var page: String?
     @State private var replay: String?
@@ -101,7 +102,11 @@ struct LayoutComparison: View {
     }
 
     private func handle(_ action: String, _ candidate: String, _ concept: String?) {
-        if action == "select" { if canGenerate {selectConcept(candidate)}; return }
+        if action == "select" {
+            guard canChoose else { notice = "Check that the comparison is current and Chat is idle."; return }
+            selectConcept(candidate)
+            return
+        }
         guard let row = study.summary.finalists.first(where: { $0.id == candidate }) else { return }
         missingDiagram = nil
         switch action {

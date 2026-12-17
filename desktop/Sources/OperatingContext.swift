@@ -26,6 +26,7 @@ struct OperatingReview: Codable, Equatable {
     }
     struct Choice: Codable, Equatable {
         let label, consequence: String
+        var view: UseScene? = nil
         var route: Route?
         var focus_step: Int?
         enum Route: String, Codable { case crossing, detour, both }
@@ -40,6 +41,7 @@ struct OperatingReview: Codable, Equatable {
             }
         }
     }
+    var view: UseScene? = nil
     var setting: String? = nil
     var interfaces: [String]? = nil
     let job, scene: String

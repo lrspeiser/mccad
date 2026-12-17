@@ -213,19 +213,47 @@ struct PrincipleSketch: View {
 struct ConceptSummary: View {
     let concept:WorkflowConcept
     let item:ReviewItem?
+    var select: (() -> Void)? = nil
+    var enabled = true
+    var active = false
+
+    @ViewBuilder private var picture: some View {
+        if let item {
+            OptionThumbnail(item:item)
+            Text(item.isFlowLayout ? "Blocking diagram · space only":"CAD preview").font(.caption).foregroundStyle(.secondary)
+        } else if let view = concept.useView {
+            InUsePicture(scene:view)
+        } else if let diagram=concept.diagram,diagram.principle != "other" {
+            PrincipleSketch(principle:diagram.principle)
+            Text("Concept sketch · "+diagram.principle.capitalized).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     var body: some View {
         VStack(alignment:.leading,spacing:9) {
-            HStack(alignment:.top) {
-                Text(concept.name).font(.headline)
-                Spacer(minLength:0)
-                CopyControl("Copy design details",text:concept.copied)
-            }
-            if let item {
-                OptionThumbnail(item:item)
-                Text(item.isFlowLayout ? "Blocking diagram · space only":"CAD preview").font(.caption).foregroundStyle(.secondary)
-            } else if let diagram=concept.diagram,diagram.principle != "other" {
-                PrincipleSketch(principle:diagram.principle)
-                Text("Concept sketch · "+diagram.principle.capitalized).font(.caption).foregroundStyle(.secondary)
+            if let select {
+                Button(action:select) {
+                    VStack(alignment:.leading,spacing:9) {
+                        Text(concept.name).font(.headline).padding(.trailing,30)
+                        picture
+                        Label(active ? "Open design" : "Select design",systemImage:active ? "checkmark.circle.fill" : "arrow.right.circle")
+                            .font(.callout.bold()).padding(.vertical,7).frame(maxWidth:.infinity)
+                            .foregroundStyle(Color.black)
+                            .background(OutpacePalette.teal,in:RoundedRectangle(cornerRadius:7))
+                    }.frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
+                }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.55)
+                    .accessibilityLabel((active ? "Open design " : "Select design ")+concept.name)
+                    .accessibilityIdentifier("select-concept-"+concept.id)
+                    .overlay(alignment:.topTrailing) {
+                        CopyControl("Copy design details",text:concept.copied)
+                    }
+            } else {
+                HStack(alignment:.top) {
+                    Text(concept.name).font(.headline)
+                    Spacer(minLength:0)
+                    CopyControl("Copy design details",text:concept.copied)
+                }
+                picture
             }
             if let d=concept.diagram {
                 Label(d.constraint,systemImage:"scope").foregroundStyle(.secondary)
@@ -250,6 +278,7 @@ struct ConceptDetail: View {
                 Spacer()
                 CopyControl("Copy design details",text:concept.copied)
             }
+            if let view = concept.useView { InUsePicture(scene:view) }
             if let diagram=concept.diagram {
                 Label(diagram.constraint,systemImage:"scope")
                 Text(diagram.action).foregroundStyle(OutpacePalette.teal)
@@ -309,14 +338,9 @@ struct ConceptGallery: View {
                 ForEach(review.concepts) { concept in
                     let active=concept.id==selected
                     VStack(alignment:.leading,spacing:10) {
-                        ConceptSummary(concept:concept,item:model(concept.id))
-                        Spacer(minLength:4)
-                        if let choose {
-                            Button(active ? "Open design" : "Select design",systemImage:active ? "checkmark.circle.fill":"cube") {
-                                choose(concept)
-                            }.buttonStyle(.borderedProminent).disabled(!canChoose)
-                                .accessibilityIdentifier("select-concept-"+concept.id)
-                        } else if active {
+                        ConceptSummary(concept:concept,item:model(concept.id),
+                            select:choose.map { action in { action(concept) } },enabled:canChoose,active:active)
+                        if choose == nil && active {
                             Label("Selected design",systemImage:"checkmark.circle.fill").foregroundStyle(OutpacePalette.teal)
                         }
                     }.padding(14).frame(maxWidth:.infinity,alignment:.leading)

@@ -105,6 +105,7 @@ struct CADDesignQuestion: Codable, Equatable {
         let shape, tone, label: String
         let xyxy: [Int]
     }
+    var views: [UseScene]? = nil
     var diagrams: [[Mark]]? = nil
 
     var alternative: String? {
@@ -256,6 +257,7 @@ struct CADChatPlanAccount: Decodable {
 }
 
 struct ChatTurnProgress {
+    var activity: ChatActivity?
     let started = Date()
     var completed = 0
     var failed = 0
@@ -399,6 +401,7 @@ final class CADChatState: ObservableObject {
 
     private func switchHistory(to saved: CADChatHistory) {
         history = saved
+        progress = ChatTurnProgress()
         queuePaused = true
         draft = saved.composerText ?? ""
         presentation = nil
@@ -442,9 +445,12 @@ final class CADChatState: ObservableObject {
         return true
     }
 
+    // A local choice does not run the model. Leave a paused queue and draft untouched.
+    var canChooseConcept: Bool { !running && !noSelection && (queuePaused || history.queue.isEmpty) }
+
     @discardableResult
     func chooseConcept(_ concept:WorkflowConcept?, in document:WorkflowDocument) -> Bool {
-        guard !running, history.queue.isEmpty else { return false }
+        guard canChooseConcept else { return false }
         let previous = history.chosenConcept
         if let concept {
             guard !document.reviewNeedsUpdate, let version=document.review_version,
@@ -737,6 +743,15 @@ final class CADChatState: ObservableObject {
         launch(["action": "apply", "turn": turn, "option": option.id], stoppable: false)
     }
 
+    func restoreActivity() async {
+        guard !running, !noSelection, placement == nil, progress.activity == nil,
+              let trace = history.traceID else { return }
+        let key = history.key
+        guard let activity = try? await GoalMCP().chatProgress(key),
+              !Task.isCancelled, !running, history.key == key, history.traceID == trace else { return }
+        progress.activity = activity
+    }
+
     func showTrace() {
         guard let id = history.traceID,
               id.range(of: "^[a-f0-9]{32}$", options: .regularExpression) != nil else { return }
@@ -868,6 +883,11 @@ final class CADChatState: ObservableObject {
                 } else if self.error == nil && (!self.receivedDone || child.terminationReason != .exit || child.terminationStatus != 0) {
                     self.error = "Outpace stopped before finishing. Open Show trace for details."
                 }
+                if var activity = self.progress.activity, activity.state == "running" {
+                    activity.state = self.stopRequested ? "stopped" : "interrupted"
+                    activity.finished = Date().timeIntervalSince1970
+                    self.progress.activity = activity
+                }
                 if self.stopRequested || self.error != nil || self.progress.failed > 0 ||
                    (self.progress.hasPreview && self.history.options.count > 1) {
                     self.queuePaused = true
@@ -921,6 +941,11 @@ final class CADChatState: ObservableObject {
             }
         case "engineering":
             if message["recorded"] as? Bool == true { engineeringRefresh = UUID().uuidString }
+        case "activity":
+            if let value = message["activity"], let bytes = try? JSONSerialization.data(withJSONObject: value),
+               let activity = try? JSONDecoder().decode(ChatActivity.self, from: bytes) {
+                progress.activity = activity
+            }
         case "trace":
             history.traceID = message["id"] as? String
             persist()

@@ -1096,6 +1096,14 @@ def project_chat_read(request: ProjectChatRead) -> dict[str, object]:
 
 
 @server.tool()
+def project_chat_progress(request: WorkflowProject) -> dict[str, object]:
+    """Show recent public tool activity and elapsed timestamps for this project's latest chat."""
+    from .chat_progress import read_progress
+
+    return read_progress(request)
+
+
+@server.tool()
 def change_preview(request: Write) -> dict[str, object]:
     """Build exact STEP and GLB for a proposed source or typed change without advancing project head. Returns clashes and a signed preview."""
     return preview(request)

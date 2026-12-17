@@ -23,6 +23,7 @@ from .delivery import signed_bytes
 from .packages import verified_manifest
 from .project_intent import Name
 from .revisions import Branch, Conflict, Missing, Project
+from .use_scene import UseScene
 from .validation import Strict
 
 MAX_ATTACHMENT = 8 * 1024 * 1024
@@ -102,6 +103,7 @@ class ConceptDiagram(Strict):
     action: Annotated[str, Field(min_length=1, max_length=140)]
     test: Annotated[str, Field(min_length=1, max_length=140)]
     principle: Principle
+    view: UseScene | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class Concept(Strict):
@@ -160,6 +162,9 @@ class DesignDecision(Strict):
         default_factory=list, max_length=1
     )
 
+    views: list[UseScene] | None = Field(
+        default=None, min_length=1, max_length=2, exclude_if=lambda v: v is None
+    )
     principles: list[Principle] | None = Field(
         default=None,
         min_length=1,
@@ -178,6 +183,8 @@ class DesignDecision(Strict):
 
     @model_validator(mode="after")
     def check_principles(self):
+        if self.views is not None and len(self.views) != 1 + len(self.alternatives):
+            raise ValueError("Give one use view per choice")
         if self.principles is not None and len(self.principles) != 1 + len(self.alternatives):
             raise ValueError("Give one sketch principle per choice")
         if self.diagrams is not None and len(self.diagrams) != 1 + len(self.alternatives):

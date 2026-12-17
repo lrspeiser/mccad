@@ -151,6 +151,28 @@ async def exercise(args):
         command=str(args.app / "Contents/MacOS/McCAD"), args=["--mcp"], env=env
     )
     key = {"project": "kitchen", "branch": "main"}
+    comparison = example()
+    if args.copy_review:
+        # Only the review is copied. The live app never receives selection commands.
+        if args.with_cad:
+            raise ValueError("Synthetic CAD can only be linked to the built-in example")
+        source = StdioServerParameters(command=params.command, args=["--mcp"])
+        async with stdio_client(source) as channels, ClientSession(*channels) as reader:
+            await reader.initialize()
+            response = await reader.call_tool(
+                "workflow_read", {"request": {"project": args.copy_review, "branch": "main"}}
+            )
+            if response.isError:
+                raise ValueError(response.content[0].text[:300])
+            document = response.structuredContent or json.loads(response.content[0].text)
+            comparison = document["review"]
+            if (
+                not comparison
+                or len(comparison["concepts"]) != 2
+                or document["review_brief_version"] != document["brief_version"]
+            ):
+                raise ValueError("Select a project with a current two-option review")
+    first, second = (c["id"] for c in comparison["concepts"])
     async with stdio_client(params) as io, ClientSession(*io) as client:
         await client.initialize()
 
@@ -165,8 +187,13 @@ async def exercise(args):
             "Design a kitchen can opener.\n\nKeep a wet rim engaged.\nTry cans up to 100 mm across."
         )
         doc = await call("workflow_save_notes", expected_version=0, notes=notes)
+        if args.copy_review:
+            # Reproduce a new pair on top of an earlier, unrelated CAD preview.
+            await call("workflow_save_review", expected_version=doc["version"], review=example())
+            prior = await call("change_preview", key="previous", source=fixture("handle"))
+            doc = await call("workflow_link_evidence", handle=prior["handle"], concept="handle")
         review = await call(
-            "workflow_save_review", expected_version=doc["version"], review=example()
+            "workflow_save_review", expected_version=doc["version"], review=comparison
         )
         linked = {}
         for concept in ("handle", "wheel") if args.with_cad else ():
@@ -190,17 +217,22 @@ async def exercise(args):
                 await asyncio.sleep(0.3)
             else:
                 raise RuntimeError(str(live.content)[:350])
-            for name in ["environment", "options", "design", "second"]:
-                section = "design" if name == "second" else name
+            original = await call("project_chat_read")
+            for name in ["environment", "options", "design", "second", "pressFirst", "pressSecond"]:
+                section = "design" if name in ("second", "pressFirst", "pressSecond") else name
                 extra = (
                     {
-                        "concept": "wheel" if name == "second" else "handle",
+                        "concept": second if name in ("second", "pressSecond") else first,
                         "review_version": review["review_version"],
                     }
                     if section == "design"
                     else {}
                 )
-                packet = await call("workflow_focus", panel=section, **extra)
+                if name.startswith("press"):
+                    # Reopen Options. The isolated native test user presses the named button.
+                    packet = await call("workflow_focus", panel="options")
+                else:
+                    packet = await call("workflow_focus", panel=section, **extra)
                 for _ in range(100):
                     await asyncio.sleep(0.25)
                     if (dest / (name + ".png")).exists():
@@ -225,13 +257,16 @@ async def exercise(args):
                 result = await call("viewer_design_preview", section=section, image=True)
                 if section == "design":
                     assert result["chosen"] == extra["concept"]
+                    if name != "pressSecond":
+                        assert (await call("project_chat_read")) == original
+                        assert record.structuredContent["viewport"]["panel"] == "design"
                     if linked:
                         assert result["linked_run"] == linked[extra["concept"]]
                         assert record.structuredContent.get("run") == linked[extra["concept"]]
                     else:
                         assert "linked_run" not in result
+                        assert not record.structuredContent.get("run")
                 if section == "environment":
-                    original = await call("project_chat_read")
                     assert original["queued_count"] == 1
                     for choice in ("Reduce hand effort", "Hold a wet rim"):
                         preview = await call("viewer_design_preview", choice=choice, show=True)
@@ -267,6 +302,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--with-cad", action="store_true", help="Build and link two isolated part previews over MCP"
+    )
+    parser.add_argument(
+        "--copy-review",
+        metavar="PROJECT",
+        help="Read a two-option review over MCP and test both selections in an isolated workspace with a paused message",
     )
     parser.add_argument("app", type=Path)
     parser.add_argument("host", type=Path)

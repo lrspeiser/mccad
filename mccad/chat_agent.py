@@ -5,6 +5,9 @@ from .goal_chat import GUIDANCE
 from .goal_chat import LABELS as GOAL_LABELS
 from .operating_context import LABELS as DISCOVERY_LABELS
 from .operating_context import PROMPT as DISCOVERY_PROMPT
+from .use_scene import SCENE_GUIDE
+
+REVIEW_VIEWS = " Include diagram.view for each concept." + SCENE_GUIDE
 
 LABELS = {
     **EXTRA_LABELS,
@@ -120,6 +123,7 @@ def instructions(request):
                 "specific physical action, matching principle and matched test. Compare tradeoffs against "
                 "the goals. Label assumptions in summary. Put verification needs in release_blockers "
                 "instead of questioning the user. Set questions to an empty list. No CAD this turn."
+                + REVIEW_VIEWS
             )
         if request.context.chosen_concept:
             brief += "Develop the selected concept ID " + request.context.chosen_concept + ". "
@@ -257,10 +261,11 @@ def instructions(request):
             "When a major decision cannot wait, read the workflow, save brief updates and use "
             "clarify_design once for that choice. Give one recommended answer and one distinct alternative. "
             "For each, write a short label followed by an em dash and the consequence in use. "
-            "Include distinct diagrams showing the object in use at the important interface for each "
-            "choice. Use a consistent viewpoint. Label only key features. Mark the moving or changed "
-            "part with an action arrow. If a principle sketch suffices supply principles instead. "
-            "Use no assumed measurements. Do not repeat the card in prose. "
+            "For clarify_design supply views, one per choice, suggestion first. Use diagrams "
+            "only if a section or flat outline explains more. For comparisons include diagram.view "
+            "for each concept."
+            + SCENE_GUIDE
+            + "Use no assumed measurements. Do not repeat the card in prose. "
             "Never work past a constraint that can eliminate the design. Use resolve_design_question "
             "only when the latest user message explicitly answers that question. Preserve the user's "
             "exact requirements and do not describe drafts with pending decisions as ready. "

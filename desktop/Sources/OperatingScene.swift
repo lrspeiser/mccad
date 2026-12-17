@@ -48,8 +48,28 @@ struct OperatingScene: View {
         .overlay { RoundedRectangle(cornerRadius:14).stroke(plate) }
     }
 
+    private var useView: UseScene? {
+        if let view = choice?.view ?? report.view {return view}
+        let job = report.job.lowercased()
+        if job.contains("handheld"), job.contains("opener"), job.contains("can"),
+           job.contains("household"), report.steps.joined().lowercased().contains("squeeze") {
+            return .opener(.setting)
+        }
+        return nil
+    }
+
     private var overview: some View {
         VStack(spacing: 0) {
+            if let view = useView {
+                InUsePicture(scene:view).padding(8)
+            } else {
+                schematic
+            }
+            if !compact { steps }
+        }
+    }
+
+    private var schematic: some View {
             Canvas { c, size in
                 let ratio = size.width / 720
                 c.scaleBy(x: ratio, y: ratio)
@@ -61,15 +81,17 @@ struct OperatingScene: View {
                 }
                 if field || report.scene == "clearance" { passage(&c) } else { process(&c) }
             }.aspectRatio(720/224, contentMode: .fit)
-            if !compact { HStack(alignment:.center,spacing:4) {
+    }
+
+    private var steps: some View {
+            HStack(alignment:.center,spacing:4) {
                 ForEach(Array(report.steps.enumerated()),id:\.offset) { index, label in
                     if index>0 { Image(systemName:"arrow.right").font(.caption).foregroundStyle(.secondary) }
                     Text(label).font(.callout.weight(.medium)).multilineTextAlignment(.center)
                         .lineLimit(2).frame(maxWidth:.infinity)
                         .foregroundStyle(focus == index+1 ? teal : Color.primary)
                 }
-            }.padding(.vertical,10).background(plate.opacity(0.38)) }
-        }
+            }.padding(.vertical,10).background(plate.opacity(0.38))
         .accessibilityElement(children:.combine)
         .accessibilityLabel(([report.job] + report.steps + report.limits.map { $0.label + " " + $0.value(units) }).joined(separator:", "))
     }

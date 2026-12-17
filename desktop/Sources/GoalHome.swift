@@ -102,6 +102,16 @@ actor GoalMCP {
     try send(["jsonrpc": "2.0", "method": "notifications/initialized"])
   }
 
+  func chatProgress(_ project: CADProjectKey) throws -> ChatActivity? {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("project_chat_progress", ["request": [
+      "project": project.project, "branch": project.branch
+    ]])
+    guard let activity = result["activity"] else { return nil }
+    return try JSONDecoder().decode(ChatActivity.self, from: JSONSerialization.data(withJSONObject: activity))
+  }
+
   func attachReference(project:String, branch:String, name:String, bytes:Data) throws -> JSONObject {
     defer { close() }
     try launch(["--mcp"])

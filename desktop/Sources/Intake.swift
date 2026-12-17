@@ -39,6 +39,7 @@ struct DesignStart:View {
     let concepts:[WorkflowConcept]
     let enabled:Bool
     let reason:String?
+    let choose:((WorkflowConcept)->Void)?
     let start,back:()->Void
 
     var body:some View {
@@ -75,12 +76,17 @@ struct DesignStart:View {
                         .font(.callout).foregroundStyle(.secondary)
                     HStack(alignment:.top) {
                         ForEach(Array(concepts.prefix(2))) { item in
-                            VStack {
-                                if let d=item.diagram,d.principle != "other" {
-                                    PrincipleSketch(principle:d.principle)
-                                }
-                                Text(item.name).font(.headline)
-                            }.frame(maxWidth:.infinity)
+                            Button { choose?(item) } label: {
+                                VStack {
+                                    if let view=item.useView {
+                                        InUsePicture(scene:view)
+                                    } else if let d=item.diagram,d.principle != "other" {
+                                        PrincipleSketch(principle:d.principle)
+                                    }
+                                    Label(item.name,systemImage:"arrow.right.circle").font(.headline)
+                                        .foregroundStyle(OutpacePalette.teal)
+                                }.frame(maxWidth:.infinity).contentShape(Rectangle())
+                            }.buttonStyle(.plain).disabled(choose == nil)
                         }
                     }
                 }
@@ -151,6 +157,8 @@ struct ChatGuide:View {
                 }
             } else if chat.intakeTask == .draft {
                 card("Design · Building the first preview",chat.progress.milestone ?? "I’ll show the geometry here as it’s built. You can queue changes below.") {}
+            } else if chat.progress.activity != nil && !chat.progress.savedBrief {
+                EmptyView()
             } else if let milestone=chat.progress.milestone {
                 card("In progress",milestone) {
                     if chat.progress.savedBrief {Button("Review brief"){open(.brief)}}
@@ -161,6 +169,11 @@ struct ChatGuide:View {
             }
         } else if !history.queue.isEmpty {
             EmptyView()
+        } else if let choice=history.chosen(in:doc),visibleRun == nil,!doc.evidence.isEmpty {
+            card("Design · "+choice.name,"Selected concept. Review the design before generating its CAD.") {
+                Button("Open Design"){open(.model)}
+                Button("Compare again"){open(.concepts)}
+            }
         } else if let option=history.pendingOption(viewing:visibleRun) ?? history.pendingOption(viewing:nil) {
             let note = history.questions?.first != nil ? "An open question needs your answer before Apply." :
                 (option.ready ? "Inspect the preview or tell me what to change." : "Review outstanding checks or tell me what to change.")

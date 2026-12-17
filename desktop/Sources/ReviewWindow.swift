@@ -696,9 +696,15 @@ struct ReviewWindow: View {
             $0.id == study?.checkpoint?.id && $0.projectID == key.project && $0.branch == key.branch
                 && $0.isFlowLayout && study?.base == chat.history.revision
         }
-        state.showProject(key, item: preview ?? item ?? checkpoint)
-        filter = ""
         workflow.open(key)
+        // A saved concept without CAD must not reopen another option's mesh.
+        if let selected = chat.history.chosen(in:workflow.document) {
+            state.showProject(key, item:linkedItem(selected.id))
+            showSituation = false
+        } else {
+            state.showProject(key, item:preview ?? item ?? checkpoint)
+        }
+        filter = ""
         reviewingHistory = false
         historyBuild = nil
         historyError = nil
@@ -766,7 +772,7 @@ struct ReviewWindow: View {
                              chat.adoptedPicture(revision: rev, label: label, detail: detail)
                              displayRevision(rev, historical: false)
                          }, ask: prepareChat, generate: generate, canGenerate: canGenerate,
-                         situation: situation, previewChoice: operatingCustom.isEmpty ? operatingPick : operatingCustom,
+                         canChooseDesign:canChooseDesign, situation: situation, previewChoice: operatingCustom.isEmpty ? operatingPick : operatingCustom,
                          routeExamples:routeExamples, showContext: showEnvironment,
                          showComparison: comparableStudy == nil ? nil : compareLatest,
                          choose:chooseDesign, showOptions:showOptions, options: chat.history.options,
@@ -1528,7 +1534,7 @@ struct ReviewWindow: View {
                   command.project == chat.history.project, command.branch == chat.history.key.branch,
                   command.review_version == workflow.document.review_version,
                   let concept = workflow.document.review?.concepts.first(where:{$0.id==id}),
-                  canGenerate, !workspace.drawingMode, !workflow.document.reviewNeedsUpdate else {
+                  canChooseDesign else {
                 throw ReviewError.invalid("Open the matching review in Options and finish pending edits.")
             }
             chooseDesign(concept)
@@ -1580,8 +1586,16 @@ struct ReviewWindow: View {
     private func chooseDesign(_ concept:WorkflowConcept) {
         let version=workflow.document.review_version
         workflow.refresh()
-        guard canGenerate, !workspace.drawingMode, version==workflow.document.review_version,
-              chat.chooseConcept(concept,in:workflow.document) else {return}
+        guard canChooseDesign, version == workflow.document.review_version else {
+            state.problem = workflow.document.reviewNeedsUpdate || version != workflow.document.review_version
+                ? "The comparison changed. Open Options and check the current brief before selecting."
+                : "Finish the current operation before choosing a design."
+            return
+        }
+        guard chat.chooseConcept(concept,in:workflow.document) else {
+            state.problem = chat.error ?? "The option is no longer available. Check the current comparison."
+            return
+        }
         reviewingHistory=false
         showSituation=false
         workspace.panel = .design
@@ -1605,6 +1619,11 @@ struct ReviewWindow: View {
     private var showingSituation: Bool {
         guard let situation, !workspace.drawingMode, state.comparison == nil else { return false }
         return showSituation ?? (situation.answer == nil && (state.active == nil || state.active?.isFlowLayout == true))
+    }
+    private var canChooseDesign: Bool {
+        chat.canChooseConcept && !workflow.busy && !reviewingHistory && standaloneResult == nil &&
+        workspace.page == .design && workflow.key == chat.history.key && state.operation == nil &&
+        !workspace.drawingMode && !workflow.document.reviewNeedsUpdate && workflow.document.review_version != nil
     }
     private var canGenerate: Bool {
         !chat.running && chat.history.queue.isEmpty && !workflow.busy && !chat.noSelection &&
@@ -1684,7 +1703,9 @@ struct ReviewWindow: View {
             DesignStart(board:earlyDecisions,choice:chosen,goal:chat.history.intakeGoal(workflow.document),
                         concepts:workflow.document.review?.concepts ?? [],
                         enabled:canGenerate && chat.draft.isEmpty,
-                        reason:chat.draft.isEmpty ? nil : "Send or clear your chat draft before starting.",
+                        reason:!chat.history.queue.isEmpty ? "Your selection stays saved. Review queued messages in Chat before starting CAD." :
+                            (chat.draft.isEmpty ? nil : "Send or clear your chat draft before starting."),
+                        choose:canChooseDesign ? chooseDesign : nil,
                         start:{startIntake(.draft)},back:{
                             if workflow.document.review != nil {showOptions()} else {showEnvironment()}
                         })
@@ -1741,8 +1762,25 @@ struct ReviewWindow: View {
                 VStack(alignment:.leading,spacing:16) {
                     Text("Concept · CAD pending").font(.caption.bold()).foregroundStyle(OutpacePalette.teal)
                     ConceptSummary(concept:chosen,item:nil)
-                    Button("Generate CAD",systemImage:"cube") {generate(.build,chosen.buildRequest)}
-                        .buttonStyle(.borderedProminent).disabled(!canGenerate)
+                    if !chat.history.queue.isEmpty {
+                        Label("Your choice is saved. Resume to send the queued message, or edit it to keep it as a draft before generating CAD.",systemImage:"pause.circle")
+                            .fixedSize(horizontal:false,vertical:true)
+                        ChatQueueBar(chat:chat,expanded:true)
+                    }
+                    if let situation, situation.brief_version != workflow.document.brief_version {
+                        Label("The environment review predates this brief. Check it before generating CAD.",systemImage:"clock")
+                            .foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)
+                        if canGenerate {
+                            Button("Recheck environment",systemImage:"arrow.clockwise",action:discoverEnvironment)
+                                .buttonStyle(.borderedProminent)
+                        } else {
+                            Button("Review environment",systemImage:"map",action:showEnvironment)
+                        }
+                    } else if chat.history.queue.isEmpty {
+                        Button("Generate CAD",systemImage:"cube") {generate(.build,chosen.buildRequest)}
+                            .buttonStyle(.borderedProminent).disabled(!canGenerate)
+                    }
+                    Button("Compare options",systemImage:"square.on.square",action:showOptions)
                 }.padding(22).frame(maxWidth:650,alignment:.leading)
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         } else if !workspace.drawingMode, let study = visibleStudy {
@@ -1784,7 +1822,7 @@ struct ReviewWindow: View {
                                 return
                             }
                             generate(.build,text)
-                        }, canGenerate:canGenerate)
+                        }, canChoose:canChooseDesign, canGenerate:canGenerate)
                         .id(study.run + String(workflow.document.review_version ?? 0))
                 }
             }
@@ -1796,8 +1834,27 @@ struct ReviewWindow: View {
     @ViewBuilder private var optionCanvas:some View {
         if let review=workflow.document.review, !review.concepts.isEmpty {
             ScrollView {
+                if workflow.document.reviewNeedsUpdate {
+                    Label("These options use an earlier brief. Refresh the comparison to choose a design.",systemImage:"clock")
+                        .foregroundStyle(.orange).padding(.top,12)
+                    if !chat.history.queue.isEmpty { ChatQueueBar(chat:chat,expanded:true) }
+                    if let situation, situation.brief_version != workflow.document.brief_version {
+                        Button("Review environment",action:showEnvironment)
+                    } else {
+                        Button("Refresh comparison") {
+                            generate(.compare,"Check the current brief and save an updated comparison. Leave changes in preview.")
+                        }.disabled(!canGenerate)
+                    }
+                } else if !canChooseDesign {
+                    Label(chat.running ? "Waiting for Chat to finish before you can select a design." :
+                        "Finish the current operation to select a design.",systemImage:"clock")
+                        .foregroundStyle(.secondary).padding(.top,12)
+                } else if !chat.history.queue.isEmpty {
+                    Label("Select a design now. Your queued message will stay paused.",systemImage:"pause.circle")
+                        .foregroundStyle(OutpacePalette.teal).padding(.top,12)
+                }
                 ConceptGallery(review:review,selected:chosen?.id,
-                    canChoose:canGenerate && !workflow.document.reviewNeedsUpdate,
+                    canChoose:canChooseDesign,
                     model:linkedItem,choose:chooseDesign)
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         } else if !chat.history.options.isEmpty {

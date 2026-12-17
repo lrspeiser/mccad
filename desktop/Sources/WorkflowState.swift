@@ -65,6 +65,7 @@ struct WorkflowConcept: Decodable, Identifiable {
     let name: String
     struct Diagram: Decodable {
         let constraint, action, test, principle: String
+        var view: UseScene? = nil
     }
     var diagram: Diagram? = nil
     let approach: String

@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 from .design_workflow import workflow_read
 from .packages import save
 from .project_pdf import _read_pages
+from .use_scene import SCENE_GUIDE, UseScene
 from .validation import Strict
 
 LABELS = {
@@ -48,6 +49,13 @@ Call present_operating_context exactly once successfully. Stop there. No part pr
 simulation, modes assumed on the user's behalf, or edits. The decision card is the answer."""
 
 
+PROMPT += (
+    " Include report.view for the actual surroundings and interfaces before designing. "
+    "Supply each choice.view when the operating situation changes. Show only the use "
+    "conditions and external constraints. Leave proposals for the comparison." + SCENE_GUIDE
+)
+
+
 class Limit(Strict):
     label: str = Field(min_length=1, max_length=48)
     kind: Literal["height", "width", "diameter", "target_height", "slope", "other"]
@@ -73,6 +81,7 @@ class Limit(Strict):
 
 
 class Choice(Strict):
+    view: UseScene | None = Field(default=None, exclude_if=lambda v: v is None)
     label: str = Field(min_length=1, max_length=55)
     consequence: str = Field(min_length=1, max_length=150)
     route: Literal["crossing", "detour", "both"] | None = None
@@ -80,6 +89,7 @@ class Choice(Strict):
 
 
 class Situation(Strict):
+    view: UseScene | None = Field(default=None, exclude_if=lambda v: v is None)
     setting: str | None = Field(default=None, max_length=320, exclude_if=lambda v: v is None)
     interfaces: list[Annotated[str, Field(min_length=1, max_length=90)]] = Field(
         default_factory=list, max_length=6, exclude_if=lambda v: not v

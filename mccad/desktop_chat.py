@@ -166,6 +166,9 @@ def emit(event, **payload):
                 brief_status=option.get("brief_checks", {}).get("status"),
                 issues=option.get("issues"),
             )
+        if event != "trace" and trace.activity.dirty:
+            print(json.dumps({"event": "activity", "activity": trace.activity.snapshot}), flush=True)
+            trace.activity.dirty = False
     print(json.dumps({"event": event, **payload}, allow_nan=False), flush=True)
 
 

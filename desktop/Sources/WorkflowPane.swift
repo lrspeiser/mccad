@@ -57,6 +57,7 @@ struct WorkflowPane: View {
     let ask: (String) -> Void
     let generate: (GoalTask,String) -> Void
     let canGenerate: Bool
+    let canChooseDesign: Bool
     let situation: OperatingReview?
     let previewChoice: String?
     let routeExamples: RouteExamples?
@@ -329,8 +330,14 @@ struct WorkflowPane: View {
                 if let clashes=linked.interference_count {Text("\(clashes) overlaps")}
             } else {
                 Label("Concept · no current CAD",systemImage:"lightbulb").foregroundStyle(.secondary)
-                Button("Generate CAD",systemImage:"cube") { generate(.build,selected.buildRequest) }
-                    .buttonStyle(.borderedProminent).disabled(!canGenerate)
+                if let situation, situation.brief_version != doc.brief_version {
+                    Button("Review environment",systemImage:"map",action:showContext)
+                } else if !chat.history.queue.isEmpty {
+                    Text("Review the queued message in Chat before generating CAD.").font(.caption)
+                } else {
+                    Button("Generate CAD",systemImage:"cube") { generate(.build,selected.buildRequest) }
+                        .buttonStyle(.borderedProminent).disabled(!canGenerate)
+                }
             }
             ConceptDetail(concept:selected)
         } else if let current {
@@ -404,14 +411,17 @@ struct WorkflowPane: View {
             }
             ForEach(concepts) { concept in
                 let chosen=chat.history.chosen(in:workflow.document)?.id == concept.id
-                VStack(alignment:.leading,spacing:6) {
-                    Text(concept.name).font(.callout.bold())
-                    Text(concept.diagram?.action ?? concept.approach).font(.callout)
-                    Button(chosen ? "Open design":"Select design",systemImage:chosen ? "checkmark.circle.fill":"cube") {
-                        choose(concept)
-                    }.controlSize(.small).disabled(!canGenerate || workflow.document.reviewNeedsUpdate)
-                }.padding(10).frame(maxWidth:.infinity,alignment:.leading)
-                    .background((chosen ? OutpacePalette.teal : Color.secondary).opacity(0.1),in:RoundedRectangle(cornerRadius:9))
+                Button { choose(concept) } label: {
+                    VStack(alignment:.leading,spacing:6) {
+                        Text(concept.name).font(.callout.bold())
+                        Text(concept.diagram?.action ?? concept.approach).font(.callout)
+                        Label(chosen ? "Open design":"Select design",systemImage:chosen ? "checkmark.circle.fill":"arrow.right.circle")
+                            .foregroundStyle(OutpacePalette.teal).font(.callout.bold())
+                    }.padding(10).frame(maxWidth:.infinity,alignment:.leading)
+                        .background((chosen ? OutpacePalette.teal : Color.secondary).opacity(0.1),in:RoundedRectangle(cornerRadius:9))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).disabled(!canChooseDesign)
+                    .accessibilityIdentifier("sidebar-select-"+concept.id)
             }
             ForEach(options) { option in
                 let concept = concepts.first { links[$0.id]?.run == option.id }

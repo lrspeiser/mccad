@@ -6,9 +6,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
+from .chat_progress import Activity
+
 
 class ChatTrace:
     def __init__(self, workspace, turn):
+        self.activity = Activity()
         self.id = uuid4().hex
         self.turn = turn
         self.path = Path(workspace) / "desktop" / "traces" / f"{self.id}.jsonl"
@@ -20,6 +23,7 @@ class ChatTrace:
             "event": event,
             **fields,
         }
+        self.activity.add(row)
         try:
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             with os.fdopen(

@@ -113,7 +113,7 @@ def report_item(event, emit):
         return
     tool = item.get("tool")
     if event["type"] == "item.started":
-        emit("tool_start", tool=tool)
+        emit("tool_start", tool=tool, call_id=item.get("id"))
         label = (LABELS | PLACEMENT_LABELS | DISCOVERY_LABELS).get(tool, "Running an Outpace tool")
         if tool == "swerve_draft":
             phase = (
@@ -128,7 +128,7 @@ def report_item(event, emit):
             )
         emit("status", text=label)
     elif event["type"] == "item.completed":
-        emit("tool_finish", tool=tool, outcome=item.get("status"))
+        emit("tool_finish", tool=tool, call_id=item.get("id"), outcome=item.get("status"))
         result = item.get("result") or {}
         if item.get("status") == "failed":
             detail = (item.get("error") or {}).get("message") or next(
@@ -233,7 +233,9 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
                         active_tools += 1
                     elif event["type"] == "item.completed":
                         active_tools = max(active_tools - 1, 0)
-                if event["type"] == "turn.completed":
+                if event["type"] == "turn.started":
+                    emit("status", text="Waiting for model response")
+                elif event["type"] == "turn.completed":
                     complete = True
                 elif event["type"] == "error":
                     emit("provider_error", text=str(event.get("message", ""))[:600])

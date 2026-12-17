@@ -148,6 +148,10 @@ def test_chat_options_apply_and_reopen(tmp_path, monkeypatch):
     assert all(row["turn"] == turn for row in rows)
     assert any(row["event"] == "tool_finish" and row["tool"] == "plate_preview" for row in rows)
     assert "Design an" not in trace.read_text()
+    updates = [event["activity"] for event in events if event["event"] == "activity"]
+    assert updates[-1]["state"] == "done"
+    assert any(step["state"] == "running" for update in updates for step in update["steps"])
+    assert "Design an" not in json.dumps(updates)
     options = [event["option"] for event in events if event["event"] == "option"]
     assert [option["label"] for option in options] == ["8 mm plate", "10 mm plate"]
     assert all(option["ready"] for option in options)
