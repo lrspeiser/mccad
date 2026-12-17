@@ -14782,6 +14782,33 @@
             "maxItems": 1,
             "title": "Alternatives",
             "type": "array"
+          },
+          "principles": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "lever",
+                    "rotation",
+                    "slide",
+                    "clamp",
+                    "flow",
+                    "layers",
+                    "other"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional sketch for each choice, suggestion first. Use other when none applies.",
+            "title": "Principles"
           }
         },
         "required": [

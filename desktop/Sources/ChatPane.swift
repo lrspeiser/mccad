@@ -80,6 +80,9 @@ struct CADChatPane: View {
                         Button("View comparison", systemImage:"rectangle.split.2x1", action:compareLayouts)
                             .buttonStyle(.borderedProminent).accessibilityIdentifier("compare-layouts")
                     }
+                    if ChatDecisions(chat.history,workflow.document) != nil {
+                        Button("Options",systemImage:"square.on.square") {openProjectSection(.concepts)}
+                    }
                     if compareLayouts == nil, chat.history.options.isEmpty, let count = workflow.document.review?.concepts.count, count > 0 {
                         Button("Options (\(count))",systemImage:"square.on.square") {
                             openProjectSection(.concepts)
@@ -95,7 +98,7 @@ struct CADChatPane: View {
                            !chat.running && chat.error == nil {
                             Text(placementMode
                                  ? "Ask about this STEP file or select a part to inspect it. Use Move to preview and check placement changes."
-                                 : "What should your design accomplish? Start with Goal Based Design to rank priorities, or describe the change here.")
+                                 : "What should your design accomplish? Use Edit goals to rank priorities, or describe the change here.")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
                         ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
@@ -254,10 +257,10 @@ struct CADChatPane: View {
             if !placementMode {
                 HStack {
                     Button {goalArea = .goals} label:{
-                        Label(chat.history.proposedGoals == nil ? "Goal Based Design" : "Review proposed goals",systemImage:"target")
+                        Label(chat.history.proposedGoals == nil ? "Edit goals" : "Review proposed goals",systemImage:"target")
                     }.buttonStyle(.link)
                     Spacer()
-                    Button {goalArea = .options} label:{Image(systemName:"rectangle.split.2x1")}.help("Compare options")
+                    Button {openProjectSection(.concepts)} label:{Image(systemName:"rectangle.split.2x1")}.help("Compare options")
                     Button {goalArea = .pages} label:{Image(systemName:"pencil.tip")}.help("Mark up a drawing or page")
                     Button {goalArea = .test} label:{Image(systemName:"checkmark.shield")}.help("Run a test")
                     Button {goalArea = .output} label:{Image(systemName:"shippingbox")}.help("Deliverables")

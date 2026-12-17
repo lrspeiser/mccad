@@ -358,6 +358,9 @@ struct ReviewWindow: View {
                 workflow.refresh()
                 if comparing && !discovering && chat.history.operatingReview?.answer != nil {
                     showOptions()
+                } else if earlyDecisions?.current != nil, !workspace.drawingMode,
+                          workspace.panel == .files || workspace.panel == .design || workspace.panel == nil {
+                    showEnvironment()
                 }
                 discovering = false
                 comparing = false
@@ -606,7 +609,7 @@ struct ReviewWindow: View {
                                 activity: workflow.document.activity ?? [],
                                 workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
                                 compareLayouts: comparableStudy == nil ? nil : compareLatest, openAssembly: chooseCAD,
-                                environment: situation == nil ? nil : showEnvironment, chooseConcept:chooseDesign)
+                                environment: situation == nil && earlyDecisions == nil ? nil : showEnvironment, chooseConcept:chooseDesign)
                         .frame(width: 340)
                 }
             }
@@ -1413,6 +1416,29 @@ struct ReviewWindow: View {
         }
     }
 
+    private var earlyDecisions:ChatDecisions? {
+        guard workspace.page == .design, !chat.noSelection, !reviewingHistory, standaloneResult == nil,
+              workflow.key == chat.history.key, state.comparison == nil, state.active == nil else { return nil }
+        return ChatDecisions(chat.history,workflow.document)
+    }
+
+    private func answerDecision(_ row:ChatDecisions.Decision,_ index:Int) {
+        workflow.refresh()
+        guard canGenerate, !workspace.drawingMode, earlyDecisions?.current == row,
+              row.choices.indices.contains(index), chat.draft.isEmpty else {return}
+        let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
+        let model = provider == .codex ? sketchModel : chat.planModel
+        let value=row.choices[index].response
+        if row.structured {
+            guard chat.history.questions?.first?.prompt==row.question else {return}
+            chat.setQuestionAnswer(CADQuestionAnswer(choice:.custom,custom:value),at:0)
+            chat.submitDesignAnswers(provider:provider,model:model)
+        } else {
+            chat.draft=value
+            chat.send(provider:provider,model:model,viewing:nil)
+        }
+    }
+
     private var situation: OperatingReview? {
         guard !reviewingHistory, standaloneResult == nil, workspace.page == .design,
               !chat.noSelection, workflow.key == chat.history.key else {return nil}
@@ -1597,6 +1623,17 @@ struct ReviewWindow: View {
                           picked:$operatingPick,custom:$operatingCustom,overview:$fieldOverview,
                           examples:routeExamples,displayed:state.displayedDiagram)
                 .id(report.question + String(report.brief_version))
+        } else if !workspace.drawingMode, let board=earlyDecisions,
+                  workspace.panel == .environment || workspace.panel == .options {
+            ScrollView {
+                DecisionBoard(board:board,environment:workspace.panel == .environment,
+                    canSend:canGenerate && chat.draft.isEmpty,
+                    switchPanel:workspace.panel == .environment ? showOptions : showEnvironment,
+                    submit:answerDecision)
+                    .id(workspace.panel)
+                if chat.running {ProgressView(chat.status ?? "Reading your choice…")}
+                else if !chat.draft.isEmpty {Text("Send or clear your chat draft before sending a choice.").font(.callout)}
+            }.frame(maxWidth:.infinity,maxHeight:.infinity)
         } else if !workspace.drawingMode, workspace.panel == .environment, situation == nil {
             ContentUnavailableView {
                 Label("Where will it be used?",systemImage:"map")

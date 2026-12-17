@@ -1,0 +1,58 @@
+"""An isolated test user's input for native Outpace. All design operations go through the app."""
+
+import asyncio
+import json
+import os
+import sys
+from pathlib import Path
+
+from mcp.server.fastmcp import FastMCP
+
+server = FastMCP("Outpace test user")
+host = None
+lock = asyncio.Lock()
+
+
+async def packet(**args):
+    global host
+    async with lock:
+        if host is None:
+            root = Path(sys.argv[1]).resolve()
+            app = Path(sys.argv[2]).resolve()
+            env = {
+                **os.environ,
+                "MCCAD_OUT": str(root / "workspace"),
+                "MCCAD_STUDIO_DIR": str(root / "studio"),
+                "OUTPACE_TEST_EXECUTABLE": str(app / "Contents/MacOS/McCAD"),
+            }
+            host = await asyncio.create_subprocess_exec(
+                str(root / "test"),
+                "--test-user",
+                str(root),
+                env=env,
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                limit=2**20,
+            )
+        host.stdin.write((json.dumps(args) + "\n").encode())
+        await host.stdin.drain()
+        while line := await host.stdout.readline():
+            if line.startswith(b"OUTPACE_REPLY "):
+                return json.loads(line.split(b" ", 1)[1])
+        raise RuntimeError("Outpace test window closed")
+
+
+@server.tool()
+async def user_message(text: str, answer: str | None = None) -> dict:
+    """Type a user message in CAD Chat or answer the exact pending question."""
+    return await packet(text=text, answer=answer)
+
+
+@server.tool()
+async def user_view(capture: str | None = None, show: bool = False) -> dict:
+    """Get native UI status and optionally capture the app canvas in the test folder."""
+    return await packet(capture=capture, show=show)
+
+
+if __name__ == "__main__":
+    server.run()

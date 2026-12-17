@@ -27,9 +27,35 @@ import SceneKit
         return nil
     }
 
+    static func checkChatChoices() {
+        var conversation=CADChatHistory()
+        var doc=WorkflowDocument()
+        conversation.messages=[
+            CADChatMessage(role:"user",text:"Build a folding stand."),
+            CADChatMessage(role:"assistant",text:"How should it move?\n\n- **Fold (recommended)** — saves space.\n- **Slide** — stays level."),
+            CADChatMessage(role:"user",text:"Slide — stays level."),
+            CADChatMessage(role:"assistant",text:"What base?\n- **Mounted** — stable.\n- **Portable** — easy to carry.")
+        ]
+        let first=ChatDecisions(conversation,doc)!
+        precondition(first.answered.count==1 && first.answered[0].selection==1 && !first.isCanOpener)
+        precondition(first.current?.question=="What base?" && first.current?.selection==nil)
+        precondition(ChatDecisions.parse("Parts\n- Wheel\n- Knob")==nil)
+        precondition(ChatDecisions.parse("Why?\n- A\n- B")==nil)
+        doc.decision=CADDesignQuestion(prompt:"Which support?",suggestion:"Pivot — compact",
+            alternatives:["Clamp — fixed"],principles:["lever","clamp"])
+        let pending=ChatDecisions(conversation,doc)!
+        precondition(pending.items.count==2 && pending.current?.structured==true)
+        precondition(pending.current?.choices.last?.drawing=="clamp")
+        precondition(pending.current?.choices.first?.recommended==true && pending.current?.selection==nil)
+        precondition(ChatDecisions.parse(doc.decision!.text)?.choices.count==2)
+        conversation.revision="rev"
+        precondition(ChatDecisions(conversation,doc)==nil)
+    }
+
     static func check() async throws {
         let dest=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
         precondition(AppPaths.workspace.standardizedFileURL == dest.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
+        checkChatChoices()
         let key=CADProjectKey(project:"kitchen")
         let workflow=WorkflowState()
         workflow.open(key)

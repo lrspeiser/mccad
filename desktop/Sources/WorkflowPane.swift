@@ -205,6 +205,13 @@ struct WorkflowPane: View {
                     }
                 }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
                 EnvironmentLimits(report:situation,units:units)
+            } else if let board=ChatDecisions(chat.history,workflow.document) {
+                DecisionRail(board:board)
+                Button("Compare options",systemImage:"square.on.square",action:showOptions)
+                Button("Check environment",systemImage:"map") {
+                    generate(.discover,"Check operating conditions and limits before we design.")
+                }.disabled(!canGenerate || board.current != nil)
+                    .help("Answer the current question before requesting a deeper review.")
             } else {
                 Text(chat.history.goalBrief?.mission ?? "Describe who uses it, where and what it needs to work with.")
                     .fixedSize(horizontal:false,vertical:true)
@@ -357,7 +364,15 @@ struct WorkflowPane: View {
             $0.destination == .concepts && $0.run.map { !optionRuns.contains($0) && !linkedRuns.contains($0) } == true
         }
         return VStack(alignment: .leading, spacing: 12) {
-            if let showComparison {
+            if let board=ChatDecisions(chat.history,workflow.document) {
+                DecisionRail(board:board)
+                Button("See environment",systemImage:"map",action:showContext)
+                if board.current == nil {
+                    Button("Generate comparisons") {
+                        generate(.compare,"Compare distinct designs using our confirmed decisions. Save the tradeoffs and tests in Options.")
+                    }.disabled(!canGenerate)
+                }
+            } else if let showComparison {
                 Button("View comparison",systemImage:"rectangle.split.2x1",action:showComparison)
                     .buttonStyle(.borderedProminent)
             } else if let situation, situation.answer == nil {

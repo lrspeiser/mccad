@@ -164,3 +164,51 @@ def test_selection_requires_a_current_concept(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError):
         workflow_focus(WorkflowFocus(**args))
+
+
+def test_early_visual_decision_uses_pinned_brief_and_explicit_answer(tmp_path, monkeypatch):
+    import asyncio
+    import json
+
+    from mccad.chat_tools import profile
+    from mccad.design_workflow import WorkflowDecision, workflow_decision
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    project = "press"
+    turn = tmp_path / "turn"
+    turn.mkdir()
+    (turn / "context.json").write_text(json.dumps({"project": project}))
+    question = {
+        "prompt": "How should it move?",
+        "suggestion": "Pivot — short travel",
+        "alternatives": ["Slide — straight travel"],
+        "principles": ["lever", "slide"],
+    }
+    target = WorkflowProject(project=project)
+    with pytest.raises(ValueError, match="draft"):
+        workflow_decision(WorkflowDecision(project=project, question=question))
+
+    async def exercise():
+        server = profile(turn)
+
+        async def ask():
+            return await server.call_tool("clarify_design", {"questions": [question]})
+
+        with pytest.raises(Exception, match="Read the current"):
+            await ask()
+        await server.call_tool("read_project_workflow", {})
+        workflow_save_notes(WorkflowNotes(project=project, notes="New brief", expected_version=0))
+        with pytest.raises(Exception, match="current brief"):
+            await ask()
+        await server.call_tool("read_project_workflow", {})
+        await ask()
+        assert workflow_read(target)["decision"] == question
+        assert not workflow_read(target)["evidence"]
+        with pytest.raises(Exception, match="changed"):
+            await ask()
+
+    asyncio.run(exercise())
+    result = workflow_decision(
+        WorkflowDecision(project=project, expected_prompt=question["prompt"], answer="Slide")
+    )
+    assert result["decision"] is None and result["decision_answers"][-1]["answer"] == "Slide"

@@ -29,32 +29,43 @@ import AppKit
             _ = NSApplication.shared
             NSApp.setActivationPolicy(.prohibited)
             let summary:AnyView
-            switch section {
-            case "environment":
-                guard let report=history.operatingReview ?? OperatingReview.legacy(history,doc) else {
-                    throw ReviewError.invalid("Check the environment first.")
+            if ["environment","options"].contains(section),let board=ChatDecisions(history,doc) {
+                result["text"]=board.copyText
+                result["presentation"]="chat_decisions"
+                result["confirmed"]=board.answered.compactMap { row in row.selection.map {row.choices[$0].title} }
+                if let row=board.current {
+                    result["question"]=row.question
+                    result["choices"]=row.choices.map(\.title)
                 }
-                result["stale"]=report.brief_version != doc.brief_version
-                result["text"]=report.copied(.preferred)
-                summary=AnyView(VStack(alignment:.leading,spacing:16) {
-                    EnvironmentDescription(report:report)
-                    OperatingScene(report:report)
-                    EnvironmentLimits(report:report,units:.preferred)
-                }.frame(width:540))
-            case "options":
-                guard let review=doc.review else { throw ReviewError.invalid("Generate a comparison first.") }
-                result["text"]=([review.summary]+review.concepts.map(\.copied)).joined(separator:"\n\n")
-                summary=AnyView(ConceptGallery(review:review,selected:history.chosen(in:doc)?.id,
-                    canChoose:!doc.reviewNeedsUpdate,model:{_ in nil},choose:nil).frame(width:880))
-            case "design":
-                let id=input.concept ?? history.chosen(in:doc)?.id
-                guard !doc.reviewNeedsUpdate, let concept=doc.review?.concepts.first(where:{$0.id==id}) else {
-                    throw ReviewError.invalid("Select a design from the current comparison.")
+                summary=AnyView(DecisionBoard(board:board,environment:section=="environment").frame(width:760))
+            } else {
+                switch section {
+                case "environment":
+                    guard let report=history.operatingReview ?? OperatingReview.legacy(history,doc) else {
+                        throw ReviewError.invalid("Check the environment first.")
+                    }
+                    result["stale"]=report.brief_version != doc.brief_version
+                    result["text"]=report.copied(.preferred)
+                    summary=AnyView(VStack(alignment:.leading,spacing:16) {
+                        EnvironmentDescription(report:report)
+                        OperatingScene(report:report)
+                        EnvironmentLimits(report:report,units:.preferred)
+                    }.frame(width:540))
+                case "options":
+                    guard let review=doc.review else { throw ReviewError.invalid("Generate a comparison first.") }
+                    result["text"]=([review.summary]+review.concepts.map(\.copied)).joined(separator:"\n\n")
+                    summary=AnyView(ConceptGallery(review:review,selected:history.chosen(in:doc)?.id,
+                        canChoose:!doc.reviewNeedsUpdate,model:{_ in nil},choose:nil).frame(width:880))
+                case "design":
+                    let id=input.concept ?? history.chosen(in:doc)?.id
+                    guard !doc.reviewNeedsUpdate, let concept=doc.review?.concepts.first(where:{$0.id==id}) else {
+                        throw ReviewError.invalid("Select a design from the current comparison.")
+                    }
+                    result["text"]=concept.copied
+                    if let item=doc.evidence[concept.id],item.review_version==doc.review_version { result["linked_run"]=item.run }
+                    summary=AnyView(ConceptDetail(concept:concept).frame(width:560))
+                default: throw ReviewError.invalid("Unknown summary.")
                 }
-                result["text"]=concept.copied
-                if let item=doc.evidence[concept.id],item.review_version==doc.review_version { result["linked_run"]=item.run }
-                summary=AnyView(ConceptDetail(concept:concept).frame(width:560))
-            default: throw ReviewError.invalid("Unknown summary.")
             }
             if input.image {
                 let view=VStack(alignment:.leading,spacing:15) {

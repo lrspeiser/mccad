@@ -98,6 +98,7 @@ struct CADDesignQuestion: Codable, Equatable {
     let prompt: String
     let suggestion: String
     let alternatives: [String]
+    var principles: [String]? = nil
 
     var alternative: String? {
         alternatives.first {

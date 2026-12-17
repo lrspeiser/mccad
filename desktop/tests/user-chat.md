@@ -1,0 +1,15 @@
+# Test a new design through native CAD Chat
+
+Run this from the project root on macOS with the project Python environment active.
+
+    bash desktop/prepare-user-mcp.sh /Applications/Outpace.app /tmp/outpace-user-$$
+
+Start the printed command as a local stdio MCP server. Its first argument after the script is the test folder. Reuse that folder to resume the same session after closing its test window. The single test host uses the checkout's SwiftUI controls and the installed engine. Match the source to the installed version. No app is installed or restarted.
+
+1. Call **user_view** with **show** set to true to bring the isolated window forward. Check the returned project, message count and running state before sending a new message.
+2. Call **user_message** with **text** set to exactly the user's words. This is a real ChatGPT via Codex turn on the signed-in subscription. It can consume plan usage. The helper has no Apply action.
+3. Poll **user_view** for turn completion. Set **capture** to a short filename stem to save a screenshot in the test folder. When available, SceneKit's 3D view is saved separately with a -cad suffix. A macOS window capture can omit GPU layers.
+4. To read a transcript or check results, connect to the installed Outpace executable with the --mcp argument, MCCAD_OUT set to the test folder's workspace subfolder and MCCAD_STUDIO_DIR to its studio subfolder. Use **project_chat_read**, **project_timeline** or **workflow_read** for the returned project on main. Verify the same active project with **viewer_context** before focusing a panel.
+5. For a structured question only, set **answer** to its exact prompt and **text** to the user's answer. For ordinary chat questions send just **text**. When someone is interacting with the window, check for an intervening reply before sending anything.
+
+This workspace is separate from the regular Files list. The window stays visible when the client disconnects. Close it after the last turn. Use one client for a test folder at a time.

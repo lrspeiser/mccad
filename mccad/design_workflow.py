@@ -92,13 +92,16 @@ class Failure(Strict):
     consequence: Literal["low", "medium", "high"]
 
 
+Principle = Literal["lever", "rotation", "slide", "clamp", "flow", "layers", "other"]
+
+
 class ConceptDiagram(Strict):
     """One constraint, the physical change and the consequence to test."""
 
     constraint: Annotated[str, Field(min_length=1, max_length=140)]
     action: Annotated[str, Field(min_length=1, max_length=140)]
     test: Annotated[str, Field(min_length=1, max_length=140)]
-    principle: Literal["lever", "rotation", "slide", "clamp", "flow", "layers", "other"]
+    principle: Principle
 
 
 class Concept(Strict):
@@ -144,6 +147,20 @@ class DesignDecision(Strict):
         default_factory=list, max_length=1
     )
 
+    principles: list[Principle] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2,
+        exclude_if=lambda value: value is None,
+        description="Optional sketch for each choice, suggestion first. Use other when none applies.",
+    )
+
+    @model_validator(mode="after")
+    def check_principles(self):
+        if self.principles is not None and len(self.principles) != 1 + len(self.alternatives):
+            raise ValueError("Give one sketch principle per choice")
+        return self
+
 
 class WorkflowDecision(WorkflowProject):
     question: DesignDecision | None = None
@@ -152,8 +169,13 @@ class WorkflowDecision(WorkflowProject):
     answer: str | None = Field(default=None, min_length=1, max_length=2800)
 
 
-def workflow_decision(request):
-    if request.question is not None:
+def workflow_decision(request, *, planning_version=None):
+    # Only the scoped chat tool can request an early choice. Public draft
+    # questions still require a signed preview, as do questions on existing CAD.
+    if planning_version is not None:
+        if request.question is None or request.draft or request.answer or request.expected_prompt:
+            raise ValueError("Use one open question on the current brief")
+    elif request.question is not None:
         if request.draft is None or request.answer is not None:
             raise ValueError("Provide a CAD draft and one question")
         _, manifest, _, _ = verified_manifest(request.draft)
@@ -165,6 +187,10 @@ def workflow_decision(request):
     elif not request.expected_prompt or not request.answer:
         raise ValueError("Supply the current question and the user's answer")
     with store(request, write=True) as state:
+        if planning_version is not None and (
+            state["version"] != planning_version or state.get("review") or state.get("evidence")
+        ):
+            raise Conflict("Read the current brief again or attach a draft for an existing design")
         current = state.get("decision")
         prompt = current["prompt"] if current else None
         if prompt != request.expected_prompt:

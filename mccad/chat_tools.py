@@ -723,18 +723,37 @@ def profile(path: Path):
     def clarify_design(
         questions: Annotated[list[DesignDecision], Field(min_length=1, max_length=1)],
     ) -> dict[str, object]:
-        """Ask the most important question after publishing inspectable draft geometry."""
+        """Ask one decision. For a new design read the workflow and ask before CAD.
+        Offer a short label and its consequence separated by an em dash for each choice.
+        On existing CAD or a sketch first publish an inspectable draft in this turn.
+        """
         receipts = [*path.glob("iteration-*.json"), *path.glob("option-*.json")]
-        if not receipts:
-            raise ValueError("Publish a CAD draft checkpoint before asking a question")
-        receipt = json.loads(max(receipts, key=lambda file: file.stat().st_mtime_ns).read_text())
+        planning_version, draft = None, None
+        if receipts:
+            receipt = json.loads(
+                max(receipts, key=lambda file: file.stat().st_mtime_ns).read_text()
+            )
+            draft = receipt["handle"]
+        else:
+            if any(
+                (
+                    context.base,
+                    context.sketch,
+                    context.viewed_run,
+                    context.goal_handle,
+                    (path / "candidate.json").exists(),
+                )
+            ):
+                raise ValueError("Publish a CAD draft checkpoint before asking a question")
+            planning_version = expected_workflow_version()
         changed = workflow_decision(
             WorkflowDecision(
                 project=context.project,
                 branch=context.branch,
                 question=questions[0],
-                draft=receipt["handle"],
-            )
+                draft=draft,
+            ),
+            planning_version=planning_version,
         )
         if workflow_pin.exists() and expected_workflow_version() == changed["version"] - 1:
             write_pin(changed)

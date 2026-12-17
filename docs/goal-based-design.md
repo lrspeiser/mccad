@@ -1,10 +1,10 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.40. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.41. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
 
 ## 1. Decide what success means
 
-Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Add reference** for a manual, sketch or photo. Choose **Check environment** to send the goals and project references to the selected model. In the chat header, choose **Goal Based Design** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
+Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Add reference** for a manual, sketch or photo. Choose **Check environment** to send the goals and project references to the selected model. In the chat header, choose **Edit goals** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
 
 Separate limits that rule out a concept from preferences. Name the test and its units next to each objective. Use the arrows to rank objectives, highest first. All required limits must pass. The ranking guides choices among feasible options.
 
@@ -17,6 +17,14 @@ Separate limits that rule out a concept from preferences. Name the test and its 
 The accepted goals stay with this local design chat. Changing them makes previous options stale. If your user can tolerate a slower recovery cycle, adjust the test before requesting new options.
 
 Use multiple lines for the setting, outcomes, tests and change requests. Long entries stay editable when a field exceeds its limit. Use the two-page copy button on a message, a limit, the full environment, ranked goals, comparisons or individual designs. Copying a chat message preserves the original Markdown and line breaks, including tables.
+
+### Explore a question from chat
+
+You can begin with a plain message in CAD Chat. When Outpace asks a design question with alternatives, **Environment** shows the goal, past replies and the open question before CAD exists. **Options** compares the alternatives and keeps earlier choices below. Use **Edit goals** to change priorities. The comparison icon in chat opens the same Options view as the sidebar.
+
+Click a card to preview your answer. **Send choice** submits it in CAD Chat and uses the selected account. You can also type a different answer in chat. A suggestion stays unselected until you choose it. Copy a question or the whole sequence with the copy buttons.
+
+These early illustrations show a principle or interface. They supply no dimensions or proof of fit. For example, a handheld opener can show the wheels at the rim before the rim profile is measured. Other choices can show a principle sketch or an icon. A structured environment review or CAD comparison takes precedence when available.
 
 ### Review the operating environment
 

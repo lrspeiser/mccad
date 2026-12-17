@@ -106,6 +106,8 @@ Resolve named occurrences, exact subshapes and native design datums with `geomet
 
 For the active project and branch, use `viewer_design_preview` with `section` set to `environment`, `options` or `design` for the corresponding text summary. Set `image` to true for a PNG. Use the options result to get the exact concept IDs and review version. Calling the preview tool alone leaves the selection unchanged.
 
+Before a structured review, the two visual sections can return `presentation=chat_decisions` with the open question, its choices and any matching answers. An exported diagram is read-only. The choice labels in these early cards are answers for chat, not CAD concept IDs. For testing, see the [isolated native chat guide](../desktop/tests/user-chat.md).
+
 To select an option, call `workflow_focus` with `panel` set to `design`, `concept` set to the ID and the matching `review_version`. Check the command receipt with `viewer_context`. This opens Design and remembers the selection without generating or applying CAD. An earlier review cannot select an option after the brief changes. The legacy `brief` panel opens Environment.
 
 

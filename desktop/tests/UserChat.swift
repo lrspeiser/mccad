@@ -1,0 +1,118 @@
+// Opt-in test host for the desktop chat. Run only in a disposable workspace.
+// Child actions delegate to the installed app including its own scoped MCP server.
+import AppKit
+import SwiftUI
+import SceneKit
+
+@main @MainActor enum UserChat {
+    static func main() {
+        guard CommandLine.arguments.dropFirst().first == "--test-user" else {
+            let app = ProcessInfo.processInfo.environment["OUTPACE_TEST_EXECUTABLE"]!
+            let args = ([app] + CommandLine.arguments.dropFirst()).map { strdup($0) } + [nil]
+            args.withUnsafeBufferPointer { _ = execv(app,$0.baseAddress!) }
+            exit(2)
+        }
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+        Task {
+            do { try await run() }
+            catch { print("Failed",error);exit(1) }
+        }
+        NSApp.run()
+    }
+    static func partView(_ root:NSView) -> PartView? {
+        if let view=root as? PartView,view.scene != nil {return view}
+        for child in root.subviews {
+            if let view=partView(child) {return view}
+        }
+        return nil
+    }
+    static var displayed=false
+    static var heldWindow:NSWindow?
+    static var currentChat:CADChatState?
+    static func run() async throws {
+        let output=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
+        precondition(AppPaths.workspace.standardizedFileURL == output.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
+        let chat=CADChatState()
+        let workspace=OutpaceWorkspace()
+        workspace.page = .design
+        let win=NSWindow(contentRect:NSRect(x:-4000,y:-4000,width:1420,height:925),styleMask:[.borderless],backing:.buffered,defer:false)
+        let host=NSHostingView(rootView: ReviewWindow(chat:chat,workspace:workspace)
+            .frame(width:1420,height:925).environment(\.colorScheme,.dark).tint(OutpacePalette.teal))
+        win.appearance=NSAppearance(named:.darkAqua)
+        win.contentView=host
+        win.orderBack(nil)
+        heldWindow=win
+        currentChat=chat
+        win.isReleasedWhenClosed=false
+        NotificationCenter.default.addObserver(forName:NSWindow.willCloseNotification,object:win,queue:.main) { _ in
+            Task { @MainActor in
+                if currentChat?.running == true { return }
+                _=currentChat?.saveDraft()
+                exit(0)
+            }
+        }
+        try await Task.sleep(nanoseconds:900_000_000)
+        while let line=await Task.detached(operation:{readLine()}).value {
+            let input=try JSONSerialization.jsonObject(with:Data(line.utf8)) as! JSONObject
+            var result:JSONObject=[:]
+            if input["show"] as? Bool == true {
+                if !displayed {
+                    displayed=true
+                    NSApp.setActivationPolicy(.accessory)
+                    win.styleMask=[.titled,.closable,.miniaturizable,.resizable]
+                    win.title="Outpace — Live MCP test · Isolated workspace"
+                    host.rootView=ReviewWindow(chat:chat,workspace:workspace)
+                        .frame(width:nil,height:nil).environment(\.colorScheme,.dark).tint(OutpacePalette.teal)
+                    let frame=NSScreen.main?.visibleFrame ?? NSRect(x:0,y:0,width:1420,height:925)
+                    win.setContentSize(NSSize(width:min(frame.width-24,1420),height:min(frame.height-60,925)))
+                    win.center()
+                }
+                win.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps:true)
+                result["visible"]=win.isVisible
+            }
+            if let text=input["text"] as? String {
+                if chat.running || !chat.draft.isEmpty || !chat.history.queue.isEmpty {
+                    result["rejected"]="Busy or draft present"
+                } else if let prompt=input["answer"] as? String {
+                    if chat.history.questions?.first?.prompt == prompt {
+                        chat.setQuestionAnswer(CADQuestionAnswer(choice:.custom,custom:text),at:0)
+                        chat.submitDesignAnswers(provider:.codex,model:"")
+                    } else { result["rejected"]="Question changed" }
+                } else {
+                    chat.draft=text
+                    chat.send(provider:.codex,model:"",viewing:chat.history.viewedRun)
+                }
+            }
+            if let name=input["capture"] as? String, name.range(of:"^[a-z0-9_-]{1,48}$",options:.regularExpression) != nil {
+                host.layoutSubtreeIfNeeded()
+                if let bmp=host.bitmapImageRepForCachingDisplay(in:host.bounds) {
+                    host.cacheDisplay(in:host.bounds,to:bmp)
+                    try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+".png"))
+                }
+                if let view=partView(host),let tiff=view.snapshot().tiffRepresentation,let bmp=NSBitmapImageRep(data:tiff) {
+                    try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+"-cad.png"))
+                }
+            }
+            result["project"]=chat.history.project
+            result["running"]=chat.running
+            result["status"]=chat.status
+            result["error"]=chat.error
+            result["turn"]=chat.history.turn
+            result["question"]=chat.history.questionText
+            result["messages"]=chat.history.messages.count
+            result["completed"]=chat.progress.completed
+            result["failed"]=chat.progress.failed
+            result["visible"]=displayed && win.isVisible
+            result["panel"]=workspace.panel?.id
+            result["options"]=chat.history.options.count
+            result["applied"]=chat.history.applied
+            result["revision"]=chat.history.revision
+            let bytes=try JSONSerialization.data(withJSONObject:result)
+            print("OUTPACE_REPLY "+String(decoding:bytes,as:UTF8.self))
+            fflush(stdout)
+        }
+        if !displayed {exit(0)}
+    }
+}
