@@ -183,6 +183,10 @@ def test_early_visual_decision_uses_pinned_brief_and_explicit_answer(tmp_path, m
         "suggestion": "Pivot — short travel",
         "alternatives": ["Slide — straight travel"],
         "principles": ["lever", "slide"],
+        "diagrams": [
+            [{"shape": "line", "xyxy": [15, 30, 90, 60], "tone": "part", "label": "Arm"}],
+            [{"shape": "arrow", "xyxy": [30, 40, 78, 40], "tone": "action", "label": "Slide"}],
+        ],
     }
     target = WorkflowProject(project=project)
     with pytest.raises(ValueError, match="draft"):
@@ -212,3 +216,19 @@ def test_early_visual_decision_uses_pinned_brief_and_explicit_answer(tmp_path, m
         WorkflowDecision(project=project, expected_prompt=question["prompt"], answer="Slide")
     )
     assert result["decision"] is None and result["decision_answers"][-1]["answer"] == "Slide"
+
+
+def test_choice_sketches_are_bounded_and_ordered():
+    from pydantic import ValidationError
+
+    from mccad.design_workflow import DesignDecision
+
+    basic = {"prompt": "Where?", "suggestion": "Upper", "alternatives": ["Lower"]}
+    for bad in (
+        [[{"shape": "line", "xyxy": [1, 2, 3, 4]}]],
+        [[{"shape": "line", "xyxy": [1, 2, 3, 101]}]] * 2,
+        [[{"shape": "html", "xyxy": [0, 0, 80, 80]}]] * 2,
+        [[{"shape": "box", "xyxy": [0, 0, 90, 90]}] * 15] * 2,
+    ):
+        with pytest.raises(ValidationError):
+            DesignDecision(**basic, diagrams=bad)

@@ -14809,6 +14809,29 @@
             "default": null,
             "description": "Optional sketch for each choice, suggestion first. Use other when none applies.",
             "title": "Principles"
+          },
+          "diagrams": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "$ref": "#/components/schemas/SketchMark"
+                  },
+                  "maxItems": 14,
+                  "minItems": 1,
+                  "type": "array"
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional distinct conceptual views, suggestion first. Group marks by choice. Never use a sketch as measurement evidence.",
+            "title": "Diagrams"
           }
         },
         "required": [
@@ -30351,6 +30374,56 @@
           "strokes"
         ],
         "title": "SketchInput",
+        "type": "object"
+      },
+      "SketchMark": {
+        "additionalProperties": false,
+        "description": "One schematic element. Coordinates are percentages of a 300 by 164 canvas, origin top left.",
+        "properties": {
+          "shape": {
+            "enum": [
+              "box",
+              "ellipse",
+              "line",
+              "arrow"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "xyxy": {
+            "description": "Opposite corners or endpoints as [x1,y1,x2,y2].",
+            "items": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Xyxy",
+            "type": "array"
+          },
+          "tone": {
+            "default": "part",
+            "enum": [
+              "interface",
+              "part",
+              "action"
+            ],
+            "title": "Tone",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 22,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shape",
+          "xyxy"
+        ],
+        "title": "SketchMark",
         "type": "object"
       },
       "SketchRef": {

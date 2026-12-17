@@ -48,6 +48,18 @@ import SceneKit
         precondition(pending.current?.choices.last?.drawing=="clamp")
         precondition(pending.current?.choices.first?.recommended==true && pending.current?.selection==nil)
         precondition(ChatDecisions.parse(doc.decision!.text)?.choices.count==2)
+        let marks = [
+            CADDesignQuestion.Mark(shape:"box",tone:"part",label:"Rail",xyxy:[10,72,90,90]),
+            CADDesignQuestion.Mark(shape:"box",tone:"interface",label:"Pad",xyxy:[20,38,45,72]),
+            CADDesignQuestion.Mark(shape:"arrow",tone:"action",label:"Move",xyxy:[45,56,85,56])
+        ]
+        doc.decision?.diagrams=[marks,Array(marks.reversed())]
+        let illustrated=ChatDecisions(conversation,doc)!
+        precondition(illustrated.current?.choices.first?.marks==marks)
+        let renderer=ImageRenderer(content:MarkDiagram(marks:marks).frame(width:300,height:164))
+        precondition(renderer.cgImage?.width==300)
+        precondition(UseSketch.match("Household cans") == .household)
+        precondition(UseSketch.match("Household and commercial cans") == .commercial)
         conversation.revision="rev"
         precondition(ChatDecisions(conversation,doc)==nil)
     }

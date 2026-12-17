@@ -7,6 +7,7 @@ struct ChatDecisions: Equatable {
         let title, detail, response:String
         let recommended:Bool
         let drawing:String?
+        var marks:[CADDesignQuestion.Mark]?
         init(_ raw:String, recommended:Bool=false, drawing:String?=nil) {
             let clean=ChatDecisions.clean(raw)
             let mark=" (recommended)"
@@ -53,6 +54,15 @@ struct ChatDecisions: Equatable {
             items.contains {$0.question.localizedCaseInsensitiveContains("can opener")}
     }
 
+    static func structured(_ question:CADDesignQuestion)->Decision {
+        let choices=([question.suggestion]+question.alternatives).enumerated().map { i,value in
+            var item=Choice(value,recommended:i==0,drawing:question.principles.flatMap {$0.indices.contains(i) ? $0[i] : nil})
+            item.marks=question.diagrams.flatMap {$0.indices.contains(i) ? $0[i] : nil}
+            return item
+        }
+        return Decision(question:question.prompt,choices:choices,structured:true)
+    }
+
     static func clean(_ line:String)->String {
         line.replacingOccurrences(of:"**",with:"").trimmingCharacters(in:.whitespacesAndNewlines)
     }
@@ -90,17 +100,14 @@ struct ChatDecisions: Equatable {
                 if let i=results.indices.last,results[i].response==nil {
                     results[i].response=message.text
                 }
-            } else if message.role=="assistant",let parsed=Self.parse(message.text) {
+            } else if message.role=="assistant",let parsed=message.decision.map(Self.structured) ?? Self.parse(message.text) {
                 if results.last?.response==nil && !results.isEmpty {results.removeLast()}
                 results.append(parsed)
             }
         }
         if let q=doc.decision ?? history.questions?.first {
             if results.last?.response==nil && !results.isEmpty {results.removeLast()}
-            let choices=([q.suggestion]+q.alternatives).enumerated().map {i,value in
-                Choice(value,recommended:i==0,drawing:q.principles.flatMap {$0.indices.contains(i) ? $0[i] : nil})
-            }
-            results.append(Decision(question:q.prompt,choices:choices,structured:true))
+            results.append(Self.structured(q))
         }
         guard !results.isEmpty else {return nil}
         let lines=doc.notes.components(separatedBy:.newlines).map(Self.clean).filter{!$0.isEmpty}

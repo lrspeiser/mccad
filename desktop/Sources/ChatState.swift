@@ -7,10 +7,11 @@ struct CADChatMessage: Codable, Identifiable {
     let role: String
     var text: String
     var sketch: String?
+    var decision: CADDesignQuestion?
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -99,6 +100,11 @@ struct CADDesignQuestion: Codable, Equatable {
     let suggestion: String
     let alternatives: [String]
     var principles: [String]? = nil
+    struct Mark: Codable, Equatable {
+        let shape, tone, label: String
+        let xyxy: [Int]
+    }
+    var diagrams: [[Mark]]? = nil
 
     var alternative: String? {
         alternatives.first {
@@ -589,7 +595,7 @@ final class CADChatState: ObservableObject {
         }
         var messages = history.messages
         if answering, let questionText = history.questionText {
-            messages.append(CADChatMessage(role: "assistant", text: questionText))
+            messages.append(CADChatMessage(role: "assistant", text: questionText, decision: history.questions?.first))
         }
         let recent = messages.filter { $0.iteration == nil }.suffix(6).map {
             ["role": $0.role, "content": String($0.text.prefix(800))]

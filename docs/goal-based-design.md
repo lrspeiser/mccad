@@ -1,6 +1,6 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.41. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.42. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
 
 ## 1. Decide what success means
 
@@ -24,7 +24,7 @@ You can begin with a plain message in CAD Chat. When Outpace asks a design quest
 
 Click a card to preview your answer. **Send choice** submits it in CAD Chat and uses the selected account. You can also type a different answer in chat. A suggestion stays unselected until you choose it. Copy a question or the whole sequence with the copy buttons.
 
-These early illustrations show a principle or interface. They supply no dimensions or proof of fit. For example, a handheld opener can show the wheels at the rim before the rim profile is measured. Other choices can show a principle sketch or an icon. A structured environment review or CAD comparison takes precedence when available.
+These early illustrations show a principle or interface. They supply no dimensions or proof of fit. For example, a handheld opener can show the wheels at the rim before the rim profile is measured. Other choices can show a principle sketch, a labeled diagram or an icon. A model can illustrate a proposed interaction using boxes, ellipses, lines, arrows and short labels. Outpace draws these locally. A structured environment review or CAD comparison takes precedence when available.
 
 ### Review the operating environment
 

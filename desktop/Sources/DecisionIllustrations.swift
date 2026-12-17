@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Local, qualitative diagrams. Never interpret chat as drawing instructions or dimensions.
 enum UseSketch: String {
-    case oneCan, manyCans, handheld, counter, cutter, tab, rim
+    case oneCan, manyCans, household, commercial, handheld, counter, cutter, tab, rim
 
     static func match(_ text:String) -> UseSketch? {
         let s=text.lowercased()
@@ -10,6 +10,8 @@ enum UseSketch: String {
         if s.contains("handheld") || s.contains("hand-held") {return .handheld}
         if s.contains("pull-tab") || s.contains("pull tab") || s.contains("ring tab") {return .tab}
         if s.contains("traditional") || s.contains("sealed lid") {return .cutter}
+        if s.contains("commercial") || s.contains("food-service") {return .commercial}
+        if s.contains("household") {return .household}
         if s.contains("range") || s.contains("multiple sizes") || s.contains("several sizes") {return .manyCans}
         if s.contains("one standard") || s.contains("one size") || s.contains("single size") {return .oneCan}
         return nil
@@ -92,6 +94,27 @@ private struct DiagramPen {
     }
     func render(_ kind:UseSketch) {
         switch kind {
+        case .household,.commercial:
+            let large=kind == .commercial
+            let shift:CGFloat=large ? 2 : 42
+            if large {
+                can(224,35,56,100,rim:gold)
+                line(281,35,294,35,gold,1,true)
+                line(281,135,294,135,gold,1,true)
+                arrow(289,85,289,35,gold)
+                arrow(289,85,289,135,gold)
+                label("Extra clearance",222,9,gold)
+            }
+            can(shift+145,76,38,63,rim:teal)
+            can(shift+81,91,29,50,rim:teal)
+            can(shift+29,108,21,35,rim:teal)
+            if !large {
+                label("Household range",145,26,white)
+                line(shift+10,46,shift+10,81,blue,1,true)
+                line(shift+182,46,shift+182,64,blue,1,true)
+                arrow(shift+99,46,shift+10,46,teal)
+                arrow(shift+99,46,shift+182,46,teal)
+            }
         case .oneCan:
             can(150,54,54,79,rim:teal)
             line(96,24,96,47,blue,1,true);line(204,24,204,47,blue,1,true)
@@ -151,13 +174,51 @@ private struct DiagramPen {
     }
 }
 
+/// The model can supply only bounded shapes and plain labels. No scripts, URLs or markup.
+struct MarkDiagram:View {
+    let marks:[CADDesignQuestion.Mark]
+    var body:some View {
+        Canvas { context,size in
+            let scale=min(size.width/300,size.height/164)
+            context.translateBy(x:(size.width-300*scale)/2,y:(size.height-164*scale)/2)
+            context.scaleBy(x:scale,y:scale)
+            let pen=DiagramPen(context:context)
+            for mark in marks.prefix(14) {
+                guard mark.xyxy.count==4,mark.xyxy.allSatisfy({(0...100).contains($0)}) else {continue}
+                let q=mark.xyxy.map { CGFloat($0) / 100 }
+                let x=10+280*q[0],y=9+146*q[1],u=10+280*q[2],v=9+146*q[3]
+                let color=mark.tone=="action" ? pen.teal : (mark.tone=="interface" ? pen.gold : pen.blue)
+                let bounds=CGRect(x:min(x,u),y:min(y,v),width:abs(x-u),height:abs(y-v))
+                switch mark.shape {
+                case "box","ellipse":
+                    let path=mark.shape=="box" ? Path(roundedRect:bounds,cornerRadius:4) : Path(ellipseIn:bounds)
+                    context.fill(path,with:.color(color.opacity(0.18)))
+                    context.stroke(path,with:.color(color),lineWidth:2)
+                case "arrow":pen.arrow(x,y,u,v,color)
+                case "line":pen.line(x,y,u,v,color,2)
+                default:continue
+                }
+                if !mark.label.isEmpty {
+                    let label=String(mark.label.prefix(22))
+                    let safe=CGFloat(label.count)*3.5+6
+                    let midX=min(300-safe,max(safe,bounds.midX))
+                    let midY=mark.shape=="line" || mark.shape=="arrow" ? max(9,bounds.midY-10) : bounds.midY
+                    pen.label(label,midX,midY,pen.white)
+                }
+            }
+        }.accessibilityLabel(marks.map(\.label).joined(separator:", "))
+    }
+}
+
 struct ChoicePicture:View {
     let choice:ChatDecisions.Choice
     let opener:Bool
     let index:Int
     var body:some View {
         Group {
-            if opener,let use=UseSketch.match(choice.title) {
+            if let marks=choice.marks, !marks.isEmpty {
+                MarkDiagram(marks:marks)
+            } else if opener,let use=UseSketch.match(choice.title) {
                 InterfaceArt(kind:use)
             } else if let principle=choice.drawing,principle != "other" {
                 PrincipleSketch(principle:principle)
@@ -171,9 +232,17 @@ struct ChoicePicture:View {
                     ("storage","cabinet"),("weight","scalemass"),("electric","bolt"),("height","arrow.up.and.down"),
                     ("wheel","gearshape"),("lever","point.topleft.down.to.point.bottomright.curvepath"),
                     ("fold","rectangle.compress.vertical"),("screen","display"),("size","ruler")]
-                let icon=kinds.first {topic.contains($0.0)}?.1 ?? "\(index+1).circle"
-                Image(systemName:icon).font(.system(size:42,weight:.light)).foregroundStyle(OutpacePalette.teal)
-                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+                if let icon=kinds.first(where:{topic.contains($0.0)})?.1 {
+                    Image(systemName:icon).font(.system(size:42,weight:.light)).foregroundStyle(OutpacePalette.teal)
+                        .frame(maxWidth:.infinity,maxHeight:.infinity)
+                } else if opener {
+                    InterfaceArt(kind:topic.contains("rim") || topic.contains("wheel") ? .rim : .cutter)
+                } else {
+                    // Never draw invented geometry when the conversation supplied none.
+                    Label(choice.title,systemImage:"bubble.left").font(.headline)
+                        .foregroundStyle(OutpacePalette.teal).multilineTextAlignment(.center)
+                        .padding(10).frame(maxWidth:.infinity,maxHeight:.infinity)
+                }
             }
         }.accessibilityLabel(choice.title)
     }
@@ -202,7 +271,7 @@ struct DecisionContext:View {
     var body:some View {
         let chosen=board.answered.compactMap {row in row.selection.map {row.choices[$0]} }
         let sketches=chosen.compactMap {UseSketch.match($0.title)}
-        if board.isCanOpener, let kind=sketches.last(where:{$0 != .oneCan && $0 != .manyCans}) ?? sketches.last {
+        if board.isCanOpener, let kind=sketches.last(where:{[.handheld,.counter,.cutter,.tab].contains($0)}) ?? sketches.last {
             DecisionSurface {
                 HStack(spacing:4) {
                     InterfaceArt(kind:kind)

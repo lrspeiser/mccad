@@ -140,6 +140,19 @@ class WorkflowEvidence(WorkflowProject):
     handle: Handle
 
 
+class SketchMark(Strict):
+    """One schematic element. Coordinates are percentages of a 300 by 164 canvas, origin top left."""
+
+    shape: Literal["box", "ellipse", "line", "arrow"]
+    xyxy: list[Annotated[int, Field(ge=0, le=100)]] = Field(
+        min_length=4,
+        max_length=4,
+        description="Opposite corners or endpoints as [x1,y1,x2,y2].",
+    )
+    tone: Literal["interface", "part", "action"] = "part"
+    label: str = Field(default="", max_length=22)
+
+
 class DesignDecision(Strict):
     prompt: Annotated[str, Field(min_length=1, max_length=280)]
     suggestion: Annotated[str, Field(min_length=1, max_length=280)]
@@ -155,10 +168,20 @@ class DesignDecision(Strict):
         description="Optional sketch for each choice, suggestion first. Use other when none applies.",
     )
 
+    diagrams: list[Annotated[list[SketchMark], Field(min_length=1, max_length=14)]] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2,
+        exclude_if=lambda value: value is None,
+        description="Optional distinct conceptual views, suggestion first. Group marks by choice. Never use a sketch as measurement evidence.",
+    )
+
     @model_validator(mode="after")
     def check_principles(self):
         if self.principles is not None and len(self.principles) != 1 + len(self.alternatives):
             raise ValueError("Give one sketch principle per choice")
+        if self.diagrams is not None and len(self.diagrams) != 1 + len(self.alternatives):
+            raise ValueError("Give one diagram per choice")
         return self
 
 
