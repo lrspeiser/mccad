@@ -136,6 +136,7 @@ from .native_motion import run as run_native_motion
 from .packages import Artifact, artifact, materialize
 from .pcb_route import eda_route
 from .picture import image_to_cad, image_trace
+from .production import ProductionRequest, project_production
 from .profiles import profile_compose
 from .project_archive import (
     CloneProject,
@@ -367,6 +368,12 @@ async def engineering_review(request: ReviewRequest) -> dict[str, object]:
 def circuit_power_budget(request: PowerCase) -> dict[str, object]:
     """Calculate a constant-current DC budget from explicit load and resistance assumptions."""
     return power_budget(request)
+
+
+@server.tool(name="project_production")
+async def compare_production(request: ProductionRequest) -> dict[str, object]:
+    """Compare make and buy scenarios at 1, 100 and 100000 assemblies. Optional occurrence filters detail only. Totals cover CAD parts in USD cents, no quotes or writes."""
+    return await asyncio.to_thread(project_production, request)
 
 
 @server.tool(name="project_parts")
@@ -1142,6 +1149,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
         viewer_highlight,
         viewer_libraries,
         viewer_open,
+        viewer_production,
         viewer_set_view,
     )
 
@@ -1151,6 +1159,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
         viewer_open,
         viewer_context,
         viewer_design_preview,
+        viewer_production,
         viewer_files,
         viewer_libraries,
         viewer_highlight,

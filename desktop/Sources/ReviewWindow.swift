@@ -249,6 +249,7 @@ struct ReviewWindow: View {
             }
             .onChange(of: workspace.panel) { _, panel in
                 if workspace.page == .design {
+                    if panel == .parts { showSituation = false; showInspector = false }
                     if panel == .environment { showSituation = true }
                     if panel == .options {
                         showSituation = false
@@ -299,7 +300,10 @@ struct ReviewWindow: View {
         .task(id: (state.active?.id ?? "") + chat.engineeringRefresh) {
             await engineering.load(state.active?.sample == false ? state.active?.id : nil)
         }
-        .task(id: pricingRun) { await parts.open(pricingRun) }
+        .task(id: pricingRun) {
+            state.productionContext = { [weak parts] run, key in parts?.snapshot(run,key) }
+            await parts.open(pricingRun)
+        }
         .onChange(of: chat.reviewedEstimate) { _, estimate in
             if let estimate, estimate.run == pricingRun { parts.show(estimate) }
         }
@@ -782,7 +786,7 @@ struct ReviewWindow: View {
                          },
                          chatBrief: chat.history.brief,
                          parts: ProjectPartsPane(parts: parts, run: pricingRun, selected: state.part,
-                                                highlight: state.highlight, askRefresh: {
+                                                highlight: selectPartRow, askRefresh: {
                                                     prepareChat("Refresh vendor prices for the CAD in view.")
                                                 }),
                          files: AnyView(projectFiles), history: historyPane,
@@ -1369,6 +1373,9 @@ struct ReviewWindow: View {
                 Text(selection).font(.caption.monospaced()).lineLimit(1)
                     .accessibilityIdentifier("selected-occurrence")
                 Spacer()
+                if workspace.panel != .parts, pricingRun != nil, state.part != nil, state.comparison == nil {
+                    Button("Make or buy") { workspace.panel = .parts }
+                }
                 Button("Inspect", systemImage: "sidebar.right") { showInspector = true }
                 Button(state.part.map(state.hidden.contains) == true ? "Show" : "Hide") { state.toggleHide() }
             } else {
@@ -1478,7 +1485,33 @@ struct ReviewWindow: View {
         return pair
     }
 
+    private func selectPartRow(_ keys: [String]) {
+        guard state.comparison == nil, !state.delta.contains(where:{$0 != 0}),
+              let key = keys.first, state.model?.names.contains(key) == true else {
+            state.highlight(keys)
+            return
+        }
+        state.highlight([])
+        state.select(key)
+    }
+
     private func handleDesignPreview(_ command: ViewerCommand) throws -> String {
+        if command.action == .production {
+            guard let run = command.run, run == pricingRun, let plan = parts.plan, plan.run == run,
+                  let key = command.occurrences?.first, state.model?.names.contains(key) == true,
+                  let part = plan.part(key), let n = command.quantity, plan.totals.contains(where:{$0.volume == n}),
+                  workspace.page == .design, !workspace.drawingMode, state.comparison == nil,
+                  !state.delta.contains(where:{$0 != 0}), state.operation == nil, panels.contains(.parts) else {
+                throw ReviewError.invalid("Open the matching CAD, finish placement edits and wait for Parts to load.")
+            }
+            if let route = command.route, route != "auto", !part.routes.contains(where:{$0.id == route}) {
+                throw ReviewError.invalid("This route is unavailable for the selected part.")
+            }
+            workspace.panel = .parts
+            parts.choose(part,n,command.route,amount:command.batch_minor)
+            selectPartRow([key])
+            return key
+        }
         workflow.refresh()
         if let id = command.concept {
             guard command.action == .workflow, command.panel == "design",
@@ -1622,7 +1655,13 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var viewport: some View {
-        if let task=chat.intakeTask,chat.running,state.active==nil,!workspace.drawingMode,
+        if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,
+           state.comparison == nil, !workspace.drawingMode {
+            ProductionView(state:parts,plan:plan,selected:state.part,model:state.model,cad:geometryViewport,
+                canDraft:canGenerate && chat.draft.isEmpty && state.active?.projectID == chat.history.project &&
+                    state.active?.branch == chat.history.key.branch && !state.delta.contains(where:{$0 != 0}),
+                draft:{ generate(.revise,$0) },publish:state.publishContext)
+        } else if let task=chat.intakeTask,chat.running,state.active==nil,!workspace.drawingMode,
            (task != .concepts || workflow.document.review == nil),
            workspace.panel == (task == .concepts ? WorkspacePanel.options : WorkspacePanel.design) {
             VStack(spacing:14) {

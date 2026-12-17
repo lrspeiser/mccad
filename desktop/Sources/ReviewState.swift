@@ -22,6 +22,7 @@ struct ProjectNameConflict: Identifiable {
 
 final class ReviewState: ObservableObject {
     weak var workspace: OutpaceWorkspace?
+    var productionContext: ((String, String?) -> JSONObject?)?
     private var designDiagram: [String:String]?
 
     func displayedDiagram(_ info:[String:String]?) {
@@ -805,6 +806,8 @@ final class ReviewState: ObservableObject {
                 "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
+            if workspace?.panel == .parts, comparison == nil, workspace?.drawingMode != true,
+               let data = productionContext?(active.id, part) { viewport["production"] = data }
             if let alternateScene { viewport["review_scene"] = alternateScene }
             if let section { viewport["section"] = section.context }
             if let comparison {
@@ -968,13 +971,13 @@ extension ReviewState {
         for (file, command) in pending.sorted(by: { $0.1.created < $1.1.created }).prefix(24) {
             if command.action == .library && library == nil { continue }
             let select = command.action == .workflow && command.concept != nil
-            if (command.action == .design_preview || select) && preview == nil { continue }
+            if (command.action == .design_preview || command.action == .production || select) && preview == nil { continue }
             var receipt: JSONObject = ["id": command.id, "action": command.action.rawValue, "status": "applied"]
             do {
                 guard command.created + 600 >= Date().timeIntervalSince1970 else {
                     throw ReviewError.invalid("This viewer command expired before the workspace opened.")
                 }
-                if command.action == .design_preview || select, let preview {
+                if command.action == .design_preview || command.action == .production || select, let preview {
                     receipt["selected"] = try preview(command)
                 } else if command.action == .library {
                     try library?(command)
@@ -1024,7 +1027,7 @@ extension ReviewState {
             return item
         }
         switch command.action {
-        case .design_preview: throw ReviewError.invalid("Design preview is unavailable.")
+        case .design_preview, .production: throw ReviewError.invalid("Design preview is unavailable.")
         case .library: throw ReviewError.invalid("Files is unavailable.")
         case .workflow:
             guard let project = command.project, let panel = command.panel.flatMap(WorkflowTab.init(panel:)),

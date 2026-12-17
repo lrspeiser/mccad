@@ -52,7 +52,7 @@ struct PanelFeed: Equatable {
         if let bill = estimate {
             let fingerprint = bill.items.map { "\($0.id)/\($0.quantity)/\($0.total_minor ?? -1)/\($0.currency ?? "")" }.joined(separator: "|")
             let digest = SHA256.hash(data: Data(fingerprint.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
-            add(.parts, bill.run + "/" + digest, "Parts updated · \(bill.items.count) lines, \(bill.unpriced_purchase_lines) unpriced")
+            add(.parts, bill.run + "/" + digest, "Parts updated · \(bill.items.count) lines, \(bill.unassigned_lines) unassigned, \(bill.unpriced_purchase_lines) purchases unpriced")
         }
     }
 

@@ -68,6 +68,7 @@ geometry_measure,available,M1,Modeling,read,APP-02 CAD-08,"Return point and surf
 reference_resolve,available,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
 tolerance_evaluate,available,M2,Analysis,artifact,CAD-08,Evaluate pinned affine tolerance stacks with exact bounds and documented process distributions.
 viewer_open,desktop_only,M1,Viewer,view,APP-02 APP-03,Show an authorized project and revision or a staged preview in an existing viewer.
+viewer_production,desktop_only,M1,Viewer,view,APP-01 APP-02,Select a CAD part and production scenario without editing CAD.
 viewer_design_preview,desktop_only,M1,Viewer,view,APP-01 APP-02,"List or preview an operating choice on the active design and export its native diagram without committing the selection."
 viewer_path_compare,desktop_only,M1,Viewer,read,APP-01 APP-02,"Compare two saved material handling concepts in a paired sphere contact simulation."
 viewer_goal_compare,desktop_only,M1,Viewer,read,APP-01 APP-02,"Compare verified flow finalists at a shared scale and show the underlying assumptions."
@@ -145,6 +146,7 @@ workflow_analyze,available,Current,Project,write,APP-03,Structure project notes 
 workflow_save_review,available,Current,Project,write,APP-03,Save structured requirements concepts and validation plans.
 workflow_link_evidence,available,Current,Project,write,APP-03,Link verified CAD evidence to a concept.
 workflow_decision,available,Current,Project,write,APP-03,Ask one question after CAD and record the user's answer.
+project_production,available,Current,Sourcing,read,BUY-02,Model make and buy routes with per-part batch costs and design changes.
 project_parts,available,Current,Sourcing,read,BUY-02,Read CAD parts and refresh exact storefront offers for a signed result.
 workflow_activity_append,available,Current,Project,write,APP-03,Link an external agent update and signed CAD to project chat.
 make_action,available,Current,Delivery,local,REL-01,Compare piece counts with requirements and export STL from a saved STEP result or occurrence.

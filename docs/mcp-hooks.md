@@ -31,7 +31,7 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised
 | Exchange and delivery | `artifact_register`, `cad_import`, `cad_export`, `cad_heal`, `cad_validate_exchange`, `assembly_review`, `assembly_match`, `artifact_read`, `artifact_manifest`, `drawing_plan`, `drawing_generate`, `fabrication_packet` | Broader surface and solid repair, artifact manifest discovery, more CAD formats, GD&T and process-specific shop packets. |
 | Assembly and motion | `four_bar_solve`, `four_bar_travel`, `assembly_edit`, `assembly_revision`, `assembly_layout`, `assembly_tree`, `assembly_solve`, `assembly_mate_plan`, `assembly_check_fit`, `assembly_sweep`, `design_motion`, `motion_case_plan`, `motion_run` | Closed-loop mates, tolerance analysis and service access. |
 | Design studies and jobs | `design_synthesize`, `study_screen`, `candidate_build`, `enclosure_sweep`, `study_define`, `study_submit`, `study_results`, `study_materialize`, `job_status`, `job_list`, `job_events`, `job_cancel`, `job_retry`, `assembly_job_start`, `assembly_job_query`, `assembly_job_cancel` | GPU meshing, remote workers, broader architecture generation and unified job queries. |
-| Catalog and procurement | `catalog_list`, `equipment_catalog`, `catalog_search`, `catalog_part_get`, `catalog_offer`, `catalog_lock`, `bom_generate`, `bom_compare`, `order_list_export`, `project_parts` | Supplier geometry retrieval, broader interface matching and account-qualified availability. |
+| Catalog and procurement | `catalog_list`, `equipment_catalog`, `catalog_search`, `catalog_part_get`, `catalog_offer`, `catalog_lock`, `bom_generate`, `bom_compare`, `order_list_export`, `project_parts`, `project_production` | Supplier geometry retrieval, broader interface matching and account-qualified availability. |
 | Materials and mass | `material_lookup`, `material_assign`, `mass_properties` | Broader materials and stock with manufacturing-process evidence. |
 | Evidence and release | `design_inspect`, `qualification_gate`, `qualification_replay`, `joint_check`, `joint_compare`, `analysis_case_plan`, `analysis_run`, `analysis_result`, `thermal_case_plan`, `thermal_run`, `thermal_result`, `evidence_add`, `evidence_read`, `release_preflight`, `issue_list`, `release_authorize`, `release_publish`, `simulation_export` | Assembly contact cases, more solver adapters and managed team release workflows. |
 | Viewer | `desktop_context`, `desktop_present`, `viewer_open`, `viewer_context`, `viewer_highlight`, `viewer_compare`, `viewer_set_view`, `viewer_measure_selection` | Persistent topology selection, broader overlays and richer comparison controls. |
@@ -116,3 +116,42 @@ Use `viewer_design_preview` with `project` and `branch` matching the active Desi
 ## Mac viewer comparison
 
 Open a pinned revision with `viewer_open`, compare two signed previews with `viewer_compare`, and inspect structured review evidence with `issue_list`. The desktop connector can highlight or isolate the occurrences tied to an issue and apply a shared camera, wireframe or section. `viewer_context` returns the active comparison and each command’s receipt. [Viewer comparison walkthrough](viewer-comparison.md)
+
+### Bring a local preview into Files
+
+Use the Outpace package's local MCP helper for a new, unapplied design created in a separate test workspace. Run it from a checkout with the project dependencies installed. Point it only at two trusted, local Outpace workspaces you control. Finish the source chat first.
+
+```sh
+python -m mccad.draft_handoff \
+  --source "/path/to/test/workspace" \
+  --destination "$HOME/Library/Application Support/McCAD/Workspace" \
+  --project design-example
+```
+
+1. Call `inspect_draft` with no arguments. Confirm the title, number of messages, preview, parts and number of iterations.
+2. Call `add_to_files` with `expected_run` from the desired option, `expected_version` from the workflow version and `expected_messages` from the message count. This copies the conversation, workflow, preview and checkpoints. Files refreshes automatically. The active project stays open and the user still controls Apply.
+3. Call `viewer_files` and `project_chat_read` on the destination app to verify the arrival. Use `project_parts` with the returned destination handle and `refresh: false` to inspect saved assignments.
+
+The helper is restricted to main-branch drafts with all previews and iterations from the current turn. It checks the source receipts and file hashes and creates destination receipts for those same files. It does not copy signing keys, account settings, traces or other projects. It refuses to overwrite existing projects or restore trashed projects. It does not support attached references, imported assemblies, flow studies, sketches or accepted revisions.
+
+## Per-part make or buy comparisons
+
+Open a CAD result in **Parts**. Click an occurrence on the assembly or select a part in the list. The isolated image uses the selected CAD mesh. The small process sketch illustrates a manufacturing idea. Select 1, 100 or 100,000 products, then choose a method. The cards show the parts subtotal per product, the selected part's cost per required piece and the batch subtotal. Each quantity starts with the lowest priced candidate for each CAD part. An unpriced selection is excluded and the subtotal is flagged as partial.
+
+**Enter cost** substitutes an all-in USD batch amount for one method and volume. Include tooling, freight and any extra units you must buy. **Reset** removes this part's choices and entered amounts for this volume. Comparisons are temporary for this CAD result in this window. Changing the model clears them. **Draft change in Chat** sends the proposed change for review using the active chat engine. The costing controls themselves do not edit CAD, update sourcing assignments, contact suppliers or place orders.
+
+Use the information button for model assumptions. Family estimates use the model's density, part name, feature operation and mass. The installed rates, processing times, setup charges, freight, tooling, minimum quantities and start delays are illustrative inputs. Confirm materials, feasibility, tooling life, supplier capacity and site-specific costs separately. Each distinct CAD part is costed independently. Repeated occurrences share a batch. The model excludes final assembly, extras, duty, taxes, inspection and qualification. A matching saved USD purchase offer uses its sales pack, minimum packs and order multiple. A stock suggestion without a listing needs a fit check and a price. Unknown material or mass leaves fabrication unpriced.
+
+* Call `project_production` with a signed `handle` from `workflow_read` evidence for offline estimates. Optional `occurrence` filters detail while preserving assembly totals. Optional `quantity` narrows the batch. `price` is per sales pack, `setup`, `tooling`, `freight` and `batch` are integer USD cents. Divide a part batch by `required` for its effective unit cost. Divide the assembly subtotal by product volume for the per-product parts cost. Check `missing` before using the result. `project_parts` still returns sourcing assignments and prices independently.
+* The project-scoped chat tool `estimate_viewed_parts` accepts the same optional `quantity` and `occurrence` filters to return offline `scenarios`. Omit both to request a vendor price refresh.
+* In the desktop app call `viewer_production` with the matching `handle`, `occurrence` and `quantity`. Omit `route` to keep the selected method. Choose one of the returned route IDs and optionally pass `batch_minor` for an entered amount. Use `route=auto` to reset that part and quantity. Read `viewer_context` with the returned command ID and check the receipt and `viewport.production` for the active selection, modeled subtotal and missing part count. These temporary overrides affect the viewer only.
+* To reproduce the UI test, run the following in a checkout with test dependencies. Use the local preview handoff above to add a draft to the test directory's new, empty workspace before running the last command. The test opens that draft through MCP, verifies each part across all volumes, exercises cost overrides and saves native screenshots in the test directory.
+
+```sh
+app=/Applications/Outpace.app
+trial="$(mktemp -d)/production"
+bash desktop/prepare-user-mcp.sh "$app" "$trial"
+mkdir "$trial/workspace"
+# Copy the draft through the handoff MCP helper using "$trial/workspace" as destination.
+python desktop/tests/production_mcp.py "$app" "$trial" PROJECT CONCEPT --focus PART_ID
+```

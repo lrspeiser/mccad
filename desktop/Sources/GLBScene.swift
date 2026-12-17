@@ -381,6 +381,33 @@ final class ReviewScene {
         return hits
     }
 
+    // Use a separate node and camera so an isolated part never changes the assembly view.
+    func partImage(_ key: String) -> NSImage? {
+        guard let source = indexed[key], let box = bounds[key], let device = MTLCreateSystemDefaultDevice() else { return nil }
+        let renderer = SCNRenderer(device:device,options:nil)
+        let isolated = SCNScene()
+        let node = source.clone()
+        node.simdTransform = source.simdWorldTransform
+        node.isHidden = false
+        isolated.rootNode.addChildNode(node)
+        let center = (box.lo + box.hi) / 2
+        let span = max(simd_length(box.hi - box.lo), 0.00001)
+        let lens = SCNNode()
+        lens.camera = SCNCamera()
+        lens.camera?.usesOrthographicProjection = true
+        lens.camera?.orthographicScale = Double(span) * 0.54
+        lens.camera?.zNear = Double(span) * 0.01
+        lens.camera?.zFar = Double(span) * 10
+        lens.simdPosition = center + simd_normalize(CameraPreset.isometric.direction) * (span * 2)
+        lens.simdLook(at:center)
+        isolated.rootNode.addChildNode(lens)
+        isolated.background.contents = NSColor(srgbRed:0.092,green:0.136,blue:0.17,alpha:1)
+        renderer.scene = isolated
+        renderer.autoenablesDefaultLighting = true
+        renderer.pointOfView = lens
+        return renderer.snapshot(atTime:0,with:CGSize(width:240,height:240),antialiasingMode:.multisampling2X)
+    }
+
     func setAssemblyColors(_ groups: [String: Int]?) {
         for name in names {
             guard let node = indexed[name], let original = node.geometry else { continue }

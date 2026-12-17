@@ -58,6 +58,18 @@ async def user_advance(
 
 
 @server.tool()
+async def user_pick(x: float, y: float) -> dict:
+    """Click the Parts canvas with normalized coordinates from the top left."""
+    return await packet(pick_x=x, pick_y=y)
+
+
+@server.tool()
+async def user_open(project: str, branch: str = "main") -> dict:
+    """Open an existing Files project in the isolated test window and select Parts."""
+    return await packet(open=project, branch=branch)
+
+
+@server.tool()
 async def user_view(capture: str | None = None, show: bool = False) -> dict:
     """Get native UI status and optionally capture the app canvas in the test folder."""
     return await packet(capture=capture, show=show)

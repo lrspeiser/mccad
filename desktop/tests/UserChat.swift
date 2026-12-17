@@ -72,7 +72,31 @@ import SceneKit
                 NSApp.activate(ignoringOtherApps:true)
                 result["visible"]=win.isVisible
             }
-            if let action=input["advance"] as? String,let task=IntakeTask(rawValue:action) {
+            if let x=input["pick_x"] as? Double, let y=input["pick_y"] as? Double {
+                if let view=partView(host), (0...1).contains(x), (0...1).contains(y),
+                   !chat.running, workspace.panel == .parts, !workspace.drawingMode {
+                    let local=NSPoint(x:x*view.bounds.width,y:(view.isFlipped ? y : 1-y)*view.bounds.height)
+                    let point=view.convert(local,to:nil)
+                    for kind:NSEvent.EventType in [.leftMouseDown,.leftMouseUp] {
+                        guard let event=NSEvent.mouseEvent(with:kind,location:point,modifierFlags:[],
+                            timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,
+                            context:nil,eventNumber:1,clickCount:1,pressure:1) else {continue}
+                        if kind == .leftMouseDown { view.mouseDown(with:event) }
+                        else { view.mouseUp(with:event) }
+                    }
+                } else { result["rejected"]="Parts canvas unavailable or point outside view" }
+            } else if let open=input["open"] as? String {
+                let key=CADProjectKey(project:open,branch:input["branch"] as? String ?? "main")
+                chat.refreshLibrary()
+                if chat.running || !chat.draft.isEmpty || !chat.history.queue.isEmpty ||
+                   !chat.projects.contains(where:{$0.id == key}) {
+                    result["rejected"]="Missing project, busy or draft present"
+                } else {
+                    workspace.page = .design
+                    chat.openProject(key)
+                    workspace.panel = .parts
+                }
+            } else if let action=input["advance"] as? String,let task=IntakeTask(rawValue:action) {
                 if input["project"] as? String != chat.history.project ||
                     (task == .draft && workspace.panel != .design) ||
                     !chat.advance(task,provider:.codex,model:"",version:input["version"] as? Int) {
@@ -95,6 +119,21 @@ import SceneKit
                 host.layoutSubtreeIfNeeded()
                 if let bmp=host.bitmapImageRepForCachingDisplay(in:host.bounds) {
                     host.cacheDisplay(in:host.bounds,to:bmp)
+                    // AppKit's cache omits the native SceneKit Metal layer.
+                    if let view=partView(host), let context=NSGraphicsContext(bitmapImageRep:bmp),
+                       let image=view.snapshot().cgImage(forProposedRect:nil,context:nil,hints:nil) {
+                        var rect=view.convert(view.bounds,to:host)
+                        if host.isFlipped { rect.origin.y=host.bounds.height-rect.maxY }
+                        let cg=context.cgContext
+                        cg.saveGState()
+                        cg.concatenate(cg.ctm.inverted())
+                        cg.scaleBy(x:CGFloat(bmp.pixelsWide)/host.bounds.width,
+                                   y:CGFloat(bmp.pixelsHigh)/host.bounds.height)
+                        cg.setBlendMode(.lighten)
+                        cg.draw(image,in:rect)
+                        cg.restoreGState()
+                        cg.flush()
+                    }
                     try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+".png"))
                 }
                 if let view=partView(host),let tiff=view.snapshot().tiffRepresentation,let bmp=NSBitmapImageRep(data:tiff) {

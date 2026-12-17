@@ -171,11 +171,14 @@ struct ViewerComparison {
 }
 
 struct ViewerCommand: Decodable {
-    enum Action: String, Decodable { case open, compare, highlight, style, workflow, library, design_preview }
+    enum Action: String, Decodable { case open, compare, highlight, style, workflow, library, design_preview, production }
     enum HighlightMode: String, Decodable { case highlight, isolate, clear }
     let id: String
     let created: Double
     let action: Action
+    let quantity: Int?
+    let route: String?
+    let batch_minor: Int?
     let operation: String?
     let version: String?
     let entry: String?

@@ -1073,8 +1073,10 @@ def profile(path: Path):
     @server.tool()
     def estimate_viewed_parts(
         run: Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")] | None = None,
+        quantity: Literal[1, 100, 100000] | None = None,
+        occurrence: str | None = None,
     ) -> dict[str, object]:
-        """Refresh the part list and pricing of the CAD open in Chat or staged this turn."""
+        """Refresh vendor pricing or use quantity and/or occurrence for offline make/buy scenarios. Batch amounts are illustrative USD cents, not quotes."""
         from .project_parts import result_parts, stored_result
 
         target = run or context.viewed_run
@@ -1084,6 +1086,12 @@ def profile(path: Path):
         result = result_parts(root, manifest, refresh=False)
         if (result["project"], manifest.get("branch", "main")) != (context.project, context.branch):
             raise ValueError("Choose an estimate from the current project and branch")
+        if quantity is not None or occurrence is not None:
+            from .production import filter_plan, production_plan
+
+            plan = production_plan(root, manifest, result["items"])
+            result["scenarios"] = filter_plan(plan, occurrence, quantity)
+            return result
         return result_parts(root, manifest, refresh=True)
 
     @server.tool()

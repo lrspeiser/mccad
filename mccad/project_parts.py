@@ -83,6 +83,8 @@ def priced_row(identifier, title, count, method, occurrences, offer=None):
             if offer["pack_qty"]
             else None,
             units_per_pack=offer["pack_qty"],
+            minimum_packs=offer.get("minimum_packs", 1),
+            pack_multiple=offer.get("pack_multiple", 1),
             unit_minor=offer["pack_price_minor"],
             currency=offer["currency"],
             basis=offer["basis"],
@@ -106,7 +108,9 @@ def generated_purchases(root, manifest, part_occurrences):
         if not sku or not url:
             continue
         purchased = {
-            "vendor": "wcp" if re.fullmatch(r"(?:WCP|KIT|BND)-[0-9]+", sku, re.IGNORECASE) else "vendor",
+            "vendor": "wcp"
+            if re.fullmatch(r"(?:WCP|KIT|BND)-[0-9]+", sku, re.IGNORECASE)
+            else "vendor",
             "sku": sku,
             "product_url": url,
             # Family takeoffs specify sales units, which can themselves contain multiple pieces.
@@ -151,7 +155,11 @@ def project_parts(request):
 
 def desktop_parts(request):
     root, manifest = stored_result(request.run)
-    return result_parts(root, manifest, request.refresh)
+    from .production import production_plan
+
+    answer = result_parts(root, manifest, request.refresh)
+    answer["production"] = production_plan(root, manifest, answer["items"])
+    return answer
 
 
 def result_parts(root, manifest, refresh):

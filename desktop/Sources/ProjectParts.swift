@@ -33,6 +33,7 @@ struct ProjectEstimate: Decodable, Equatable {
     let unpriced_purchase_lines: Int
     let unassigned_lines: Int
     let scope: String
+    let production: ProductionPlan?
 }
 
 @MainActor
@@ -40,10 +41,14 @@ final class ProjectPartsState: ObservableObject {
     @Published private(set) var estimate: ProjectEstimate?
     @Published private(set) var loading = false
     @Published private(set) var error: String?
+    @Published private(set) var plan: ProductionPlan?
+    @Published var quantity = 1
+    @Published var quotes: [Int:[String:[String:Int]]] = [:]
+    @Published var overrides: [Int:[String:String]] = [:]
     private var requestID = UUID()
 
     func show(_ answer: ProjectEstimate) {
-        requestID = UUID()
+        if let production = answer.production { plan = production }
         estimate = answer
         loading = false
         error = nil
@@ -53,7 +58,7 @@ final class ProjectPartsState: ObservableObject {
         let ticket = UUID()
         requestID = ticket
         let changed = estimate?.run != run
-        if changed { estimate = nil }
+        if changed { estimate = nil; plan = nil; quantity = 1; overrides.removeAll(); quotes.removeAll() }
         error = nil
         guard let run, let executable = Bundle.main.executableURL else {
             loading = false
@@ -81,7 +86,7 @@ final class ProjectPartsState: ObservableObject {
                 }
                 return try JSONDecoder().decode(ProjectEstimate.self, from: data)
             }.value
-            if requestID == ticket { estimate = result }
+            if requestID == ticket { show(result) }
         } catch {
             if requestID == ticket { self.error = error.localizedDescription }
         }
@@ -96,11 +101,12 @@ struct ProjectPartsPane: View {
     let highlight: ([String]) -> Void
     let askRefresh: () -> Void
     @State private var selectedItem: String?
+    @State private var showPricing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("Parts & cost").font(.headline)
+                Text("Make or buy").font(.headline)
                 Spacer()
                 if run != nil {
                     Button("Refresh in Chat", systemImage: "bubble.left", action: askRefresh)
@@ -111,34 +117,62 @@ struct ProjectPartsPane: View {
             if parts.loading { ProgressView("Updating parts and prices…").controlSize(.small) }
             if let error = parts.error { Text(error).foregroundStyle(.orange) }
             if let estimate = parts.estimate, estimate.run == run {
-                ForEach(estimate.subtotal_minor.keys.sorted(), id: \.self) { currency in
-                    if let value = estimate.subtotal_minor[currency] {
-                        Text((Double(value) / 100).formatted(.currency(code: currency)) + " priced subtotal")
-                            .font(.headline).monospacedDigit()
+                if let plan = parts.plan, plan.run == run, !plan.parts.isEmpty {
+                    Text("\(plan.parts.count) parts · estimated per product")
+                        .font(.caption).foregroundStyle(.secondary)
+                    ForEach(plan.parts) { p in
+                        let active = selected.map(p.occurrences.contains) == true
+                        let method = parts.route(p,at:parts.quantity)
+                        Button { highlight(p.occurrences) } label: {
+                            VStack(alignment:.leading,spacing:2) {
+                                HStack(spacing:4) {
+                                    Text(p.name).fontWeight(.medium)
+                                    if p.count > 1 { Text("×\(p.count)") }
+                                    Spacer(minLength:2)
+                                    if let method, let batch = parts.batch(p,method,parts.quantity) {
+                                        Text((Double(batch) / (100 * Double(parts.quantity))).formatted(.currency(code:"USD"))).monospacedDigit()
+                                    } else { Text("Open").foregroundStyle(.orange) }
+                                }
+                                Text(method?.title ?? "Check process").font(.caption2).foregroundStyle(.secondary)
+                            }.padding(.horizontal,7).padding(.vertical,4).contentShape(Rectangle())
+                            .foregroundStyle(active ? OutpacePalette.teal : Color.primary)
+                            .background(active ? OutpacePalette.teal.opacity(0.14) : Color.secondary.opacity(0.06),in:RoundedRectangle(cornerRadius:6))
+                        }.buttonStyle(.plain).accessibilityAddTraits(active ? .isSelected : [])
                     }
+                    Divider()
                 }
-                if estimate.subtotal_minor.isEmpty { Text("No priced purchase lines yet.").font(.callout) }
-                if estimate.unpriced_purchase_lines > 0 {
-                    Text("\(estimate.unpriced_purchase_lines) purchase lines need pricing").foregroundStyle(.orange)
-                }
-                if estimate.unassigned_lines > 0 {
-                    Text("\(estimate.unassigned_lines) parts need sourcing").foregroundStyle(.secondary)
-                }
-                Text(estimate.scope).foregroundStyle(.secondary).font(.caption)
-                let purchase = estimate.items.filter { $0.method == "buy" }
-                let other = estimate.items.filter { $0.method != "buy" }
-                if !purchase.isEmpty {
-                    Text("Purchasing").font(.subheadline.weight(.semibold)).padding(.top, 4)
-                    ForEach(purchase) { item in
-                        Divider()
-                        row(item)
+                DisclosureGroup("Sourcing & vendor prices",isExpanded:Binding(
+                    get:{showPricing || parts.plan?.parts.isEmpty != false},
+                    set:{showPricing = $0})) {
+                    ForEach(estimate.subtotal_minor.keys.sorted(), id: \.self) { currency in
+                        if let value = estimate.subtotal_minor[currency] {
+                            Text((Double(value) / 100).formatted(.currency(code: currency)) + " priced subtotal")
+                                .font(.headline).monospacedDigit()
+                        }
                     }
-                }
-                if !other.isEmpty {
-                    DisclosureGroup("CAD parts · \(other.count)") {
-                        ForEach(other) { item in
+                    if estimate.subtotal_minor.isEmpty { Text("No priced purchase lines yet.").font(.callout) }
+                    if estimate.unpriced_purchase_lines > 0 {
+                        Text("\(estimate.unpriced_purchase_lines) purchase lines need pricing").foregroundStyle(.orange)
+                    }
+                    if estimate.unassigned_lines > 0 {
+                        Text("\(estimate.unassigned_lines) parts need sourcing").foregroundStyle(.secondary)
+                    }
+                    Text(estimate.scope).foregroundStyle(.secondary).font(.caption)
+                    let purchase = estimate.items.filter { $0.method == "buy" }
+                    let other = estimate.items.filter { $0.method != "buy" }
+                    if !purchase.isEmpty {
+                        Text("Purchasing").font(.subheadline.weight(.semibold)).padding(.top, 4)
+                        ForEach(purchase) { item in
                             Divider()
                             row(item)
+                        }
+                    }
+                    if !other.isEmpty {
+                        DisclosureGroup("CAD parts · \(other.count)") {
+                            ForEach(other) { item in
+                                Divider()
+                                row(item)
+                            }
                         }
                     }
                 }
@@ -216,6 +250,7 @@ struct VendorFitSummary: Decodable {
         let radio_post_mm: Double
         let breaker_post_mm: Double
         let scope: String
+    let production: ProductionPlan?
     }
 
     let ground: Ground?
@@ -224,6 +259,7 @@ struct VendorFitSummary: Decodable {
     let sweep_clearance_mm: Double
     let step_verified_solids: Int?
     let scope: String
+    let production: ProductionPlan?
 }
 
 struct VendorFitPane: View {

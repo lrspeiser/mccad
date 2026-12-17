@@ -95,6 +95,36 @@ def viewer_design_preview(request: DesignPreview) -> dict[str, object]:
     return data
 
 
+class ViewerProduction(Strict):
+    handle: Handle
+    occurrence: Instance
+    quantity: Literal[1, 100, 100000]
+    route: Literal["make", "local", "offshore", "tool", "catalog", "auto"] | None = None
+    batch_minor: int | None = Field(default=None, gt=0, le=100_000_000_000)
+
+    @model_validator(mode="after")
+    def validate_batch(self):
+        if self.batch_minor is not None and self.route in (None, "auto"):
+            raise ValueError("Supply a route for the user-entered batch amount")
+        return self
+
+
+def viewer_production(request: ViewerProduction) -> dict[str, object]:
+    """Select a CAD occurrence and batch in Parts. Optional route changes this part at this volume only. Optional batch_minor is a user-entered all-in line total in USD cents. Use auto to reset this part and quantity. No edits, orders or model calls."""
+    root, manifest, view = verified_view(request.handle)
+    names, _ = _snapshot(root, manifest)
+    if names is not None and request.occurrence not in names:
+        raise ValueError("Unknown occurrence in this model")
+    return enqueue(
+        "production",
+        run=view["run"],
+        occurrences=[request.occurrence],
+        quantity=request.quantity,
+        route=request.route,
+        batch_minor=request.batch_minor,
+    )
+
+
 class ViewerHighlight(Strict):
     handle: Handle
     occurrences: list[Instance] = Field(default_factory=list, max_length=60)
