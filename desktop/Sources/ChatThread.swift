@@ -38,7 +38,10 @@ struct ChatBubble: View {
 
     var body: some View {
         VStack(alignment: mine ? .trailing : .leading, spacing: 5) {
-            Text(author).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            HStack(spacing:8) {
+                Text(author).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                CopyControl("Copy message",text:text)
+            }
             bodyText.font(.body)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)

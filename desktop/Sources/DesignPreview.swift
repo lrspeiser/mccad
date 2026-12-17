@@ -9,6 +9,7 @@ import AppKit
         let choice: String?
         let image: Bool
         let comparison: Bool?
+        let section, concept: String?
     }
     static func run() async throws {
         let input = try JSONDecoder().decode(Request.self, from: FileHandle.standardInput.readDataToEndOfFile())
@@ -19,11 +20,65 @@ import AppKit
         }
         let workflow = WorkflowState()
         workflow.open(key)
+        if let section = input.section {
+            let doc=workflow.document
+            var result: JSONObject = ["section":section,"brief_version":doc.brief_version,
+                                      "stale":doc.reviewNeedsUpdate, "concepts":doc.review?.concepts.map(\.id) ?? []]
+            if let version=doc.review_version {result["review_version"]=version}
+            if let current=history.chosen(in:doc) {result["chosen"]=current.id}
+            _ = NSApplication.shared
+            NSApp.setActivationPolicy(.prohibited)
+            let summary:AnyView
+            switch section {
+            case "environment":
+                guard let report=history.operatingReview ?? OperatingReview.legacy(history,doc) else {
+                    throw ReviewError.invalid("Check the environment first.")
+                }
+                result["stale"]=report.brief_version != doc.brief_version
+                result["text"]=report.copied(.preferred)
+                summary=AnyView(VStack(alignment:.leading,spacing:16) {
+                    EnvironmentDescription(report:report)
+                    OperatingScene(report:report)
+                    EnvironmentLimits(report:report,units:.preferred)
+                }.frame(width:540))
+            case "options":
+                guard let review=doc.review else { throw ReviewError.invalid("Generate a comparison first.") }
+                result["text"]=([review.summary]+review.concepts.map(\.copied)).joined(separator:"\n\n")
+                summary=AnyView(ConceptGallery(review:review,selected:history.chosen(in:doc)?.id,
+                    canChoose:!doc.reviewNeedsUpdate,model:{_ in nil},choose:nil).frame(width:880))
+            case "design":
+                let id=input.concept ?? history.chosen(in:doc)?.id
+                guard !doc.reviewNeedsUpdate, let concept=doc.review?.concepts.first(where:{$0.id==id}) else {
+                    throw ReviewError.invalid("Select a design from the current comparison.")
+                }
+                result["text"]=concept.copied
+                if let item=doc.evidence[concept.id],item.review_version==doc.review_version { result["linked_run"]=item.run }
+                summary=AnyView(ConceptDetail(concept:concept).frame(width:560))
+            default: throw ReviewError.invalid("Unknown summary.")
+            }
+            if input.image {
+                let view=VStack(alignment:.leading,spacing:15) {
+                    Text("Outpace   /   "+section.capitalized).font(.title2.bold()).foregroundStyle(OutpacePalette.teal)
+                    summary
+                }.padding(22).background(OutpacePalette.surface).environment(\.colorScheme,.dark)
+                    .tint(OutpacePalette.teal).fixedSize()
+                let renderer=ImageRenderer(content:view)
+                renderer.scale=1.5
+                let size=NSHostingView(rootView:view).fittingSize
+                guard size.height <= 6000, size.width <= 1600, let image=renderer.cgImage,
+                      let png=NSBitmapImageRep(cgImage:image).representation(using:.png,properties:[:]) else {
+                    throw ReviewError.invalid("Cannot export this summary. Try the text version.")
+                }
+                result["png_base64"]=png.base64EncodedString()
+            }
+            FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:result))
+            return
+        }
         guard let report = history.operatingReview ?? OperatingReview.legacy(history,workflow.document) else {
             throw ReviewError.invalid("Check the project's operating environment first.")
         }
         if let choice = input.choice, !report.choices.contains(where: { $0.label == choice }) {
-            throw ReviewError.invalid("Choose a current option from Design.")
+            throw ReviewError.invalid("Choose a current direction in Environment.")
         }
         var result: JSONObject = ["project":key.project, "branch":key.branch,
             "brief_version":workflow.document.brief_version, "question":report.question,

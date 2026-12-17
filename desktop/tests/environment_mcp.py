@@ -1,0 +1,255 @@
+"""Exercise the native Environment → Options → Design workflow in a fresh isolated workspace."""
+
+import argparse
+import asyncio
+import base64
+import json
+import os
+from pathlib import Path
+
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+
+def example():
+    def proposal(key, name, approach, part, risk, benefit, tradeoff, principle, action, test):
+        return {
+            "id": key,
+            "name": name,
+            "approach": approach,
+            "load_path": "Handle → " + part + " → rim",
+            "benefits": [benefit],
+            "tradeoffs": [tradeoff],
+            "release_blockers": ["Verify grip with wet hands."],
+            "diagram": {
+                "constraint": "Wet rim · prevent slip",
+                "action": action,
+                "test": test,
+                "principle": principle,
+            },
+            "manufacturing": [
+                {
+                    "part": part,
+                    "material": "Stainless steel",
+                    "process": "Machine a prototype",
+                    "operations": ["Shape contact surface", "Deburr"],
+                    "inspection": "Check contact along the rim.",
+                }
+            ],
+            "failures": [
+                {
+                    "mode": risk,
+                    "effect": "The opener loses contact.",
+                    "mitigation": "Adjust contact profile.",
+                    "validation": test,
+                    "consequence": "medium",
+                }
+            ],
+        }
+
+    return {
+        "summary": "Both approaches need to hold a wet rim. Compare grip effort and how easily the mechanism can be cleaned.",
+        "requirements": [
+            {
+                "statement": "Maintain contact",
+                "acceptance": "Open without slipping.",
+                "source": "Example brief",
+            }
+        ],
+        "concepts": [
+            proposal(
+                "handle",
+                "Long squeeze lever",
+                "Use a pivoted handle to press the jaws against the rim.",
+                "Pivot arm",
+                "Jaw slip",
+                "Less squeeze force for a given clamping load.",
+                "A longer handle takes more drawer space.",
+                "lever",
+                "Use leverage to close the jaws.",
+                "Measure squeeze force and count slips.",
+            ),
+            proposal(
+                "wheel",
+                "Crank and drive wheel",
+                "Turn the crank to feed the rim between two wheels.",
+                "Drive wheel",
+                "Wheel slip",
+                "Continuous feed around the can.",
+                "More crevices to clean.",
+                "rotation",
+                "Grip the rim between rotating wheels.",
+                "Measure crank torque and count slips.",
+            ),
+        ],
+        "questions": ["How much storage space is available?"],
+    }
+
+
+def fixture(concept):
+    """One illustrative component per option. No complete mechanism or fit claim."""
+
+    def cyl(x, y, r, z, h):
+        return {"op": "cylinder", "origin": [x, y, z], "radius": r, "height": h}
+
+    def join(a, b):
+        return {"op": "fuse", "left": a, "right": b}
+
+    def cut(a, b):
+        return {"op": "cut", "stock": a, "tool": b}
+
+    if concept == "handle":
+        name = "pivot_arm"
+        f = {
+            "bar": {"op": "box", "size": [120, 18, 5], "origin": [0, -9, 0]},
+            "end": cyl(0, 0, 9, 0, 5),
+            "boss": cyl(120, 0, 11, 0, 7),
+            "cap": join("bar", "end"),
+            "blank": join("cap", "boss"),
+            "pivot": cyl(120, 0, 4, -1, 9),
+            "drill": cut("blank", "pivot"),
+            "hanging": cyl(0, 0, 3, -1, 8),
+            "body": cut("drill", "hanging"),
+        }
+    else:
+        name = "drive_wheel"
+        f = {
+            "spool": cyl(0, 0, 18, 0, 7),
+            "hub": cyl(0, 0, 7, 0, 14),
+            "blank": join("spool", "hub"),
+            "drill": cyl(0, 0, 3, -1, 16),
+            "ring": cut("blank", "drill"),
+        }
+        from math import cos, pi, sin
+
+        prev = "ring"
+        for i in range(6):
+            angle = i * pi / 3
+            f["hole" + str(i)] = cyl(
+                round(12 * cos(angle), 3), round(12 * sin(angle), 3), 2.75, -1, 9
+            )
+            current = "body" if i == 5 else "cut" + str(i)
+            f[current] = cut(prev, "hole" + str(i))
+            prev = current
+    return {
+        "kind": "custom.v1",
+        "graph": {
+            "unit": "mm",
+            "version": "model.v1",
+            "features": f,
+            "parts": {name: {"body": "body", "density_kg_m3": 7800}},
+            "occurrences": {name: {"part": name, "origin": [0, 0, 0]}},
+        },
+    }
+
+
+async def exercise(args):
+    dest = args.output.resolve()
+    dest.mkdir(parents=True, exist_ok=False)
+    env = {"MCCAD_OUT": str(dest / "workspace"), "MCCAD_STUDIO_DIR": str(dest / "studio")}
+    params = StdioServerParameters(
+        command=str(args.app / "Contents/MacOS/McCAD"), args=["--mcp"], env=env
+    )
+    key = {"project": "kitchen", "branch": "main"}
+    async with stdio_client(params) as io, ClientSession(*io) as client:
+        await client.initialize()
+
+        async def call(name, **kwargs):
+            r = await client.call_tool(name, {"request": {**key, **kwargs}})
+            if r.isError:
+                raise ValueError(r.content[0].text[:350])
+            return r.structuredContent or json.loads(r.content[0].text)
+
+        assert (await call("workflow_read"))["version"] == 0
+        notes = (
+            "Design a kitchen can opener.\n\nKeep a wet rim engaged.\nTry cans up to 100 mm across."
+        )
+        doc = await call("workflow_save_notes", expected_version=0, notes=notes)
+        review = await call(
+            "workflow_save_review", expected_version=doc["version"], review=example()
+        )
+        linked = {}
+        for concept in ("handle", "wheel") if args.with_cad else ():
+            part = await call("change_preview", key=concept, source=fixture(concept))
+            assert (
+                part["status"] == "preview"
+                and part["solids"] == 1
+                and "assembly.glb" in part["sha256"]
+            )
+            review = await call("workflow_link_evidence", handle=part["handle"], concept=concept)
+            linked[concept] = review["evidence"][concept]["run"]
+            print("Outpace CAD preview generated for", concept, "one solid", flush=True)
+        run = await asyncio.create_subprocess_exec(
+            str(args.host.resolve()), "--environment-check", str(dest), env={**os.environ, **env}
+        )
+        try:
+            for _ in range(60):
+                live = await client.call_tool("viewer_context", {"request": {}})
+                if live.structuredContent and live.structuredContent.get("viewer_open"):
+                    break
+                await asyncio.sleep(0.3)
+            else:
+                raise RuntimeError(str(live.content)[:350])
+            for name in ["environment", "options", "design", "second"]:
+                section = "design" if name == "second" else name
+                extra = (
+                    {
+                        "concept": "wheel" if name == "second" else "handle",
+                        "review_version": review["review_version"],
+                    }
+                    if section == "design"
+                    else {}
+                )
+                packet = await call("workflow_focus", panel=section, **extra)
+                for _ in range(100):
+                    await asyncio.sleep(0.25)
+                    if (dest / (name + ".png")).exists():
+                        break
+                    status = await client.call_tool(
+                        "viewer_context", {"request": {"command": packet["command"]}}
+                    )
+                    if (status.structuredContent or {}).get("receipt", {}).get(
+                        "status"
+                    ) == "rejected":
+                        raise RuntimeError(str(status.structuredContent["receipt"]))
+                    if run.returncode is not None:
+                        raise RuntimeError(f"Host stopped at {name}")
+                else:
+                    raise TimeoutError(name)
+                record = await client.call_tool(
+                    "viewer_context", {"request": {"command": packet["command"]}}
+                )
+                assert record.structuredContent["receipt"]["status"] == "applied", (
+                    record.structuredContent["receipt"]
+                )
+                result = await call("viewer_design_preview", section=section, image=True)
+                if section == "design":
+                    assert result["chosen"] == extra["concept"]
+                    if linked:
+                        assert result["linked_run"] == linked[extra["concept"]]
+                        assert record.structuredContent.get("run") == linked[extra["concept"]]
+                    else:
+                        assert "linked_run" not in result
+                if section == "environment":
+                    assert "Can diameter" in result["text"] and "\n" in result["text"]
+                (dest / (name + "-summary.png")).write_bytes(
+                    base64.b64decode(result["png_base64"], validate=True)
+                )
+                print("Verified", name, flush=True)
+            assert await asyncio.wait_for(run.wait(), timeout=10) == 0
+            assert (await call("workflow_read")) == review
+        finally:
+            if run.returncode is None:
+                run.terminate()
+                await run.wait()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--with-cad", action="store_true", help="Build and link two isolated part previews over MCP"
+    )
+    parser.add_argument("app", type=Path)
+    parser.add_argument("host", type=Path)
+    parser.add_argument("output", type=Path)
+    asyncio.run(exercise(parser.parse_args()))

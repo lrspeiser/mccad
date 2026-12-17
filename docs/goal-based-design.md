@@ -1,6 +1,6 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.38. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.40. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
 
 ## 1. Decide what success means
 
@@ -16,11 +16,13 @@ Separate limits that rule out a concept from preferences. Name the test and its 
 
 The accepted goals stay with this local design chat. Changing them makes previous options stale. If your user can tolerate a slower recovery cycle, adjust the test before requesting new options.
 
+Use multiple lines for the setting, outcomes, tests and change requests. Long entries stay editable when a field exceeds its limit. Use the two-page copy button on a message, a limit, the full environment, ranked goals, comparisons or individual designs. Copying a chat message preserves the original Markdown and line breaks, including tables.
+
 ### Review the operating environment
 
 Outpace draws the sequence of use and asks one question before creating alternatives. For example, the height of a passage matters only if the product must go through it. Decide whether that route is required before setting a maximum height.
 
-Expand **Limits and sources** to inspect the quoted text, page and units. Verify OCR readings. An unknown dimension stays unknown until someone supplies evidence. Use **Recheck environment** inside the warning after changing the brief or attaching a reference. A matching choice stays selected for review.
+Open **Environment** in the left sidebar. Inspect where the product will be used, what it touches, the sequence of use and **Limits & sources**. Each limit shows its condition and available evidence, including units, quoted text and page when known. Verify OCR readings. An unknown dimension stays unknown until someone supplies evidence. Use **Recheck environment** inside the warning after changing the brief or attaching a reference. A matching choice stays selected for review.
 
 Click a direction to preview it on the diagram immediately. **Field overview** returns to the surrounding field. The **Saved** badge marks the confirmed direction. Clicking another choice previews it locally and leaves the saved brief and CAD alone.
 
@@ -44,7 +46,9 @@ This is a separate design decision for the selected STEP, independent of the nat
 
 ## 2. Compare options and mark up the work
 
-**Generate comparisons** requests distinct approaches under the same goals. Inspect the tradeoffs, assumptions and test evidence in **Options**. Select a preferred direction or describe one. **Generate CAD** requests a preview of the candidate. Use **View CAD** to examine it. A missing check is unverified. An old preview or a required goal without passing evidence blocks normal approval. Check that each measurement actually represents your requirement.
+**Generate comparisons** requests distinct approaches under the same goals. In **Options**, compare how each approach addresses a constraint, what it trades away and how to test it. A concept sketch shows a working principle. A blocking diagram estimates occupied space. Only a linked CAD preview shows modeled geometry.
+
+Choose **Select design** to open **Design**. Review the selected approach, parts, manufacturing steps, failure modes, tests and blockers alongside any matching CAD. Switch through **Compare options**. The choice stays with the current review, and changing the brief invalidates that choice. Selecting a concept alone does not spend a model turn or apply geometry. When the concept has no current CAD, **Generate CAD** requests a preview of the candidate. Use **View CAD** to examine it. A missing check is unverified. An old preview or a required goal without passing evidence blocks normal approval. Check that each measurement actually represents your requirement.
 
 Open **Mark up** and choose a PDF, an image or an attached reference. Use the pen, oval, arrow, box or line. Page changes keep marks on their original page while the sheet is open. Choose **Attach page** for each page you want to keep before changing documents or closing. The saved attachment is a flattened PNG. Type an instruction such as “Move this hole 8 mm toward the nearest edge and preserve the spacing of the other three.” **Send page & preview** attaches the current page and sends the request to chat. The original drawing stays intact. Use **Draw on CAD** for the existing linked sketch workflow.
 
@@ -135,3 +139,7 @@ bash desktop/verify-goal-journey.sh /path/to/Outpace.app "/private/test/Axle hou
 ```
 
 The video condenses processing waits. See the saved review.json for MCP tool timings. The test driver and synthetic pointer are excluded from normal builds.
+
+### Check the workspace flow on macOS
+
+With the project Python environment active, run `bash desktop/verify-environment.sh /Applications/Outpace.app /tmp/outpace-check-$$`. The check exercises multiline input, exports native screenshots, changes panels and selects two example concepts through the packaged MCP server. The first pass uses sketches. The second builds a pivot arm and a drive wheel with the CAD kernel and checks the visible run after each selection. These are individual parts from a synthetic can-opener review. It uses the checkout’s SwiftUI source with a fresh output folder. It never opens a personal study or requests a model generation.

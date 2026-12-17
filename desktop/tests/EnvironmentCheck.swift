@@ -1,0 +1,108 @@
+// Isolated, synthetic UI. The test client supplies the actual review and
+// switches panels through Outpace MCP. The host never opens a user's workspace.
+import SwiftUI
+import AppKit
+import SceneKit
+
+@main @MainActor enum EnvironmentCheck {
+    static func main() {
+        guard CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--environment-check" else {
+            Main.main()
+            return
+        }
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+        Task {
+            do {try await check();exit(0)}
+            catch {print("Failed",error);exit(1)}
+        }
+        NSApp.run()
+    }
+
+    static func partView(_ root:NSView) -> PartView? {
+        if let view=root as? PartView,view.scene != nil {return view}
+        for child in root.subviews {
+            if let view=partView(child) {return view}
+        }
+        return nil
+    }
+
+    static func check() async throws {
+        let dest=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
+        precondition(AppPaths.workspace.standardizedFileURL == dest.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
+        let key=CADProjectKey(project:"kitchen")
+        let workflow=WorkflowState()
+        workflow.open(key)
+        let doc=workflow.document
+        precondition(doc.review?.concepts.count==2)
+        let source="Keep a wet rim engaged.\n\nCheck slippage.\nMeasure hand force."
+        let report=OperatingReview(setting:"At a kitchen counter with damp hands and limited drawer space.",
+            interfaces:["Can rim","Lid","User’s hand"], job:"Open a can without losing grip on the rim.",
+            scene:"workspace",steps:["Grip the rim","Cut the lid","Release the lid"],
+            limits:[
+                .init(label:"Can diameter",kind:"diameter",basis:"user",condition:"Fit the smallest and largest can in the set.",quote:"Try cans up to 100 mm across.",mm:100),
+                .init(label:"Wet grip",kind:"other",basis:"user",condition:"Maintain contact through a full turn.",quote:"Keep a wet rim engaged."),
+                .init(label:"Hand force",kind:"other",basis:"unknown",condition:"Measure the force needed to start the cut.")],
+            question:"Which task should guide the first comparison?",
+            choices:[.init(label:"Hold a wet rim",consequence:"Prioritize consistent contact.",focus_step:1),
+                     .init(label:"Reduce hand effort",consequence:"Allow a longer handle.",focus_step:2)],
+            brief_version:doc.brief_version,answer:"Hold a wet rim")
+        var mock=CADChatHistory()
+        mock.project=key.project
+        mock.title="Kitchen can opener"
+        mock.operatingReview=report
+        mock.goalBrief=GoalBrief(mission:report.job,objectives:[ProductGoal(outcome:source,test:"Compare both approaches.",required:true)])
+        mock.messages=[CADChatMessage(role:"user",text:"Design a kitchen can opener.\n\n"+source),
+            CADChatMessage(role:"assistant",text:"**Wet grip** is the first priority.\n\nCompare the two mechanisms on the same set of cans.")]
+        try CADChatLibrary(workspace:AppPaths.workspace).save(mock)
+        let chat=CADChatState()
+        let workspace=OutpaceWorkspace()
+        workspace.page = .design
+        let groups=ChatMarkdown.groups(ChatMarkdown.blocks("**A**\n\nB\n\n1. C\n2. D"))
+        precondition(groups.count==1 && String(groups[0].text.characters)=="A\n\nB\n\n1. C\n2. D")
+        precondition(report.copied(.metric).contains("100 mm") && report.copied(.imperial).contains("in"))
+        precondition(chat.confirmOperatingChoice(report,answer:source,version:doc.brief_version))
+        precondition(CADChatState().history.operatingReview?.answer == source)
+        precondition(chat.confirmOperatingChoice(report,answer:report.answer!,version:doc.brief_version))
+        let win=NSWindow(contentRect:NSRect(x:-4000,y:-4000,width:1360,height:865),styleMask:[.borderless],backing:.buffered,defer:false)
+        let host=NSHostingView(rootView: ReviewWindow(chat:chat,workspace:workspace)
+            .frame(width:1360,height:865).environment(\.colorScheme,.dark).tint(OutpacePalette.teal))
+        win.appearance=NSAppearance(named:.darkAqua)
+        win.contentView=host
+        win.orderBack(nil)
+        for name in ["environment","options","design","second"] {
+            var ready=false
+            for _ in 0..<160 {
+                try await Task.sleep(nanoseconds:250_000_000)
+                let id=chat.history.chosen(in:doc)?.id
+                if name=="second" ? id=="wheel" : workspace.panel?.id == name {
+                    ready=true
+                    break
+                }
+            }
+            if !ready { throw CocoaError(.fileReadUnknown) }
+            try await Task.sleep(nanoseconds:550_000_000)
+            host.layoutSubtreeIfNeeded()
+            let image:NSBitmapImageRep
+            if !doc.evidence.isEmpty && (name=="design" || name=="second") {
+                // NSView.cacheDisplay omits Metal content. Capture SceneKit directly for CAD.
+                guard let view=partView(host), let tiff=view.snapshot().tiffRepresentation,
+                      let result=NSBitmapImageRep(data:tiff) else {throw CocoaError(.fileWriteUnknown)}
+                image=result
+            } else {
+                guard let result=host.bitmapImageRepForCachingDisplay(in:host.bounds) else {throw CocoaError(.fileWriteUnknown)}
+                host.cacheDisplay(in:host.bounds,to:result)
+                image=result
+            }
+            try image.representation(using:.png,properties:[:])!.write(to:dest.appendingPathComponent(name+".png"))
+            print("Captured",name)
+            fflush(stdout)
+        }
+        let saved=CADChatState().history
+        precondition(saved.chosen(in:doc)?.id=="wheel" && saved.applied==nil && saved.revision==nil)
+        var stale=doc
+        stale.brief_version += 1
+        precondition(saved.chosen(in:stale)==nil)
+        print("Selection restored. Stale choice and unintended apply checks passed.")
+    }
+}

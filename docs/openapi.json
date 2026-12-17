@@ -13846,6 +13846,17 @@
       "Concept": {
         "additionalProperties": false,
         "properties": {
+          "diagram": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConceptDiagram"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "id": {
             "pattern": "^[a-z][a-z0-9_]{0,47}$",
             "title": "Id",
@@ -13930,6 +13941,51 @@
           "release_blockers"
         ],
         "title": "Concept",
+        "type": "object"
+      },
+      "ConceptDiagram": {
+        "additionalProperties": false,
+        "description": "One constraint, the physical change and the consequence to test.",
+        "properties": {
+          "constraint": {
+            "maxLength": 140,
+            "minLength": 1,
+            "title": "Constraint",
+            "type": "string"
+          },
+          "action": {
+            "maxLength": 140,
+            "minLength": 1,
+            "title": "Action",
+            "type": "string"
+          },
+          "test": {
+            "maxLength": 140,
+            "minLength": 1,
+            "title": "Test",
+            "type": "string"
+          },
+          "principle": {
+            "enum": [
+              "lever",
+              "rotation",
+              "slide",
+              "clamp",
+              "flow",
+              "layers",
+              "other"
+            ],
+            "title": "Principle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "constraint",
+          "action",
+          "test",
+          "principle"
+        ],
+        "title": "ConceptDiagram",
         "type": "object"
       },
       "Configuration": {
@@ -35219,9 +35275,36 @@
             "title": "Branch",
             "type": "string"
           },
+          "concept": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Concept"
+          },
+          "review_version": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Review Version"
+          },
           "panel": {
             "enum": [
               "brief",
+              "environment",
               "options",
               "checks",
               "electrical",

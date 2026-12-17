@@ -98,27 +98,41 @@ struct ChatMarkdown: View {
     let content: [Block]
     init(_ source: String) { content = Self.blocks(source) }
 
+    // One selectable text surface per group, so dragging across paragraphs,
+    // headings and list items preserves all lines. Tables keep real columns.
+    static func groups(_ blocks:[Block]) -> [Block] {
+        var groups=[Block]()
+        for block in blocks {
+            guard block.columns.isEmpty else {groups.append(block); continue}
+            var text=block.text
+            if let level=block.heading {
+                text.font=(level == 1 ? Font.title2 : level == 2 ? Font.title3 : Font.headline).weight(.semibold)
+            } else if block.code {
+                text.font=Font.system(.callout,design:.monospaced)
+                text.backgroundColor=Color.secondary.opacity(0.12)
+            }
+            if block.quote { text=AttributedString("│ ")+text }
+            if let marker=block.marker {
+                text=AttributedString(String(repeating:"  ",count:min(4,block.indent))+marker+" ")+text
+            }
+            if let last=groups.last, last.columns.isEmpty {
+                let i=groups.count-1
+                groups[i].text.append(AttributedString(last.marker != nil && block.marker != nil ? "\n":"\n\n"))
+                groups[i].text.append(text)
+                groups[i].marker=block.marker
+            } else {
+                groups.append(Block(id:block.id,text:text,marker:block.marker))
+            }
+        }
+        return groups
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            ForEach(content) { block in
-                if !block.columns.isEmpty {
-                    table(block)
-                } else if let level = block.heading {
-                    Text(block.text).font(level == 1 ? .title2 : level == 2 ? .title3 : .headline)
-                        .fontWeight(.semibold)
-                } else if block.code {
-                    Text(block.text).font(.system(.callout, design: .monospaced))
-                        .padding(8).background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        if let marker = block.marker { Text(marker).foregroundStyle(.secondary) }
-                        Text(block.text).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.leading, CGFloat(min(block.indent, 4)) * 12 + (block.quote ? 9 : 0))
-                    .overlay(alignment: .leading) {
-                        if block.quote { Rectangle().fill(.tertiary).frame(width: 3) }
-                    }
-                }
+            ForEach(Self.groups(content)) { block in
+                if block.columns.isEmpty {
+                    Text(block.text).fixedSize(horizontal:false,vertical:true)
+                } else { table(block) }
             }
         }.textSelection(.enabled)
     }

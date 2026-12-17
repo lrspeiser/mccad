@@ -63,6 +63,10 @@ struct WorkflowFailure: Decodable {
 struct WorkflowConcept: Decodable, Identifiable {
     let id: String
     let name: String
+    struct Diagram: Decodable {
+        let constraint, action, test, principle: String
+    }
+    var diagram: Diagram? = nil
     let approach: String
     let load_path: String
     let benefits: [String]
@@ -221,6 +225,11 @@ final class WorkflowState: ObservableObject {
             try png.write(to: file, options: .atomic)
             attach(file, temporary: true)
         } catch { self.error = error.localizedDescription }
+    }
+
+    nonisolated static func currentDocument(_ key: CADProjectKey) -> WorkflowDocument? {
+        guard let data=read(key) else { return nil }
+        return try? JSONDecoder().decode(WorkflowDocument.self, from:data)
     }
 
     nonisolated static func briefVersion(_ key: CADProjectKey) -> Int? {

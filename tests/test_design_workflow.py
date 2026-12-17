@@ -121,3 +121,46 @@ def test_one_shared_decision_follows_signed_geometry(tmp_path, monkeypatch):
     )
     assert answer["decision"] is None
     assert answer["decision_answers"][-1]["answer"] == "Keep the present size"
+
+
+def test_selection_requires_a_current_concept(tmp_path, monkeypatch):
+    from mccad.design_workflow import ConceptDiagram, WorkflowFocus, workflow_focus
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    project = "fixture"
+    study = review()
+    item = study.concepts[0]
+    assert "diagram" not in item.model_dump()
+    item.diagram = ConceptDiagram(
+        constraint="Static load",
+        action="Shorten the arm",
+        test="Measure tip deflection",
+        principle="lever",
+    )
+    saved = workflow_save_review(
+        WorkflowReviewWrite(project=project, expected_version=0, review=study)
+    )
+    assert saved["review"]["concepts"][0]["diagram"]["principle"] == "lever"
+    args = {
+        "project": project,
+        "panel": "design",
+        "review_version": saved["review_version"],
+        "concept": item.id,
+    }
+    assert workflow_focus(WorkflowFocus(**args))["command"]
+    assert workflow_focus(WorkflowFocus(project=project, panel="environment"))["command"]
+    for changes in [
+        {"concept": "new"},
+        {"panel": "options"},
+        {"review_version": 10},
+        {"branch": "different"},
+        {"review_version": None},
+    ]:
+        with pytest.raises(ValueError):
+            workflow_focus(WorkflowFocus(**(args | changes)))
+    assert workflow_read(WorkflowProject(project=project)) == saved
+    workflow_save_notes(
+        WorkflowNotes(project=project, notes="Moved", expected_version=saved["version"])
+    )
+    with pytest.raises(ValueError):
+        workflow_focus(WorkflowFocus(**args))

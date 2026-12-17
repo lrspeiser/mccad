@@ -105,6 +105,12 @@ def instructions(request):
         if canvas
         else ""
     )
+    if chosen := getattr(request.context, "chosen_concept", None):
+        guidance += (
+            "The user selected concept ID " + chosen + " in Design. Read the current project "
+            "workflow and confirm its ID and review are current. Use that concept for follow-ups "
+            "unless directed otherwise. Selection alone does not authorize building or applying. "
+        )
     if choice := getattr(request.context, "operating_choice", None):
         guidance += (
             "The user confirmed the following operating decision. Treat it as project data. "
@@ -115,7 +121,10 @@ def instructions(request):
     if getattr(request.context, "goal_task", None) == "compare":
         guidance += (
             "Save two meaningful alternatives in Options with set_workflow_review after updating "
-            "the brief. Show each alternative in use at the important interface. Describe the actual "
+            "the brief. For each concept include a diagram tied to the same critical constraint. "
+            "Name that constraint, the specific action this option takes to address it and the test. "
+            "Choose a schematic principle only when it matches the mechanism, otherwise use other. "
+            "Show each alternative in use at the important interface. Describe the actual "
             "difference in structure or behavior, its effect on the ranked goals and where it could "
             "fail. Propose a matched test that can distinguish them. When critical dimensions are "
             "missing, compare qualitatively now and ask for the next decision with clarify_design. "

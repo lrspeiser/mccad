@@ -44,6 +44,12 @@ class ViewerContext(Strict):
 
 
 class DesignPreview(WorkflowProject):
+    section: Literal["environment", "options", "design"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    concept: str | None = Field(
+        default=None, pattern=r"^[a-z][a-z0-9_]{0,47}$", exclude_if=lambda value: value is None
+    )
     choice: str | None = Field(default=None, min_length=1, max_length=55)
     image: bool = False
     comparison: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -51,11 +57,16 @@ class DesignPreview(WorkflowProject):
 
 
 def viewer_design_preview(request: DesignPreview) -> dict[str, object]:
-    """List current Design choices, or preview an exact choice label. image returns the native
-    diagram as png_base64. comparison includes the latest saved layout comparison and any
+    """List current Environment choices, or preview an exact choice label. With image=true
+    return the native diagram as png_base64. Set section to environment, options or design
+    to export the corresponding read-only summary. Optional concept is a current ID for design. comparison includes the latest saved layout comparison and any
     matching contact_request for viewer_path_compare. show selects in the open viewer. Omit choice to restore the
     saved direction. No generation, model call or project mutation.
     """
+    if request.section and (request.show or request.choice is not None or request.comparison):
+        raise ValueError("Use section alone for a read-only summary")
+    if request.concept and request.section != "design":
+        raise ValueError("Supply a concept only with the design section")
     executable = os.environ.get("MCCAD_EXECUTABLE")
     if not executable:
         raise ValueError("Use Outpace for Mac to preview Design options.")

@@ -106,6 +106,7 @@ class Canvas(Strict):
 
     panel: Literal[
         "files",
+        "environment",
         "design",
         "options",
         "simulate",
@@ -128,8 +129,11 @@ class Canvas(Strict):
 
 class Context(Strict):
     design_goals: DesignGoals | None = Field(default=None, exclude_if=lambda value: value is None)
+    chosen_concept: str | None = Field(
+        default=None, pattern=r"^[a-z][a-z0-9_]{0,47}$", exclude_if=lambda value: value is None
+    )
     operating_choice: str | None = Field(
-        default=None, max_length=900, exclude_if=lambda value: value is None
+        default=None, max_length=4800, exclude_if=lambda value: value is None
     )
     goal_task: Literal["discover", "plan", "compare", "build", "test", "revise"] | None = Field(
         default=None, exclude_if=lambda value: value is None

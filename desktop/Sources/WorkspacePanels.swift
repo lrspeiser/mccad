@@ -2,13 +2,14 @@ import SwiftUI
 import WebKit
 
 enum WorkspacePanel: String, CaseIterable, Identifiable {
-    case files = "Files", design = "Design", options = "Options", simulate = "Simulate", checks = "Checks"
+    case files = "Files", environment = "Environment", options = "Options", design = "Design", simulate = "Simulate", checks = "Checks"
     case electrical = "Electrical", parts = "Parts", make = "Make", history = "History"
     var id: String { rawValue.lowercased() }
     var icon: String {
         switch self {
         case .files: "folder"
-        case .design: "pencil.and.outline"
+        case .environment: "map"
+        case .design: "cube"
         case .options: "square.on.square"
         case .simulate: "waveform.path.ecg"
         case .checks: "checkmark.shield"
@@ -22,7 +23,8 @@ enum WorkspacePanel: String, CaseIterable, Identifiable {
     var workflow: WorkflowTab? {
         switch self {
         case .files, .simulate: nil
-        case .design: .brief
+        case .environment: .brief
+        case .design: .model
         case .options: .concepts
         case .checks: .cad
         case .electrical: .electrical
@@ -32,7 +34,7 @@ enum WorkspacePanel: String, CaseIterable, Identifiable {
         }
     }
 
-    static let placementPanels: [Self] = allCases
+    static let placementPanels: [Self] = allCases.filter { $0 != .environment }
 }
 
 struct WorkspaceRail: View {
@@ -49,9 +51,9 @@ struct WorkspaceRail: View {
                     VStack(spacing: 5) {
                         Image(systemName: item.icon).font(.system(size: 17, weight: .medium))
                             .frame(height: 20)
-                        Text(item.rawValue).font(.caption.weight(active ? .semibold : .regular))
+                        Text(item.rawValue).font(.caption.weight(active ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.85)
                     }
-                    .frame(width: 65, height: 52)
+                    .frame(width: 79, height: 50)
                     .foregroundStyle(active ? Color.primary : .secondary)
                     .background(active ? Color.teal.opacity(0.22) : Color.clear, in: RoundedRectangle(cornerRadius: 9))
                     .contentShape(Rectangle())
@@ -72,7 +74,7 @@ struct WorkspaceRail: View {
                 .help((active ? "Hide " : "Show ") + item.rawValue)
             }
             Spacer()
-        }.padding(.vertical, 11).frame(width: 76)
+        }.padding(.vertical, 11).frame(width: 86)
     }
 }
 
@@ -183,6 +185,7 @@ struct PlacementPanel: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         switch panel {
+                        case .environment: EmptyView()
                         case .design:
                             Text("STEP placement").font(.subheadline.bold())
                             Text(workspace.selectedPart ?? "Select a part in the viewer or the Parts list.")

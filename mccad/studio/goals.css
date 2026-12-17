@@ -331,10 +331,11 @@ b {
 .rank .num {
   margin-top: 5px;
 }
-.rank input:not([type="checkbox"]) {
+.rank textarea {
+  min-height: 46px;
   padding: 8px 10px;
 }
-.rank input.test {
+.rank textarea.test {
   margin-top: 5px;
   color: #b2cacc;
   font-size: 13px;
@@ -563,7 +564,7 @@ b {
 .feedback .row + .row {
   margin-top: 10px;
 }
-.feedback input:not([type="checkbox"]) {
+.feedback textarea {
   font-size: 15px;
 }
 .feedback h3 {
@@ -710,7 +711,7 @@ dialog input[type="checkbox"] {
   .feedback .row {
     flex-wrap: wrap;
   }
-  .feedback input {
+  .feedback textarea {
     flex: 1;
     min-width: 205px;
   }
@@ -859,7 +860,7 @@ main[data-stage="options"] .end button {
   padding: 6px 13px;
   font-size: 14px;
 }
-.feedback input:not([type="checkbox"]) {
+.feedback textarea {
   padding: 8px 11px;
 }
 main[data-stage="options"] .end {

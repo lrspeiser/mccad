@@ -189,6 +189,8 @@ struct ViewerCommand: Decodable {
     let branch: String?
     let panel: String?
     let brief_version: Int?
+    let concept: String?
+    let review_version: Int?
     let choice: String?
     let question: String?
 }

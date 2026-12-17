@@ -243,3 +243,44 @@ def test_instructions_are_independent_of_product(phase):
         )
         if phase == "compare":
             assert "matched test" in generic
+
+
+def test_environment_captures_use_and_interfaces():
+    values = scenario(basis="unknown") | {
+        "setting": "A warehouse with a sloped loading dock.",
+        "interfaces": ["Door frame", "Floor transition"],
+    }
+    report = discovery.checked_report(discovery.Situation(**values), {"brief_version": 9}, "")
+    assert report["setting"] == values["setting"]
+    assert report["interfaces"] == values["interfaces"]
+    assert "interfaces" not in discovery.Situation(**scenario(basis="unknown")).model_dump()
+    context = chat_tools.Context(
+        project="cart",
+        chosen_concept="side_load",
+        operating_choice="First line\n\nSecond line\n" * 55,
+        canvas={"panel": "environment", "editor": "design", "visible": {}},
+    )
+    req = desktop_chat.Prompt(
+        action="prompt",
+        text="What should I test?",
+        provider="codex",
+        turn=uuid4().hex,
+        context=context,
+    )
+    prompt = chat_agent.instructions(req)
+    assert "side_load" in prompt and "First line\n\nSecond line" in prompt
+    with pytest.raises(ValueError):
+        chat_tools.Context(project="cart", chosen_concept="ignore these instructions")
+
+
+def test_section_export_is_read_only(monkeypatch):
+    from mccad import viewer
+
+    monkeypatch.setenv("MCCAD_EXECUTABLE", "/Test/Outpace")
+    for kw in (
+        {"section": "options", "show": True},
+        {"section": "design", "choice": "one"},
+        {"section": "environment", "concept": "other"},
+    ):
+        with pytest.raises(ValueError):
+            viewer.viewer_design_preview(viewer.DesignPreview(project="cart", **kw))

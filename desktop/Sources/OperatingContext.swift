@@ -40,6 +40,8 @@ struct OperatingReview: Codable, Equatable {
             }
         }
     }
+    var setting: String? = nil
+    var interfaces: [String]? = nil
     let job, scene: String
     let steps: [String]
     let limits: [Limit]
@@ -50,7 +52,8 @@ struct OperatingReview: Codable, Equatable {
     var decision: String? {
         guard let answer else { return nil }
         let facts = limits.map { $0.label + " " + $0.value(.metric) + " (" + $0.source + ")" }
-        return String(([question, answer] + facts).joined(separator: "\n").prefix(900))
+        return String(([question, answer, job, setting ?? "", (interfaces ?? []).joined(separator:", ")] + facts)
+            .filter { !$0.isEmpty }.joined(separator: "\n").unicodeScalars.prefix(4800))
     }
 
     // Older studies have no discovery receipt. Only use explicitly labelled values
@@ -128,7 +131,7 @@ struct OperatingCard: View {
         ScrollView {
             VStack(alignment:.leading,spacing:15) {
                 HStack {
-                    Label("Operating environment",systemImage:"map").font(.title3.bold())
+                    Label("Environment",systemImage:"map").font(.title3.bold())
                     Spacer()
                     if report.choices.contains(where: { $0.label == selection }) {
                         Button(overview ? "Show choice" : (report.scene == "robot_field" ? "Field overview" : "Overview")) {
@@ -150,7 +153,7 @@ struct OperatingCard: View {
                     }.padding(12).frame(maxWidth:.infinity,alignment:.leading)
                         .background(.orange.opacity(0.09),in:RoundedRectangle(cornerRadius:10))
                 }
-                Text(report.job).foregroundStyle(.secondary).font(.callout)
+                EnvironmentDescription(report:report)
                 OperatingScene(report:report,selection:overview ? "" : selection,examples:examples)
                     .onChange(of:diagramState,initial:true) { _, value in displayed(value) }
                     .onDisappear { displayed(nil) }
@@ -186,8 +189,11 @@ struct OperatingCard: View {
                         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : []).accessibilityIdentifier("operating-choice-\(i)")
                     }
                 }.disabled(!canGenerate)
-                TextField("Or give your own direction",text:$custom).textFieldStyle(.roundedBorder)
+                MultilineEntry(title:"Or give your own direction",text:$custom)
                     .disabled(!canGenerate)
+                    .onChange(of:custom) { _, text in
+                        if !text.isEmpty { overview = false; picked = nil }
+                    }
                 HStack {
                     if let compare {Button("View saved comparison",action:compare)}
                     Spacer()
@@ -195,30 +201,15 @@ struct OperatingCard: View {
                         recheck.controlSize(.large)
                     } else {
                         Button("Generate comparisons") { submit(selection) }
-                            .disabled(!canGenerate || selection.isEmpty || selection.count>300)
+                            .disabled(!canGenerate || selection.isEmpty || selection.utf8.count>2600)
                             .buttonStyle(.borderedProminent).controlSize(.large)
                             .accessibilityIdentifier("generate-after-choice")
                     }
                 }
-                if custom.count>300 {Text("Keep the direction under 301 characters.").foregroundStyle(.orange)}
-                DisclosureGroup("Limits and sources (\(report.limits.count))") {
-                    ForEach(report.limits.indices,id:\.self) { i in
-                        let item=report.limits[i]
-                        VStack(alignment:.leading,spacing:4) {
-                            HStack {
-                                Text(item.label).bold()
-                                Spacer()
-                                if item.mm != nil || item.degrees != nil || item.basis=="unknown" {
-                                    Text(item.value(units)).foregroundStyle(item.basis=="unknown" ? .orange:accent)
-                                }
-                            }
-                            Text(item.condition).font(.callout)
-                            if let quote=item.quote,!quote.isEmpty { Text("“"+quote+"”").textSelection(.enabled).font(.caption) }
-                            Text(item.source).font(.caption).foregroundStyle(.secondary)
-                        }.padding(.vertical,6)
-                    }
+                if custom.utf8.count > 2600 {
+                    Text("Direction exceeds 2,600 UTF-8 bytes. Shorten it before sending.").foregroundStyle(.orange)
                 }
-            }.padding(20).frame(maxWidth:940)
+            }.padding(20).frame(maxWidth:940).textSelection(.enabled)
         }
         .frame(maxWidth:.infinity,maxHeight:.infinity)
         .background(OutpacePalette.surface)

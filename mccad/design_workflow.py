@@ -92,7 +92,17 @@ class Failure(Strict):
     consequence: Literal["low", "medium", "high"]
 
 
+class ConceptDiagram(Strict):
+    """One constraint, the physical change and the consequence to test."""
+
+    constraint: Annotated[str, Field(min_length=1, max_length=140)]
+    action: Annotated[str, Field(min_length=1, max_length=140)]
+    test: Annotated[str, Field(min_length=1, max_length=140)]
+    principle: Literal["lever", "rotation", "slide", "clamp", "flow", "layers", "other"]
+
+
 class Concept(Strict):
+    diagram: ConceptDiagram | None = Field(default=None, exclude_if=lambda value: value is None)
     id: Name
     name: LINE
     approach: DETAIL
@@ -172,8 +182,11 @@ def workflow_decision(request):
 
 
 class WorkflowFocus(WorkflowProject):
+    concept: Name | None = Field(default=None, exclude_if=lambda value: value is None)
+    review_version: int | None = Field(default=None, ge=1, exclude_if=lambda value: value is None)
     panel: Literal[
         "brief",
+        "environment",
         "options",
         "checks",
         "electrical",
@@ -191,6 +204,18 @@ class WorkflowFocus(WorkflowProject):
 def workflow_focus(request):
     from .viewer import enqueue
 
+    if request.concept is not None or request.review_version is not None:
+        if request.panel != "design" or not request.concept or request.review_version is None:
+            raise ValueError("Selecting an option requires design, concept and review_version")
+        state = workflow_read(WorkflowProject(project=request.project, branch=request.branch))
+        if (
+            state["review_version"] != request.review_version
+            or state["brief_version"] != state["review_brief_version"]
+            or not any(
+                c["id"] == request.concept for c in (state["review"] or {}).get("concepts", [])
+            )
+        ):
+            raise ValueError("Choose a concept from the current project review")
     return enqueue("workflow", **request.model_dump())
 
 

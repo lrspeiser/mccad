@@ -22,6 +22,7 @@ struct CADChatPane: View {
     var compareLayouts: (() -> Void)? = nil
     var openAssembly: (() -> Void)? = nil
     var environment: (() -> Void)? = nil
+    var chooseConcept: ((WorkflowConcept)->Void)? = nil
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -68,7 +69,7 @@ struct CADChatPane: View {
                 .sheet(item:$goalArea) { area in
                     GoalStudio(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
                         visible:sameProjectSelection ? visibleRun : nil,current:sameProjectSelection ? active : nil,area:area,
-                        open:{select($0,nil)},section:openProjectSection,sketch:startMarkup,environment:environment)
+                        open:{select($0,nil)},section:openProjectSection,sketch:startMarkup,environment:environment,chooseConcept:chooseConcept)
                 }
             if !placementMode && (environment != nil || compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
                 HStack {
@@ -406,7 +407,7 @@ struct CADChatPane: View {
             Text(chat.draft.utf8.count > 4000 ? "Message too long. Limit 4,000 UTF-8 bytes." : queueing ? "Queued messages use the next available design and share context with OpenAI." : "Send shares relevant chat, references and CAD context with OpenAI.")
                 .font(.caption).foregroundStyle(.secondary)
             CADPromptInput(text: $chat.draft, submit: send)
-                .frame(height: 60)
+                .frame(height: chat.draft.contains("\n") || chat.draft.count>140 ? 108:64)
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
@@ -461,7 +462,7 @@ private struct DesignQuestionCard: View {
                     get: { answer.custom },
                     set: { answer = CADQuestionAnswer(choice: .custom, custom: $0) }
                 ), axis: .vertical)
-                .lineLimit(1...4)
+                .lineLimit(2...6)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Your answer for " + question.prompt)
                 .focused($customFocused)

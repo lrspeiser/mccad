@@ -16,8 +16,9 @@ struct LayoutComparison: View {
     let study: GoalStudy
     let key: CADProjectKey
     let models: [ReviewItem]
+    let selectConcept: (String) -> Void
     let open: (String) -> Void
-    let generate: (String) -> Void
+    let generate: (String, String?) -> Void
     let canGenerate: Bool
     @State private var page: String?
     @State private var replay: String?
@@ -36,7 +37,7 @@ struct LayoutComparison: View {
                         Button("Generate blocking diagram") {
                             missingDiagram = nil
                             self.notice = nil
-                            generate("Create a blocking diagram only for saved layout \(id). Use the saved study dimensions. Label it space only and keep it in preview.")
+                            generate("Create a blocking diagram only for saved layout \(id). Use the saved study dimensions. Label it space only and keep it in preview.",nil)
                         }.disabled(!canGenerate)
                     }
                 }.padding(9)
@@ -53,7 +54,7 @@ struct LayoutComparison: View {
                     }
                 }.padding(9)
                 if let replay {
-                    ComparisonWebPage(measures: measures, html: replay, action: { _,_ in })
+                    ComparisonWebPage(measures: measures, html: replay, action: { _,_,_ in })
                         .accessibilityLabel("Pickup physics replay")
                 } else {
                     ProgressView("Simulating both paths…").frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -99,7 +100,8 @@ struct LayoutComparison: View {
         }
     }
 
-    private func handle(_ action: String, _ candidate: String) {
+    private func handle(_ action: String, _ candidate: String, _ concept: String?) {
+        if action == "select" { if canGenerate {selectConcept(candidate)}; return }
         guard let row = study.summary.finalists.first(where: { $0.id == candidate }) else { return }
         missingDiagram = nil
         switch action {
@@ -109,7 +111,7 @@ struct LayoutComparison: View {
         case "generate":
             guard canGenerate else {notice = "Finish the current action first."; return}
             notice = nil
-            generate("Develop layout \(row.id) (\(row.name)) into a working mechanism. Start with the limiting stage. Use our goals and references. Show actual parts, interfaces and a way to test them. Ask me one question at a time when a choice affects the design. Use \(DisplayUnits.preferred.rawValue) units. Preview before applying.")
+            generate("Develop layout \(row.id) (\(row.name)) into a working mechanism. Start with the limiting stage. Use our goals and references. Show actual parts, interfaces and a way to test them. Ask me one question at a time when a choice affects the design. Use \(DisplayUnits.preferred.rawValue) units. Preview before applying.",concept)
         case "blocks":
             if let model = models.first(where: { $0.layoutCandidate(in: study, project: key) == row.id }) {
                 open(model.id)
@@ -125,15 +127,15 @@ struct LayoutComparison: View {
 private struct ComparisonWebPage: NSViewRepresentable {
     let measures: DisplayUnits
     let html: String
-    let action: (String, String) -> Void
+    let action: (String, String, String?) -> Void
     @MainActor final class Bridge: NSObject, WKScriptMessageHandler {
         var lastUnits: DisplayUnits?
-        var action: ((String, String) -> Void)?
+        var action: ((String, String, String?) -> Void)?
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard message.frameInfo.isMainFrame, message.webView?.url?.absoluteString == "about:blank",
                   let object = message.body as? [String:String],
                   let verb = object["action"], let id = object["candidate"] else { return }
-            action?(verb, id)
+            action?(verb, id, object["concept"])
         }
     }
     func makeCoordinator() -> Bridge { Bridge() }

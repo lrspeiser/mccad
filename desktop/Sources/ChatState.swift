@@ -142,6 +142,16 @@ struct QueuedPrompt: Codable, Identifiable {
 struct CADChatHistory: Codable {
     var goalBrief: GoalBrief?
     var proposedGoals: GoalBrief?
+    struct ChosenConcept: Codable, Equatable {
+        let id: String
+        let reviewVersion: Int
+    }
+    var chosenConcept: ChosenConcept?
+    func chosen(in document: WorkflowDocument) -> WorkflowConcept? {
+        guard let chosenConcept, !document.reviewNeedsUpdate,
+              chosenConcept.reviewVersion == document.review_version else { return nil }
+        return document.review?.concepts.first { $0.id == chosenConcept.id }
+    }
     var operatingReview: OperatingReview?
     var lastReview: GoalReview?
     var sketch: String?
@@ -413,13 +423,29 @@ final class CADChatState: ObservableObject {
     @discardableResult
     func confirmOperatingChoice(_ report: OperatingReview, answer: String, version: Int) -> Bool {
         guard !running, history.queue.isEmpty, report.brief_version == version,
-              !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, answer.count <= 300 else {return false}
+              !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, answer.utf8.count <= 2600 else {return false}
         let previous = history
         var confirmed = report
         confirmed.answer = answer
         history.operatingReview = confirmed
         if !persist() { history = previous; return false }
         return true
+    }
+
+    @discardableResult
+    func chooseConcept(_ concept:WorkflowConcept?, in document:WorkflowDocument) -> Bool {
+        guard !running, history.queue.isEmpty else { return false }
+        let previous = history.chosenConcept
+        if let concept {
+            guard !document.reviewNeedsUpdate, let version=document.review_version,
+                  document.review?.concepts.contains(where:{ $0.id == concept.id }) == true else {return false}
+            history.chosenConcept = .init(id:concept.id, reviewVersion:version)
+        } else {
+            history.chosenConcept = nil
+        }
+        if persist() { return true }
+        history.chosenConcept = previous
+        return false
     }
 
     func clearGoalProposal(){ history.proposedGoals=nil;persist() }
@@ -544,6 +570,10 @@ final class CADChatState: ObservableObject {
         if !discover, let report = history.operatingReview, let decision = report.decision,
            (WorkflowState.briefVersion(history.key) ?? 0) == report.brief_version {
             context["operating_choice"] = decision
+        }
+        if !discover, placement == nil, goalTask != .compare, history.chosenConcept != nil,
+           let document=WorkflowState.currentDocument(history.key), let concept=history.chosen(in:document) {
+            context["chosen_concept"] = concept.id
         }
         if let sketch = newSketch ?? history.sketch { context["sketch"] = sketch }
         let canvas = canvasContext?(history.key)

@@ -72,7 +72,7 @@ The app also uses a scoped MCP profile for an in-app turn. It exposes `design_sc
 
 ## Active desktop file
 
-Use `desktop_context` to read the editor, active panel, selection, preview, unread counts and highlighted changes. `workflow_focus` takes the active project and branch. Send `library` for the file switcher. Use `design`, `options`, `simulate`, `checks`, `electrical`, `parts`, `make` or `history` for a section. Legacy aliases `brief`, `exports` and `files` remain valid. The old `files` action opens Make. For a STEP use `viewport.placement_project` to focus a panel, and the thread and revision in `viewport.placement` for placement commands.
+Use `desktop_context` to read the editor, active panel, selection, preview, unread counts and highlighted changes. `workflow_focus` takes the active project and branch. Send `library` for the file switcher. Use `environment`, `options`, `design`, `simulate`, `checks`, `electrical`, `parts`, `make` or `history` for a section. Legacy aliases `brief`, `exports` and `files` remain valid. The old `files` action opens Make. For a STEP use `viewport.placement_project` to focus a panel, and the thread and revision in `viewport.placement` for placement commands.
 
 The following MCP payloads use the local app's workspace. For authenticated HTTP on the local machine, POST the inner `request` object to `/v2/placements/action` or `/v2/make`. Replace example identifiers with returned values.
 
@@ -104,7 +104,12 @@ Resolve named occurrences, exact subshapes and native design datums with `geomet
 
 ## Mac Design choices
 
-Use `viewer_design_preview` with `project` and `branch` matching the active Design. Copy an exact `choice` from `choices`. Set `image: true` for a diagram in `png_base64` or `show: true` to change the visible selection. The returned `command` can be checked with `viewer_context`. Look for an applied receipt and the chosen label in `viewport.design_diagram.selected`. Omit `choice` with `show: true` to return to the saved direction. The model receives no request. The [MCP example](../desktop/tests/design_preview_mcp.py) exports each choice.
+For the active project and branch, use `viewer_design_preview` with `section` set to `environment`, `options` or `design` for the corresponding text summary. Set `image` to true for a PNG. Use the options result to get the exact concept IDs and review version. Calling the preview tool alone leaves the selection unchanged.
+
+To select an option, call `workflow_focus` with `panel` set to `design`, `concept` set to the ID and the matching `review_version`. Check the command receipt with `viewer_context`. This opens Design and remembers the selection without generating or applying CAD. An earlier review cannot select an option after the brief changes. The legacy `brief` panel opens Environment.
+
+
+Use `viewer_design_preview` with `project` and `branch` matching the active Design. Omit `section` to preview an environment direction. Copy an exact `choice` from `choices`. Set `image: true` for a diagram in `png_base64` or `show: true` to change the visible selection. The returned `command` can be checked with `viewer_context`. Look for an applied receipt and the chosen label in `viewport.design_diagram.selected`. Omit `choice` with `show: true` to return to the saved direction. The model receives no request. The [MCP example](../desktop/tests/design_preview_mcp.py) exports each choice.
 
 ## Mac viewer comparison
 

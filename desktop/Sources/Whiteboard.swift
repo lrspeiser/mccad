@@ -319,7 +319,7 @@ struct SketchChatSheet: View {
                         .font(.callout.weight(.medium)).foregroundStyle(s.ink.color)
                     TextField("What does this mark represent?",text:Binding(
                         get:{ pad.selectedIndex.map { pad.strokes[$0].label } ?? "" },
-                        set:{ pad.updateLabel($0) }))
+                        set:{ pad.updateLabel($0) }),axis:.vertical).lineLimit(1...4)
                     .textFieldStyle(.roundedBorder).focused($typing)
                     .onSubmit { typing=false }
                     Button("Delete",systemImage:"trash") { pad.erase() }
@@ -327,7 +327,7 @@ struct SketchChatSheet: View {
                     Label("Draw a line or shape, then type its meaning here. Use Text to write anywhere.",systemImage:"text.cursor")
                         .font(.callout).foregroundStyle(.secondary)
                 }
-            }.frame(height:28)
+            }.frame(minHeight:28)
             if pad.placement != nil {
                 HStack {
                     Text("STEP reference · " + measures.sizes(pad.reference))
@@ -338,7 +338,7 @@ struct SketchChatSheet: View {
             } else if !pad.viewOnly {
                 HStack {
                     TextField("Optional note for chat",text:$pad.note,axis:.vertical)
-                        .lineLimit(1...2).textFieldStyle(.roundedBorder)
+                        .lineLimit(2...6).textFieldStyle(.roundedBorder)
                     Button("Generate with chat",action:send)
                         .disabled(pad.strokes.isEmpty || pad.note.utf8.count>4000)
                         .keyboardShortcut(.return,modifiers:.command)

@@ -18,9 +18,9 @@ struct PanelFeed: Equatable {
     mutating func native(_ key: CADProjectKey, history: CADChatHistory, document: WorkflowDocument,
                          items: [ReviewItem], estimate: ProjectEstimate?, checks: EngineeringReview?) {
         if document.brief_version > 0 {
-            add(.design, "brief-\(document.brief_version)", "Brief updated · version \(document.brief_version)")
+            add(.environment, "brief-\(document.brief_version)", "Brief updated · version \(document.brief_version)")
         }
-        for file in document.attachments { add(.design, file.id, "Reference added · " + file.filename) }
+        for file in document.attachments { add(.environment, file.id, "Reference added · " + file.filename) }
         for row in document.activity ?? [] where row.kind == "agent" {
             if let tab = row.destination, let panel = WorkspacePanel.allCases.first(where: { $0.workflow == tab }) {
                 add(panel, row.id, row.text)

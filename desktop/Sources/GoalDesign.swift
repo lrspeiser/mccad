@@ -101,10 +101,12 @@ struct GoalStudio: View {
     @State private var note = ""
     @State private var problem = ""
     @State private var scenario = "Geometry & fit"
+    private let chooseConcept: ((WorkflowConcept)->Void)?
     private let key: CADProjectKey
     private let scenarios = ["Geometry & fit","Tool access","Motion & clearance","Strength","Thermal","Throughput"]
     init(chat:CADChatState,workflow:WorkflowState,provider:CADChatProvider,model:String,visible:String?,
-         current:ReviewItem?=nil,area:GoalArea,open:@escaping (String)->Void,section:@escaping (WorkflowTab)->Void,sketch:(()->Void)?, environment:(()->Void)? = nil) {
+         current:ReviewItem?=nil,area:GoalArea,open:@escaping (String)->Void,section:@escaping (WorkflowTab)->Void,sketch:(()->Void)?, environment:(()->Void)? = nil,chooseConcept:((WorkflowConcept)->Void)?=nil) {
+        self.chooseConcept=chooseConcept
         self.environment = environment
         self.current=current; self.chat=chat; self.workflow=workflow; self.provider=provider; self.model=model; self.visible=visible
         self.open=open;self.section=section;self.sketch=sketch;key=chat.history.key
@@ -186,7 +188,7 @@ struct GoalStudio: View {
                     if !problem.isEmpty {Text(problem).foregroundStyle(.red).textSelection(.enabled)}
                     Divider()
                     TextField("Comment or change request for chat",text:$note,axis:.vertical)
-                        .lineLimit(1...3).textFieldStyle(.roundedBorder)
+                        .lineLimit(2...6).textFieldStyle(.roundedBorder)
                     HStack {
                         if area == .goals {
                             Button("Suggest priorities") {
@@ -288,11 +290,12 @@ struct GoalStudio: View {
             ForEach(review.concepts) { concept in
                 GroupBox {
                     VStack(alignment:.leading,spacing:6) {
-                        Text(concept.approach)
-                        ForEach(concept.benefits,id:\.self){Label($0,systemImage:"plus.circle")}
-                        ForEach(concept.tradeoffs,id:\.self){Label($0,systemImage:"minus.circle")}
-                        Button("Prefer this direction"){
-                            plan.choice=String(concept.name.prefix(300))
+                        ConceptSummary(concept:concept,item:nil)
+                        if let chooseConcept {
+                            Button("Select design") { dismiss(); chooseConcept(concept) }
+                                .disabled(locked || workflow.document.reviewNeedsUpdate)
+                        } else {
+                            Button("Prefer this direction") {plan.choice=String(concept.name.prefix(300))}
                         }
                     }.frame(maxWidth:.infinity,alignment:.leading)
                 } label:{ Text(concept.name).font(.headline) }
@@ -328,7 +331,7 @@ struct GoalStudio: View {
                 if let review=option.geometry_review { inspection(review,turn:chat.history.proposalTurn) }
                 HStack {
                     Button("View CAD"){dismiss();open(option.id)}
-                    Button("Prefer this option"){plan.choice=String(option.label.prefix(300))}
+                    Button("Select design"){dismiss();open(option.id)}
                     Spacer()
                     Button("Revise this option"){
                         guard save() else {return}

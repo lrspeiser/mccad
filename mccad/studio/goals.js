@@ -105,27 +105,31 @@ function title(kicker, name, detail, actions = "") {
 function asset() {
   return '<div class="art grid panel"><svg viewBox="0 0 360 170" fill="none" stroke="#63d9c6" stroke-width="1.4" stroke-linejoin="round"><g transform="translate(180 75) skewY(-13)"><path fill="#10403d" d="M-103-26 L32-30 107 11 107 40 -29 45 -103 4 Z"/><path fill="#1c615a" d="M-103-26 32-30 107 11 -29 16Z"/><path d="M-29 16V45M-103-10 -29 32 107 27" stroke-dasharray="4 5" opacity=".65"/><g transform="translate(6 -8)"><path d="M-38 0v-34h76V0C38 27-38 27-38 0Z" fill="#14514e"/><ellipse cy="-34" rx="38" ry="19" fill="#226961"/><ellipse cy="-34" rx="20" ry="10" fill="#0a2626"/></g><ellipse cx="-71" cy="-19" rx="10" ry="5" fill="#081b1d"/><ellipse cx="72" cy="3" rx="10" ry="5" fill="#081b1d"/><path d="M-104 15v31m75 10v31m-75-51 75 41M-27 67 107 62m0-12v22" stroke="#46938d"/></g></svg></div>';
 }
+function checkLength(text, max, field) {
+  if (Array.from(text).length > max)
+    throw new Error(field + " can contain up to " + max + " characters. Shorten it to continue.");
+}
 function goals() {
   const rows = plan.objectives
     .map(
       (o, i) =>
         '<div class="rank"><div class="num">' +
         (i + 1) +
-        '</div><div><input id="goal' +
+        '</div><div><textarea rows="2" id="goal' +
         i +
         '" aria-label="Priority ' +
         (i + 1) +
-        '" maxlength="220" placeholder="' +
+        '" placeholder="' +
         (i ? "A second outcome to balance" : "What must the design do?") +
-        '" value="' +
+        '">' +
         esc(o.outcome) +
-        '"><input class="test" id="test' +
+        '</textarea><textarea rows="2" class="test" id="test' +
         i +
         '" aria-label="Acceptance test ' +
         (i + 1) +
-        '" maxlength="220" placeholder="How will we test it?" value="' +
+        '" placeholder="How will we test it?">' +
         esc(o.test) +
-        '"></div><div><div class="row"><button title="Move up" id="up' +
+        '</textarea></div><div><div class="row"><button title="Move up" id="up' +
         i +
         '" ' +
         (i ? "" : "disabled") +
@@ -151,7 +155,7 @@ function goals() {
       "What should this product accomplish?",
       "Rank the outcomes. We’ll check the environment before designing.",
     ) +
-      '<div class="split"><div class="panel pad"><div class="mission"><h3>Product goal</h3><textarea rows="2" id="mission" maxlength="600" placeholder="Describe the user, the job and the operating conditions.">' +
+      '<div class="split"><div class="panel pad"><div class="mission"><h3>Use &amp; environment</h3><textarea rows="2" id="mission" placeholder="Who will use it? Where, under what conditions and with what other objects?">' +
       esc(plan.mission) +
       '</textarea></div><div class="row priority"><h3>Ranked objectives</h3><span class="grow"></span><button id="add" class="quiet" ' +
       (plan.objectives.length >= 10 ? "disabled" : "") +
@@ -200,6 +204,13 @@ function goals() {
     }
   });
   const prepare = () => {
+    checkLength(plan.mission, 600, "Use & environment");
+    plan.objectives.forEach((o, i) => {
+      checkLength(o.outcome, 220, "Priority " + (i + 1));
+      checkLength(o.test, 220, "Acceptance test " + (i + 1));
+      if (!o.outcome.trim() && o.test.trim())
+        throw new Error("Add an outcome for priority " + (i + 1) + " to keep its test.");
+    });
     const g = { ...plan, objectives: plan.objectives.filter((o) => o.outcome.trim()) };
     if (!g.mission.trim() || !g.objectives.length)
       throw new Error("Add a product goal and at least one objective.");
@@ -558,9 +569,9 @@ function options() {
       " selected   ·   " +
       esc(chosen.join(" + ")) +
       "</span></div>" +
-      '<div class="row"><input id="comment" maxlength="1200" aria-label="Feedback for Astra" placeholder="Circle a feature on B and describe what to change…" value="' +
+      '<div class="row"><textarea rows="2" id="comment" aria-label="Feedback for Astra" placeholder="Circle a feature on B and describe what to change…">' +
       esc(comment) +
-      '"><button class="primary" id="send">Send to Astra ↑</button></div></div>' +
+      '</textarea><button class="primary" id="send">Send to Astra ↑</button></div></div>' +
       '<div class="end"><span class="sub">Astra receives the marked section, goals and measurements. Only you can approve.</span><div class="row compact"><label>Wall <input type="number" id="wall" step="any" min="0" value="' +
       lengthNumber(measurement().center_material_mm) +
       '">' + lengthSuffix + '</label><button id="local">Rebuild locally</button></div></div>',
@@ -633,6 +644,7 @@ function options() {
   };
   bind("send", () =>
     action("Astra is reviewing the markup and checking a revised STEP", async () => {
+      checkLength(comment, 1200, "Feedback");
       const req = {
         revision: s.revision,
         comment,

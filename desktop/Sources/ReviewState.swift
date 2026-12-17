@@ -967,13 +967,14 @@ extension ReviewState {
         }
         for (file, command) in pending.sorted(by: { $0.1.created < $1.1.created }).prefix(24) {
             if command.action == .library && library == nil { continue }
-            if command.action == .design_preview && preview == nil { continue }
+            let select = command.action == .workflow && command.concept != nil
+            if (command.action == .design_preview || select) && preview == nil { continue }
             var receipt: JSONObject = ["id": command.id, "action": command.action.rawValue, "status": "applied"]
             do {
                 guard command.created + 600 >= Date().timeIntervalSince1970 else {
                     throw ReviewError.invalid("This viewer command expired before the workspace opened.")
                 }
-                if command.action == .design_preview, let preview {
+                if command.action == .design_preview || select, let preview {
                     receipt["selected"] = try preview(command)
                 } else if command.action == .library {
                     try library?(command)
@@ -996,7 +997,7 @@ extension ReviewState {
     private func perform(_ command: ViewerCommand, live: [ReviewItem]) throws {
         if let workspace, command.action == .workflow, let target = command.panel {
             // "files" historically meant the export list. "library" is the Files sidebar.
-            let alias = ["library": "files", "files": "make", "exports": "make", "brief": "design"][target] ?? target
+            let alias = ["library": "files", "files": "make", "exports": "make", "brief": workspace.page == .assembly ? "design" : "environment"][target] ?? target
             guard let section = WorkspacePanel.allCases.first(where: { $0.id == alias }),
                   let project = command.project else { throw ReviewError.invalid("Unknown sidebar section.") }
             let key = CADProjectKey(project: project, branch: command.branch ?? "main")
