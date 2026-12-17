@@ -46,12 +46,14 @@ class ViewerContext(Strict):
 class DesignPreview(WorkflowProject):
     choice: str | None = Field(default=None, min_length=1, max_length=55)
     image: bool = False
+    comparison: bool = Field(default=False, exclude_if=lambda value: not value)
     show: bool = False
 
 
 def viewer_design_preview(request: DesignPreview) -> dict[str, object]:
     """List current Design choices, or preview an exact choice label. image returns the native
-    diagram as png_base64. show selects in the open viewer. Omit choice to restore the
+    diagram as png_base64. comparison includes the latest saved layout comparison and any
+    matching contact_request for viewer_path_compare. show selects in the open viewer. Omit choice to restore the
     saved direction. No generation, model call or project mutation.
     """
     executable = os.environ.get("MCCAD_EXECUTABLE")

@@ -122,16 +122,22 @@ actor GoalMCP {
   }
 
   /// A separate, short-lived client. Only the comparison document reaches the web view.
-  func comparison(study: GoalStudy, project: CADProjectKey) throws -> String {
+  func comparison(study: GoalStudy, project: CADProjectKey, simulate: Bool = false) throws -> JSONObject {
     defer { close() }
     try launch(["--mcp"])
     let result = try call("viewer_goal_compare", ["request": [
       "handle": study.handle, "project": project.project, "branch": project.branch
     ]])
     guard result["run"] as? String == study.run,
-      result["base"] as? String == study.base, let html = result["html"] as? String
+      result["base"] as? String == study.base, result["html"] is String
     else { throw ReviewError.invalid("The study no longer matches this revision.") }
-    return html
+    if simulate {
+      guard let inputs = result["contact_request"] as? JSONObject else {
+        throw ReviewError.invalid("Reopen the saved layouts to check which paths can be tested.")
+      }
+      return try call("viewer_path_compare", ["request":inputs])
+    }
+    return result
   }
 
   func call(_ tool: String, _ arguments: JSONObject) throws -> JSONObject {

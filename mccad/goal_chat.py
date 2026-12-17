@@ -18,8 +18,7 @@ LABELS = {
     "goal_layout": "Checking the selected layout in STEP",
 }
 GUIDANCE = (
-    "For a goal to maximize item throughput, handle a flow of products, or design a robot to process "
-    "balls, identify the operating sequence and route, applicable limits and success measure FIRST. "
+    "Only for item throughput studies, identify the sequence, limits and success measure FIRST. "
     "If an unresolved decision changes the feasible designs, call clarify_design and stop. "
     "After the direction is clear use design_optimize. This tool makes a placement checkpoint itself. It replaces "
     "set_brief_checks and iteration_preview for this early system study only. Do not hand-rank "
@@ -42,7 +41,8 @@ GUIDANCE = (
     "Explain what the blocks stand for before describing the tradeoffs. Call the result a layout, "
     "never a finished machine. If the user supplied a document, distinguish that from imported CAD. "
     "When presenting alternatives, include each exact finalist ID in the corresponding concept "
-    "approach. State which stages changed, and which did not. Point to Compare layouts for "
+    "approach. State what changed, where it acts and how it can fail. A tie on a proxy cannot establish "
+    "equal performance of a mechanism it omits. Point to Compare layouts for "
     "the side-by-side view only when there are at least two retested finalists. "
     "Do not use these tools for unrelated CAD changes. "
 )

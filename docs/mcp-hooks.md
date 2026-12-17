@@ -2,12 +2,13 @@
 
 [Check a revised design](validation-cycle.md) covers saved specifications, review history, swept electrical branches, machining replay and desktop scene selection.
 
-The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 205 generally available hooks, twelve desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
+The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised MCP tools for the [primary-CAD roadmap](roadmap.md). It has 205 generally available hooks, thirteen desktop-only hooks and six team-service hooks. The roadmap tracks the engineering and release work required beyond these first implementations.
 
 | Family | Available today | Next user-visible capability |
 |---|---|---|
 | [Project sharing](distribution-sharing.md#share-a-native-project-in-outpace-01935) | `project_share`, `grotto_project` | Verify device approvals and direct transfers between separate Macs. |
 | Preview a Design choice | `viewer_design_preview` | List choices and export the native diagram. Optionally preview in the active Design without submitting chat. |
+| [Test pickup paths](goal-based-design.md#compare-contact-paths) | `viewer_path_compare` | Run matched contact simulations and export a synchronized HTML replay, counts, localized jam events and a time step check. |
 | [Compare layouts](goal-based-design.md#compare-layouts) | `viewer_goal_compare` | Return a local HTML comparison of retested layouts for a pinned study and project branch. |
 | [Files](design-studio.md#start-fresh-and-restore-projects) and [libraries](distribution-sharing.md) | `viewer_files`, `viewer_libraries` | Restore projects, request a confirmed purge, inspect library sizes and prepare for offline use. |
 | [Design Studio](design-studio.md) | `studio_chat`, `studio_history`, `studio_control` | Local stdio for chat, queued edits, marker strokes, revision history, background STEP status, retry, cancellation and replay. |

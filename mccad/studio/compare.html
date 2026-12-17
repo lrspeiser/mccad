@@ -79,6 +79,7 @@ label{display:inline-flex;gap:6px;align-items:center}
  <span id="diagramLabel" hidden>Blocking diagram · space only</span><h1 id="headline"></h1>
  <p id="difference" class="sub"></p>
  <p id="warning"></p>
+ <div class="bar" id="physics" hidden><button class="primary" style="--ink:var(--a)" id="contact">Run physics comparison</button><span id="inputs" class="foot"></span></div>
 </section>
 <div class="pair" id="cards"></div>
 <div class="legend"><b><i style="color:#89b5ed"></i>Intake</b><span>→</span><b><i style="color:#51e2cd"></i><i style="color:#ffbe6b"></i>Storage</b><span>→</span><b><i style="color:#c3a6ff"></i>Transfer</b><span>→</span><b><i style="color:#86cad9"></i><span id="endLabel">Outlet</span></b><span id="viewHint"></span></div>
@@ -125,7 +126,70 @@ window.setOutpaceUnits=setUnits;
 // Orthographic concept art. Coordinates are in the study's mm frame, +x along flow.
 // The cabinet and mechanism details are illustrative. Only stage extents, counts,
 // sphere size and clearances come from the study. No CAD is inferred or exported.
+// A cutaway at the interface where the alternatives differ. Guide and drive
+// shapes illustrate the path only. Use the replay for timed contact results.
+function pathView(row){
+ const k=study.initial.indexOf(row.id),over=k===1,chart=make('div'),c=over?'#91bfff':'#55e3ca';
+ const label=over?'Over the full barrier':'Through the opening';
+ const y=over?103:139;
+ const shape=(tag,attrs,parent)=>{
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+  (parent||svg).append(node);return node
+ };
+ const svg=shape('svg',{viewBox:'0 0 412 334',role:'img','aria-label':label},chart);
+ const line=(x1,y1,x2,y2,stroke,width)=>shape('line',{x1,y1,x2,y2,stroke,'stroke-width':width,'stroke-linecap':'round'});
+ const circle=(cx,cy,r,fill,stroke)=>shape('circle',{cx,cy,r,fill,stroke,'stroke-width':1.7});
+ const rect=(x,y,width,height,fill,rx=2)=>shape('rect',{x,y,width,height,fill,rx});
+ const text=(x,y,s,fill,size=12)=>{shape('text',{x,y,fill,'font-size':size,'font-weight':600}).textContent=s};
+ const ramp=u=>176-u*(176-y);
+ const amber='#eaa157',steel='#89a6b4';
+ function pad(x,y,w,h){
+  rect(x,y,w,h,'#71472e');
+  for(let a=y+7;a<y+h-1;a+=9)line(x+3,a,x+w-3,a-5,amber,3)
+ }
+ function item(x,y,r){
+  circle(x,y,r,'#ffc434','#ffdf69');circle(x-r*.3,y-r*.4,r*.3,'#ffe582','none')
+ }
+ text(8,21,'SIDE',steel);text(257,18,label,c,13);
+ if(over)pad(275,y+11,39,176-y-11);
+ else shape('rect',{x:275,y:110,width:39,height:66,stroke:amber,'stroke-dasharray':'5 4',fill:'none'});
+ line(9,176,107,176,steel,5);line(107,176,272,y,steel,5);line(272,y,402,y,steel,5);
+ item(53,151,22);item(177,ramp(.44)-25,22);item(319,y-25,22);
+ if(!over){
+  line(93,113,249,y-63,c,28);line(93,113,249,y-63,'#24665f',22);
+  for(let i=1;i<9;i++)line(93+15.6*i,ramp(i/10)-54,96+15.6*i,ramp(i/10)-72,c,3)
+ }
+ for(let i=0;i<(over?5:2);i++){
+  const u=i/(over?4:1),x=(over?78:93)+156*u,v=ramp(u)-63;
+  circle(x,v,14,'#123440',c);circle(x,v,8,c,'none');circle(x,v,4,'#183343','none')
+ }
+ for(const x of [363,376]){line(x,y-35,x+9,y-25,c,4);line(x,y-15,x+9,y-25,c,4)}
+ text(284,161,over?'':'Gap',amber);
+ line(8,191,404,191,'#35515e',1);
+ text(8,211,'TOP',steel);text(199,211,over?'3 lanes · full width':'2 belts · '+length(study.contact.gap_mm),c,14);
+ const half=over?53:53*study.contact.gap_mm/row.totals.width_mm;
+ if(over)pad(275,220,39,106);
+ else{pad(275,220,39,53-half);pad(275,273+half,39,53-half)}
+ for(const sign of [-1,1]){
+  line(66,273+53*sign,275,273+half*sign,steel,3);line(275,273+half*sign,402,273+half*sign,steel,3)
+ }
+ const lanes=over?3:2;
+ for(let j=0;j<lanes;j++){
+  const v=273+half*((j+.5)*2/lanes-1);
+  if(over)for(let i=0;i<5;i++){
+   rect(84+37*i,v-15,23,30,'#48749b',5);line(94+37*i,v-12,94+37*i,v+12,c,4)
+  }else{
+   rect(87,v-13,164,26,'#2c8479',12);
+   for(let i=0;i<11;i++)line(96+14*i,v-8,96+14*i,v+8,c,2)
+  }
+  item(36+j*9,v,13);item(263+j*24,v,13);
+  line(340,v,392,v,c,2);line(384,v-5,392,v,c,2);line(384,v+5,392,v,c,2)
+ }
+ return chart
+}
 function conceptView(row,k,L,W,H,deck){
+ if(study.contact && study.initial.every((id,i)=>id===ids[i]))return pathView(row);
  const chart=make('div'), ink=k?'#ffb362':'#39e5c8', gap=study.gap;
  const l=row.totals.length_mm,w=row.totals.width_mm,d=m.sphere_diameter_mm;
  const s=Math.min(386/(.93*L+.445*W),305/(.17*L+.356*W+.919*H));
@@ -318,7 +382,7 @@ function card(row,k,L,W,H,deck,opening){
   box.append(make('div',message,'fit'+(!fit?' empty':ok?'':' over')))
  }
  const metrics=make('div',null,'metrics');
- metrics.append(metric(n(row.parts.storage.capacity),robot?'Ball capacity':'Capacity','ink'),metric(length(top),deck!=null?'Height':'Layout height'),metric(n(mean(row)),'Delivered / '+n(time)+' s'));
+ metrics.append(metric(n(row.parts.storage.capacity),robot?'Ball capacity':'Capacity','ink'),metric(length(top),deck!=null?'Height':'Layout height'),metric(n(mean(row)),'Queue estimate / '+n(time)+' s'));
  box.append(metrics);
  const info=make('details');info.append(make('summary','Parts & tradeoffs'));
  phases.forEach((stage,i)=>{const p=row.parts[stage];info.append(make('p',labels[i]+' · '+p.lanes+' × '+p.name+' · '+sizes(p.size_mm)+' each'))});
@@ -355,15 +419,24 @@ function render(){
  const changed=phases.filter(s=>JSON.stringify(a.parts[s])!==JSON.stringify(b.parts[s]));
  const stored=cap===0?'':(cap>0?'B':'A')+' holds '+n(Math.abs(cap))+(robot?' more balls':' more items');
  const taller=h===0?'':(h>0?'B':'A')+' is '+length(Math.abs(h))+' taller';
- const output=Math.abs(diff)<.005?'Same estimated output':(diff>0?'B':'A')+' delivers '+n(Math.abs(diff))+' more per cycle';
+ const paired=study.contact&&study.initial.every((id,i)=>id===ids[i]);
+ $('physics').hidden=!paired;
+ if(paired){
+  $('contact').hidden=!host;
+  $('contact').onclick=()=>post('contact',a);
+  const q=study.contact;
+  set('inputs','Assumed · '+q.speed_m_s+' m/s drives · '+length(q.barrier_mm)+' barrier · '+q.mass_g+' g each · '+q.trials+' trials per pattern')
+ }
+ const output=paired?'Through the gap or over the barrier?':Math.abs(diff)<.005?'Same queue estimate' :(diff>0?'B':'A')+' delivers '+n(Math.abs(diff))+' more per cycle';
  set('headline',[output,stored].filter(Boolean).join(' · '));
  const heightLimit=opening!=null&&deck!=null;
  const route=heightLimit&&(a.totals.height_mm+deck<=opening)!==(b.totals.height_mm+deck<=opening)
    ?'Only '+(a.totals.height_mm+deck<=opening?'A':'B')+' clears the nominal height of '+length(opening)+'.':'';
- set('difference',[route|| (heightLimit ? (trench&&opening===study.opening?'Trench':'Opening')+' · '+length(opening)+' high.':''),taller?taller+'.':'',!route&&changed.length===1?'Only '+changed[0]+' changes.':''].filter(Boolean).join(' '));
+ set('difference',paired?'The queue estimate skips pickup contact. Test both paths with identical arrivals.':[route|| (heightLimit ? (trench&&opening===study.opening?'Trench':'Opening')+' · '+length(opening)+' high.':''),taller?taller+'.':'',!route&&changed.length===1?'Only '+changed[0]+' changes.':''].filter(Boolean).join(' '));
  $('diagramLabel').hidden=view==='concept';
  $('cards').classList.toggle('blocking',view!=='concept');
- set('viewHint',view==='concept'?'Concept sketch · estimated':'Blocking diagram · space only');
+ document.querySelectorAll('.legend > :not(#viewHint)').forEach(el=>el.hidden=Boolean(paired&&view==='concept'));
+ set('viewHint',paired&&view==='concept'?'Intake concept · arrows show direction · illustrative proportions':view==='concept'?'Concept sketch · estimated':'Blocking diagram · space only');
  set('clearanceHint',heightLimit?'Diagram only. The simulation stays unchanged.':'Enter a deck height and a positive opening.');
  set('testLabel',heightLimit?'Check clearance · '+length(opening)+' opening':'Check clearance');
  $('cards').replaceChildren(card(a,0,L,W,H,deck,opening),card(b,1,L,W,H,deck,opening));

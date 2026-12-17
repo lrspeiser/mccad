@@ -8,6 +8,7 @@ import AppKit
         let project, branch: String
         let choice: String?
         let image: Bool
+        let comparison: Bool?
     }
     static func run() async throws {
         let input = try JSONDecoder().decode(Request.self, from: FileHandle.standardInput.readDataToEndOfFile())
@@ -30,6 +31,12 @@ import AppKit
             "selected":input.choice ?? report.answer ?? "", "confirmed":report.answer ?? "",
             "units":DisplayUnits.preferred.rawValue, "scene":report.scene,
             "limits":report.limits.map { [$0.kind,$0.label,$0.value(.metric)] }]
+        if input.comparison == true {
+            guard let study = history.flowStudies?.last, study.base == history.revision else {
+                throw ReviewError.invalid("No current flow study for this revision.")
+            }
+            result["comparison"] = try await GoalMCP().comparison(study:study, project:key)
+        }
         if input.image {
             _ = NSApplication.shared
             NSApp.setActivationPolicy(.prohibited)

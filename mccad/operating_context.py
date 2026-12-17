@@ -29,8 +29,8 @@ the sequence of use, from input to successful outcome. Choose the closest schema
 things the product must pass through, loads, timing, prohibited actions and how success is measured.
 Distinguish external conditions from product requirements. For instance, an opening height limits
 a moving product only IF its route uses that opening. Ask about that route before sizing anything.
-For a clearance, include height and width if available. For a robot game, also check alternative
-routes, scoring target, game piece and the difference between cycling and storing.
+For clearances include the relevant dimensions if available. Identify the operating states,
+interfaces and competing ways of doing the job. Derive them from this project's evidence.
 3. For a dimension, supply the exact number and unit as found, never a converted number.
 Use a short verbatim quote from the PDF page or user's text containing that dimension.
 Use 'unknown' and omit dimension if absent. Without a manual work from the stated situation,
@@ -78,7 +78,7 @@ class Choice(Strict):
 
 class Situation(Strict):
     job: str = Field(min_length=1, max_length=170)
-    scene: Literal["robot_field", "clearance", "flow", "workspace", "load"]
+    scene: Literal["field", "clearance", "flow", "workspace", "load"]
     steps: list[str] = Field(min_length=3, max_length=3)
     limits: list[Limit] = Field(min_length=1, max_length=6)
     question: str = Field(min_length=1, max_length=170)
@@ -127,6 +127,9 @@ def measurement(limit):
 def checked_report(report, doc, user_text):
     pages = {}
     result = report.model_dump()
+    if result["scene"] == "field":
+        # Keep the native scene identifier compatible with saved reviews.
+        result["scene"] = "robot_field"
     for row, limit in zip(result["limits"], report.limits, strict=True):
         source = user_text
         if limit.basis == "pdf":

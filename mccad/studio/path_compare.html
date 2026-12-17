@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Outpace · Intake physics</title>
+<style>
+:root{color-scheme:dark;--a:#55e3ca;--b:#91bfff;--line:#29434b;--muted:#a8bfc7;--gold:#ffcf60;--red:#ff8076}
+*{box-sizing:border-box}
+body{background:#0a161c;color:#f4fafb;margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1200px;padding:clamp(9px,1.6vw,21px);margin:auto}
+header,nav,.controls,.head,.numbers,.legend,.stats{display:flex;align-items:center;gap:8px}
+header,.head,.numbers,.legend{justify-content:space-between}
+header,.controls,.legend,nav{flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:clamp(18px,2.1vw,26px);letter-spacing:-.65px}
+h1 span{color:var(--a);font-size:.73em;margin-right:10px}
+h2{font-size:clamp(14px,1.68vw,21px);line-height:1.15;letter-spacing:-.3px}
+button,select{color:#cce1e7;background:#142931;border:1px solid #345059;border-radius:8px;font:inherit;font-weight:550;padding:7px 10px;cursor:pointer}
+button:hover,select:hover{border-color:#9acce1}
+button[aria-pressed=true],#play{color:#09251f;background:var(--a);border-color:transparent}
+button:disabled{opacity:.4}
+#play{min-width:70px}#jam{color:var(--red)}
+input{accent-color:var(--a);flex:1;min-width:70px}
+.controls{padding:10px 0}.legend{font-size:13px;color:var(--muted);margin-top:6px}
+#time{min-width:67px;text-align:center;font-size:17px;font-weight:650}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+article{border:1px solid var(--line);border-radius:14px;background:#10252c;overflow:hidden;min-width:0;--ink:var(--a)}
+article+article{--ink:var(--b)}
+.head,.numbers,.stats,.foot{padding:10px 14px}
+.head b{color:var(--ink);font-size:19px}
+.head h2{flex:1}
+.head output{font-weight:650;font-size:17px;color:var(--ink);white-space:nowrap}
+canvas{width:100%;display:block;background:#0d1d25;border-block:1px solid var(--line)}
+small,summary,details,.legend,footer{color:var(--muted)}
+small{display:block;font-size:13px}
+.numbers{align-items:stretch}
+.numbers b{font-size:clamp(16px,2vw,24px);letter-spacing:-.5px}
+.numbers div:first-child b{color:var(--ink)}
+.foot{border-top:1px solid var(--line);font-size:13px;color:#cadfe4}
+footer{font-size:13px;padding:9px 0}
+footer strong{color:var(--gold)}
+summary{cursor:pointer;font-weight:650;padding:6px 0}
+details p{max-width:86ch;margin-bottom:9px}
+table{width:100%;text-align:left;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:5px}
+@media(max-width:800px){.head,.numbers,.foot{padding:8px}.pair{gap:6px}small,.foot,.legend,footer{font-size:11px}.head output{font-size:14px}body{font-size:12px}button,select{padding:5px 7px}.controls{gap:4px}}
+@media(max-width:520px){.pair{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1><span>Outpace</span>Intake physics</h1><nav aria-label="Arrivals">
+<button id="spread">Staggered</button><button id="burst">Three at once</button><button id="packed">Packed rows</button></nav></header>
+<div class="legend"><span id="input"></span><span id="trace"></span></div>
+<div class="controls">
+<button id="play">Play</button><output id="time"></output><input type="range" min="0" max="200" value="0" id="slider" aria-label="Simulation time">
+<select id="speed" aria-label="Replay speed"><option value=".25">¼×</option><option value=".5" selected>½×</option><option value="1">1×</option></select>
+<button id="jam">Jump to jam</button></div>
+<div class="pair">
+<article><div class="head"><b>A</b><h2>Belts through the gap</h2><output></output></div>
+<canvas width="1296" height="1404" aria-label="Side and overhead views of twin belts through a split barrier"></canvas><div class="numbers"></div><div class="foot"></div></article>
+<article><div class="head"><b>B</b><h2>Rollers over the barrier</h2><output></output></div>
+<canvas width="1296" height="1404" aria-label="Side and overhead views of three roller lanes lifting over a full barrier"></canvas><div class="numbers"></div><div class="foot"></div></article>
+</div>
+<div class="legend"><span id="average"></span><span><b style="color:var(--red)">◉ Contact jam</b> &nbsp; <b style="color:#ffbd69">◉ Slow / stalled</b> &nbsp; ┊ Count line</span></div>
+<footer><strong id="sensitivity"></strong> <span id="scope"></span></footer>
+<details><summary>Assumptions, detection rules &amp; individual trials</summary>
+<p id="assume"></p><p id="rule"></p><p>All 24 spheres roll from the start. Centers at the first row start 310 mm before the ramp. Small offsets vary by seed. Spread and grouped arrivals average six per second. The packed stress case has three across at a pitch of one diameter plus 18 mm. Counts include startup and cut off at four seconds. Some pieces are still moving. A miss alone does not indicate a jam.</p>
+<p>Ideal speed control at the contact surfaces. Rigid spheres with compliant contacts, gravity and friction. No detailed foam deformation, motor torque limit, suspension, approach steering, downstream backpressure or storage constraint. The higher outlet still needs a transition to storage. Check the actual materials, guides and clearances before selecting hardware.</p>
+<table><thead><tr><th>Seed</th><th>Path</th><th>Count</th><th>12th</th><th>First jam</th><th>Jammed at end</th></tr></thead><tbody></tbody></table>
+</details>
+</main>
+<script>
+'use strict';
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), p=data.parameters, panels=[...document.querySelectorAll('article')];
+const names={spread:'Staggered · 6/s',burst:'Three every 0.5 s · 6/s',packed:'Eight tight rows of three'};
+const fmt=t=>t==null?'—':t.toFixed(2)+' s';
+let imperial=window.outpaceUnits==='imperial',scenario='packed',index=0,playing=false,last=0;
+const length=x=>imperial?(x/25.4).toFixed(2)+' in':+x.toFixed(2)+' mm';
+const ink=['#55e3ca','#91bfff'],steel='#9bb4c1',dark='#0a1921',amber='#f6ae58',red='#ff6c61';
+function draw(panel,k,row,tick){
+ const ctx=panel.querySelector('canvas').getContext('2d'),t=tick*p.cadence,c=ink[k];
+ ctx.setTransform(1.2,0,0,1.2,0,0);ctx.clearRect(0,0,1080,1170);
+ const X=435,Y=484,P=852,R=p.diameter_mm/2,gate=X+1000*p.exit;
+ const balls=row.frames[tick],shapes=row.shapes;
+ const drums=shapes.filter(s=>s.kind==='cylinder'),num=k?5:2;
+ const long=drums.slice(0,num),exit=shapes.find(s=>s.name==='exit');
+ const rise=(exit.pos[2]+exit.size[2])*1000;
+ panel.querySelector('output').textContent=row.exits.filter(a=>a[0]<=t+1e-6).length+' / '+p.count;
+ function line(x,y,u,v,color,w=2){
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()
+ }
+ function box(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ function circle(x,y,r,color,edge,w=2){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  if(edge){ctx.strokeStyle=edge;ctx.lineWidth=w;ctx.stroke()}
+ }
+ function label(x,y,s,col=steel,size=27,align='left'){
+  ctx.fillStyle=col;ctx.textAlign=align;ctx.font='650 '+size+'px -apple-system, system-ui, sans-serif';ctx.fillText(s,x,y)
+ }
+ function stop(x,y,w,h){
+  box(x,y,w,h,'#86482e');ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+  for(let i=-h;i<w;i+=29)line(x+i,y+h,x+i+h,y,amber,11);
+  ctx.restore();ctx.strokeStyle=amber;ctx.lineWidth=3;ctx.strokeRect(x,y,w,h)
+ }
+ function ball(a,top){
+  const [,x,y,z,state]=a,xx=X+x,yy=top?P+y:Y-z;
+  const g=ctx.createRadialGradient(xx-.34*R,yy-.43*R,0,xx,yy,1.08*R);
+  g.addColorStop(0,'#fffbc2');g.addColorStop(.43,'#ffdd52');g.addColorStop(.8,'#f1ad22');g.addColorStop(1,'#94501a');
+  circle(xx,yy,R,g,'#53361c',2);
+  if(state){
+   circle(xx,yy,R-6,'#0000',state===2?red:amber,12);
+   circle(xx,yy,25,state===2?'#c43536':'#814723');
+   label(xx,yy+12,state===2?'!':'Ⅱ','#fff',35,'center')
+  }
+ }
+ function disc(s){
+  const x=X+s.pos[0]*1000,y=Y-s.pos[2]*1000,r=s.size[0]*1000;
+  circle(x,y,r,'#162d37',c,6);circle(x,y,r*.68,'#365662');
+  const a=-t*p.speed_m_s/s.size[0];
+  line(x,y,x+Math.cos(a)*r*.86,y+Math.sin(a)*r*.86,c,7);
+  circle(x,y,7,'#d9f7ff')
+ }
+ for(let x=X-400;x<1080;x+=100)line(x,0,x,1170,'#18303a',1.6);
+ for(let y=Y-400;y<1170;y+=100)line(0,y,1080,y,'#18303a',1.6);
+ box(0,Y+4,1080,15,'#263d49');line(0,Y,X,Y,steel,5);
+ line(X,Y,X+300,Y-rise,steel,10);line(X+300,Y-rise,1080,Y-rise,steel,10);
+ if(k)stop(X+300,Y-p.barrier_mm,80,p.barrier_mm-40);
+ else{
+  ctx.setLineDash([10,8]);ctx.strokeStyle=amber;ctx.lineWidth=3;
+  ctx.strokeRect(X+300,Y-p.barrier_mm,80,p.barrier_mm-40);ctx.setLineDash([])
+ }
+ ctx.setLineDash([10,9]);line(gate,116,gate,Y,'#d1eef3',3);ctx.setLineDash([]);
+ label(24,46,'SIDE',steel);label(1050,46,k?'LIFT OVER':'PULL THROUGH',c,28,'right');
+ label(1050,Y-33,k?'Barrier':'Open gap',amber,29,'right');
+ ctx.save();ctx.beginPath();ctx.rect(0,52,1080,Y-45);ctx.clip();
+ [...balls].sort((a,b)=>a[2]-b[2]).forEach(b=>ball(b,false));
+ if(!k){
+  const [a,b]=long.map(s=>[X+s.pos[0]*1000,Y-s.pos[2]*1000]);
+  ctx.save();ctx.translate(...a);ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+  const w=Math.hypot(b[1]-a[1],b[0]-a[0]);
+  box(0,-34,w,68,'#1d4750');box(0,-34,w,8,c);box(0,26,w,8,c);
+  for(let i=(t*p.speed_m_s*1000)%37;i<w;i+=37)box(i,15,8,16,c);
+  for(let i=37-(t*p.speed_m_s*1000)%37;i<w;i+=37)box(i,-31,8,16,c);
+  ctx.restore()
+ }
+ long.forEach(disc);ctx.restore();
+ box(0,500,1080,56,'#142d36');
+ label(24,540,'TOP',steel);label(1050,540,k?'3 lanes  ·  '+length(p.width_mm):'2 belts  ·  '+length(p.gap_mm)+' gap',c,29,'right');
+ ctx.save();ctx.beginPath();ctx.rect(0,557,1080,613);ctx.clip();
+ for(const s of shapes){
+  const x=X+s.pos[0]*1000,y=P+s.pos[1]*1000,w=s.size[0]*1000,h=s.size[1]*1000;
+  if(s.name==='barrier')stop(x-w,y-h,2*w,2*h);
+  if(['guide','rail'].includes(s.name)){
+   const dx=w*Math.cos(s.yaw),dy=w*Math.sin(s.yaw);
+   line(x-dx,y-dy,x+dx,y+dy,steel,10)
+  }
+ }
+ ctx.setLineDash([12,9]);line(gate,560,gate,1170,'#d1eef3',3);ctx.setLineDash([]);
+ [...balls].sort((a,b)=>a[3]-b[3]).forEach(b=>ball(b,true));
+ for(const s of drums){
+  const x=X+s.pos[0]*1000,y=P+s.pos[1]*1000,w=s.size[0]*1000,h=s.size[1]*1000;
+  box(x-w,y-h,2*w,2*h,c+'23');ctx.strokeStyle=c+'aa';ctx.lineWidth=2.4;
+  ctx.strokeRect(x-w,y-h,2*w,2*h);
+  if(k)line(x,y-h,x,y+h,c+'88',4)
+ }
+ if(!k)for(const s of shapes.filter(s=>s.name==='belt')){
+  const x=X+1000*long[0].pos[0],w=1000*(long[1].pos[0]-long[0].pos[0]);
+  const y=P+s.pos[1]*1000,h=s.size[1]*1000;
+  box(x,y-h,w,2*h,c+'22');line(x,y-h,x+w,y-h,c,4);line(x,y+h,x+w,y+h,c,4)
+ }
+ ctx.restore();
+ const jam=balls.filter(b=>b[4]===2).length,slow=balls.filter(b=>b[4]===1).length;
+ if(jam||slow){box(154,502,430,52,'#142d36');label(160,540,jam?jam+' jammed':slow+' stalled',jam?red:amber,30)}
+}
+function refresh(){
+ const pair=data.replay[scenario],stats=data.summary[scenario],other=data.sensitivity;
+ $('input').textContent=names[scenario]+'  ·  '+p.count+' balls  ·  '+p.duration+' s window';
+ $('trace').textContent='Replay '+pair.seed+(pair.jam?' · first trial with a jam':' · first matched trial');
+ $('average').textContent='Means across '+p.trials+' paired trials · 12th crossing in successful fills';
+ $('jam').hidden=!pair.jam;
+ for(const s of Object.keys(names))$(s).setAttribute('aria-pressed',String(s===scenario));
+ panels.forEach((article,k)=>{
+  const r=stats[k],numbers=article.querySelector('.numbers');
+  numbers.replaceChildren();
+  for(const [value,title] of [[fmt(r.mean_t12),'Time to 12'],[r.mean_count.toFixed(1),'Crossed in 4 s'],[r.per_second.toFixed(2)+'/s','Avg. rate'],[r.jam_trials+' / '+p.trials,'Trials with jam']]){
+   const div=document.createElement('div'),v=document.createElement('b'),l=document.createElement('small');
+   v.textContent=value;l.textContent=title;div.append(v,l);numbers.append(div)
+  }
+  const loc=Object.keys(r.jam_locations).join(', ');
+  article.querySelector('.foot').textContent=(loc?'First jam at '+loc+' · '+r.unresolved_trials+' trials still jammed':'No contact jam detected')+' · '+r.filled+'/'+p.trials+' reached 12'
+ });
+ const alt=other?.summary[scenario];
+ $('sensitivity').textContent=alt?'Step check at '+other.step_ms+' ms · A / B crossed '+alt.map(i=>i.mean_count.toFixed(1)).join(' / ')+', jam trials '+alt.map(i=>i.jam_trials).join(' / ')+'.'+(alt.some((s,i)=>s.jam_trials!==stats[i].jam_trials)?' Jam result is sensitive.':''):'';
+ $('scope').textContent='MuJoCo '+p.step_ms+' ms · Concept simulation with a free exit. Counts measure pickup only. No storage or scoring model.';
+ $('assume').textContent='MuJoCo '+p.mujoco+' · Assumed '+length(p.diameter_mm)+' spheres at '+p.mass_g+' g, '+length(p.width_mm)+' wide entry, '+length(p.gap_mm)+' central gap, '+length(p.deck_mm)+' deck, '+length(p.barrier_mm)+' barrier top. Rolling approach '+p.approach+' m/s. Both drives '+p.speed_m_s+' m/s, friction coefficient '+p.traction+'.';
+ $('rule').textContent='Whole ball past the dashed line counts. Every '+Math.round(p.cadence*1000)+' ms we sample position. Less than 20% of a diameter of movement per axis for '+p.stall_s+' s near the inlet is a stall. A jam additionally requires contact with guides, barrier or drive surfaces for at least half the samples. Several stalled balls may share a single jam. Trial counts avoid double counting.';
+ const body=document.querySelector('tbody');body.replaceChildren();
+ for(const test of data.trials.filter(a=>a.scenario===scenario))test.rows.forEach((r,k)=>{
+  const e=r.events.find(a=>a.kind==='jam'),tr=document.createElement('tr');
+  for(const text of [test.seed,k?'B':'A',r.count,fmt(r.t12),e?fmt(e.t)+' · '+e.zone:'—',r.stuck]){
+   const td=document.createElement('td');td.textContent=text;tr.append(td)
+  }
+  body.append(tr)
+ });
+}
+function show(t){
+ index=Math.max(0,Math.min(+ $('slider').max,Math.round(t/p.cadence)));
+ $('time').textContent=fmt(index*p.cadence);$('slider').value=index;
+ panels.forEach((el,k)=>draw(el,k,data.replay[scenario].rows[k],index))
+}
+function pause(){playing=false;$('play').textContent='Play'}
+function play(){
+ if(index>=+$('slider').max)show(0);
+ playing=true;last=performance.now();$('play').textContent='Pause'
+}
+function frame(now){
+ if(playing){
+  const period=1000*p.cadence/Number($('speed').value),advance=Math.floor((now-last)/period);
+  if(advance>0){
+   last+=advance*period;show((index+advance)*p.cadence);
+   if(index>=+$('slider').max)pause()
+  }
+ }
+ requestAnimationFrame(frame)
+}
+$('slider').max=Math.round(p.duration/p.cadence);
+window.seek=(seconds,mode=scenario)=>{pause();if(mode!==scenario&&Object.hasOwn(names,mode)){scenario=mode;refresh()}show(seconds)};
+window.setOutpaceUnits=u=>{imperial=u==='imperial';refresh();show(index*p.cadence)};
+$('slider').oninput=()=>window.seek($('slider').value*p.cadence);
+$('play').onclick=()=>playing?pause():play();
+$('jam').onclick=()=>window.seek(data.replay[scenario].jam.t+.06);
+for(const name of Object.keys(names))$(name).onclick=()=>{window.seek(0,name);play()};
+refresh();show(0);
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
+requestAnimationFrame(frame);
+</script></html>

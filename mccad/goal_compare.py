@@ -4,12 +4,13 @@ import json
 import re
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from .assembly_edit import Handle
 from .design_workflow import WorkflowProject, workflow_read
 from .goal_model import STAGES, assemble
 from .goals import load_goal
+from .path_contact import PathTest, suggest_paths
 
 
 class CompareLayouts(WorkflowProject):
@@ -31,7 +32,10 @@ def _concepts(doc, candidates):
         linked[key] = (
             None
             if key in linked
-            else {name: concept[name] for name in ("name", "approach", "benefits", "tradeoffs")}
+            else {
+                name: concept.get(name)
+                for name in ("id", "name", "approach", "benefits", "tradeoffs")
+            }
         )
     return {k: v for k, v in linked.items() if v}
 
@@ -88,7 +92,15 @@ def compare_data(request):
             req.study.evidence,
             r"\d+(?:\.\d+)?\s*[×x]\s*(\d+(?:\.\d+)?)\s*mm (?:trench |overhead )?opening\b",
         )
+    inputs = suggest_paths(doc, [first, second], req.study.mission.sphere_diameter_mm, deck)
+    contact = None
+    if inputs:
+        try:
+            contact = PathTest(project=req.project, branch=req.branch, **inputs).model_dump()
+        except ValidationError:
+            pass  # The diagram can still be used outside the solver's supported range.
     return {
+        "contact_request": contact,
         "run": meta["run"],
         "base": req.base,
         "initial": [first["id"], second["id"]],
@@ -147,12 +159,18 @@ def viewer_goal_compare(request: CompareLayouts) -> dict[str, object]:
     Optional deck and overhead opening dimensions in mm are scenario inputs only.
     """
     data = compare_data(request)
+    contact = data.pop("contact_request")
+    if contact:
+        data["contact"] = {
+            k: contact[k] for k in ("gap_mm", "barrier_mm", "speed_m_s", "mass_g", "trials")
+        }
     view = Path(__file__).with_name("studio") / "compare.html"
     payload = json.dumps(data, ensure_ascii=True, allow_nan=False).replace("<", "\\u003c")
     return {
         "run": data["run"],
         "base": data["base"],
         "initial": data["initial"],
+        "contact_request": contact,
         "route_examples": route_examples(data),
         "html": view.read_text(encoding="utf8").replace("/*STUDY*/", payload),
     }

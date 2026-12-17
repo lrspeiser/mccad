@@ -66,6 +66,25 @@ Use **Change layout** to compare different finalists. Expand **Parts & tradeoffs
 
 Use the Mac MCP tool `viewer_goal_compare` with `project`, `branch` and the saved study `handle` to retrieve the same comparison as a standalone HTML document. It can include the project's concept notes and assumptions. Keep the file private. The optional `deck_mm` and `opening_mm` values control the clearance diagram. Outpace can prefill an unambiguous deck datum and opening from the study text. Verify both before use. Changing them does not rerun the model.
 
+#### Compare contact paths
+
+In **Options → View comparison**, the initial pair can show a cutaway and **Run physics comparison**. This appears for current, linked proposals with twin belts through a gap and three roller lanes over a barrier. The solver needs a spherical item, an unambiguous front gap in the notes, a deck datum, equal overall widths and identical downstream stages. Other studies keep their own diagrams. The common design prompt asks what differs, how it might fail and how to compare it fairly.
+
+Check the assumed drive speed, mass and barrier height before running. Choose **Packed rows**, **Staggered** or **Three at once**. Play, pause, scrub or **Jump to jam**. Both views use recorded positions from the same trial. The example is the first pair with a detected jam, otherwise the first pair. The numbers below each animation summarize all trials. Time to 12 averages only trials with 12 crossings. Check how many reached 12.
+
+MuJoCo models spheres, guides, a ramp and ideal powered surfaces. Both drives share a speed and friction coefficient. Each paired seed starts with identical incoming positions and velocities. Counts require the full sphere past the line. An open exit removes it immediately. The four-second window includes startup and can end with pieces in transit. This isolates pickup from storage and discharge. Stalls require less than 20% of one diameter of movement on every axis for 0.4 seconds near the intake. A jam additionally requires guide, barrier or drive contact in at least half the samples. Counts report trials with a jam, including temporary jams. A second time step checks sensitivity. Test actual foam, drive torque, tolerances and downstream integration on hardware.
+
+For the active project use `viewer_design_preview` with `comparison: true`. Pass `comparison.contact_request`, when present, to `viewer_path_compare` as its `request`. A pinned `viewer_goal_compare` also returns `contact_request`. The solver checks the brief and concept pair again before returning. It leaves the workflow and CAD unchanged. Use `python desktop/tests/path_compare_mcp.py NEW_DIRECTORY` on the Mac to save both HTML views and trial JSON. Keep them private. Use `--speed` and `--traction` for paired sensitivity tests in separate output folders.
+
+#### Record a replay on macOS
+
+The exported HTML plays offline without recording. To make a half-speed video of all three patterns from your local export, run the following with Swift and FFmpeg installed. Use a new output directory for each export.
+
+    swiftc -parse-as-library desktop/tests/ContactReplay.swift -o NEW_DIRECTORY/record
+    NEW_DIRECTORY/record NEW_DIRECTORY
+    ffmpeg -framerate 15 -i NEW_DIRECTORY/frames/%04d.png -vf scale=1440:-2 -c:v libx264 -crf 17 -pix_fmt yuv420p -movflags +faststart NEW_DIRECTORY/comparison.mp4
+
+
 ## 3. Test the riskiest assumption
 
 Choose **Test**, select the visible design, add the conditions and press **Run test in chat**. The agent can use the existing supported engineering tools. Results depend on the project, available geometry and solver inputs.

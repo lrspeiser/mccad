@@ -20,6 +20,9 @@ struct LayoutComparison: View {
     let generate: (String) -> Void
     let canGenerate: Bool
     @State private var page: String?
+    @State private var replay: String?
+    @State private var running = false
+    @State private var showingReplay = false
     @State private var issue: String?
     @State private var notice: String?
     @State private var missingDiagram: String?
@@ -38,7 +41,24 @@ struct LayoutComparison: View {
                     }
                 }.padding(9)
             }
-            if let page {
+            if showingReplay {
+                HStack {
+                    Button("Back to layouts", systemImage:"chevron.left") { showingReplay = false }
+                    Spacer()
+                    if running {
+                        ProgressView().controlSize(.small)
+                        Text("Running matched contact trials…")
+                    } else {
+                        Button("Run again", systemImage:"arrow.clockwise") { runComparison() }
+                    }
+                }.padding(9)
+                if let replay {
+                    ComparisonWebPage(measures: measures, html: replay, action: { _,_ in })
+                        .accessibilityLabel("Pickup physics replay")
+                } else {
+                    ProgressView("Simulating both paths…").frame(maxWidth:.infinity,maxHeight:.infinity)
+                }
+            } else if let page {
                 ComparisonWebPage(measures: measures, html: page, action: handle)
                     .accessibilityLabel("Compare layouts")
             } else if let issue {
@@ -52,9 +72,29 @@ struct LayoutComparison: View {
         .task {
             do {
                 let result = try await GoalMCP().comparison(study: study, project: key)
-                if !Task.isCancelled { page = result }
+                if !Task.isCancelled { page = result["html"] as? String }
             } catch {
                 if !Task.isCancelled { issue = error.localizedDescription }
+            }
+        }
+    }
+
+    private func runComparison() {
+        guard !running else { return }
+        running = true
+        notice = nil
+        replay = nil
+        Task {
+            defer { running = false }
+            do {
+                let result = try await GoalMCP().comparison(study: study, project: key, simulate: true)
+                guard let html = result["html"] as? String else {
+                    throw ReviewError.invalid("This comparison did not return a replay.")
+                }
+                replay = html
+            } catch {
+                notice = error.localizedDescription
+                showingReplay = false
             }
         }
     }
@@ -63,6 +103,9 @@ struct LayoutComparison: View {
         guard let row = study.summary.finalists.first(where: { $0.id == candidate }) else { return }
         missingDiagram = nil
         switch action {
+        case "contact":
+            showingReplay = true
+            if replay == nil { runComparison() }
         case "generate":
             guard canGenerate else {notice = "Finish the current action first."; return}
             notice = nil

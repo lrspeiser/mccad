@@ -221,3 +221,25 @@ def test_design_preview_requests_are_scoped(monkeypatch, tmp_path):
     assert item["action"] == "design_preview"
     with pytest.raises(ValueError):
         viewer.DesignPreview(project="cart", choice="Long way", submit=True)
+
+
+@pytest.mark.parametrize("phase", ["discover", "plan", "compare", "build", "test", "revise", None])
+def test_instructions_are_independent_of_product(phase):
+    import re
+
+    for message in ("Design a phone", "Help me choose a hose"):
+        req = desktop_chat.Prompt(
+            action="prompt",
+            text=message,
+            provider="codex",
+            turn=uuid4().hex,
+            context=chat_tools.Context(project="sample", goal_task=phase),
+        )
+        generic = chat_agent.instructions(req)
+        assert not re.search(
+            r"robot|swerve|rebuilt|kitbot|trench|bumper|chassis|hopper|game piece|\b(frc|wcp|balls?)\b",
+            generic,
+            re.IGNORECASE,
+        )
+        if phase == "compare":
+            assert "matched test" in generic
