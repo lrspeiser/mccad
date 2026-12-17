@@ -44,7 +44,11 @@ import SceneKit
         guard let row = stride(from:CGFloat(140),through:host.bounds.height-42,by:2).first(where:{ y in
             [0,15,175,190].allSatisfy { dx in teal(x+CGFloat(dx),y) && teal(x+CGFloat(dx),y+14) }
         }) else {throw CocoaError(.fileReadUnknown)}
-        let local = NSPoint(x:x,y:host.isFlipped ? row+9 : host.bounds.height-row-9)
+        try click(host,window:window,x:x,y:row+9)
+    }
+
+    static func click(_ host:NSView,window:NSWindow,x:CGFloat,y:CGFloat) throws {
+        let local = NSPoint(x:x,y:host.isFlipped ? y : host.bounds.height-y)
         let location = host.convert(local,to:nil)
         print("Clicking native action",local)
         fflush(stdout)
@@ -186,7 +190,15 @@ import SceneKit
         win.contentView=host
         win.orderBack(nil)
         let ids = doc.review!.concepts.map(\.id)
-        for name in ["environment","options","design","second","pressFirst","pressSecond"] {
+        var panels=["environment","options","design","second","pressFirst","pressSecond"]
+        if ProcessInfo.processInfo.environment["OUTPACE_TEST_SIMULATE"]=="1" {
+            precondition(doc.motionConcepts.count==2)
+            var old=doc
+            old.brief_version += 1
+            precondition(old.motionConcepts.isEmpty)
+            panels.insert("simulate",at:2)
+        }
+        for name in panels {
             var ready=false
             for _ in 0..<160 {
                 try await Task.sleep(nanoseconds:250_000_000)
@@ -221,6 +233,19 @@ import SceneKit
                 guard let result=host.bitmapImageRepForCachingDisplay(in:host.bounds) else {throw CocoaError(.fileWriteUnknown)}
                 host.cacheDisplay(in:host.bounds,to:result)
                 image=result
+            }
+            // Check the disclosure and stage buttons on the isolated test window.
+            if panels.contains("simulate"), name=="environment" || name=="simulate" {
+                let isLimit = name=="environment"
+                try click(host,window:win,x:isLimit ? 167:812,y:isLimit ? 404:168)
+                try await Task.sleep(nanoseconds:350_000_000)
+                host.layoutSubtreeIfNeeded()
+                guard let after=host.bitmapImageRepForCachingDisplay(in:host.bounds) else {throw CocoaError(.fileReadUnknown)}
+                host.cacheDisplay(in:host.bounds,to:after)
+                let evidence = after.representation(using:.png,properties:[:])!
+                precondition(evidence != image.representation(using:.png,properties:[:]))
+                try evidence.write(to:dest.appendingPathComponent(name+"-detail.png"))
+                if isLimit {try click(host,window:win,x:167,y:404)}
             }
             try image.representation(using:.png,properties:[:])!.write(to:dest.appendingPathComponent(name+".png"))
             print("Captured",name)

@@ -67,18 +67,63 @@ extension OperatingReview {
     }
 }
 
+/// The title carries the main point. Expanded text and copy retain the original wording.
+struct Takeaway<Details: View>: View {
+    let title: String
+    var note: String? = nil
+    var caution = false
+    @ViewBuilder var details: Details
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment:.leading,spacing:6) {
+            Button {expanded.toggle()} label: {
+                HStack(alignment:.firstTextBaseline,spacing:7) {
+                    Image(systemName:expanded ? "chevron.down" : "chevron.right")
+                        .font(.caption.bold()).foregroundStyle(OutpacePalette.teal).frame(width:10)
+                    VStack(alignment:.leading,spacing:4) {
+                        Text(title).font(.callout.weight(.semibold)).fixedSize(horizontal:false,vertical:true)
+                        if let note {
+                            Text(note).font(.callout.monospacedDigit())
+                                .foregroundStyle(caution ? Color.orange:OutpacePalette.teal)
+                        }
+                    }
+                    Spacer(minLength:0)
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain).textSelection(.disabled)
+                .accessibilityValue(expanded ? "Expanded":"Collapsed")
+                .help(expanded ? "Hide details":"Expand this takeaway to see the details")
+            if expanded {
+                VStack(alignment:.leading,spacing:6) {details}
+                    .textSelection(.enabled).padding(.leading,17).fixedSize(horizontal:false,vertical:true)
+            }
+        }
+    }
+}
+
+func firstPoint(_ text:String) -> String {
+    let text=text.trimmingCharacters(in:.whitespacesAndNewlines)
+    let end = text.range(of:#"[.!?](?=\s)|\n"#,options:.regularExpression)?.upperBound ?? text.endIndex
+    let line = String(text[..<end]).trimmingCharacters(in:.whitespacesAndNewlines)
+    if line.count <= 170 {return line}
+    return line.prefix(165).split(separator:" ").dropLast().joined(separator:" ") + "…"
+}
+
 struct EnvironmentDescription: View {
     let report: OperatingReview
     var body: some View {
-        VStack(alignment:.leading,spacing:6) {
-            Text(report.job).font(.body.weight(.medium))
-            if let setting=report.setting, !setting.isEmpty {
-                Label(setting,systemImage:"mappin.and.ellipse").font(.callout).foregroundStyle(.secondary)
-            }
-            if let objects=report.interfaces, !objects.isEmpty {
-                Label(objects.joined(separator:" · "),systemImage:"link").font(.callout).foregroundStyle(OutpacePalette.teal)
-            }
-        }.fixedSize(horizontal:false,vertical:true)
+        let title = firstPoint(report.job)
+        if report.setting?.isEmpty == false || report.interfaces?.isEmpty == false || report.job != title {
+            Takeaway(title:title) {
+                if title != report.job {Text(report.job).font(.callout)}
+                if let setting=report.setting, !setting.isEmpty {
+                    Label(setting,systemImage:"mappin.and.ellipse").font(.callout).foregroundStyle(.secondary)
+                }
+                if let objects=report.interfaces, !objects.isEmpty {
+                    Label(objects.joined(separator:" · "),systemImage:"link").font(.callout).foregroundStyle(OutpacePalette.teal)
+                }
+            }.id(report.job)
+        } else {Text(report.job).font(.body.weight(.medium))}
     }
 }
 
@@ -86,7 +131,7 @@ struct EnvironmentLimits: View {
     let report:OperatingReview
     let units:DisplayUnits
     var body: some View {
-        VStack(alignment:.leading,spacing:10) {
+        VStack(alignment:.leading,spacing:9) {
             HStack {
                 Text("Limits & sources").font(.headline)
                 Spacer()
@@ -94,27 +139,22 @@ struct EnvironmentLimits: View {
             }
             ForEach(report.limits.indices,id:\.self) { i in
                 let limit=report.limits[i]
-                VStack(alignment:.leading,spacing:6) {
-                    HStack(alignment:.top) {
-                        Text("\(i+1) · "+limit.label).font(.callout.weight(.semibold))
-                        Spacer(minLength:0)
-                        CopyControl("Copy limit and source",text:limit.copied(units))
-                    }
-                    if limit.value(units) != limit.condition {
-                        Label(limit.value(units),systemImage:limit.symbol)
-                            .font(.title3.weight(.medium)).monospacedDigit()
-                            .foregroundStyle(limit.basis=="unknown" ? Color.orange:OutpacePalette.teal)
-                    }
-                    Text(limit.condition).font(.callout)
-                    if let quote=limit.quote,!quote.isEmpty {
-                        Text("“"+quote+"”").font(.caption).foregroundStyle(.secondary)
-                            .padding(.leading,8).overlay(alignment:.leading) { Rectangle().fill(.teal).frame(width:2) }
-                    }
-                    Label(limit.source,systemImage:"doc.text").font(.caption).foregroundStyle(.secondary)
-                }.fixedSize(horizontal:false,vertical:true).padding(10).frame(maxWidth:.infinity,alignment:.leading)
+                let value=limit.value(units)
+                let note=value != limit.condition ? value : limit.source
+                HStack(alignment:.top,spacing:4) {
+                    Takeaway(title:limit.label,note:note,caution:limit.basis=="unknown" || limit.basis=="assumption") {
+                        Text(limit.condition).font(.callout)
+                        if let quote=limit.quote,!quote.isEmpty {
+                            Text("“"+quote+"”").font(.caption).foregroundStyle(.secondary)
+                                .padding(.leading,8).overlay(alignment:.leading) { Rectangle().fill(.teal).frame(width:2) }
+                        }
+                        Label(limit.source,systemImage:"doc.text").font(.caption).foregroundStyle(.secondary)
+                    }.id(limit.label)
+                    CopyControl("Copy limit and source",text:limit.copied(units))
+                }.padding(9).frame(maxWidth:.infinity,alignment:.leading)
                     .background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:10))
             }
-        }.textSelection(.enabled)
+        }
     }
 }
 
@@ -332,8 +372,14 @@ struct ConceptGallery: View {
                 Spacer()
                 CopyControl("Copy comparison",text:([review.summary]+review.concepts.map(\.copied)).joined(separator:"\n\n"))
             }
-            Text(review.summary).font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal:false,vertical:true)
+            if review.summary.count > 150 && choose != nil {
+                Takeaway(title:firstPoint(review.summary)) {
+                    Text(review.summary).font(.callout).foregroundStyle(.secondary)
+                }.id(review.summary)
+            } else {
+                Text(review.summary).font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal:false,vertical:true)
+            }
             LazyVGrid(columns:[GridItem(.adaptive(minimum:choose == nil ? 335 : 235,maximum:440),spacing:12,alignment:.top)],alignment:.leading,spacing:12) {
                 ForEach(review.concepts) { concept in
                     let active=concept.id==selected

@@ -421,11 +421,25 @@ struct PlacementPanel: View {
 struct SimulationPane: View {
     let ask: (String) -> Void
     let available: Bool
+    let motions: [String]
+    let openOptions: () -> Void
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Simulate").font(.headline)
+                Text("Concept motion").font(.headline)
+                if motions.isEmpty {
+                    Text("No saved motion for this view. Ask for a use sequence when comparing moving designs.").font(.callout)
+                } else {
+                    Text("Pause or drag the slider to inspect each stage. The clock is shared across views.")
+                        .font(.callout)
+                    ForEach(motions.indices,id:\.self) { i in
+                        Label(motions[i],systemImage:"play.circle").font(.callout).foregroundStyle(OutpacePalette.teal)
+                    }
+                }
+                Button("Back to Options",action:openOptions)
+                Divider()
+                Text("Engineering checks").font(.headline)
                 Text(available ? "Choose a check to draft a request in Chat. Review the inputs and press Send." : "Create or open an editable revision to run these checks.")
                     .foregroundStyle(.secondary)
                 check("Motion & clearance", "arrow.left.and.right", "Moving parts, motion limits and minimum gap.",

@@ -10,6 +10,8 @@ import AppKit
         let image: Bool
         let comparison: Bool?
         let section, concept: String?
+        let position: Double?
+        let movie: Bool?
     }
     static func run() async throws {
         let input = try JSONDecoder().decode(Request.self, from: FileHandle.standardInput.readDataToEndOfFile())
@@ -28,6 +30,33 @@ import AppKit
             if let current=history.chosen(in:doc) {result["chosen"]=current.id}
             _ = NSApplication.shared
             NSApp.setActivationPolicy(.prohibited)
+            if section == "simulate" {
+                guard !doc.reviewNeedsUpdate else {throw ReviewError.invalid("Refresh the comparison for this brief.")}
+                let options=Array(doc.motionConcepts.prefix(2))
+                guard !options.isEmpty else {throw ReviewError.invalid("No motion sequence is available for these concepts.")}
+                let rigs=options.compactMap {MotionRig($0)}
+                guard rigs.count==options.count else {throw ReviewError.invalid("Unable to load the motion views.")}
+                let t=min(1,max(0,input.position ?? 0))
+                result["presentation"]="concept_motion"
+                result["verified_physics"]=false
+                result["concepts"]=options.map(\.id)
+                result["playback_seconds"]=MotionMovie.duration
+                result["position"]=t
+                result["views"]=try rigs.map { rig in
+                    ["name":rig.title,"phase":rig.phase(t).title,"action":rig.phase(t).action,
+                     "phases":try JSONSerialization.jsonObject(with:JSONEncoder().encode(rig.phases))]
+                }
+                if input.image {
+                    let frame=try MotionMovie.frame(rigs,at:t)
+                    guard let png=NSBitmapImageRep(cgImage:frame).representation(using:.png,properties:[:]) else {
+                        throw ReviewError.invalid("Could not export a motion frame.")
+                    }
+                    result["png_base64"]=png.base64EncodedString()
+                }
+                if input.movie == true {result["mp4_base64"]=try await MotionMovie.render(rigs).base64EncodedString()}
+                FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject:result))
+                return
+            }
             let summary:AnyView
             if ["environment","options"].contains(section),let board=ChatDecisions(history,doc) {
                 result["text"]=board.copyText

@@ -202,7 +202,8 @@ struct ReviewWindow: View {
         else if workspace.page == .assembly {
             PlacementPanel(workspace: workspace, panel: panel).id(workspace.assemblyID)
         } else if panel == .simulate {
-            SimulationPane(ask: prepareChat, available: chat.history.revision != nil)
+            SimulationPane(ask: prepareChat, available: chat.history.revision != nil,
+                           motions: motionOptions.map(\.name), openOptions:showOptions)
         } else if standaloneResult != nil { reviewPanel(panel) }
         else { projectDrawer }
     }
@@ -1683,8 +1684,18 @@ struct ReviewWindow: View {
         return item.layoutCandidate(in:study, project:chat.history.key) == nil ? nil : study
     }
 
+    private var motionOptions: [WorkflowConcept] {
+        guard workspace.page == .design, !chat.noSelection, workflow.key == chat.history.key,
+              standaloneResult == nil, !reviewingHistory, state.comparison == nil, !workspace.drawingMode
+        else {return []}
+        return workflow.document.motionConcepts
+    }
+
     @ViewBuilder private var viewport: some View {
-        if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,
+        if workspace.panel == .simulate, !motionOptions.isEmpty {
+            MotionPlayer(concepts:motionOptions)
+                .id(chat.history.project + "/" + chat.history.key.branch + "/" + String(workflow.document.review_version ?? 0))
+        } else if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,
            state.comparison == nil, !workspace.drawingMode {
             ProductionView(state:parts,plan:plan,selected:state.part,model:state.model,colors:state.assemblyColors,cad:geometryViewport,
                 canDraft:canGenerate && chat.draft.isEmpty && state.active?.projectID == chat.history.project &&
@@ -1852,6 +1863,11 @@ struct ReviewWindow: View {
                 } else if !chat.history.queue.isEmpty {
                     Label("Select a design now. Your queued message will stay paused.",systemImage:"pause.circle")
                         .foregroundStyle(OutpacePalette.teal).padding(.top,12)
+                }
+                if !motionOptions.isEmpty {
+                    Button(motionOptions.count>1 ? "Compare motion in Simulate" : "Play motion in Simulate", systemImage:"play.circle.fill") {
+                        workspace.panel = .simulate
+                    }.foregroundStyle(OutpacePalette.teal).padding(.top,10)
                 }
                 ConceptGallery(review:review,selected:chosen?.id,
                     canChoose:canChooseDesign,

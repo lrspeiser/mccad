@@ -23188,6 +23188,164 @@
         "title": "MotionCase",
         "type": "object"
       },
+      "MotionMove": {
+        "additionalProperties": false,
+        "description": "One relative slide or rotation. Group related parts by zero-based index.",
+        "properties": {
+          "parts": {
+            "items": {
+              "maximum": 23,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Parts",
+            "type": "array"
+          },
+          "start": {
+            "maximum": 99,
+            "minimum": 0,
+            "title": "Start",
+            "type": "integer"
+          },
+          "end": {
+            "maximum": 100,
+            "minimum": 1,
+            "title": "End",
+            "type": "integer"
+          },
+          "travel": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 100,
+                  "minimum": -100,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Travel"
+          },
+          "pivot": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 100,
+                  "minimum": -100,
+                  "type": "number"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pivot"
+          },
+          "axis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Axis"
+          },
+          "degrees": {
+            "default": 0,
+            "maximum": 3600,
+            "minimum": -3600,
+            "title": "Degrees",
+            "type": "number"
+          }
+        },
+        "required": [
+          "parts",
+          "start",
+          "end"
+        ],
+        "title": "MotionMove",
+        "type": "object"
+      },
+      "MotionPhase": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "Start as a percentage of the cycle.",
+            "maximum": 99,
+            "minimum": 0,
+            "title": "At",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 22,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "action": {
+            "maxLength": 105,
+            "minLength": 1,
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "title",
+          "action"
+        ],
+        "title": "MotionPhase",
+        "type": "object"
+      },
+      "MotionSequence": {
+        "additionalProperties": false,
+        "properties": {
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/MotionPhase"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Phases",
+            "type": "array"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MotionMove"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Moves",
+            "type": "array"
+          }
+        },
+        "required": [
+          "phases",
+          "moves"
+        ],
+        "title": "MotionSequence",
+        "type": "object"
+      },
       "MountCheck": {
         "additionalProperties": false,
         "properties": {
@@ -34272,6 +34430,17 @@
             "default": null,
             "description": "Start and end of one motion arrow in scene coordinates.",
             "title": "Motion"
+          },
+          "sequence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MotionSequence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [

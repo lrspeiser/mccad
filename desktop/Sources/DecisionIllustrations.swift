@@ -380,12 +380,16 @@ extension UseScene {
 
 extension WorkflowConcept {
     var useView: UseScene? {
-        if let view = diagram?.view { return view }
+        diagram?.view ?? openerStyle.map(UseScene.opener)
+    }
+
+    var openerStyle: UseScene.OpenerView? {
+        guard diagram?.view == nil else {return nil}
         let text = (name + " " + approach + " " + (diagram?.action ?? "")).lowercased()
         guard text.contains("rim"), text.contains("cutter"), text.contains("knob"),
               text.contains("squeeze"), text.contains("lid") else { return nil }
-        if text.contains("motor") && text.contains("hold") && text.contains("twist") {return .opener(.powered)}
-        if text.contains("spring") && text.contains("gear") && text.contains("rock") {return .opener(.spring)}
+        if text.contains("motor") && text.contains("hold") && text.contains("twist") {return .powered}
+        if text.contains("spring") && text.contains("gear") && text.contains("rock") {return .spring}
         return nil
     }
 }

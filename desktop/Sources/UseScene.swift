@@ -13,6 +13,7 @@ struct UseScene: Codable, Equatable {
     let caption: String
     let parts: [Part]
     var motion: [[Double]]?
+    var sequence: MotionSequence? = nil
 }
 
 struct InUsePicture: View {
@@ -32,7 +33,7 @@ struct InUsePicture: View {
     }
 }
 
-private enum UseRenderer {
+enum UseRenderer {
     static let cache: NSCache<NSData, NSImage> = {
         let cache = NSCache<NSData, NSImage>()
         cache.countLimit = 24

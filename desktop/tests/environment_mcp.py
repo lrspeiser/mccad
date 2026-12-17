@@ -172,6 +172,8 @@ async def exercise(args):
                 or document["review_brief_version"] != document["brief_version"]
             ):
                 raise ValueError("Select a project with a current two-option review")
+    if args.motion:
+        env["OUTPACE_TEST_SIMULATE"] = "1"
     first, second = (c["id"] for c in comparison["concepts"])
     async with stdio_client(params) as io, ClientSession(*io) as client:
         await client.initialize()
@@ -218,7 +220,10 @@ async def exercise(args):
             else:
                 raise RuntimeError(str(live.content)[:350])
             original = await call("project_chat_read")
-            for name in ["environment", "options", "design", "second", "pressFirst", "pressSecond"]:
+            panels = ["environment", "options", "design", "second", "pressFirst", "pressSecond"]
+            if args.motion:
+                panels.insert(2, "simulate")
+            for name in panels:
                 section = "design" if name in ("second", "pressFirst", "pressSecond") else name
                 extra = (
                     {
@@ -255,6 +260,11 @@ async def exercise(args):
                     record.structuredContent["receipt"]
                 )
                 result = await call("viewer_design_preview", section=section, image=True)
+                if section == "simulate":
+                    assert record.structuredContent["viewport"]["panel"] == "simulate"
+                    assert result["concepts"] == [first, second] and not result["verified_physics"]
+                    assert (await call("project_chat_read")) == original
+                    assert result.get("chosen") is None
                 if section == "design":
                     assert result["chosen"] == extra["concept"]
                     if name != "pressSecond":
@@ -307,6 +317,9 @@ if __name__ == "__main__":
         "--copy-review",
         metavar="PROJECT",
         help="Read a two-option review over MCP and test both selections in an isolated workspace with a paused message",
+    )
+    parser.add_argument(
+        "--motion", action="store_true", help="Exercise Simulate for a two-motion comparison"
     )
     parser.add_argument("app", type=Path)
     parser.add_argument("host", type=Path)

@@ -302,8 +302,7 @@ struct WorkflowPane: View {
                 }
                 ForEach(review.requirements.indices, id: \.self) { index in
                     let row = review.requirements[index]
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(row.statement).font(.callout.weight(.semibold))
+                    Takeaway(title:row.statement) {
                         Text(row.acceptance).font(.callout)
                         Text(row.source).font(.caption).foregroundStyle(.secondary)
                     }
@@ -403,7 +402,12 @@ struct WorkflowPane: View {
                 }.buttonStyle(.link).disabled(!canGenerate)
             }
             if let summary = workflow.document.review?.summary {
-                DisclosureGroup("Comparison notes") {Text(summary).font(.callout)}
+                let title = firstPoint(summary)
+                if title == summary {
+                    Text(summary).font(.callout)
+                } else {
+                    Takeaway(title:title) {Text(summary).font(.callout)}.id(summary)
+                }
             }
             if !trials.isEmpty {
                 StudyBrowser(rows: trials, current: visibleRun, view: view).id(project)

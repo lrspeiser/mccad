@@ -117,6 +117,20 @@ To select an option, call `workflow_focus` with `panel` set to `design`, `concep
 
 Use `viewer_design_preview` with `project` and `branch` matching the active Design. Omit `section` to preview an environment direction. Copy an exact `choice` from `choices`. Set `image: true` for a diagram in `png_base64` or `show: true` to change the visible selection. The returned `command` can be checked with `viewer_context`. Look for an applied receipt and the chosen label in `viewport.design_diagram.selected`. Omit `choice` with `show: true` to return to the saved direction. Previewing either direction remains available with pending chat. Generating comparisons waits until Chat is idle and the queue is clear. A paused queue has controls beneath the question. **Resume** sends pending messages. **Edit** moves a message back to an empty composer without sending it. The preview itself sends no request to a model. The [MCP example](../desktop/tests/design_preview_mcp.py) exports each choice.
 
+## Mac concept motion
+
+Use **Options → Compare motion in Simulate** or open **Simulate** to play the current concepts on a shared clock. You can pause, scrub, jump to a stage, change speed or save an MP4. When more than two concepts have motion, choose a pair in the player. Environment headings and constraint labels summarize each point. Expand them for the original wording, assumptions and sources. Copy controls include the hidden details.
+
+A moving concept can include a `diagram.view.sequence` in its review. Its scene parts start at rest. Specify 2–6 phases with `at` percentages beginning at zero and a short `title` and `action` for each. Each move references zero-based `parts` in that view and increasing `start` and `end` percentages. Supply a relative `travel` vector, a world `axis` and signed `degrees`, or both. A shared `pivot` rotates the group around that point. Each part otherwise turns around its own center. Moves build on earlier moves in order. Static views can omit the sequence. Two older handheld opener layouts also have built-in cutaway illustrations.
+
+Use `workflow_focus` with `panel` set to `simulate` to open the player. For a read-only preview call `viewer_design_preview` with the project, branch and `section` set to `simulate`. It returns the first two moving concepts available in the current review, phase descriptions, playback duration and `verified_physics=false`. Include `image=true` with a fractional `position` from 0 to 1 for a PNG. Request `movie=true` separately for the complete `mp4_base64` clip. Playback and export run locally without a model call or CAD revision. Timing and contact are illustrative. Use separate engineering checks for clearance, force and performance.
+
+The [MCP example](../desktop/tests/motion_mcp.py) verifies that exporting leaves the project, conversation and design choice unchanged.
+
+```sh
+python desktop/tests/motion_mcp.py PROJECT OUTPUT --movie --frames 0 25 50 75 100
+```
+
 ## Mac viewer comparison
 
 Open a pinned revision with `viewer_open`, compare two signed previews with `viewer_compare`, and inspect structured review evidence with `issue_list`. The desktop connector can highlight or isolate the occurrences tied to an issue and apply a shared camera, wireframe or section. `viewer_context` returns the active comparison and each command’s receipt. [Viewer comparison walkthrough](viewer-comparison.md)

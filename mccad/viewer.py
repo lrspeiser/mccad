@@ -44,12 +44,14 @@ class ViewerContext(Strict):
 
 
 class DesignPreview(WorkflowProject):
-    section: Literal["environment", "options", "design"] | None = Field(
+    section: Literal["environment", "options", "design", "simulate"] | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     concept: str | None = Field(
         default=None, pattern=r"^[a-z][a-z0-9_]{0,47}$", exclude_if=lambda value: value is None
     )
+    position: float | None = Field(default=None, ge=0, le=1, exclude_if=lambda v: v is None)
+    movie: bool = Field(default=False, exclude_if=lambda v: not v)
     choice: str | None = Field(default=None, min_length=1, max_length=55)
     image: bool = False
     comparison: bool = Field(default=False, exclude_if=lambda value: not value)
@@ -61,8 +63,13 @@ def viewer_design_preview(request: DesignPreview) -> dict[str, object]:
     return the native diagram as png_base64. Set section to environment, options or design
     to export the corresponding read-only summary. Optional concept is a current ID for design. comparison includes the latest saved layout comparison and any
     matching contact_request for viewer_path_compare. show selects in the open viewer. Omit choice to restore the
-    saved direction. No generation, model call or project mutation.
+    saved direction. Use section simulate for local concept motion. Request image=true at
+    position 0–1 or movie=true for mp4_base64. No model call, physics or project mutation.
     """
+    if (request.position is not None or request.movie) and request.section != "simulate":
+        raise ValueError("Use section simulate for a motion frame or movie")
+    if request.movie and (request.image or request.position is not None):
+        raise ValueError("Request one frame or one complete movie at a time")
     if request.section and (request.show or request.choice is not None or request.comparison):
         raise ValueError("Use section alone for a read-only summary")
     if request.concept and request.section != "design":
@@ -76,7 +83,7 @@ def viewer_design_preview(request: DesignPreview) -> dict[str, object]:
         input=request.model_dump_json(exclude={"show"}),
         capture_output=True,
         text=True,
-        timeout=20,
+        timeout=240 if request.movie else 20,
     )
     if proc.returncode:
         raise ValueError(proc.stderr.strip()[-300:] or "Cannot preview this choice")

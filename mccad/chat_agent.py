@@ -5,9 +5,13 @@ from .goal_chat import GUIDANCE
 from .goal_chat import LABELS as GOAL_LABELS
 from .operating_context import LABELS as DISCOVERY_LABELS
 from .operating_context import PROMPT as DISCOVERY_PROMPT
-from .use_scene import SCENE_GUIDE
+from .use_scene import MOTION_GUIDE, SCENE_GUIDE
 
-REVIEW_VIEWS = " Include diagram.view for each concept." + SCENE_GUIDE
+REVIEW_VIEWS = (
+    " Include diagram.view for each concept. Lead the summary with the principal tradeoff. "
+    "Write each requirement statement and concept name as a concise standalone takeaway. "
+    "Put evidence and test details in the expanded fields." + SCENE_GUIDE + MOTION_GUIDE
+)
 
 LABELS = {
     **EXTRA_LABELS,
@@ -262,9 +266,8 @@ def instructions(request):
             "clarify_design once for that choice. Give one recommended answer and one distinct alternative. "
             "For each, write a short label followed by an em dash and the consequence in use. "
             "For clarify_design supply views, one per choice, suggestion first. Use diagrams "
-            "only if a section or flat outline explains more. For comparisons include diagram.view "
-            "for each concept."
-            + SCENE_GUIDE
+            "only if a section or flat outline explains more."
+            + REVIEW_VIEWS
             + "Use no assumed measurements. Do not repeat the card in prose. "
             "Never work past a constraint that can eliminate the design. Use resolve_design_question "
             "only when the latest user message explicitly answers that question. Preserve the user's "

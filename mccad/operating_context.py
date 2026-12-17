@@ -50,6 +50,10 @@ simulation, modes assumed on the user's behalf, or edits. The decision card is t
 
 
 PROMPT += (
+    " Write the job and each limit label as a short, plain-language takeaway that "
+    "makes sense with details collapsed. Lead with the consequence or unknown. Omit "
+    "numbering and generic headings. Put explanations in condition, setting or interfaces. "
+    "Keep exceptions, uncertainties and source quotes intact. "
     " Include report.view for the actual surroundings and interfaces before designing. "
     "Supply each choice.view when the operating situation changes. Show only the use "
     "conditions and external constraints. Leave proposals for the comparison." + SCENE_GUIDE
