@@ -22,6 +22,13 @@ Use multiple lines for the setting, outcomes, tests and change requests. Long en
 
 You can begin with a plain message in CAD Chat. When Outpace asks a design question with alternatives, **Environment** shows the goal, past replies and the open question before CAD exists. **Options** compares the alternatives and keeps earlier choices below. Use **Edit goals** to change priorities. The comparison icon in chat opens the same Options view as the sidebar.
 
+You can end the early questions at any time. **Show options now** in chat, Environment or Options compares two approaches using the brief so far. You can also type **I'm done** as a separate chat message. The model labels assumptions and leaves unconfirmed details open. A skipped question never counts as a confirmed answer.
+
+Open **Design** to start early. **Yes, start designing** asks the selected model to build a provisional CAD preview. If you selected an option, the model gets that choice. Otherwise it can propose a direction. Check the assumptions and the model before applying. Starting a preview does not clear outstanding checks or approve CAD.
+
+The guide above the chat box follows the latest step. Use it to return to a comparison, inspect a preview or open checks. A fit result describes that specific model and test. You can queue feedback during a turn.
+
+
 Click a card to preview your answer. **Send choice** submits it in CAD Chat and uses the selected account. You can also type a different answer in chat. A suggestion stays unselected until you choose it. Copy a question or the whole sequence with the copy buttons.
 
 These early illustrations show a principle or interface. They supply no dimensions or proof of fit. For example, a handheld opener can show the wheels at the rim before the rim profile is measured. Other choices can show a principle sketch, a labeled diagram or an icon. A model can illustrate a proposed interaction using boxes, ellipses, lines, arrows and short labels. Outpace draws these locally. A structured environment review or CAD comparison takes precedence when available.

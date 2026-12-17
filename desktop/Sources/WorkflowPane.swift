@@ -349,7 +349,13 @@ struct WorkflowPane: View {
             Text(item.subtitle)
             if let revision=item.revision { Text("Revision "+revision.prefix(8)) }
         } else {
-            Text("Choose an option to see its design details or start with a sketch.").foregroundStyle(.secondary)
+            if chat.history.canAdvance(doc) {
+                if let board=ChatDecisions(chat.history,doc) { DecisionRail(board:board) }
+                else { Text(chat.history.intakeGoal(doc)).textSelection(.enabled) }
+                Text("Start a preview now or refine the brief in chat.").foregroundStyle(.secondary)
+            } else {
+                Text("Choose an option to see its design details or start with a sketch.").foregroundStyle(.secondary)
+            }
         }
         Divider()
         sketchTools
@@ -368,9 +374,7 @@ struct WorkflowPane: View {
                 DecisionRail(board:board)
                 Button("See environment",systemImage:"map",action:showContext)
                 if board.current == nil {
-                    Button("Generate comparisons") {
-                        generate(.compare,"Compare distinct designs using our confirmed decisions. Save the tradeoffs and tests in Options.")
-                    }.disabled(!canGenerate)
+                    Text("Use Show options now to compare two ideas.").font(.callout).foregroundStyle(.secondary)
                 }
             } else if let showComparison {
                 Button("View comparison",systemImage:"rectangle.split.2x1",action:showComparison)

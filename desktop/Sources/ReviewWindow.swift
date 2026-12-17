@@ -353,10 +353,20 @@ struct ReviewWindow: View {
                 showEnvironment()
             }
         }
+        .onChange(of: chat.intakeTask) { _, task in
+            guard let task else {return}
+            discovering=false
+            if task == .concepts {showOptions()}
+            else {showSituation=false;workspace.panel = .design}
+        }
         .onChange(of: chat.running) { _, running in
             if !running {
                 workflow.refresh()
-                if comparing && !discovering && chat.history.operatingReview?.answer != nil {
+                if !discovering && workflow.document.review != nil && !workflow.document.reviewNeedsUpdate &&
+                   chat.history.revision == nil && chat.history.options.isEmpty && state.active == nil &&
+                   !workspace.drawingMode && workspace.panel == .files {
+                    showOptions()
+                } else if comparing && !discovering && chat.history.operatingReview?.answer != nil {
                     showOptions()
                 } else if earlyDecisions?.current != nil, !workspace.drawingMode,
                           workspace.panel == .files || workspace.panel == .design || workspace.panel == nil {
@@ -609,7 +619,8 @@ struct ReviewWindow: View {
                                 activity: workflow.document.activity ?? [],
                                 workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
                                 compareLayouts: comparableStudy == nil ? nil : compareLatest, openAssembly: chooseCAD,
-                                environment: situation == nil && earlyDecisions == nil ? nil : showEnvironment, chooseConcept:chooseDesign)
+                                environment: situation == nil && earlyDecisions == nil ? nil : showEnvironment, chooseConcept:chooseDesign,
+                                advance:canOfferIntake ? startIntake : nil,inDesign:workspace.panel == .design)
                         .frame(width: 340)
                 }
             }
@@ -1416,6 +1427,18 @@ struct ReviewWindow: View {
         }
     }
 
+    private var canOfferIntake:Bool {
+        workspace.page == .design && !chat.noSelection && !reviewingHistory && standaloneResult == nil &&
+        workflow.key == chat.history.key && state.active == nil && state.comparison == nil &&
+        !workspace.drawingMode && chat.history.canAdvance(workflow.document)
+    }
+    private func startIntake(_ task:IntakeTask) {
+        guard canGenerate,canOfferIntake,chat.draft.isEmpty else {return}
+        let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
+        chat.advance(task,provider:provider,model:provider == .codex ? sketchModel : chat.planModel,
+                     version:workflow.document.version)
+    }
+
     private var earlyDecisions:ChatDecisions? {
         guard workspace.page == .design, !chat.noSelection, !reviewingHistory, standaloneResult == nil,
               workflow.key == chat.history.key, state.comparison == nil, state.active == nil else { return nil }
@@ -1599,7 +1622,24 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var viewport: some View {
-        if comparing && chat.running, let report = situation {
+        if let task=chat.intakeTask,chat.running,state.active==nil,!workspace.drawingMode,
+           (task != .concepts || workflow.document.review == nil),
+           workspace.panel == (task == .concepts ? WorkspacePanel.options : WorkspacePanel.design) {
+            VStack(spacing:14) {
+                ProgressView()
+                Text(task == .concepts ? "Comparing two approaches" : "Building a first CAD preview").font(.title2.bold())
+                Text(chat.status ?? "Reading the review so far…").foregroundStyle(.secondary)
+                Text("You can queue a change in chat.").font(.callout)
+            }.frame(maxWidth:.infinity,maxHeight:.infinity)
+        } else if workspace.panel == .design,canOfferIntake,!chat.running {
+            DesignStart(board:earlyDecisions,choice:chosen,goal:chat.history.intakeGoal(workflow.document),
+                        concepts:workflow.document.review?.concepts ?? [],
+                        enabled:canGenerate && chat.draft.isEmpty,
+                        reason:chat.draft.isEmpty ? nil : "Send or clear your chat draft before starting.",
+                        start:{startIntake(.draft)},back:{
+                            if workflow.document.review != nil {showOptions()} else {showEnvironment()}
+                        })
+        } else if comparing && chat.running, let report = situation {
             VStack(spacing:16) {
                 Label("Generating comparisons",systemImage:"rectangle.split.2x1").font(.title2.bold())
                 OperatingScene(report:report,selection:report.answer,examples:routeExamples).frame(maxWidth:700)
@@ -1628,6 +1668,7 @@ struct ReviewWindow: View {
             ScrollView {
                 DecisionBoard(board:board,environment:workspace.panel == .environment,
                     canSend:canGenerate && chat.draft.isEmpty,
+                    finish:canOfferIntake ? {startIntake(.concepts)} : nil,
                     switchPanel:workspace.panel == .environment ? showOptions : showEnvironment,
                     submit:answerDecision)
                     .id(workspace.panel)

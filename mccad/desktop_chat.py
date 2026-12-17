@@ -433,6 +433,11 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         not agent or request.context.placement or request.workflow_review or request.answer_question
     ):
         raise ValueError("Review the operating context with a connected design chat")
+    fast_task = request.context.goal_task in {"concepts", "draft"}
+    if fast_task and (
+        not agent or request.workflow_review or request.answer_question or request.candidate
+    ):
+        raise ValueError("Use a connected chat and the current brief to start a new design")
     if pin := request.context.placement:
         if not agent or request.workflow_review or request.candidate or request.answer_question:
             raise ValueError("A STEP file supports inspection questions only")
@@ -448,6 +453,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         return
     if agent:
         request = attach_current(request)
+        if fast_task and request.context.base:
+            raise ValueError("This project already has CAD. Open the design to edit it.")
     if request.context.sketch and not isinstance(request, DrawPreview):
         if not agent or request.workflow_review:
             raise ValueError("Use Sketch & Chat with a connected CAD agent")
@@ -505,6 +512,16 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     workflow = None
     if agent:
         verified = workflow_read(project)
+        if fast_task and (
+            verified["version"] != request.context.intake_version
+            or verified.get("evidence")
+            or (request.context.goal_task == "concepts" and verified.get("review"))
+            or (
+                verified.get("review")
+                and verified["review_brief_version"] != verified["brief_version"]
+            )
+        ):
+            raise ValueError("The brief changed. Review it before starting.")
         if discovery:
             goals = request.context.design_goals
             user_text = [*user_messages, request.text]
@@ -539,6 +556,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                     **describe(ink),
                     "tools": [row["tool"] for row in ink["strokes"]],
                 }
+            if fast_task and data["version"] != request.context.intake_version:
+                raise ValueError("The brief changed. Review it before starting.")
             save(path, "workflow-pin.json", {"expected_version": data["version"]})
             if request.workflow_review and not (data["notes"].strip() or data["sources"]):
                 raise ValueError("Add brief notes or references before structuring the brief")
@@ -641,6 +660,20 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         emit("operating_context", report=card)
         emit("delta", text=card["question"])
         return
+    if request.context.goal_task == "concepts":
+        receipt = path / "concepts.json"
+        current = workflow_read(project)
+        if (
+            not receipt.is_file()
+            or current["version"] != json.loads(receipt.read_bytes())["version"]
+        ):
+            raise ValueError("No current comparison was saved. Retry Show options now.")
+        if pending and not current.get("decision"):
+            emit("question_resolved", prompt=pending["prompt"])
+        review = current["review"]
+        names = " and ".join(item["name"] for item in review["concepts"])
+        emit("delta", text=f"Compare {names} in Options.\n\n" + review["summary"])
+        return
     # Confirming a direction can save that same answer into project notes.
     # Rebase only a single write receipted by this turn, never a changed source.
     brief_receipt = path / "brief.json"
@@ -698,8 +731,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                     status.append(
                         "Detailed geometry screen unavailable. " + option["review_unavailable"]
                     )
-            if commentary:
-                status.append(commentary[-1])
+        if (request.context.design_goals or request.context.goal_task == "draft") and commentary:
+            status.append(commentary[-1])
         if request.context.sketch and workflow_read(project).get("decision"):
             status.append("Draft only. Answer the open question to refine the model.")
         emit("delta", text="\n\n".join(status))
@@ -715,6 +748,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         elif last_failure:
             summary += "\n\n" + last_failure
         emit("delta", text=summary)
+    elif request.context.goal_task == "draft":
+        raise ValueError("No CAD preview was staged. Retry from Design or revise the brief.")
     elif commentary:
         emit("delta", text=commentary[-1] if request.provider == "codex" else "".join(commentary))
 

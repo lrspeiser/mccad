@@ -226,6 +226,10 @@ def workflow_decision(request, *, planning_version=None):
         else:
             log_step(state, "question", request.question.prompt, request.question.suggestion)
         state["decision"] = request.question.model_dump() if request.question else None
+        if planning_version is not None:
+            state["planning_question"] = True
+        else:
+            state.pop("planning_question", None)
         state["version"] += 1
         return state
 
@@ -530,9 +534,25 @@ def workflow_attachment_remove(request):
         return state
 
 
-def workflow_save_review(request):
+def workflow_save_review(request, *, finish_intake=False):
     with store(request, write=True) as state:
         require_version(state, request.expected_version)
+        if finish_intake:
+            if state.get("review") or state.get("evidence"):
+                raise Conflict("A comparison already exists. Open Options.")
+            pair = request.review.concepts
+            if len(pair) != 2 or any(not c.diagram for c in pair):
+                raise ValueError("Save two distinct concepts, each with a diagram")
+            if (
+                pair[0].name.casefold() == pair[1].name.casefold()
+                or pair[0].diagram == pair[1].diagram
+            ):
+                raise ValueError("Show two different approaches with distinct names and diagrams")
+            # Defer only an early question. Never answer for the user or clear a signed CAD gate.
+            if state.get("decision") and state.pop("planning_question", False):
+                prompt = state["decision"]["prompt"]
+                log_step(state, "deferred", prompt, "Compared concepts without choosing an answer.")
+                state["decision"] = None
         state["review"] = request.review.model_dump()
         state["review_brief_version"] = state["brief_version"]
         state["version"] += 1

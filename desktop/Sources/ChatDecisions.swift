@@ -94,7 +94,7 @@ struct ChatDecisions: Equatable {
         guard history.revision == nil, history.options.isEmpty, history.flowStudies?.isEmpty != false,
               history.operatingReview == nil, doc.review == nil else {return nil}
         var results=[Decision]()
-        let messages=history.messages.filter {$0.iteration==nil}
+        let messages=history.messages.filter {$0.iteration==nil && $0.intake==nil}
         for message in messages.suffix(48) {
             if message.role=="user" {
                 if let i=results.indices.last,results[i].response==nil {
@@ -151,6 +151,7 @@ struct DecisionBoard:View {
     let board:ChatDecisions
     let environment:Bool
     var canSend=false
+    var finish:(()->Void)?
     var switchPanel:(()->Void)?
     var submit:((ChatDecisions.Decision,Int)->Void)?
     @State private var preview:Int?
@@ -189,6 +190,15 @@ struct DecisionBoard:View {
                         }.buttonStyle(.borderedProminent).disabled(!canSend || preview==nil)
                             .accessibilityIdentifier("send-design-choice")
                     }
+                }
+            }
+            if let finish {
+                HStack {
+                    Text("Enough detail? Compare two ideas now. Gaps will be labeled.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    Spacer()
+                    Button("Show options now",systemImage:"arrow.right",action:finish)
+                        .disabled(!canSend).accessibilityIdentifier("finish-intake")
                 }
             }
             if !environment && !board.answered.isEmpty {

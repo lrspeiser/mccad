@@ -5,6 +5,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Literal
 
 from mcp.server.fastmcp import FastMCP
 
@@ -46,6 +47,14 @@ async def packet(**args):
 async def user_message(text: str, answer: str | None = None) -> dict:
     """Type a user message in CAD Chat or answer the exact pending question."""
     return await packet(text=text, answer=answer)
+
+
+@server.tool()
+async def user_advance(
+    project: str, version: int, action: Literal["concepts", "draft"]
+) -> dict:
+    """Press Show options now or confirm Yes in Design on the named review version."""
+    return await packet(advance=action, project=project, version=version)
 
 
 @server.tool()

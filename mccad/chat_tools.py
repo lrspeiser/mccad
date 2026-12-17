@@ -135,9 +135,11 @@ class Context(Strict):
     operating_choice: str | None = Field(
         default=None, max_length=4800, exclude_if=lambda value: value is None
     )
-    goal_task: Literal["discover", "plan", "compare", "build", "test", "revise"] | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
+    intake_version: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    goal_task: (
+        Literal["discover", "plan", "compare", "build", "test", "revise", "concepts", "draft"]
+        | None
+    ) = Field(default=None, exclude_if=lambda value: value is None)
     sketch: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
     canvas: Canvas | None = Field(default=None, exclude_if=lambda value: value is None)
     placement: Placement | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -151,6 +153,13 @@ class Context(Strict):
 
     @model_validator(mode="after")
     def topology_scope(self):
+        if self.goal_task in {"concepts", "draft"}:
+            if self.intake_version is None or any(
+                (self.placement, self.base, self.viewed_run, self.goal_handle, self.sketch)
+            ):
+                raise ValueError("Start from a current project brief before CAD")
+        elif self.intake_version is not None:
+            raise ValueError("Unexpected intake version")
         if self.canvas and (self.canvas.editor == "assembly") != bool(self.placement):
             raise ValueError("Attach only the canvas for this editor")
         if self.placement and any(
@@ -588,9 +597,19 @@ def profile(path: Path):
     def read_project_workflow() -> dict[str, object]:
         """Read this project's structured requirements and concept IDs, manufacturing plans, and risks."""
         state = workflow_read(project)
+        if context.intake_version is not None and state["version"] != context.intake_version:
+            # The provider can verify its own successful write but cannot re-pin to a newer edit.
+            receipt = path / "concepts.json"
+            if (
+                not receipt.is_file()
+                or state["version"] != json.loads(receipt.read_bytes())["version"]
+            ):
+                raise ValueError("The brief changed. Reopen the current review.")
         write_pin(state)
         return {
             "notes": state["notes"],
+            "pending": state.get("decision"),
+            "answers": state.get("decision_answers", [])[-24:],
             "attachments": [
                 {
                     k: row[k]
@@ -652,16 +671,31 @@ def profile(path: Path):
     @server.tool()
     def set_workflow_review(review: WorkflowReview) -> dict[str, object]:
         """Save an engineering review of the project notes, documents, and pictures for the project tabs."""
+        if (
+            context.goal_task == "concepts"
+            and expected_workflow_version() != context.intake_version
+        ):
+            raise ValueError("The comparison is already saved. Use the current review.")
         state = workflow_save_review(
             WorkflowReviewWrite(
                 project=context.project,
                 branch=context.branch,
                 review=review,
                 expected_version=expected_workflow_version(),
-            )
+            ),
+            finish_intake=context.goal_task == "concepts",
         )
         write_pin(state)
-        return {"version": state["version"], "concept_count": len(review.concepts)}
+        result = {"version": state["version"], "concept_count": len(review.concepts)}
+        if context.goal_task == "concepts":
+            save(path, "concepts.json", result)
+        return result
+
+    if context.goal_task == "concepts":
+        concepts = FastMCP("outpace-concepts")
+        for tool in (read_project_workflow, search_project_pdf, set_workflow_review):
+            concepts.tool()(tool)
+        return concepts
 
     @server.tool()
     def update_design_brief(
@@ -829,7 +863,10 @@ def profile(path: Path):
             )
         restoring = isinstance(request, Restore)
         brief = None if restoring else read_turn(path)
-        checked_brief_version = workflow_read(project)["brief_version"]
+        current = workflow_read(project)
+        if context.intake_version is not None and current["version"] != context.intake_version:
+            raise ValueError("Review changed during the preview. Start from Design again.")
+        checked_brief_version = current["brief_version"]
         contract_version = path / "brief-contract-version.json"
         if (
             not restoring
@@ -1121,6 +1158,25 @@ def profile(path: Path):
             label,
             tradeoffs,
         )
+
+    if context.goal_task == "draft":
+        draft = FastMCP("outpace-first-draft")
+        for tool in (
+            read_project_workflow,
+            search_project_pdf,
+            set_brief_checks,
+            design_schema,
+            sketch_solve,
+            feature_plan,
+            iteration_preview,
+            plate_preview,
+            change_preview,
+            geometry_query,
+            geometry_measure,
+            link_concept_preview,
+        ):
+            draft.tool()(tool)
+        return draft
 
     from .chat_extensions import register
     from .goal_chat import register as register_goals

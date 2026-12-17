@@ -8,10 +8,11 @@ struct CADChatMessage: Codable, Identifiable {
     var text: String
     var sketch: String?
     var decision: CADDesignQuestion?
+    var intake: String?
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -259,6 +260,7 @@ struct ChatTurnProgress {
     var completed = 0
     var failed = 0
     var savedBrief = false
+    var milestone: String?
     var hasPreview = false
     var detail: String? {
         var lines: [String] = []
@@ -283,6 +285,7 @@ final class CADChatState: ObservableObject {
     private var stopRequested = false
     private var receivedDone = false
     @Published private(set) var error: String?
+    @Published private(set) var intakeTask: IntakeTask?
     @Published private(set) var running = false
     @Published private(set) var canStop = false
     @Published private(set) var planAccount: CADChatPlanAccount?
@@ -473,6 +476,28 @@ final class CADChatState: ObservableObject {
         return running
     }
 
+    @discardableResult
+    func advance(_ task:IntakeTask, provider:CADChatProvider, model:String, version:Int? = nil,
+                 command:String? = nil) -> Bool {
+        guard !running, history.queue.isEmpty, !noSelection, placement==nil,
+              draft.isEmpty || command==draft else { return false }
+        let doc=WorkflowState.currentDocument(history.key) ?? WorkflowDocument()
+        guard history.canAdvance(doc), version == nil || version==doc.version,
+              task != .concepts || doc.review == nil else {
+            error="The design review changed. Check the current project before continuing."
+            return false
+        }
+        guard CADChatProvider.available.contains(provider),
+              provider != .chatgpt || (planAccount?.connected == true &&
+              planAccount?.models.contains(where: { $0.id == model }) == true) else {
+            error="Connect a chat account and select a model."
+            return false
+        }
+        send(command ?? task.request,provider:provider,model:model,clearDraft:command != nil,
+             advance:task,review:doc)
+        return running
+    }
+
     func detachSketch() {
         guard !running, history.queue.isEmpty else { return }
         history.sketch = nil
@@ -502,6 +527,13 @@ final class CADChatState: ObservableObject {
         if running || !history.queue.isEmpty {
             enqueue(provider: provider, model: model)
             return
+        }
+        if IntakeTask.isDone(draft), placement==nil, viewing==nil {
+            let doc=WorkflowState.currentDocument(history.key) ?? WorkflowDocument()
+            if doc.review == nil && history.canAdvance(doc) {
+                advance(.concepts,provider:provider,model:model,version:doc.version,command:draft)
+                return
+            }
         }
         send(draft, provider: provider, model: model, clearDraft: true, viewing: viewing,
              selected: selected, edge: edge)
@@ -556,7 +588,8 @@ final class CADChatState: ObservableObject {
 
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
                       viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
-                      answering: Bool = false, newSketch: String? = nil, goalTask: GoalTask? = nil) {
+                      answering: Bool = false, newSketch: String? = nil, goalTask: GoalTask? = nil,
+                      advance: IntakeTask? = nil, review: WorkflowDocument? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
@@ -570,9 +603,12 @@ final class CADChatState: ObservableObject {
         if let goals=history.goalBrief, placement==nil {context["design_goals"]=goals.packet}
         let needsDecision = placement == nil && history.goalBrief != nil && history.revision == nil &&
             history.options.isEmpty && history.flowStudies?.isEmpty != false && history.operatingReview?.decision == nil
-        let discover = goalTask == .discover || (needsDecision && !answering && newSketch == nil &&
+        let discover = goalTask == .discover || (advance == nil && needsDecision && !answering && newSketch == nil &&
             (goalTask == nil || goalTask == .compare || goalTask == .build))
-        if discover { context["goal_task"] = "discover" }
+        if let advance, let review {
+            context["goal_task"]=advance.rawValue
+            context["intake_version"]=review.version
+        } else if discover { context["goal_task"] = "discover" }
         else if let goalTask { context["goal_task"]=goalTask.rawValue }
         if !discover, let report = history.operatingReview, let decision = report.decision,
            (WorkflowState.briefVersion(history.key) ?? 0) == report.brief_version {
@@ -597,7 +633,7 @@ final class CADChatState: ObservableObject {
         if answering, let questionText = history.questionText {
             messages.append(CADChatMessage(role: "assistant", text: questionText, decision: history.questions?.first))
         }
-        let recent = messages.filter { $0.iteration == nil }.suffix(6).map {
+        let recent = messages.filter { $0.iteration == nil && $0.intake == nil }.suffix(advance == nil ? 6 : 8).map {
             ["role": $0.role, "content": String($0.text.prefix(800))]
         }
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
@@ -613,10 +649,11 @@ final class CADChatState: ObservableObject {
         }
         guard launch(packet, stoppable: true, initialStatus: "Starting " + provider.title) else { return }
 
+        intakeTask=advance
         if !history.options.isEmpty && history.optionsTurn == nil { history.optionsTurn = history.turn }
         history.turn = turn
         if let newSketch { history.sketch = newSketch }
-        messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch))
+        messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch, intake:advance?.rawValue))
         history.messages = messages
         if clearDraft { draft = "" }
         persist()
@@ -822,6 +859,7 @@ final class CADChatState: ObservableObject {
                 guard let self else { return }
                 self.process = nil
                 self.running = false
+                self.intakeTask = nil
                 self.canStop = false
                 self.status = nil
                 if self.stopRequested {
@@ -898,7 +936,19 @@ final class CADChatState: ObservableObject {
             if !stopRequested { status = message["text"] as? String }
         case "tool_finish":
             if message["outcome"] as? String == "failed" { progress.failed += 1 }
-            else if message["outcome"] as? String == "completed" { progress.completed += 1 }
+            else if message["outcome"] as? String == "completed" {
+                progress.completed += 1
+                switch message["tool"] as? String {
+                case "read_project_workflow": progress.milestone="I’ve read the project brief."
+                case "search_project_pdf": progress.milestone="I’ve searched the project references."
+                case "set_workflow_review": progress.milestone="I’ve saved the comparison in Options."
+                case "set_brief_checks": progress.milestone="I’ve recorded what the preview needs to pass."
+                case "design_schema": progress.milestone="I’ve checked the available CAD features."
+                case "geometry_measure": progress.milestone="I’ve measured the model."
+                case "change_preview","plate_preview": progress.milestone="I’ve created a CAD preview."
+                default: break
+                }
+            }
         case "done":
             receivedDone = true
         case "delta":
@@ -934,6 +984,7 @@ final class CADChatState: ObservableObject {
         case "brief":
             if let markdown = message["text"] as? String {
                 progress.savedBrief = true
+                progress.milestone = "I’ve saved the updated brief."
                 updateBrief(markdown)
             }
         case "questions":

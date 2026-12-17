@@ -12,4 +12,6 @@ Start the printed command as a local stdio MCP server. Its first argument after 
 4. To read a transcript or check results, connect to the installed Outpace executable with the --mcp argument, MCCAD_OUT set to the test folder's workspace subfolder and MCCAD_STUDIO_DIR to its studio subfolder. Use **project_chat_read**, **project_timeline** or **workflow_read** for the returned project on main. Verify the same active project with **viewer_context** before focusing a panel.
 5. For a structured question only, set **answer** to its exact prompt and **text** to the user's answer. For ordinary chat questions send just **text**. When someone is interacting with the window, check for an intervening reply before sending anything.
 
+6. For the early shortcuts call **user_advance** with the project and current workflow version. Use **concepts** for Show options now. To test Yes, start designing, focus **design**, verify the panel with **user_view** and use **draft**. Both actions use the same chat controls and provider as the native flow. Check the saved review or preview after completion. Neither action applies a change.
+
 This workspace is separate from the regular Files list. The window stays visible when the client disconnects. Close it after the last turn. Use one client for a test folder at a time.

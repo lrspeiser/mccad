@@ -72,7 +72,13 @@ import SceneKit
                 NSApp.activate(ignoringOtherApps:true)
                 result["visible"]=win.isVisible
             }
-            if let text=input["text"] as? String {
+            if let action=input["advance"] as? String,let task=IntakeTask(rawValue:action) {
+                if input["project"] as? String != chat.history.project ||
+                    (task == .draft && workspace.panel != .design) ||
+                    !chat.advance(task,provider:.codex,model:"",version:input["version"] as? Int) {
+                    result["rejected"]="Review changed, wrong panel or busy"
+                }
+            } else if let text=input["text"] as? String {
                 if chat.running || !chat.draft.isEmpty || !chat.history.queue.isEmpty {
                     result["rejected"]="Busy or draft present"
                 } else if let prompt=input["answer"] as? String {

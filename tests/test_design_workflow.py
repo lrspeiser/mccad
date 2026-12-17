@@ -232,3 +232,100 @@ def test_choice_sketches_are_bounded_and_ordered():
     ):
         with pytest.raises(ValidationError):
             DesignDecision(**basic, diagrams=bad)
+
+
+def test_finish_intake_is_a_pinned_comparison_and_not_an_answer(tmp_path, monkeypatch):
+    import asyncio
+    import json
+
+    from mccad.chat_tools import profile
+    from mccad.design_workflow import ConceptDiagram, WorkflowDecision, workflow_decision
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    target = WorkflowProject(project="intake")
+    saved = workflow_decision(
+        WorkflowDecision(
+            project=target.project,
+            question={"prompt": "Mount?", "suggestion": "Clamp", "alternatives": ["Stand"]},
+        ),
+        planning_version=0,
+    )
+    turn = tmp_path / "turn"
+    turn.mkdir()
+    (turn / "context.json").write_text(
+        json.dumps(
+            {
+                "project": target.project,
+                "goal_task": "concepts",
+                "intake_version": saved["version"],
+            }
+        )
+    )
+    study = review()
+    study.concepts = study.concepts[:2]
+    for concept, action in zip(study.concepts, ["Shorten arm", "Redistribute load"], strict=True):
+        concept.diagram = ConceptDiagram(
+            constraint="Static load", action=action, test="Measure deflection", principle="lever"
+        )
+
+    async def exercise():
+        server = profile(turn)
+        assert {t.name for t in await server.list_tools()} == {
+            "set_workflow_review",
+            "read_project_workflow",
+            "search_project_pdf",
+        }
+        await server.call_tool("read_project_workflow", {})
+        with pytest.raises(Exception, match="two distinct concepts"):
+            await server.call_tool("set_workflow_review", {"review": review().model_dump()})
+        assert workflow_read(target)["decision"] == saved["decision"]
+        await server.call_tool("set_workflow_review", {"review": study.model_dump()})
+        await server.call_tool("read_project_workflow", {})
+        with pytest.raises(Exception, match="already saved"):
+            await server.call_tool("set_workflow_review", {"review": study.model_dump()})
+        from mccad.design_workflow import WorkflowActivity, workflow_activity
+
+        workflow_activity(WorkflowActivity(project=target.project, id="other", text="Other edit"))
+        with pytest.raises(Exception, match="brief changed"):
+            await server.call_tool("read_project_workflow", {})
+
+    asyncio.run(exercise())
+    state = workflow_read(target)
+    assert not state["decision_answers"] and not state.get("decision")
+    assert state["steps"][-2]["kind"] == "deferred"
+    assert state["notes"] == saved["notes"] and state["brief_version"] == saved["brief_version"]
+    assert len(state["review"]["concepts"]) == 2
+
+
+def test_first_draft_is_preview_only_and_has_no_question_tools(tmp_path, monkeypatch):
+    import asyncio
+    import json
+
+    from mccad.chat_agent import instructions
+    from mccad.chat_tools import Context, profile
+    from mccad.desktop_chat import Prompt
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    data = {"project": "new-part", "goal_task": "draft", "intake_version": 0}
+    for override in ({"sketch": "bad"}, {"base": "0" * 64}, {"intake_version": None}):
+        with pytest.raises(ValueError):
+            Context.model_validate(data | override)
+    request = Prompt(
+        action="prompt", turn="a" * 32, text="Start now", provider="codex", context=data
+    )
+    assert "Do not ask further questions" in instructions(request)
+    assert "new-part" in instructions(request)
+    (tmp_path / "context.json").write_text(json.dumps(data))
+    tools = {t.name for t in asyncio.run(profile(tmp_path).list_tools())}
+    assert {"set_brief_checks", "iteration_preview", "change_preview"} <= tools
+    assert not tools.intersection(
+        {
+            "clarify_design",
+            "resolve_design_question",
+            "apply",
+            "restore_revision",
+            "update_design_brief",
+            "set_workflow_review",
+            "remove_project_reference",
+        }
+    )

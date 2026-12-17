@@ -60,7 +60,14 @@ import SceneKit
         precondition(renderer.cgImage?.width==300)
         precondition(UseSketch.match("Household cans") == .household)
         precondition(UseSketch.match("Household and commercial cans") == .commercial)
+        precondition(conversation.canAdvance(doc))
+        precondition(IntakeTask.isDone(" I’m done! "))
+        precondition(!IntakeTask.isDone("I'm done with the handle only."))
+        conversation.messages.append(CADChatMessage(role:"user",text:"I'm done",intake:"concepts"))
+        precondition(ChatDecisions(conversation,doc)?.answered.count==1)
+        precondition(ChatDecisions(conversation,doc)?.current?.question=="Which support?")
         conversation.revision="rev"
+        precondition(!conversation.canAdvance(doc))
         precondition(ChatDecisions(conversation,doc)==nil)
     }
 

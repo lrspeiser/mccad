@@ -23,6 +23,8 @@ struct CADChatPane: View {
     var openAssembly: (() -> Void)? = nil
     var environment: (() -> Void)? = nil
     var chooseConcept: ((WorkflowConcept)->Void)? = nil
+    var advance: ((IntakeTask)->Void)? = nil
+    var inDesign=false
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -109,7 +111,7 @@ struct CADChatPane: View {
                                 _ = chat.goalTurn(.compare,text:text,provider:provider,model:selectedModel,viewing:sameProjectSelection ? visibleRun:nil)
                             })
                         }
-                        if let question = chat.history.questions?.first {
+                        if let question = chat.history.questions?.first, chat.intakeTask == nil {
                             if chat.running {
                                 Label("Open decision · " + question.prompt, systemImage: "questionmark.circle")
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -153,6 +155,11 @@ struct CADChatPane: View {
                     if choice == .custom { reader.scrollTo("open-decision", anchor: .center) }
                 }
                 .onChange(of: chat.history.questionText) { _, _ in reader.scrollTo("chat-end") }
+            }
+            if !placementMode,!reviewingHistory,!chat.noSelection,workflow.key == chat.history.key {
+                ChatGuide(chat:chat,doc:workflow.document,visibleRun:visibleRun,inDesign:inDesign,
+                          enabled:!queueing && !workflow.busy && chat.draft.isEmpty && canStartTurn,
+                          advance:advance,open:openProjectSection,view:select)
             }
             if !chat.history.queue.isEmpty { ChatQueueBar(chat: chat) }
             if chat.running {
