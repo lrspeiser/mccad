@@ -39,7 +39,7 @@ final class ReviewState: ObservableObject {
     @Published private(set) var workflowFocus: WorkflowTab?
     @Published private(set) var workflowFocusID: String?
     @Published private(set) var display: ModelDisplay = .solid
-    @Published private(set) var assemblyColors: AssemblyColors = .materials
+    @Published private(set) var assemblyColors: AssemblyColors = .contrast
     @Published private(set) var scaleReference: ScaleReference = .hidden
     @Published private(set) var cadEdges: [CADReviewEdge] = []
     @Published private(set) var pickedEdge: CADReviewEdge?
@@ -335,6 +335,7 @@ final class ReviewState: ObservableObject {
                 throw ReviewError.invalid("The field does not match the selected occurrence.")
             }
             model = overlay
+            if file == nil { applyAssemblyColors() }
             select(nil)
             hidden = []
             requested = []
@@ -633,6 +634,7 @@ final class ReviewState: ObservableObject {
     func setAssemblyColors(_ value: AssemblyColors) {
         assemblyColors = value
         applyAssemblyColors()
+        redraw()
     }
 
     var mateLabel: String? {
@@ -644,6 +646,7 @@ final class ReviewState: ObservableObject {
     private func applyAssemblyColors() {
         guard let model else { return }
         switch assemblyColors {
+        case .contrast: model.setAssemblyColors(nil,muted:alternateScene == nil && comparison == nil)
         case .materials: model.setAssemblyColors(nil)
         case .occurrences:
             model.setAssemblyColors(Dictionary(uniqueKeysWithValues: model.names.enumerated().map { ($0.element, $0.offset) }))
@@ -685,6 +688,7 @@ final class ReviewState: ObservableObject {
     func closeComparison() {
         requested = []
         comparison = nil
+        applyAssemblyColors()
         baselineHidden.removeAll()
         baselineHighlights.removeAll()
         redraw()
@@ -806,6 +810,14 @@ final class ReviewState: ObservableObject {
                 "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
+            if comparison == nil {
+                viewport["part_colors"] = assemblyColors.rawValue
+                viewport["muted_count"] = model.partShades.count
+                if let part, let hex = model.partShades[part] {
+                    viewport["part_swatch"] = String(format:"#%06X",hex)
+                    viewport["selection_swatch"] = String(format:"#%06X",PartContrast.selected)
+                }
+            }
             if workspace?.panel == .parts, comparison == nil, workspace?.drawingMode != true,
                let data = productionContext?(active.id, part) { viewport["production"] = data }
             if let alternateScene { viewport["review_scene"] = alternateScene }
@@ -1047,6 +1059,7 @@ extension ReviewState {
             let baseline = try ReviewScene(data: earlier.checkedViewer())
             guard choose(later) else { throw ReviewError.invalid("Could not display the comparison candidate.") }
             comparison = ViewerComparison(report: report, baseline: baseline)
+            model?.setAssemblyColors(nil)
             projection = .parallel
             baselineHighlights = Set(report.difference.changes
                 .filter { !$0.changes.contains("added") }.map(\.occurrence))
@@ -1077,6 +1090,9 @@ extension ReviewState {
                 }
                 redraw()
             } else if command.action == .style, let style = command.style {
+                if style.part_colors != nil && (workspace?.page == .assembly || comparison != nil || workspace?.drawingMode == true || alternateScene != nil || structuralField != nil || thermalDisplayed) {
+                    throw ReviewError.invalid("Open a single CAD assembly to switch part colors.")
+                }
                 if let links = style.wiring { scene.showWires(links) }
                 if let names = style.hidden {
                     guard Set(names).isSubset(of: Set(scene.names)) else {
@@ -1084,6 +1100,7 @@ extension ReviewState {
                     }
                     if left { baselineHidden = Set(names) } else { hidden = Set(names) }
                 }
+                if let colors = style.part_colors { setAssemblyColors(colors) }
                 if let newPreset = style.preset { preset = newPreset }
                 if let newProjection = style.projection { projection = newProjection }
                 if let slice = style.section {

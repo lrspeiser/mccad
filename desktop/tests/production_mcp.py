@@ -59,6 +59,28 @@ async def exercise(args):
         print("Initial", {k: initial.get(k) for k in ["title", "run", "viewer_open", "project"]})
         assert initial.get("run") == plan["run"], initial.keys()
 
+        if args.colors:
+            assert initial["viewport"]["part_colors"] == "Muted contrast"
+            count = initial["viewport"]["muted_count"]
+            assert count > 1
+            for mode, label in [
+                ("Original colors", "original"),
+                ("Color by occurrence", "vivid"),
+                ("Muted contrast", "muted"),
+            ]:
+                command = await call(api, "viewer_set_view", run=plan["run"], part_colors=mode)
+                for _ in range(100):
+                    state = await call(api, "viewer_context", command=command["command"])
+                    if state["receipt"]["status"] == "applied":
+                        break
+                    assert state["receipt"]["status"] != "rejected", state["receipt"]
+                    await asyncio.sleep(0.1)
+                assert state["viewport"]["part_colors"] == mode
+                assert state["viewport"]["muted_count"] == (count if label == "muted" else 0)
+                assert state["viewport"]["camera"] == initial["viewport"]["camera"]
+                await asyncio.sleep(0.4)
+                await call(ui, "user_view", capture=label)
+                print("Verified palette", mode, state["viewport"]["muted_count"])
         if args.click:
             clicked = await call(ui, "user_pick", x=args.click[0], y=args.click[1])
             assert "rejected" not in clicked, clicked
@@ -67,6 +89,8 @@ async def exercise(args):
             assert (
                 hit.get("hit_mm") and hit["viewport"]["production"]["occurrence"] == hit["part"]
             ), hit
+            if args.colors:
+                assert hit["viewport"]["selection_swatch"] != hit["viewport"]["part_swatch"]
             print("Verified 3D mouse pick", hit["part"], hit["hit_mm"])
             await call(ui, "user_view", capture="picked")
 
@@ -117,6 +141,16 @@ async def exercise(args):
                     live.get("part_batch_minor") == lot["batch"]
                     and live["design"] == route["change"]
                 )
+                if "piece_cost" in route:
+                    piece = route["piece_cost"]
+                    assert live["piece_cost_minor"] == {
+                        k: piece[k] for k in ("labor", "material", "allowance")
+                    }
+                    assert (
+                        sum(live["piece_cost_minor"].values()) * lot["ordered"]
+                        + live["setup_minor"]
+                        == lot["batch"]
+                    )
                 times.append(elapsed)
                 print(n, occ, live["route"], live.get("part_batch_minor"), round(elapsed, 2))
                 results.append(live)
@@ -175,6 +209,11 @@ if __name__ == "__main__":
         type=float,
         nargs=2,
         help="Also verify a visible point in the initial Parts viewport, normalized from upper left",
+    )
+    cli.add_argument(
+        "--colors",
+        action="store_true",
+        help="Test and capture original, vivid and muted assembly colors",
     )
     cli.add_argument("--quick", action="store_true")
     asyncio.run(exercise(cli.parse_args()))

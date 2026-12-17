@@ -137,3 +137,18 @@ def test_chat_scenarios_are_project_pinned_and_offline(sample, tmp_path, monkeyp
 
     with pytest.raises(ToolError, match="current project"):
         ask("different")
+
+
+def test_print_piece_cost_reconciles_to_existing_batches():
+    from mccad.production import POLYMER
+
+    method = routes({"quantity": 1}, POLYMER, 28.622262)[0]
+    assert method["piece_cost"] == {"material": 69, "allowance": 34, "labor": 675, "hourly": 4500}
+    assert method["lots"][0]["batch"] == 1578
+    for grams in [0.05, 1.21, 23.45, 28.622262, 2200]:
+        item = routes({"quantity": 2}, POLYMER, grams)[0]
+        breakdown = item["piece_cost"]
+        each = sum(breakdown[key] for key in ("material", "allowance", "labor"))
+        assert each == item["price"]
+        for lot in item["lots"]:
+            assert item["setup"] + each * lot["ordered"] == lot["batch"]

@@ -30,7 +30,8 @@ enum ModelDisplay: String, Decodable {
     case solid, wireframe
 }
 
-enum AssemblyColors: String, CaseIterable {
+enum AssemblyColors: String, CaseIterable, Decodable {
+    case contrast = "Muted contrast"
     case materials = "Original colors"
     case occurrences = "Color by occurrence"
     case mates = "Color by mate group"
@@ -83,6 +84,7 @@ enum SectionCommand: Decodable {
 
 struct ViewerStyleCommand: Decodable {
     let canvas: String?
+    let part_colors: AssemblyColors?
     let wiring: [WireLink]?
     let preset: CameraPreset?
     let projection: Projection?

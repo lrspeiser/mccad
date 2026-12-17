@@ -5,7 +5,11 @@ struct ProductionPlan: Decodable, Equatable {
         let volume, required, ordered: Int
         let batch: Int?
     }
+    struct PieceCost: Decodable, Equatable {
+        let material, allowance, labor, hourly: Int
+    }
     struct Route: Decodable, Equatable, Identifiable {
+        let piece_cost: PieceCost?
         let id, title, sketch, change, basis: String
         let price, days: Int?
         let setup, tooling, freight, minimum, pack, multiple: Int
@@ -77,6 +81,10 @@ extension ProjectPartsState {
         var data: JSONObject = ["quantity":quantity, "part":part.id, "occurrence":occurrence ?? "",
             "route":current.id, "design":current.change, "missing":total.missing,
             "required":lot.required, "ordered":lot.ordered, "currency":"USD", "cad_changed":false]
+        if let piece = current.piece_cost, quotes[quantity]?[part.id]?[current.id] == nil {
+            data["piece_cost_minor"] = ["material":piece.material,"allowance":piece.allowance,"labor":piece.labor]
+            data["setup_minor"] = current.setup
+        }
         if let value = batch(part,current,quantity) { data["part_batch_minor"] = value }
         data["user_amount"] = quotes[quantity]?[part.id]?[current.id] != nil
         if let batch = total.batch { data["subtotal_minor"] = batch }
@@ -89,6 +97,7 @@ struct ProductionView<CAD: View>: View {
     let plan: ProductionPlan
     let selected: String?
     let model: ReviewScene?
+    let colors: AssemblyColors
     let cad: CAD
     let canDraft: Bool
     let draft: (String) -> Void
@@ -115,7 +124,7 @@ struct ProductionView<CAD: View>: View {
                             .padding(.leading,12).allowsHitTesting(false)
                         }
                     }
-                    .task(id: plan.run + "/" + (selected ?? "")) {
+                    .task(id: plan.run + "/" + (selected ?? "") + "/" + colors.rawValue) {
                         isolated = nil
                         await Task.yield()
                         if let selected, !Task.isCancelled { isolated = model?.partImage(selected) }
@@ -237,11 +246,27 @@ struct ProductionView<CAD: View>: View {
         }
     }
 
+    private func breakdown(_ piece: ProductionPlan.PieceCost, minutes: Double, rate: Int,
+                           route: ProductionPlan.Route, batch: Int) -> some View {
+        let components = "Per piece · \(dollars(piece.material)) material + \(dollars(piece.allowance)) allowance + \(dollars(piece.labor)) labor"
+        let assumptions = "Setup \(dollars(route.setup)) per batch of \(batch.formatted()) · \(minutes.formatted()) min each at \(dollars(piece.hourly))/h · $\(rate)/kg"
+        return VStack(alignment:.leading,spacing:3) {
+            Text(components).fontWeight(.medium)
+            Text(assumptions)
+            if route.sketch == "print" {
+                Text("Solid CAD mass plus 50% allowance. Printer time, electricity and actual infill are unknown.")
+                    .foregroundStyle(.secondary)
+            }
+        }.fixedSize(horizontal:false,vertical:true)
+    }
+
     private func design(_ p: ProductionPlan.Part,_ r: ProductionPlan.Route,_ lot: ProductionPlan.Lot) -> some View {
         VStack(alignment:.leading,spacing:5) {
             if let price = state.quotes[volume]?[p.id]?[r.id] {
                 Text("Your batch cost · "+dollars(price)+" for "+lot.required.formatted()+" required · includes all charges you entered")
                     .foregroundStyle(OutpacePalette.teal)
+            } else if let piece = r.piece_cost, let minutes = p.minutes {
+                breakdown(piece,minutes:minutes,rate:p.rate,route:r,batch:lot.ordered)
             } else if r.price != nil {
                 Text("Cost includes \(lot.ordered.formatted()) ordered for \(lot.required.formatted()) needed · \(dollars(r.price)) / \(r.pack == 1 ? "piece" : "pack of \(r.pack)")")
                 if r.id != "catalog" {

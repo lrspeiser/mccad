@@ -27,6 +27,23 @@ import SceneKit
         return nil
     }
 
+    static func checkColors() {
+        func cube(_ start: Float) -> Bounds {
+            Bounds(lo: SIMD3(start,0,0), hi: SIMD3(start+1,1,1))
+        }
+        let boxes = ["body":cube(0), "clip":cube(1), "repeat":cube(40), "spacer":cube(2.01)]
+        let meshes = ["body":1, "clip":2, "repeat":1, "spacer":3]
+        let first = PartContrast.assign(boxes,meshes:meshes)
+        let reverse = Dictionary(uniqueKeysWithValues:boxes.reversed().map { ($0.key,$0.value) })
+        precondition(first == PartContrast.assign(reverse,meshes:meshes))
+        precondition(first["body"] == first["repeat"] && first["body"] != first["clip"])
+        precondition(first["clip"] != first["spacer"] && !first.values.contains(PartContrast.selected))
+        precondition(PartContrast.assign(["body":cube(0)],meshes:meshes).isEmpty)
+        let stack = Dictionary(uniqueKeysWithValues:(0..<200).map { ("part-\($0)",cube(0)) })
+        let dense = PartContrast.assign(stack,meshes:[:])
+        precondition(dense.count == stack.count && Set(dense.values).count == PartContrast.shades.count)
+    }
+
     static func checkChatChoices() {
         var conversation=CADChatHistory()
         var doc=WorkflowDocument()
@@ -74,6 +91,7 @@ import SceneKit
     static func check() async throws {
         let dest=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
         precondition(AppPaths.workspace.standardizedFileURL == dest.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
+        checkColors()
         checkChatChoices()
         let key=CADProjectKey(project:"kitchen")
         let workflow=WorkflowState()

@@ -98,6 +98,7 @@ struct ProjectPartsPane: View {
     @ObservedObject var parts: ProjectPartsState
     let run: String?
     let selected: String?
+    let swatch: (String) -> NSColor?
     let highlight: ([String]) -> Void
     let askRefresh: () -> Void
     @State private var selectedItem: String?
@@ -126,6 +127,12 @@ struct ProjectPartsPane: View {
                         Button { highlight(p.occurrences) } label: {
                             VStack(alignment:.leading,spacing:2) {
                                 HStack(spacing:4) {
+                                    if let key = active ? selected : p.occurrences.first, let color = swatch(key) {
+                                        RoundedRectangle(cornerRadius:2).fill(Color(nsColor:color))
+                                            .frame(width:10,height:10)
+                                            .overlay(RoundedRectangle(cornerRadius:2).stroke(Color.white.opacity(0.28)))
+                                            .accessibilityHidden(true)
+                                    }
                                     Text(p.name).fontWeight(.medium)
                                     if p.count > 1 { Text("×\(p.count)") }
                                     Spacer(minLength:2)

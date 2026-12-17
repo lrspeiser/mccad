@@ -557,6 +557,7 @@ struct OptionThumbnail: View {
             let imageData = await Task.detached(priority: .utility) { () -> Data? in
                 guard let data = try? item.checkedViewer(),
                       let model = try? ReviewScene(data: data) else { return nil }
+                model.setAssemblyColors(nil, muted:true)
                 let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
                 renderer.scene = model.scene
                 renderer.pointOfView = model.camera

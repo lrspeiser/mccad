@@ -134,9 +134,17 @@ python -m mccad.draft_handoff \
 
 The helper is restricted to main-branch drafts with all previews and iterations from the current turn. It checks the source receipts and file hashes and creates destination receipts for those same files. It does not copy signing keys, account settings, traces or other projects. It refuses to overwrite existing projects or restore trashed projects. It does not support attached references, imported assemblies, flow studies, sketches or accepted revisions.
 
+## Assembly colors
+
+The desktop CAD viewer starts with **View → Part colors → Muted contrast**. It uses six muted shades. Nearby bounding boxes get priority for contrast and separated copies of a mesh can share a shade. This is a visual approximation and makes no claim about contact or material. The selected body turns teal. **Original colors** restores the source appearance. Single bodies, analysis overlays and paired comparison views retain their own colors. Color changes leave the design and exported geometry intact.
+
+On the desktop, send `viewer_set_view` the open `run` and `part_colors` set to `Muted contrast`, `Original colors`, `Color by occurrence` or `Color by mate group`. Check the command receipt in `viewer_context` and inspect `viewport.part_colors` and `viewport.muted_count`. Selecting a body in the muted assembly also reports `part_swatch` and `selection_swatch`. Use `--colors` with the native production check below to capture the same CAD and camera in three color modes.
+
 ## Per-part make or buy comparisons
 
 Open a CAD result in **Parts**. Click an occurrence on the assembly or select a part in the list. The isolated image uses the selected CAD mesh. The small process sketch illustrates a manufacturing idea. Select 1, 100 or 100,000 products, then choose a method. The cards show the parts subtotal per product, the selected part's cost per required piece and the batch subtotal. Each quantity starts with the lowest priced candidate for each CAD part. An unpriced selection is excluded and the subtotal is flagged as partial.
+
+For in-house work, `routes[].piece_cost` gives `material`, `allowance` and `labor` in cents per piece. The operator rate `hourly` is in cents per hour. Multiply the three costs by the number of pieces and add one setup charge for that part. The 50% material allowance is a rough shop assumption. A print uses CAD mass and does not include slicer data, infill, electricity or printer time. Multiple parts printed on one plate still have separate setups in the current estimate.
 
 **Enter cost** substitutes an all-in USD batch amount for one method and volume. Include tooling, freight and any extra units you must buy. **Reset** removes this part's choices and entered amounts for this volume. Comparisons are temporary for this CAD result in this window. Changing the model clears them. **Draft change in Chat** sends the proposed change for review using the active chat engine. The costing controls themselves do not edit CAD, update sourcing assignments, contact suppliers or place orders.
 

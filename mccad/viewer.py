@@ -153,6 +153,10 @@ class ViewSection(Strict):
 
 class ViewStyle(Strict):
     run: RunID
+    part_colors: (
+        Literal["Muted contrast", "Original colors", "Color by occurrence", "Color by mate group"]
+        | None
+    ) = None
     canvas: Literal["cad", "drawing"] | None = None
     preset: Preset | None = None
     projection: Literal["parallel", "perspective"] | None = None
@@ -351,7 +355,7 @@ def viewer_compare(request: ViewerCompare) -> dict[str, object]:
 
 
 def viewer_set_view(request: ViewStyle) -> dict[str, object]:
-    """Switch the canvas between cad and drawing or change the camera, clipping, wireframe or visibility on the pinned open model."""
+    """Switch the canvas between cad and drawing or change the camera, part colors, clipping, wireframe or visibility on the pinned open model."""
     options = request.model_dump(exclude={"run"}, exclude_none=True, mode="json")
     return enqueue("style", run=request.run, style=options)
 

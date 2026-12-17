@@ -42,6 +42,10 @@ final class ReviewScene {
     private var bounds: [String: Bounds] = [:]
     private var homes: [String: SIMD3<Float>] = [:]
     private var annotations: [SCNNode] = []
+    private var meshIDs: [String:Int] = [:]
+    private var contrastShades: [String:Int]?
+    private(set) var partShades: [String:Int] = [:]
+    private var emphasized: String?
     private var originalColors: [String: [Any?]] = [:]
     private var scaleNode: SCNNode?
     private var edgeWireframe: SCNNode?
@@ -201,6 +205,7 @@ final class ReviewScene {
                 guard indexed[key] == nil else { throw invalid() }
                 node.name = key
                 indexed[key] = node
+                meshIDs[key] = mesh
                 let world = worldBounds(node)
                 for corner in world.corners { total.include(corner) }
                 bounds[key] = world
@@ -362,6 +367,7 @@ final class ReviewScene {
                 hidden: Set<String>) -> [String] {
         if let previous, let home = homes[previous] { indexed[previous]?.simdWorldPosition = home }
         previous = active
+        emphasize(active)
         let world = SIMD3(cadOffset.x, cadOffset.z, -cadOffset.y) / 1000
         if let active, let home = homes[active] { indexed[active]?.simdWorldPosition = home + world }
         for (key, node) in indexed { node.isHidden = showingWireframe || hidden.contains(key) }
@@ -408,11 +414,31 @@ final class ReviewScene {
         return renderer.snapshot(atTime:0,with:CGSize(width:240,height:240),antialiasingMode:.multisampling2X)
     }
 
-    func setAssemblyColors(_ groups: [String: Int]?) {
+    func swatch(_ key: String) -> NSColor? {
+        guard let hex = partShades[key] else { return nil }
+        return PartContrast.color(key == emphasized ? PartContrast.selected : hex)
+    }
+
+    private func emphasize(_ active: String?) {
+        guard !partShades.isEmpty, active != emphasized else { return }
+        let old = emphasized
+        emphasized = active
+        for name in [old, active].compactMap({$0}) {
+            guard let color = swatch(name) else { continue }
+            for material in indexed[name]?.geometry?.materials ?? [] { material.diffuse.contents = color }
+        }
+    }
+
+    func setAssemblyColors(_ groups: [String: Int]?, muted: Bool = false) {
+        if muted, contrastShades == nil {
+            contrastShades = PartContrast.assign(bounds,meshes:meshIDs)
+        }
+        partShades = muted ? (contrastShades ?? [:]) : [:]
+        emphasized = nil
         for name in names {
             guard let node = indexed[name], let original = node.geometry else { continue }
             if originalColors[name] == nil {
-                guard groups != nil, let independent = original.copy() as? SCNGeometry else { continue }
+                guard groups != nil || !partShades.isEmpty, let independent = original.copy() as? SCNGeometry else { continue }
                 independent.materials = original.materials.compactMap { $0.copy() as? SCNMaterial }
                 originalColors[name] = independent.materials.map { $0.diffuse.contents }
                 node.geometry = independent
@@ -425,7 +451,7 @@ final class ReviewScene {
                 return NSColor(hue: hue.truncatingRemainder(dividingBy: 1), saturation: 0.69, brightness: 0.86, alpha: 1)
             }
             for (index, material) in geometry.materials.enumerated() {
-                material.diffuse.contents = tint ?? (restore.indices.contains(index) ? restore[index] : nil)
+                material.diffuse.contents = swatch(name) ?? tint ?? (restore.indices.contains(index) ? restore[index] : nil)
             }
         }
     }

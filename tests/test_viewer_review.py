@@ -201,3 +201,17 @@ def test_trash_filters_chat_discovery_by_branch_before_paging(tmp_path, monkeypa
     assert visible["next_offset"] is None and visible["projects"][0]["branch"] == "test"
     trash.write_text('{"entries":[]}')
     assert len(list_project_chats(ProjectChatList())["projects"]) == 2
+
+
+def test_part_color_choices_are_pinned_and_view_only(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    run = "a" * 32
+    for mode in ["Original colors", "Muted contrast", "Color by occurrence", "Color by mate group"]:
+        receipt = viewer_set_view(ViewStyle(run=run, part_colors=mode))
+        cmd = json.loads(
+            (tmp_path / "desktop" / "commands" / (receipt["command"] + ".json")).read_bytes()
+        )
+        assert cmd["action"] == "style" and cmd["run"] == run
+        assert cmd["style"] == {"part_colors": mode}
+    with pytest.raises(ValueError):
+        ViewStyle(run=run, part_colors="change CAD")

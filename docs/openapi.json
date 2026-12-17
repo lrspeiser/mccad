@@ -34664,6 +34664,24 @@
             "title": "Run",
             "type": "string"
           },
+          "part_colors": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Muted contrast",
+                  "Original colors",
+                  "Color by occurrence",
+                  "Color by mate group"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Part Colors"
+          },
           "canvas": {
             "anyOf": [
               {

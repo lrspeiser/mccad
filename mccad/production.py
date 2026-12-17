@@ -10,6 +10,7 @@ from .packages import verified_manifest
 from .project_parts import json_file, result_parts
 
 LOTS = (1, 100, 100_000)
+SHOP_RATE = 45  # illustrative USD per operator hour
 SCOPE = (
     "Illustrative USD for CAD parts only. One setup, tool and shipment per part per batch. "
     "Excludes assembly, extras, tax, duty, inspection and qualification. "
@@ -220,15 +221,24 @@ def routes(row, family, grams):
     if family and grams:
         f = family
         material = grams / 1000 * (24 if f is POLYMER else 9)
+        labor = f.minutes * SHOP_RATE / 60
+        unit = round(100 * (labor + material * 1.5))
         add(
             "make",
             "Make · " + f.bench,
             "print" if f is POLYMER else "cut",
             f.current,
-            round(100 * (f.minutes * 0.75 + material * 1.5)),
+            unit,
             setup=8,
             days=1,
         )
+        # Reconcile to the rounded piece price, including on large orders.
+        out[-1]["piece_cost"] = {
+            "material": round(100 * material),
+            "allowance": unit - round(100 * labor) - round(100 * material),
+            "labor": round(100 * labor),
+            "hourly": SHOP_RATE * 100,
+        }
         add(
             "local",
             "Buy local · " + f.shop,
@@ -354,7 +364,7 @@ def production_plan(root, manifest, rows):
         "currency": "USD",
         "amounts": "integer cents",
         "scope": SCOPE,
-        "assumptions": "Family inferred from density, name and operation. Make at $45/h plus 1.5x material. Local processing plus 1.25x material. Overseas at 60% of local processing plus 1.25x material. Tooled cycle plus 1.1x material. Days are assumed delays to start, excluding production time.",
+        "assumptions": "Family inferred from density, name and operation. Make at $45/h plus 1.5x material. Local processing plus 1.25x material. Overseas at 60% of local processing plus 1.25x material. Tooled cycle plus 1.1x material. Make setup applies separately to each distinct part in a batch. Material uses modeled mass. No slicer data, printer runtime or electricity included. Days are assumed delays to start, excluding production time.",
         "parts": parts,
         "totals": totals,
     }

@@ -786,6 +786,7 @@ struct ReviewWindow: View {
                          },
                          chatBrief: chat.history.brief,
                          parts: ProjectPartsPane(parts: parts, run: pricingRun, selected: state.part,
+                                                swatch: { state.model?.swatch($0) },
                                                 highlight: selectPartRow, askRefresh: {
                                                     prepareChat("Refresh vendor prices for the CAD in view.")
                                                 }),
@@ -1657,7 +1658,7 @@ struct ReviewWindow: View {
     @ViewBuilder private var viewport: some View {
         if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,
            state.comparison == nil, !workspace.drawingMode {
-            ProductionView(state:parts,plan:plan,selected:state.part,model:state.model,cad:geometryViewport,
+            ProductionView(state:parts,plan:plan,selected:state.part,model:state.model,colors:state.assemblyColors,cad:geometryViewport,
                 canDraft:canGenerate && chat.draft.isEmpty && state.active?.projectID == chat.history.project &&
                     state.active?.branch == chat.history.key.branch && !state.delta.contains(where:{$0 != 0}),
                 draft:{ generate(.revise,$0) },publish:state.publishContext)
@@ -1895,7 +1896,7 @@ struct ReviewWindow: View {
                         else { Text(mode.rawValue) }
                     }
                 }
-            }.disabled(state.comparison != nil)
+            }.disabled(state.comparison != nil || state.alternateScene != nil || state.structuralField != nil || state.thermalDisplayed)
             Menu("Scale reference") {
                 ForEach(ScaleReference.allCases, id: \.self) { reference in
                     Button { state.setScaleReference(reference) } label: {
