@@ -34,6 +34,12 @@ import SceneKit
         let output=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
         precondition(AppPaths.workspace.standardizedFileURL == output.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
         let chat=CADChatState()
+        // Catch an off-main restore even on a machine where the SwiftUI redraw
+        // fits on the smaller cooperative thread stack.
+        let observer = chat.$progress.sink { _ in
+            precondition(Thread.isMainThread, "CAD Chat published progress off the main thread")
+        }
+        defer {observer.cancel()}
         let workspace=OutpaceWorkspace()
         workspace.page = .design
         let win=NSWindow(contentRect:NSRect(x:-4000,y:-4000,width:1420,height:925),styleMask:[.borderless],backing:.buffered,defer:false)
@@ -148,6 +154,7 @@ import SceneKit
             result["question"]=chat.history.questionText
             result["messages"]=chat.history.messages.count
             result["completed"]=chat.progress.completed
+            result["activity_steps"]=chat.progress.activity?.count
             result["failed"]=chat.progress.failed
             result["visible"]=displayed && win.isVisible
             result["panel"]=workspace.panel?.id

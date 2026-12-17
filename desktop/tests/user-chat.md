@@ -15,3 +15,7 @@ Start the printed command as a local stdio MCP server. Its first argument after 
 6. For the early shortcuts call **user_advance** with the project and current workflow version. Use **concepts** for Show options now. To test Yes, start designing, focus **design**, verify the panel with **user_view** and use **draft**. Both actions use the same chat controls and provider as the native flow. Check the saved review or preview after completion. Neither action applies a change.
 
 This workspace is separate from the regular Files list. The window stays visible when the client disconnects. Close it after the last turn. Use one client for a test folder at a time.
+
+## Restore an existing conversation
+
+Finish a chat that reports steps and disconnect its hidden test host. Restart the MCP server with the same test folder. Poll **user_view** without sending a message. Its **activity_steps** should match the saved **project_chat_progress** count once restoration completes. The host checks that updates are published on the main thread. Switch to Environment, Options and Simulate with **workflow_focus**, verify the panel with **user_view** and compare **project_chat_read** before and after. Repeat from a cold launch to catch startup races.

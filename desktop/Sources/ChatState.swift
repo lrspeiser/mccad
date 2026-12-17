@@ -743,12 +743,15 @@ final class CADChatState: ObservableObject {
         launch(["action": "apply", "turn": turn, "option": option.id], stoppable: false)
     }
 
-    func restoreActivity() async {
+    // The MCP request suspends. Resume on the UI actor before reading the active
+    // thread or publishing progress to the review window.
+    @MainActor func restoreActivity() async {
         guard !running, !noSelection, placement == nil, progress.activity == nil,
               let trace = history.traceID else { return }
         let key = history.key
         guard let activity = try? await GoalMCP().chatProgress(key),
-              !Task.isCancelled, !running, history.key == key, history.traceID == trace else { return }
+              !Task.isCancelled, !running, !noSelection, placement == nil, progress.activity == nil,
+              history.key == key, history.traceID == trace else { return }
         progress.activity = activity
     }
 

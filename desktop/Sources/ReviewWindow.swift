@@ -227,6 +227,12 @@ struct ReviewWindow: View {
         return feed
     }
 
+    // Keep the large conditional view types out of the root layout's stack
+    // frame. Stable boundaries preserve editor and panel identity on updates.
+    @inline(never) private func editorRegion() -> AnyView { AnyView(editors) }
+    @inline(never) private func panelRegion(_ panel: WorkspacePanel) -> AnyView { AnyView(panelContents(panel)) }
+    @inline(never) private func viewportRegion() -> AnyView { AnyView(viewport) }
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -237,11 +243,11 @@ struct ReviewWindow: View {
                 if let panel = workspace.panel, panels.contains(panel) {
                     VStack(spacing: 0) {
                         PanelHighlights(workspace: workspace)
-                        panelContents(panel)
+                        panelRegion(panel)
                     }.frame(width: panel == .files ? 212 : workspace.page == .assembly || standaloneResult != nil ? 256 : 268)
                     Divider()
                 }
-                editors
+                editorRegion()
             }
             .onChange(of: changeFeed, initial: true) { _, feed in
                 if let feed { workspace.receiveChanges(feed) }
@@ -590,7 +596,7 @@ struct ReviewWindow: View {
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
                     VSplitView {
-                        viewport.frame(minHeight: 280, idealHeight: 540, maxHeight: .infinity)
+                        viewportRegion().frame(minHeight: 280, idealHeight: 540, maxHeight: .infinity)
                         if showInspector {
                             Group {
                                 if let comparison = state.comparison {
