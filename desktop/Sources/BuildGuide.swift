@@ -82,6 +82,7 @@ struct BuildGuidePane: View {
     let busy: Bool
     let blocked: String?
     let start: () -> Void
+    let exports: () -> Void
     let highlight: ([String]) -> Void
     @State private var report: BuildGuideReport?
     @State private var failure: String?
@@ -176,6 +177,7 @@ struct BuildGuidePane: View {
             HStack {
                 Label("Build guide",systemImage:"hammer").font(.headline)
                 Spacer()
+                Button("Exports",action:exports).controlSize(.small)
                 if let report, report.guide != nil {
                     CopyControl("Copy build guide",text:report.text(title))
                     Menu {

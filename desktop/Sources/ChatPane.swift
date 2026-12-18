@@ -22,14 +22,13 @@ struct CADChatPane: View {
     var compareLayouts: (() -> Void)? = nil
     var openAssembly: (() -> Void)? = nil
     var environment: (() -> Void)? = nil
-    var chooseConcept: ((WorkflowConcept)->Void)? = nil
     var advance: ((IntakeTask)->Void)? = nil
     var inDesign=false
     var firstMessage=false
     var wide=false
     var inspectSTEP:(()->Void)? = nil
     var tools: ChatWorkspace? = nil
-    private var compact: Bool { tools?.focused == true && !firstMessage }
+    private var compact: Bool { tools != nil && !firstMessage }
     @State private var settings = false
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
@@ -81,9 +80,9 @@ struct CADChatPane: View {
             } else { conversation }
         }
         .sheet(item:$goalArea) { area in
-            GoalStudio(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
+            ChatToolSheet(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
                 visible:sameProjectSelection ? visibleRun : nil,current:sameProjectSelection ? active : nil,area:area,
-                open:{select($0,nil)},section:openProjectSection,sketch:startMarkup,environment:environment,chooseConcept:chooseConcept)
+                section:openProjectSection,sketch:startMarkup,environment:environment)
         }
         .task(id: chat.history.traceID) { await chat.restoreActivity() }
         .sheet(isPresented: $showTranscript) {
@@ -127,7 +126,7 @@ struct CADChatPane: View {
             HStack(spacing:22) {
                 Button("Rank goals",systemImage:"target") {goalArea = .goals}
                 if let startMarkup {Button("Sketch",systemImage:"pencil.tip",action:startMarkup)}
-                if let inspectSTEP {Button("Inspect STEP",systemImage:"cube",action:inspectSTEP)}
+                if let inspectSTEP {Button("Inspect STEP openings…",systemImage:"cube",action:inspectSTEP)}
             }.buttonStyle(.link).controlSize(.regular).disabled(workflow.busy)
             Spacer(minLength:16)
         }.frame(maxWidth:630).padding(28)
@@ -149,10 +148,9 @@ struct CADChatPane: View {
                         Button("View comparison", systemImage:"rectangle.split.2x1", action:compareLayouts)
                             .buttonStyle(.borderedProminent).accessibilityIdentifier("compare-layouts")
                     }
-                    if ChatDecisions(chat.history,workflow.document) != nil {
+                    if compareLayouts == nil, ChatDecisions(chat.history,workflow.document) != nil {
                         Button("Options",systemImage:"square.on.square") {openProjectSection(.concepts)}
-                    }
-                    if compareLayouts == nil, chat.history.options.isEmpty, let count = workflow.document.review?.concepts.count, count > 0 {
+                    } else if compareLayouts == nil, chat.history.options.isEmpty, let count = workflow.document.review?.concepts.count, count > 0 {
                         Button("Options (\(count))",systemImage:"square.on.square") {
                             openProjectSection(.concepts)
                         }
@@ -173,12 +171,12 @@ struct CADChatPane: View {
                         ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
                             threadRow(row)
                         }
-                        if let studies=chat.history.flowStudies, !studies.isEmpty {
+                        if !reviewingHistory, let studies=chat.history.flowStudies, !studies.isEmpty {
                             GoalStudyCard(studies: studies, base: chat.history.revision, select: select, ask: { text in
                                 _ = chat.goalTurn(.compare,text:text,provider:provider,model:selectedModel,viewing:sameProjectSelection ? visibleRun:nil)
                             })
                         }
-                        if let question = chat.history.questions?.first, chat.intakeTask == nil {
+                        if !reviewingHistory, let question = chat.history.questions?.first, chat.intakeTask == nil {
                             if chat.running {
                                 Label("Open decision · " + question.prompt, systemImage: "questionmark.circle")
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -187,7 +185,7 @@ struct CADChatPane: View {
                         if let guide = tools?.guide {
                             guide.id("inline-guide")
                         } else if !chat.history.options.isEmpty && !reviewingHistory {
-                            if tools?.versions.isEmpty != false {
+                            if tools == nil {
                                 Button("Open Options",systemImage:"square.on.square") {openProjectSection(.concepts)}.buttonStyle(.link)
                             }
                             if let option = chat.history.options.first(where: { $0.id == visibleRun })
@@ -227,7 +225,7 @@ struct CADChatPane: View {
                     reader.scrollTo("chat-end", anchor: .bottom)
                 }
                 .onChange(of: tools?.guide != nil) { _, open in
-                    if open { followLatest = true; reader.scrollTo("chat-end",anchor:.bottom) }
+                    if open || followLatest { followLatest = true; reader.scrollTo("chat-end",anchor:.bottom) }
                 }
                 .onChange(of: chat.running) { _, running in
                     guard followLatest else {return}
@@ -356,11 +354,10 @@ struct CADChatPane: View {
                             Label(chat.history.proposedGoals == nil ? "Edit goals" : "Review proposed goals",systemImage:"target")
                         }.buttonStyle(.link)
                         Spacer()
-                        Button {openProjectSection(.concepts)} label:{Image(systemName:"rectangle.split.2x1")}.help("Compare options")
                         Button {goalArea = .pages} label:{Image(systemName:"pencil.tip")}.help("Mark up a drawing or page")
                         Button {goalArea = .test} label:{Image(systemName:"checkmark.shield")}.help("Run a test")
-                        Button {goalArea = .output} label:{Image(systemName:"shippingbox")}.help("Deliverables")
-                    }.controlSize(.small)
+                        Button {goalArea = .output} label:{Image(systemName:"shippingbox")}.help("Design handoff")
+                    }.controlSize(.small).disabled(reviewingHistory)
                 }
                 if let plan=chat.history.goalBrief {
                     Text(plan.mission).font(.caption.weight(.medium)).lineLimit(2)
@@ -434,8 +431,8 @@ struct CADChatPane: View {
         let stale = !restoring && (option.ranked_goals != chat.history.goalBrief || option.brief_version.map { $0 != workflow.document.brief_version } == true)
         return VStack(alignment: .leading, spacing: 6) {
             Text(option.label).font(.callout.weight(.semibold))
-            if let review=option.geometry_review,!review.flags.isEmpty {
-                Button("Review "+String(review.flags.count)+" flagged openings or walls",systemImage:"exclamationmark.triangle"){goalArea = .options}
+            if option.id == visibleRun, let review=option.geometry_review,!review.flags.isEmpty {
+                Button("Review "+String(review.flags.count)+" flagged openings or walls",systemImage:"exclamationmark.triangle"){goalArea = .inspection}
                     .buttonStyle(.link).foregroundStyle(.orange)
             }
             if let review = engineering.review, review.run == option.id, review.baseline != nil {
@@ -463,7 +460,7 @@ struct CADChatPane: View {
                 }
                 if !option.canApply {
                     Button("Review open checks", systemImage: "checkmark.shield") {
-                        openProjectSection(.concepts)
+                        openProjectSection(.cad)
                     }.buttonStyle(.link)
                 } else if !restoring && chat.history.questions?.isEmpty == false {
                     Text("Answer the open question to apply this option.").font(.caption)
@@ -487,8 +484,13 @@ struct CADChatPane: View {
                 }.font(.caption).controlSize(.small)
             }
             if reviewingHistory {
-                Label("View only · Choose the current version to send a message.", systemImage: "clock")
-                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Label("View only", systemImage:"clock").font(.caption).foregroundStyle(.secondary)
+                    if let tools {
+                        Button("Return to current",action:tools.returnToCurrent)
+                            .controlSize(.small).disabled(!tools.canSwitch)
+                    }
+                }
             }
             if placementMode || sameProjectSelection, let selected = edgeTitle ?? part {
                 Label("Selected for chat · " + selected, systemImage: "scope")

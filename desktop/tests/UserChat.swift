@@ -28,6 +28,13 @@ import WebKit
         }
         return nil
     }
+    static func webView(_ root:NSView) -> WKWebView? {
+        if let web=root as? WKWebView {return web}
+        for child in root.subviews {
+            if let web=webView(child) {return web}
+        }
+        return nil
+    }
     static func inputField(_ root:NSView) -> NSTextView? {
         guard !root.isHiddenOrHasHiddenAncestor else {return nil}
         if let field=root as? NSTextView,field.accessibilityIdentifier()=="cad-chat-input" {return field}
@@ -72,14 +79,16 @@ import WebKit
         while let line=await Task.detached(operation:{readLine()}).value {
             let input=try JSONSerialization.jsonObject(with:Data(line.utf8)) as! JSONObject
             var result:JSONObject=[:]
+            let target = win.attachedSheet ?? win
+            let surface = target.contentView ?? host
             if let x = input["click_x"] as? Double, let y = input["click_y"] as? Double,
-               x >= 0, y >= 0, x < host.bounds.width, y < host.bounds.height {
-                let local = NSPoint(x:x,y:host.isFlipped ? y : host.bounds.height-y)
+               x >= 0, y >= 0, x < surface.bounds.width, y < surface.bounds.height {
+                let local = NSPoint(x:x,y:surface.isFlipped ? y : surface.bounds.height-y)
                 for kind:NSEvent.EventType in [.leftMouseDown,.leftMouseUp] {
-                    guard let event=NSEvent.mouseEvent(with:kind,location:host.convert(local,to:nil),modifierFlags:[],
-                        timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,
+                    guard let event=NSEvent.mouseEvent(with:kind,location:surface.convert(local,to:nil),modifierFlags:[],
+                        timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:target.windowNumber,
                         context:nil,eventNumber:1,clickCount:1,pressure:1) else {throw CocoaError(.fileReadUnknown)}
-                    win.sendEvent(event)
+                    target.sendEvent(event)
                 }
                 try await Task.sleep(nanoseconds:350_000_000)
             }
@@ -186,7 +195,7 @@ import WebKit
                 } else {
                     workspace.page = .design
                     chat.openProject(key)
-                    workspace.panel = .parts
+                    workspace.navigate(.parts)
                 }
             } else if let action=input["advance"] as? String,let task=IntakeTask(rawValue:action) {
                 if input["project"] as? String != chat.history.project ||
@@ -208,6 +217,17 @@ import WebKit
                 }
             }
             if let name=input["capture"] as? String, name.range(of:"^[a-z0-9_-]{1,48}$",options:.regularExpression) != nil {
+                if let sheet=win.attachedSheet?.contentView {
+                    sheet.layoutSubtreeIfNeeded()
+                    let file=output.appendingPathComponent(name+"-sheet.png")
+                    if let web=webView(sheet),let snapshot=try? await web.takeSnapshot(configuration:nil),
+                       let data=snapshot.tiffRepresentation,let bitmap=NSBitmapImageRep(data:data) {
+                        try bitmap.representation(using:.png,properties:[:])!.write(to:file)
+                    } else if let bitmap=sheet.bitmapImageRepForCachingDisplay(in:sheet.bounds) {
+                        sheet.cacheDisplay(in:sheet.bounds,to:bitmap)
+                        try bitmap.representation(using:.png,properties:[:])!.write(to:file)
+                    }
+                }
                 host.layoutSubtreeIfNeeded()
                 if let bmp=host.bitmapImageRepForCachingDisplay(in:host.bounds) {
                     host.cacheDisplay(in:host.bounds,to:bmp)
@@ -251,7 +271,14 @@ import WebKit
             result["activity_steps"]=chat.progress.activity?.count
             result["failed"]=chat.progress.failed
             result["visible"]=displayed && win.isVisible
+            if let sheet=win.attachedSheet?.contentView {
+                result["sheetWidth"]=Int(sheet.bounds.width)
+                result["sheetHeight"]=Int(sheet.bounds.height)
+            }
             result["panel"]=workspace.panel?.id
+            result["details"]=workspace.details
+            result["drawing"]=workspace.drawingMode
+            result["inspectingSTEP"]=workspace.inspectingSTEP
             result["options"]=chat.history.options.count
             result["applied"]=chat.history.applied
             result["revision"]=chat.history.revision

@@ -57,6 +57,28 @@ async def run(args):
             and not ready["running"]
             and not ready["messages"]
         )
+        if args.tools:
+            # Exercise both focused sheets on the offscreen 1420 x 925 host.
+            for name, x, inset, y in (("goals", 565, 110, 41), ("step", 796, 84, 23)):
+                await call("user_click", x=x, y=690)
+                await asyncio.sleep(1)
+                sheet = await call("user_view", capture=name)
+                assert sheet["sheetWidth"] > 600 and sheet["inspectingSTEP"] == (name == "step")
+                await call("user_click", x=sheet["sheetWidth"] - inset, y=y)
+                await asyncio.sleep(0.4)
+                back = await call("user_view", capture="back-" + name)
+                assert not back.get("sheetWidth") and not back["inspectingSTEP"], back
+                assert back["project"] == new["project"] and not back["running"]
+                assert back["draftBytes"] == ready["draftBytes"] and not back["messages"]
+                print("Returned from", name, "with unsent draft", flush=True)
+            if not args.send:
+                await call("user_click", x=250, y=28)
+                files = await call("user_view", capture="draft-files")
+                assert files["panel"] == "files" and files["draftBytes"] == ready["draftBytes"]
+                await call("user_click", x=250, y=28)
+                back = await call("user_view", capture="draft-back")
+                assert back.get("panel") is None and back["draftBytes"] == ready["draftBytes"]
+                print("Verified draft through Files and back", flush=True)
         if not args.send:
             return
         start = time.monotonic()
@@ -106,5 +128,8 @@ if __name__ == "__main__":
     parser.add_argument("app", type=Path)
     parser.add_argument("folder", type=Path)
     parser.add_argument("text")
+    parser.add_argument(
+        "--tools", action="store_true", help="Check chat tools preserve unsent text"
+    )
     parser.add_argument("--send", action="store_true", help="Spend a real Codex turn")
     asyncio.run(run(parser.parse_args()))

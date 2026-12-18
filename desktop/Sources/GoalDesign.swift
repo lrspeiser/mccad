@@ -74,13 +74,13 @@ enum GoalTask: String {
     case discover, plan, compare, build, test, revise, make
 }
 
-enum GoalArea: String, CaseIterable, Identifiable {
-    case goals = "Goals", options = "Options", pages = "Mark up", test = "Test", output = "Deliver"
+enum GoalArea: String, Identifiable {
+    case goals = "Rank goals", inspection = "Flagged openings", pages = "Mark up a page", test = "Test setup", output = "Design handoff"
     var id: String { rawValue }
     var icon: String {
         switch self {
         case .goals: return "target"
-        case .options: return "rectangle.split.2x1"
+        case .inspection: return "exclamationmark.triangle"
         case .pages: return "pencil.tip"
         case .test: return "checkmark.shield"
         case .output: return "shippingbox"
@@ -88,14 +88,13 @@ enum GoalArea: String, CaseIterable, Identifiable {
     }
 }
 
-struct GoalStudio: View {
+struct ChatToolSheet: View {
     @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var chat: CADChatState
     @ObservedObject var workflow: WorkflowState
     let provider: CADChatProvider
     let model: String
     let visible: String?
-    let open: (String) -> Void
     let section: (WorkflowTab) -> Void
     let sketch: (() -> Void)?
     let environment: (() -> Void)?
@@ -103,25 +102,23 @@ struct GoalStudio: View {
     @State private var openingReview = false
     let current: ReviewItem?
     @State private var plan: GoalBrief
-    @State private var area: GoalArea
+    private let area: GoalArea
     @State private var note = ""
     @State private var problem = ""
     @State private var scenario = "Geometry & fit"
-    private let chooseConcept: ((WorkflowConcept)->Void)?
     private let key: CADProjectKey
     private let scenarios = ["Geometry & fit","Tool access","Motion & clearance","Strength","Thermal","Throughput"]
     init(chat:CADChatState,workflow:WorkflowState,provider:CADChatProvider,model:String,visible:String?,
-         current:ReviewItem?=nil,area:GoalArea,open:@escaping (String)->Void,section:@escaping (WorkflowTab)->Void,sketch:(()->Void)?, environment:(()->Void)? = nil,chooseConcept:((WorkflowConcept)->Void)?=nil) {
-        self.chooseConcept=chooseConcept
+         current:ReviewItem?=nil,area:GoalArea,section:@escaping (WorkflowTab)->Void,sketch:(()->Void)?, environment:(()->Void)? = nil) {
         self.environment = environment
         self.current=current; self.chat=chat; self.workflow=workflow; self.provider=provider; self.model=model; self.visible=visible
-        self.open=open;self.section=section;self.sketch=sketch;key=chat.history.key
+        self.section=section;self.sketch=sketch;key=chat.history.key
         var initial=chat.history.goalBrief ?? GoalBrief()
         if chat.history.goalBrief == nil {
             initial.mission=String((chat.draft.isEmpty ? workflow.document.notes : chat.draft).prefix(600))
         }
         _plan=State(initialValue:initial)
-        _area=State(initialValue:area)
+        self.area=area
     }
     private var locked:Bool { chat.running || !chat.history.queue.isEmpty || workflow.busy || chat.history.key != key }
     private var needsEnvironment: Bool {
@@ -141,7 +138,7 @@ struct GoalStudio: View {
     }
     private func launch(_ task:GoalTask,_ message:String,additional:String="") {
         guard !locked else { return }
-        if task != .plan && !save() { area = .goals; return }
+        if area == .goals && task != .plan && !save() { return }
         let text=[message,additional,note].filter{ !$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty }.joined(separator:"\n")
         guard chat.goalTurn(task,text:text,provider:provider,model:model,viewing:visible) else {
             problem=chat.error ?? "Check your chat account or finish the current turn.";return
@@ -151,46 +148,37 @@ struct GoalStudio: View {
     var body: some View {
         VStack(alignment:.leading, spacing:0) {
             HStack {
-                Image(systemName:"target").font(.title).foregroundStyle(Color.accentColor)
+                Image(systemName:area.icon).font(.title).foregroundStyle(Color.accentColor)
                 VStack(alignment:.leading) {
-                    Text("Goal Based Design").font(.title2.bold())
+                    Text(area.rawValue).font(.title2.bold())
                     Text(chat.history.displayName).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Close"){dismiss()}.keyboardShortcut(.cancelAction)
-                Button("Save goals") { if save() { dismiss() } }.disabled(locked || !plan.valid)
+                if area == .goals { Button("Save goals") { if save() { dismiss() } }.disabled(locked || !plan.valid) }
             }.padding(18)
             Divider()
-            HStack(alignment:.top,spacing:0) {
-                VStack(alignment:.leading,spacing:5) {
-                    ForEach(GoalArea.allCases) { item in
-                        Button { area=item;problem="" } label: {
-                            Label(item.rawValue,systemImage:item.icon)
-                                .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,10).padding(.vertical,8)
-                                .background(area==item ? Color.accentColor.opacity(0.15) : Color.clear, in:RoundedRectangle(cornerRadius:7))
-                        }.buttonStyle(.plain).fontWeight(area==item ? .semibold : .regular)
-                    }
-                    Spacer()
-                    Text("Changes stay in preview until you apply an option.").font(.caption).foregroundStyle(.secondary)
-                }.padding(12).frame(width:152).background(.quaternary.opacity(0.4))
-                Divider()
-                VStack(alignment:.leading,spacing:12) {
-                    ZStack {
+            VStack(alignment:.leading,spacing:12) {
+                    if area == .pages {
                         GoalPages(workflow:workflow,comment:$note,sketch:sketch.map { action in
-                            { if plan.valid && !save(){return}; dismiss(); DispatchQueue.main.async { action() } }
-                        },submit:{ text in launch(.revise,text) },canSend:plan.valid && !locked)
-                        .opacity(area == .pages ? 1 : 0).allowsHitTesting(area == .pages).accessibilityHidden(area != .pages)
-                        if area != .pages { ScrollView {
+                            { dismiss(); DispatchQueue.main.async { action() } }
+                        },submit:{ text in launch(.revise,text) },canSend:!locked)
+                    } else {
+                        ScrollView {
                             VStack(alignment:.leading,spacing:14) {
                                 switch area {
                                 case .goals: priorities
-                                case .options: choices
+                                case .inspection:
+                                    if let option=chat.history.options.first(where:{$0.id == visible}),
+                                       let report=option.geometry_review {
+                                        inspection(report,turn:chat.history.proposalTurn)
+                                    } else { Text("Open the flagged preview in CAD first.") }
                                 case .test: tests
                                 case .output: results
                                 case .pages: EmptyView()
                                 }
                             }.frame(maxWidth:.infinity,alignment:.leading).padding(.trailing,7)
-                        } }
+                        }
                     }
                     if !problem.isEmpty {Text(problem).foregroundStyle(.red).textSelection(.enabled)}
                     Divider()
@@ -210,7 +198,7 @@ struct GoalStudio: View {
                             }
                         }
                         Spacer()
-                        if needsEnvironment && (area == .goals || area == .options) {
+                        if needsEnvironment && area == .goals {
                             if let environment, plan == chat.history.goalBrief,
                                chat.history.operatingReview?.brief_version == workflow.document.brief_version {
                                 Button("Review decision") { dismiss(); environment() }.buttonStyle(.borderedProminent)
@@ -219,17 +207,16 @@ struct GoalStudio: View {
                                     launch(.discover,"Check the operating environment and the decision that most affects this design.")
                                 }.buttonStyle(.borderedProminent)
                             }
-                        } else if area == .goals || area == .options {
+                        } else if area == .goals {
                             Button("Generate comparisons") { launch(.compare,"Compare two distinct options under these ranked goals. Show the tradeoffs and tests, and stage editable previews when the brief is sufficient.") }
                         }
-                        if area != .pages && !needsEnvironment {
+                        if area == .goals && !needsEnvironment {
                             Button("Generate CAD") { launch(.build,"Build the preferred design against my ranked objectives. Verify the result and stage a reversible preview.") }
                                 .buttonStyle(.borderedProminent)
                         }
                     }.disabled(locked)
-                }.padding(18)
-            }
-        }.frame(minWidth:830,idealWidth:940,maxWidth:1200,minHeight:580,idealHeight:680,maxHeight:960)
+            }.padding(18)
+        }.frame(minWidth:700,idealWidth:840,maxWidth:1200,minHeight:580,idealHeight:680,maxHeight:960)
         .background(Color(nsColor:.windowBackgroundColor))
         .onChange(of:chat.history.key) { _,value in if value != key {dismiss()} }
     }
@@ -279,78 +266,6 @@ struct GoalStudio: View {
         }
     }
 
-    @ViewBuilder private var choices:some View {
-        Text("Compare directions").font(.title3.bold())
-        if let review=workflow.document.review {
-            if workflow.document.reviewNeedsUpdate {
-                Text("These concepts use an earlier brief.").foregroundStyle(.orange)
-                if needsEnvironment {
-                    Button("Recheck environment") {
-                        launch(.discover,"Review the current operating conditions and the next decision.")
-                    }.disabled(locked)
-                } else {
-                    Button("Refresh comparison") {
-                        launch(.compare,"Update the saved concepts against the latest brief and show the tradeoffs.")
-                    }.disabled(locked)
-                }
-            }
-            ForEach(review.concepts) { concept in
-                GroupBox {
-                    VStack(alignment:.leading,spacing:6) {
-                        ConceptSummary(concept:concept,item:nil)
-                        if let chooseConcept {
-                            Button("Select design") { dismiss(); chooseConcept(concept) }
-                                .disabled(!chat.canChooseConcept || workflow.busy || chat.history.key != key || workflow.document.reviewNeedsUpdate)
-                        } else {
-                            Button("Prefer this direction") {plan.choice=String(concept.name.prefix(300))}
-                        }
-                    }.frame(maxWidth:.infinity,alignment:.leading)
-                } label:{ Text(concept.name).font(.headline) }
-            }
-        }
-        if chat.history.options.isEmpty && (workflow.document.review?.concepts.isEmpty ?? true) {
-            Text("Compare options to see alternate designs, their compromises and which goals each meets.").foregroundStyle(.secondary)
-        }
-        if !plan.choice.isEmpty { Label("Preferred direction · "+plan.choice,systemImage:"checkmark.circle") }
-        ForEach(chat.history.options) { option in
-            VStack(alignment:.leading,spacing:9) {
-                HStack {
-                    Text(option.label).font(.headline)
-                    Spacer()
-                    Text(goalMM(option.mass_g)+" g").monospacedDigit()
-                }
-                if option.ranked_goals != plan {
-                    Label("Recheck this preview against the current priorities",systemImage:"arrow.clockwise").foregroundStyle(.orange)
-                }
-                ForEach(option.goal_evidence ?? [],id:\.rank) { row in
-                    VStack(alignment:.leading,spacing:2){
-                        HStack {
-                            Text("\(row.rank)  \(row.outcome)"+(row.required ? " · Required":""))
-                            Spacer()
-                            Text(row.status.capitalized).foregroundStyle(row.status=="passed" ? Color.green : Color.orange)
-                        }
-                        Text(row.details.isEmpty ? "Needs evidence · "+row.test : row.details.joined(separator:" · ")).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                if let pros=option.tradeoffs?.pros {ForEach(pros,id:\.self){ Label($0,systemImage:"plus.circle") }}
-                if let cons=option.tradeoffs?.cons {ForEach(cons,id:\.self){ Label($0,systemImage:"minus.circle") }}
-                if let problem=option.review_unavailable {Text(problem).foregroundStyle(.orange)}
-                if let review=option.geometry_review { inspection(review,turn:chat.history.proposalTurn) }
-                HStack {
-                    Button("View CAD"){dismiss();open(option.id)}
-                    Button("Select design"){dismiss();open(option.id)}
-                    Spacer()
-                    Button("Revise this option"){
-                        guard save() else {return}
-                        let task="Revise the preview “"+option.label+"” against my goals. Keep the existing design outside this change. "+note
-                        if chat.goalTurn(.revise,text:task,provider:provider,model:model,viewing:option.id){ dismiss() }
-                        else {problem=chat.error ?? "Could not start a design turn."}
-                    }.disabled(locked || note.isEmpty || chat.history.applied != nil)
-                }
-            }.padding(14).background(.quaternary,in:RoundedRectangle(cornerRadius:12))
-        }
-    }
-
     @ViewBuilder private func inspection(_ r:GoalReview,turn:String?)->some View {
         VStack(alignment:.leading,spacing:8) {
             Text("Section review · XZ / YZ / XY").font(.headline)
@@ -369,7 +284,6 @@ struct GoalStudio: View {
                     Spacer()
                     Button("Review in chat"){
                         let request="Review \(flag.title) near \(flag.point.map(goalMM).joined(separator:", ")) mm in this CAD. Check whether it is intentional, explain the drawing evidence and stage a corrected preview if needed. "+note
-                        guard save() else {return}
                         if chat.goalTurn(.revise,text:request,provider:provider,model:model,viewing:r.run) {dismiss()}
                         else { problem=chat.error ?? "Unable to start review." }
                     }.disabled(locked)
@@ -425,7 +339,6 @@ struct GoalStudio: View {
     }
 
     @ViewBuilder private var results:some View {
-        Text("Design handoff").font(.title3.bold())
         Text("Review the approved revision before using files. A preview still needs your decision.").foregroundStyle(.secondary)
         Text(plan.summary).textSelection(.enabled)
         ForEach(chat.history.options){option in
@@ -441,8 +354,8 @@ struct GoalStudio: View {
             putOnClipboard(([plan.summary]+options).joined(separator:"\n\n"))
         }
         HStack {
-            Button("Files & exports",systemImage:"shippingbox"){ dismiss();section(.release) }
-            Button("Parts & cost",systemImage:"list.bullet"){ dismiss();section(.parts) }
+            Button("Exports",systemImage:"shippingbox"){ dismiss();section(.release) }
+            Button("Parts",systemImage:"list.bullet"){ dismiss();section(.parts) }
             Button("Revision history",systemImage:"clock"){ dismiss();section(.history) }
         }
     }

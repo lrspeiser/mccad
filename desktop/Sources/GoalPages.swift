@@ -168,7 +168,7 @@ struct MarkedPage:View {
                 ContentUnavailableView("Annotate a drawing",systemImage:"pencil.and.scribble",
                     description:Text("Open a page, circle the feature or draw an arrow, then add your comment. Only pages you attach are added to the project."))
             }
-            if !canSend {Text("Save a mission and at least one objective to send a goal-based preview.").font(.caption)}
+            if !canSend {Text("Wait for the current chat or upload to finish.").font(.caption)}
             if !receipt.isEmpty {Text(receipt).font(.caption).foregroundStyle(.secondary)}
             if !issue.isEmpty {Text(issue).foregroundStyle(.red)}
             if busy {ProgressView("Saving the marked page…").controlSize(.small)}

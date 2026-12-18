@@ -1,0 +1,32 @@
+# Getting around Outpace
+
+**Start in CAD Chat.** Press ⌘N and describe what you want to build. Use **Files & tools** to open the project list. **Chat + CAD** closes the tools and returns to the conversation. Choose **Versions** in chat to view another saved CAD preview in the same conversation. **Return to current** leaves a historical preview.
+
+| What you want to do | Where to go | MCP panel |
+| --- | --- | --- |
+| Switch project or manage Trash | Files & tools → Files | `files` or `library` |
+| Review use, priorities and limits | Environment | `environment` or `brief` |
+| Compare alternatives | Options → Select design or Open in Design | `options` |
+| See the design | Design. The workspace … menu also has Design details | `design` |
+| Play concept motion | Simulate. For engineering requests use … → Simulation tools | `simulate` |
+| Review evidence and open issues | Checks | `checks` |
+| Inspect wiring and power | Electrical | `electrical` |
+| Compare production routes and cost | Parts | `parts` |
+| Shop, make and assemble | Make opens the guide in chat when a completed preview is available | `make` |
+| Get files and fabrication tools | Exports in the guide or workspace … menu | `exports` |
+| Inspect saved changes | History | `history` |
+
+**Opening STEP.** ⌘O opens the placement workspace. The workspace … menu also offers a standalone review and a specialized opening inspection. The inspection uses a local copy of the priorities. **Back to CAD Chat** closes the inspection. Creating or approving a repair is a separate decision.
+
+**Using MCP.** Call `workflow_focus` with the active project, branch and panel. Poll the exact command receipt with `viewer_context` until applied or rejected. Export tools report `panel=make` and `details=true`. Before 0.19.54 the name `files` opened Make. Change older integrations that need output files to `exports`. The stored activity type `files` still describes output files. STEP placements have their own panel set and no Environment.
+
+## Regression checks
+
+Use a disposable workspace and the [native MCP test host](../desktop/tests/user-chat.md). The commands below run from the repository root. Use a separate, empty test folder for the opening screen. The other tests use a saved example project. Keep real customer files outside test directories.
+
+- `python desktop/tests/chat_start_mcp.py "$APP" "$EMPTY" 'I want to build a can opener' --tools` checks New Design, Rank goals, STEP inspection, Files and return with a draft. Omit `--send` to avoid a model turn.
+- `python desktop/tests/navigation_mcp.py "$APP" "$FIXTURE"` checks the desktop registry, every MCP panel and a mismatched branch, then compares the workflow, messages, build guide and CAD run. Use a single-preview project with a guide and no saved motion. Add `--clicks` for the 1420 × 925 desk sign fixture with two file rows, the active row second, and unverified checks.
+- `python desktop/tests/environment_mcp.py "$APP" "$HOST" "$OUTPUT" --with-cad` uses the EnvironmentCheck host. The two single-solid fixtures test navigation and selection. They do not establish mechanical performance.
+- `uv run --no-project --with tree-sitter==0.27.0 --with tree-sitter-swift==0.7.4 python desktop/tests/navigation_inventory.py > navigation.tsv` lists native declarations, controls, automatic handlers, web controls, references and source locations. Columns are file, line, owner, kind, symbol, label and handler excerpt. The inventory includes optional panels and standalone demos. A source entry does not prove reachability or behavior. Dynamic rows, model-generated HTML and OS dialogs require separate interaction tests.
+
+When adding a route, use `OutpaceWorkspace.navigate` and `WorkspacePanel.destination`. Keep a single choice on the canvas and supporting details in the drawer. Add a test for both reaching and leaving the view. Ensure switching views leaves the draft, approved revision and unrelated branches intact.

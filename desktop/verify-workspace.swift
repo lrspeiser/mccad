@@ -367,7 +367,7 @@ import ScreenCaptureKit
             assistant.draft = "Check the selected part"
         }
         for tab in [WorkspacePanel.design, .parts, .history] {
-            workspace.panel = tab
+            workspace.navigate(tab)
             try await windowImage("step-" + tab.id)
             try check(workspace.assemblyID == original && workspace.selectedID == "1.22" &&
                       workspace.placementChat.draft == "Check the selected part",
@@ -384,7 +384,7 @@ import ScreenCaptureKit
                   "New does not reopen the prior STEP on launch")
         try await windowImage("03-new")
         for panel in WorkspacePanel.allCases {
-            workspace.panel = panel
+            workspace.navigate(panel)
             try await pause()
             let canvas = chat.canvasContext?(chat.history.key)
             try check(canvas?["panel"] as? String == panel.id, "Chat context follows " + panel.rawValue)
@@ -392,7 +392,7 @@ import ScreenCaptureKit
             try check(workspace.page == .design && chat.history.displayName == "New Design",
                       "Native panel keeps project: " + panel.id)
         }
-        workspace.panel = .files
+        workspace.navigate(.files)
         chat.openProject(originalChat)
         workspace.request("resume", id: original!)
         try await pause()
@@ -416,7 +416,7 @@ import ScreenCaptureKit
                   workspace.placementChat.placement?["thread"] as? String == workspace.assemblyID,
                   "Second STEP has a separate chat and no stale selection")
         try check(workspace.placementParts.count == 14, "STEP Parts lists actual instances")
-        workspace.panel = .design
+        workspace.navigate(.design)
         func script(_ source: String) async throws -> Any? {
             try await withCheckedThrowingContinuation { continuation in
                 board.callAsyncJavaScript(source, arguments: [:], in: nil, in: .page) {
@@ -424,7 +424,7 @@ import ScreenCaptureKit
                 }
             }
         }
-        workspace.panel = .electrical
+        workspace.navigate(.electrical)
         _ = try await script("""
             cameraPreset("iso");
             await placementAction(thread,'part','1.6');
@@ -434,7 +434,7 @@ import ScreenCaptureKit
         try await pause()
         try check(workspace.inspection?.wires.first?.name == "Signal", "Wire between J1 and board saved")
         try await windowImage("wires")
-        workspace.panel = .make
+        workspace.navigate(.make)
         _ = try await script("cameraPreset('front'); await placementAction(thread, 'part', '1.7');return true")
         let stockFile = AppPaths.workspace.appendingPathComponent("desktop/inventory.sqlite")
         for _ in 0..<120 where !FileManager.default.fileExists(atPath: stockFile.path) { try await pause() }
@@ -446,7 +446,7 @@ import ScreenCaptureKit
         let stl = try JSONDecoder().decode(MakePane.Mesh.self, from: mesh)
         try check(stl.triangles > 0 && stl.solids == 1, "Native Make bridge exported selected lid")
         _ = try await script("cameraPreset('iso');return true")
-        workspace.panel = .options
+        workspace.navigate(.options)
         _ = try await script("""
             await placementAction(thread,'part','1.7');
             await placementAction(thread,'explore',choice.id,{view:'front', range:25, gap:1});
@@ -459,7 +459,7 @@ import ScreenCaptureKit
         try await pause()
         try check(workspace.preview, "Previewed the selected study result")
         try await windowImage("candidate")
-        workspace.panel = .simulate
+        workspace.navigate(.simulate)
         _ = try await script("await placementAction(thread, 'sweep', draft.id);return true")
         try await pause()
         try check(workspace.sweep?.tested == 13 && workspace.sweep?.contacts.isEmpty == false, "Screened full path against 13 other parts")
@@ -482,7 +482,7 @@ import ScreenCaptureKit
         try await undoKey(.control)
         for _ in 0..<30 where workspace.preview { try await pause() }
         try check(!workspace.preview, "Control-Z dismissed the candidate")
-        workspace.panel = .design
+        workspace.navigate(.design)
         let move = """
           cameraPreset('top');
           const key=scene.items[0].id;
@@ -508,17 +508,17 @@ import ScreenCaptureKit
         try await pause()
         try check(workspace.unread["history"] == 1 && workspace.unread["make"] == 1, "Unread history and Make badges")
         try await windowImage("badges")
-        workspace.panel = .history
+        workspace.navigate(.history)
         try await windowImage("verified")
         try check(workspace.unread["history"] == nil && workspace.unread["make"] == 1 &&
                     !workspace.visibleChanges.isEmpty, "Reading History highlights the move and clears only that badge")
-        workspace.panel = .make
+        workspace.navigate(.make)
         let inventory = AppPaths.workspace.appendingPathComponent("desktop/inventory.sqlite")
         for _ in 0..<150 where !FileManager.default.fileExists(atPath: inventory.path) { try await pause() }
         try await pause()
         try await windowImage("make")
         try check(FileManager.default.fileExists(atPath: inventory.path), "Make loaded real inventory from the saved board")
-        workspace.panel = .history
+        workspace.navigate(.history)
         try await pause()
         window.makeFirstResponder(board)
         try await undoKey(.command)
@@ -529,7 +529,7 @@ import ScreenCaptureKit
         try check(workspace.inspection?.wires.count == 1, "Wire survived verification and undo")
         try check(workspace.unread["checks"] == nil, "Undo retires obsolete move notices")
         try await windowImage("undone")
-        workspace.panel = .files
+        workspace.navigate(.files)
         workspace.request("resume",id:original!)
         for _ in 0..<240 {
             if workspace.assemblyID==original && !workspace.isOpening {break}

@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import AppKit
 import Combine
 import SceneKit
@@ -36,8 +37,6 @@ final class ReviewState: ObservableObject {
     @Published private(set) var model: ReviewScene?
     @Published private(set) var draftProject: String?
     @Published private(set) var comparison: ViewerComparison?
-    @Published private(set) var workflowFocus: WorkflowTab?
-    @Published private(set) var workflowFocusID: String?
     @Published private(set) var display: ModelDisplay = .solid
     @Published private(set) var assemblyColors: AssemblyColors = .contrast
     @Published private(set) var scaleReference: ScaleReference = .hidden
@@ -845,6 +844,7 @@ final class ReviewState: ObservableObject {
         if let workspace {
             var viewport = state["viewport"] as? JSONObject ?? [:]
             viewport["panel"] = workspace.panel?.id ?? "collapsed"
+            viewport["details"] = workspace.details
             if workspace.page == .design, !workspace.drawingMode, let designDiagram {
                 viewport["design_diagram"] = designDiagram
             }
@@ -868,11 +868,12 @@ final class ReviewState: ObservableObject {
         putOnClipboard(description)
     }
 
-    func openCAD(onOpen: ((URL) -> Void)? = nil) {
+    func openCAD(stepReview:Bool = false, onOpen: ((URL) -> Void)? = nil) {
         guard operation == nil else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = []
-        panel.title = "Open CAD"
+        if stepReview { panel.allowedContentTypes = ["step","stp"].compactMap { UTType(filenameExtension:$0) } }
+        panel.title = stepReview ? "Review STEP without placement" : "Open CAD"
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
@@ -1011,19 +1012,18 @@ extension ReviewState {
 
     private func perform(_ command: ViewerCommand, live: [ReviewItem]) throws {
         if let workspace, command.action == .workflow, let target = command.panel {
-            // "files" historically meant the export list. "library" is the Files sidebar.
-            let alias = ["library": "files", "files": "make", "exports": "make", "brief": workspace.page == .assembly ? "design" : "environment"][target] ?? target
-            guard let section = WorkspacePanel.allCases.first(where: { $0.id == alias }),
+            guard !workspace.inspectingSTEP else { throw ReviewError.invalid("Close the STEP inspection before switching panels.") }
+            guard let section = WorkspacePanel.destination(target,placement:workspace.page == .assembly),
                   let project = command.project else { throw ReviewError.invalid("Unknown sidebar section.") }
             let key = CADProjectKey(project: project, branch: command.branch ?? "main")
             if workspace.page == .assembly, workspace.openingTitle == nil, let board = workspace.assemblyID,
                key == workspace.placementKey(board), WorkspacePanel.placementPanels.contains(section) {
-                workspace.panel = section
+                workspace.navigate(section,details:target == "exports")
                 return
             }
             if workspace.page == .design, key == focusedProject, active == nil ||
                 (active?.projectID == project && active?.branch == key.branch) {
-                workspace.panel = section
+                workspace.navigate(section,details:target == "exports")
                 return
             }
             throw ReviewError.invalid("Open the matching file before focusing its sidebar.")
@@ -1042,22 +1042,19 @@ extension ReviewState {
         case .cad_version, .make_guide, .design_preview, .production: throw ReviewError.invalid("Design preview is unavailable.")
         case .library: throw ReviewError.invalid("Files is unavailable.")
         case .workflow:
-            guard let project = command.project, let panel = command.panel.flatMap(WorkflowTab.init(panel:)),
-                  focusedProject == CADProjectKey(project: project, branch: command.branch ?? "main") else {
-                throw ReviewError.invalid("Open the specified project and branch before focusing its workflow.")
-            }
-            workflowFocus = panel
-            workflowFocusID = command.id
+            throw ReviewError.invalid("Open a project before choosing a panel.")
         case .open:
             guard let target = command.target, choose(try resolved(target)) else {
                 throw ReviewError.invalid("Could not open the signed model.")
             }
+            workspace?.navigate(.design)
         case .compare:
             guard let report = command.report else { throw ReviewError.invalid("Comparison has no two models.") }
             let earlier = try resolved(report.baseline.asset)
             let later = try resolved(report.candidate.asset)
             let baseline = try ReviewScene(data: earlier.checkedViewer())
             guard choose(later) else { throw ReviewError.invalid("Could not display the comparison candidate.") }
+            workspace?.navigate(.design)
             comparison = ViewerComparison(report: report, baseline: baseline)
             model?.setAssemblyColors(nil)
             projection = .parallel

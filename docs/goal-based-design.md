@@ -1,10 +1,10 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to open Goal Based Design in Outpace 0.19.42. The workspace uses a dark background with teal controls. An existing project reopens at its current design. **Open chat** skips the new-design form. Imported assemblies still use the separate placement tools. Choose **ChatGPT via Codex** to use the default GPT-6.3 Astra with extra-high reasoning. You can keep a different model selected. Model turns use the connected account.
+Choose **File → New Design** or press **⌘N** to start in CAD Chat. Describe the product in one message or use **Rank goals**. [Files & tools](outpace-navigation.md) opens the project list. Existing projects keep their conversations. Imported assemblies have their own placement tools. Model turns use the selected account.
 
 ## 1. Decide what success means
 
-Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Add reference** for a manual, sketch or photo. Choose **Check environment** to send the goals and project references to the selected model. In the chat header, choose **Edit goals** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
+Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Attach document or image…** for a manual, sketch or photo. Choose **Check environment** to send the goals and project references to the selected model. In Chat settings, choose **Edit goals** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
 
 Separate limits that rule out a concept from preferences. Name the test and its units next to each objective. Use the arrows to rank objectives, highest first. All required limits must pass. The ranking guides choices among feasible options.
 
@@ -51,7 +51,7 @@ The following short version of the [operating review prompt](../mccad/operating_
 
 ### Review a single existing STEP from the start page
 
-1. Enter the mission and at least one ranked objective. For example, put bore isolation ahead of mounting depth if keeping a cavity isolated matters most.
+1. Choose **Inspect STEP openings…**. Adjust the inspection priorities. They apply only to this check. For example, put bore isolation ahead of mounting depth if keeping a cavity isolated matters most.
 2. Click **Choose a STEP file…** and **Inspect STEP**. Select a marker or **Section** to see the actual cut. An opening is a finding to investigate. It may be intentional.
 3. Check the relevant openings and choose **Compare options**. Option A preserves through access. Option B previews a flat bottom with a 1 mm center wall. The marked views come from the STEP. The initial wall thickness is a comparison setting.
 4. Click **Mark up B**, circle the wall, and describe the change and affected holes. **Send to Astra** uses Codex with GPT-6.3 Astra at extra-high reasoning. The request includes the annotated section, goals, comment, selected IDs and measurements. The model has one MCP tool to stage the requested wall thickness for the selected openings. **Rebuild locally** takes an explicit thickness without a model turn.
@@ -65,7 +65,7 @@ This is a separate design decision for the selected STEP, independent of the nat
 
 Choose **Select design** to open **Design**. Review the selected approach, parts, manufacturing steps, failure modes, tests and blockers alongside any matching CAD. Switch through **Compare options**. The choice stays with the current review, and changing the brief invalidates that choice. Selecting a concept alone does not spend a model turn or apply geometry. When the concept has no current CAD, **Generate CAD** requests a preview of the candidate. Use **View CAD** to examine it. A missing check is unverified. An old preview or a required goal without passing evidence blocks normal approval. Check that each measurement actually represents your requirement.
 
-Open **Mark up** and choose a PDF, an image or an attached reference. Use the pen, oval, arrow, box or line. Page changes keep marks on their original page while the sheet is open. Choose **Attach page** for each page you want to keep before changing documents or closing. The saved attachment is a flattened PNG. Type an instruction such as “Move this hole 8 mm toward the nearest edge and preserve the spacing of the other three.” **Send page & preview** attaches the current page and sends the request to chat. The original drawing stays intact. Use **Draw on CAD** for the existing linked sketch workflow.
+Open **Chat settings** and choose the pencil and choose a PDF, an image or an attached reference. Use the pen, oval, arrow, box or line. Page changes keep marks on their original page while the sheet is open. Choose **Attach page** for each page you want to keep before changing documents or closing. The saved attachment is a flattened PNG. Type an instruction such as “Move this hole 8 mm toward the nearest edge and preserve the spacing of the other three.” **Send page & preview** attaches the current page and sends the request to chat. The original drawing stays intact. Use **Draw on CAD** for the existing linked sketch workflow.
 
 Inspect the new option and its checks before choosing **Apply this option** in chat. A message, drawing or proposed brief never approves a design by itself.
 
@@ -77,7 +77,7 @@ When a flow study has at least two retested layouts, the placement preview opens
 
 Start with **Concept**. The illustrations use the study’s stage sizes and lane counts. The frame, wheels, belts and hardware are illustrative. Confirm the mechanical design in CAD before building. **Check clearance** changes the assumed deck and opening for both options.
 
-Use the ruler in the window toolbar or **Outpace → Settings → Measurements** to switch between **Metric (mm)** and **Imperial (in)**. The preference is saved locally. Distances in the comparison, CAD inspector, drawing controls and assembly previews change together. Standalone comparisons have their own switch. Original documents, chat history, study notes, solver inputs, engineering reports and exported files keep their source units.
+Use the ruler in the window toolbar or the units menu to switch between **Metric (mm)** and **Imperial (in)**. The preference is saved locally. Distances in the comparison, CAD inspector, drawing controls and assembly previews change together. Standalone comparisons have their own switch. Original documents, chat history, study notes, solver inputs, engineering reports and exported files keep their source units.
 
 Use **Side** to compare height and **Top** to see the number of parallel lanes. The blocks reserve space for proposed modules. They contain no detailed mechanisms. In Side and Top, circles show one layer of a spherical product. Capacity is an input assumption. Delivered counts come from the simulated rate over one modeled interval. They do not predict scoring accuracy.
 
@@ -106,7 +106,7 @@ The exported HTML plays offline without recording. To make a half-speed video of
 
 ## 3. Test the riskiest assumption
 
-Choose **Test**, select the visible design, add the conditions and press **Run test in chat**. The agent can use the existing supported engineering tools. Results depend on the project, available geometry and solver inputs.
+Choose the shield in **Chat settings**, select the visible design, add the conditions and press **Run test in chat**. The agent can use the existing supported engineering tools. Results depend on the project, available geometry and solver inputs.
 
 | Test | Supply | Inspect |
 | --- | --- | --- |
@@ -121,13 +121,13 @@ A planned test or a chat explanation is insufficient evidence. Check the tool re
 
 **Review in chat** lets you ask whether a flagged opening is intentional. A through-hole drawing and a requirement for an isolated cavity can conflict. State which must take priority before revising.
 
-For a local alternative, choose **Test → Review bore openings…**. Pick a single-solid STEP or a current exported STEP. Select only the openings you want isolated. Confirm the nominal center wall in mm and press **Preview isolation**. **Save STEP and measurements…** creates a new folder with a separate STEP, before and after views and a JSON measurement record. This deterministic MCP action uses no model calls and does not apply changes. It supports centered, perpendicular holes into a larger cylindrical bore away from its ends. The preview has flat bottoms. Check thread engagement, tooling, tolerances and intended flow before accepting it. The 1 mm default is a review threshold only.
+For a local alternative, choose **Chat settings → shield → Review bore openings…**. Pick a single-solid STEP or a current exported STEP. Select only the openings you want isolated. Confirm the nominal center wall in mm and press **Preview isolation**. **Save STEP and measurements…** creates a new folder with a separate STEP, before and after views and a JSON measurement record. This deterministic MCP action uses no model calls and does not apply changes. It supports centered, perpendicular holes into a larger cylindrical bore away from its ends. The preview has flat bottoms. Check thread engagement, tooling, tolerances and intended flow before accepting it. The 1 mm default is a review threshold only.
 
 The screen samples centerlines of round features. Its bounded search can skip features or report intentional ports. It cannot establish minimum wall everywhere, strength or manufacturability.
 
 ## 4. Hand off the design
 
-Use **Deliver** to copy the goals, option evidence and warnings. Review **Files & exports**, **Parts & cost** and **Revision history** for the accepted revision. Confirm output units, revision and quantity. Distinguish an estimate or preview from approved files.
+Use the handoff button in **Chat settings** to copy the goals, option evidence and warnings. Review **Exports**, **Parts** and **History** for the accepted revision. Confirm output units, revision and quantity. Distinguish an estimate or preview from approved files.
 
 ## Local interfaces and tests
 

@@ -120,7 +120,7 @@ struct ProjectPartsPane: View {
                 Text("Make or buy").font(.headline)
                 Spacer()
                 if run != nil {
-                    Button("Refresh in Chat", systemImage: "bubble.left", action: askRefresh)
+                    Button("Draft price refresh in Chat", systemImage: "bubble.left", action: askRefresh)
                         .buttonStyle(.link).controlSize(.small)
                         .disabled(parts.loading)
                 }

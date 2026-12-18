@@ -1,10 +1,10 @@
 # One project, one canvas in Outpace
 
-The header shows Outpace's version and build, the current file name and a short identifier. Click **Files** to show or hide the file list. A teal highlight marks the open file. Files with the same name have distinct identifiers.
+The header shows Outpace's version and build, the current file name and a short identifier. Click **Files & tools** to show the file list. Choose **Chat + CAD** to return. See the [navigation guide](outpace-navigation.md). A teal highlight marks the open file. Files with the same name have distinct identifiers.
 
 - **Files → New** (⌘N) opens an empty **New Design** with its own chat. Use the sidebar to move between activities without changing projects. Click a section again to collapse it.
-- **Open CAD…** (⌘O) opens editable projects or imports STEP and STP files. Each STEP has its own saved placement and conversation. Select a part and ask **STEP Chat** for its name, instance ID or dimensions. Chat sees the saved revision and axis-aligned bounds. Pending offsets are separate from saved bounds. Use **Move** and **Check & apply** for placement edits. For the original import and inspection workflow, choose **… → Import CAD for review…**.
-- **New placement copy** creates a separate STEP from a design's verified export. It leaves the original design, feature history and chat intact. You can return to the original by selecting its name under **Designs**. To restore the last STEP after quitting, Outpace looks up its exact ID. It reports a missing file if it cannot find that ID.
+- **Open CAD…** (⌘O) opens editable projects or imports STEP and STP files. Each STEP has its own saved placement and conversation. Select a part and ask **STEP Chat** for its name, instance ID or dimensions. Chat sees the saved revision and axis-aligned bounds. Pending offsets are separate from saved bounds. Use **Move** and **Check & apply** for placement edits. For a standalone review, choose **… → Review STEP without placement…**.
+- **… → Design details → New placement copy** creates a separate STEP from a design's verified export. It leaves the original design, feature history and chat intact. You can return to the original by selecting its name under **Designs**. To restore the last STEP after quitting, Outpace looks up its exact ID. It reports a missing file if it cannot find that ID.
 - A numbered badge marks changes you have not read. Open the section to see **What changed** and clear that section’s badge. Read state stays on this Mac and is scoped to the project and branch or the individual STEP file.
 
 ## Start fresh and restore projects

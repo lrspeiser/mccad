@@ -8,9 +8,9 @@ const esc = (s) =>
 const num = (v, n = 2) => Number(v).toFixed(n);
 const call = (name, args = {}) => window.webkit.messageHandlers.goals.postMessage({ name, args });
 const startPlan = () => ({
-  mission: "",
+  mission: "Check this STEP for unintended openings.",
   objectives: [
-    { outcome: "", test: "", required: true },
+    { outcome: "Preserve intended features", test: "", required: true },
     { outcome: "", test: "", required: false },
   ],
   choice: "",
@@ -44,7 +44,7 @@ async function action(text, fn) {
   const strip = document.createElement("div");
   strip.className = "busy";
   document.querySelector("header").append(strip);
-  $("chat").disabled = $("files").disabled = true;
+  $("files").disabled = true;
   showStatus(text);
   const tick = setInterval(
     () => showStatus(text + "  ·  " + num((performance.now() - t) / 1000, 1) + " s"),
@@ -65,12 +65,12 @@ async function action(text, fn) {
     clearInterval(tick);
     document.body.dataset.busy = "false";
     $("main").inert = false;
-    $("chat").disabled = $("files").disabled = false;
+    $("files").disabled = false;
     strip.remove();
   }
 }
 function stage(n, body) {
-  $("track").innerHTML = ["Goals", "Review", "Options", "Decision"]
+  $("track").innerHTML = ["Setup", "Openings", "Repairs", "Decision"]
     .map(
       (v, i) =>
         '<span class="' +
@@ -151,19 +151,19 @@ function goals() {
   stage(
     0,
     title(
-      "New design",
-      "What should this product accomplish?",
-      "Rank the outcomes. We’ll check the environment before designing.",
+      "STEP inspection",
+      "Check for unintended openings",
+      "Choose a STEP solid and describe which features the repair must preserve.",
     ) +
-      '<div class="split"><div class="panel pad"><div class="mission"><h3>Use &amp; environment</h3><textarea rows="2" id="mission" placeholder="Who will use it? Where, under what conditions and with what other objects?">' +
+      '<div class="split"><div class="panel pad"><div class="mission"><h3>Inspection goal</h3><textarea rows="2" id="mission" placeholder="Who will use it? Where, under what conditions and with what other objects?">' +
       esc(plan.mission) +
       '</textarea></div><div class="row priority"><h3>Ranked objectives</h3><span class="grow"></span><button id="add" class="quiet" ' +
       (plan.objectives.length >= 10 ? "disabled" : "") +
       ">＋ Add objective</button></div>" +
       rows +
-      '<div class="row priority"><button id="attach" class="quiet">＋ Add reference</button><span class="sub" id="references">' +
+      '<div class="row priority"><button id="attach" class="quiet">＋ Add project reference</button><span class="sub" id="references">' +
       esc(references.join(" · ") || "Optional · manual, sketch or photo") +
-      '</span></div><div class="end"><span class="sub">Sends goals and references to the selected model.</span><button class="primary" id="brief">Check environment →</button></div></div>' +
+      '</span></div><div class="end"><span class="sub">These priorities apply only to this inspection.</span></div></div>' +
       '<div class="source panel pad">' +
       asset() +
       '<h2>Check an existing design</h2><p>Inspect a single STEP solid for openings into a larger bore. Compare changes before choosing a design.</p><div class="row"><button id="choose">' +
@@ -223,13 +223,6 @@ function goals() {
       $("references").textContent = references.join(" · ");
     }
   }));
-  bind("brief", async () => {
-    try {
-      await call("brief", { goals: prepare() });
-    } catch (e) {
-      fail(e);
-    }
-  });
   bind("inspect", () =>
     action("Measuring round holes and checking centerline sections", async () => {
       const g = prepare();
@@ -753,7 +746,6 @@ function decision() {
   paint("result", b);
   bind("reveal", () => call("reveal").catch(fail));
 }
-bind("chat", () => call("chat").catch(fail));
 bind("files", () => call("reviews").catch(fail));
 call("initial")
   .then((init) => {

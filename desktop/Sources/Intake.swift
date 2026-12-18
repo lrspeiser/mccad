@@ -162,7 +162,7 @@ struct ChatGuide:View {
                 EmptyView()
             } else if let milestone=chat.progress.milestone {
                 card("In progress",milestone) {
-                    if chat.progress.savedBrief {Button("Review brief"){open(.brief)}}
+                    if chat.progress.savedBrief {Button("Environment"){open(.brief)}}
                     Text("Queue a change below.").font(.caption).foregroundStyle(.secondary)
                 }
             } else if history.revision == nil && history.options.isEmpty {
@@ -185,7 +185,7 @@ struct ChatGuide:View {
         } else if history.applied != nil && history.revision != nil {
             card("Design · Applied","Review the checks or describe the next change.") {
                 Button("Checks") {open(.cad)}
-                Button("Files") {open(.release)}
+                Button("Exports") {open(.release)}
             }
         } else if let step=recent.first,history.options.isEmpty {
             card("Design · Last preview",checkpoint(step)) {

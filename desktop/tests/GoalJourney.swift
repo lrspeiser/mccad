@@ -69,7 +69,7 @@ import WebKit
   }
   func run() async throws {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    GoalHome.Bridge.testHost = { [weak self] bridge, view in
+    StepInspection.Bridge.testHost = { [weak self] bridge, view in
       guard let self else { return }
       bridge.pick = { [weak self] in self?.file }
       self.page = view
@@ -86,6 +86,9 @@ import WebKit
     try await Task.sleep(nanoseconds: 700_000_000)
     let last = chat.history.key
     workspace.newFile += 1
+    for _ in 0..<40 where chat.history.key == last { try await Task.sleep(nanoseconds:100_000_000) }
+    try await Task.sleep(nanoseconds:300_000_000)
+    workspace.inspectingSTEP = true
     for _ in 0..<180 {
       try await Task.sleep(nanoseconds: 100_000_000)
       if chat.history.key != last, let page,
@@ -95,10 +98,11 @@ import WebKit
       }
     }
     guard chat.history.key != last, let page else {
-      throw ReviewError.invalid("New Design did not open Goal Based Design.")
+      throw ReviewError.invalid("STEP inspection did not open.")
     }
-    let size = host.bounds.size
-    window.setContentSize(
+    guard let sheet = page.window else { throw ReviewError.invalid("Missing STEP sheet.") }
+    let size = sheet.contentView!.bounds.size
+    sheet.setContentSize(
       NSSize(
         width: size.width + 1440 - page.bounds.width, height: size.height + 822 - page.bounds.height
       ))
@@ -108,7 +112,7 @@ import WebKit
       let script = try String(contentsOfFile: CommandLine.arguments[4], encoding: .utf8)
       let value = try await page.callAsyncJavaScript(
         script, arguments: [:], in: nil, contentWorld: .page)
-      guard chat.history.goalBrief != nil else { throw ReviewError.invalid("Missing saved goals.") }
+      guard chat.history.goalBrief == nil else { throw ReviewError.invalid("Inspection replaced project goals.") }
       print("Completed", value ?? "", shots.count)
     } catch {
       try? await snap(["key": "failure"])
@@ -118,6 +122,6 @@ import WebKit
       print("Error info:", (error as NSError).userInfo)
       throw error
     }
-    GoalHome.Bridge.testHost = nil
+    StepInspection.Bridge.testHost = nil
   }
 }

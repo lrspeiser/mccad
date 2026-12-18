@@ -105,7 +105,7 @@ async def user_open(project: str, branch: str = "main") -> dict:
 
 @server.tool()
 async def user_click(x: float, y: float) -> dict:
-    """Click once inside the isolated 1420 × 925 test window, in points from the top left."""
+    """Click inside the current sheet or 1420 × 925 test window in points from its top left."""
     return await packet(click_x=x, click_y=y)
 
 

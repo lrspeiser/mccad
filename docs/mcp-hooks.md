@@ -82,7 +82,7 @@ The app also uses a scoped MCP profile for an in-app turn. It exposes `design_sc
 
 ## Active desktop file
 
-Use `desktop_context` to read the editor, active panel, selection, preview, unread counts and highlighted changes. `workflow_focus` takes the active project and branch. Send `library` for the file switcher. Use `environment`, `options`, `design`, `simulate`, `checks`, `electrical`, `parts`, `make` or `history` for a section. Legacy aliases `brief`, `exports` and `files` remain valid. The old `files` action opens Make. For a STEP use `viewport.placement_project` to focus a panel, and the thread and revision in `viewport.placement` for placement commands.
+Use `desktop_context` to read the editor, active panel, selection, preview, unread counts and highlighted changes. `workflow_focus` takes the active project and branch. Send `files` or `library` for the file switcher. Use `environment`, `options`, `design`, `simulate`, `checks`, `electrical`, `parts`, `make` or `history` for a section. Use `exports` for fabrication files, including from older integrations that used `files` before 0.19.54. The legacy `brief` alias still opens Environment. For a STEP use `viewport.placement_project` to focus a panel, and the thread and revision in `viewport.placement` for placement commands.
 
 The following MCP payloads use the local app's workspace. For authenticated HTTP on the local machine, POST the inner `request` object to `/v2/placements/action` or `/v2/make`. Replace example identifiers with returned values.
 

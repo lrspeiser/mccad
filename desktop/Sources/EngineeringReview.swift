@@ -235,7 +235,7 @@ struct EngineeringPanel: View {
             } else {
                 Text("Enter load currents, source voltage and path resistances in Chat to calculate voltage drop.").font(.caption)
             }
-            Button("Set up power case in Chat") { ask("Use the current CAD wiring plan to review DC power. Ask for missing inputs one at a time and save the scenario when complete.") }.buttonStyle(.link)
+            Button("Draft power check in Chat") { ask("Use the current CAD wiring plan to review DC power. Ask for missing inputs one at a time and save the scenario when complete.") }.buttonStyle(.link)
             if !data.addresses.isEmpty {
                 DisclosureGroup("Proposed CAN addresses") {
                     ForEach(data.addresses,id:\.device) { row in
@@ -260,7 +260,7 @@ struct EngineeringPanel: View {
             }
         } else {
             Text("No wire plan on this model.")
-            Button("Plan cables in Chat") { ask("Plan wiring on this CAD using named endpoints, assembly coordinates and cable types. Ask for missing inputs before saving.") }.buttonStyle(.link)
+            Button("Draft cable plan in Chat") { ask("Plan wiring on this CAD using named endpoints, assembly coordinates and cable types. Ask for missing inputs before saving.") }.buttonStyle(.link)
         }
     }
 }

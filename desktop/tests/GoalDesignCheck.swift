@@ -40,7 +40,7 @@ import AppKit
         precondition(chat.history.proposedGoals==goal)
         chat.clearGoalProposal()
         for area in [GoalArea.goals,.test,.pages,.output] {
-            let panel=GoalStudio(chat:chat,workflow:workflow,provider:.codex,model:"",visible:nil,area:area,open:{_ in},section:{_ in},sketch:{})
+            let panel=ChatToolSheet(chat:chat,workflow:workflow,provider:.codex,model:"",visible:nil,area:area,section:{_ in},sketch:{})
             let host=NSHostingView(rootView:panel.frame(width:930,height:700).environment(\.colorScheme,.dark).tint(OutpacePalette.teal).accentColor(OutpacePalette.teal))
             window.contentView=host
             window.appearance=NSAppearance(named:.darkAqua)

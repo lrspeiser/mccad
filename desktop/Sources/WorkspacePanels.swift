@@ -34,6 +34,16 @@ enum WorkspacePanel: String, CaseIterable, Identifiable {
         }
     }
 
+    // Legacy brief and library requests remain valid. Files always means the project list.
+    static func destination(_ name:String, placement:Bool) -> Self? {
+        switch name {
+        case "library": return .files
+        case "exports": return .make
+        case "brief": return placement ? .design : .environment
+        default: return allCases.first { $0.id == name }
+        }
+    }
+
     static let placementPanels: [Self] = allCases.filter { $0 != .environment }
 }
 
@@ -44,9 +54,9 @@ struct WorkspaceRail: View {
     var body: some View {
         VStack(spacing: 5) {
             ForEach(panels) { item in
-                let active = workspace.panel == item
+                let active = workspace.panel == item && !workspace.details
                 Button {
-                    workspace.panel = active ? nil : item
+                    workspace.navigate(active ? nil : item)
                 } label: {
                     VStack(spacing: 5) {
                         Image(systemName: item.icon).font(.system(size: 17, weight: .medium))
@@ -293,7 +303,7 @@ struct PlacementPanel: View {
         Text("Ranks bounding boxes by overlaps, gap shortfall and travel. Mounts, mates and wiring are excluded.")
             .font(.caption).foregroundStyle(.secondary)
         if workspace.preview {
-            Button("Check path in Simulate") { workspace.panel = .simulate }
+            Button("Check path in Simulate") { workspace.navigate(.simulate) }
             HStack {
                 Button("Check & apply") { perform("apply") }.disabled(blocked)
                 undo
@@ -361,7 +371,7 @@ struct PlacementPanel: View {
             undo
         } else {
             Text("Preview a move in Design or pick a position in Options.")
-            Button("Find a position") { workspace.panel = .options }
+            Button("Find a position") { workspace.navigate(.options) }
         }
         Text("This STEP screen excludes joint forces, deformation and electrical behavior.").font(.caption).foregroundStyle(.secondary)
     }

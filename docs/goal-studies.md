@@ -1,6 +1,6 @@
 # From a throughput goal to a layout decision
 
-In the Mac development build, open **Design → New Design** and enter a goal in CAD Chat.
+In the Mac development build, open **File → New Design** and enter a goal in CAD Chat.
 
 > Design an FRC robot that can process the most balls per second possible.
 

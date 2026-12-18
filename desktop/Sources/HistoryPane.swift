@@ -140,7 +140,7 @@ struct HistoryPane: View {
                 }.disabled(building || (activeRun != nil && step.run == activeRun))
             }
             if step.kind == "brief" && step.title == "Project brief updated" {
-                Button("Restore brief in Chat") { restoreBrief(step.id) }
+                Button("Draft brief restore in Chat") { restoreBrief(step.id) }
                     .buttonStyle(.link).disabled(chatBusy)
             }
             if let head, let revision = step.acceptedRevision, head != revision {

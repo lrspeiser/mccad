@@ -855,7 +855,8 @@ def read_project_timeline(request: ProjectTimeline) -> dict[str, object]:
 
 @server.tool(name="workflow_focus")
 def focus_workflow_panel(request: WorkflowFocus) -> dict[str, object]:
-    """Open a sidebar in the active project and branch. Use environment for limits, options for
+    """Open a view in the active project and branch. Use files or library for projects, make for
+    the build guide and exports for fabrication files. Use environment for limits, options for
     alternatives and design for CAD. Include concept and review_version with design to save a
     selection. Selection does not generate or approve CAD."""
     return workflow_focus(request)

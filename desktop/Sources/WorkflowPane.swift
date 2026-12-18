@@ -8,7 +8,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
     case cad = "Checks"
     case electrical = "Electrical"
     case parts = "Parts & cost"
-    case release = "Files"
+    case release = "Exports"
     case history = "History"
 
     var id: Self { self }
@@ -20,7 +20,7 @@ enum WorkflowTab: String, CaseIterable, Identifiable {
         case "checks": self = .cad
         case "electrical": self = .electrical
         case "parts": self = .parts
-        case "files": self = .release
+        case "files", "exports", "make": self = .release
         case "history": self = .history
         default: return nil
         }
@@ -57,13 +57,9 @@ struct WorkflowPane: View {
     let ask: (String) -> Void
     let generate: (GoalTask,String) -> Void
     let canGenerate: Bool
-    let canChooseDesign: Bool
     let situation: OperatingReview?
-    let previewChoice: String?
-    let routeExamples: RouteExamples?
     let showContext: () -> Void
     let showComparison: (() -> Void)?
-    let choose: (WorkflowConcept) -> Void
     let showOptions: () -> Void
     @AppStorage(DisplayUnits.key) private var units = DisplayUnits.metric
     let options: [CADChatOption]
@@ -118,6 +114,23 @@ struct WorkflowPane: View {
                     if review.validation?.wiring != nil { ValidationPanel(review: review, electrical: true) }
                     else { engineering }
                 case .cad:
+                    if let option = options.first(where: { $0.id == visibleRun }), !option.canApply {
+                        Text("Preview checks").font(.headline)
+                        if let checks = option.brief_checks {
+                            ForEach(checks.checks.indices,id:\.self) { index in
+                                let check = checks.checks[index]
+                                if check.status != "passed" {
+                                    Text(check.label + " · " + check.status.capitalized).fontWeight(.medium)
+                                    Text(check.detail).font(.caption)
+                                }
+                            }
+                        }
+                        if let problem = option.review_unavailable { Text(problem).foregroundStyle(.orange) }
+                        if !option.issues.isEmpty { Text("\(option.issues.count) fit issues") }
+                        if option.brief_checks == nil && option.issues.isEmpty && option.review_unavailable == nil {
+                            Text("No completed checks for this preview. Ask in CAD Chat before applying.")
+                        }
+                    }
                     if let draft = workflow.pictureDraft, draft.run == visibleRun, draft.can_commit {
                         Button(draft.base == nil ? "Save design" : "Replace geometry in new revision") {
                             savingPicture = true
@@ -199,12 +212,6 @@ struct WorkflowPane: View {
         VStack(alignment: .leading, spacing: 9) {
             if let situation {
                 EnvironmentDescription(report:situation)
-                Button(action:showContext) {
-                    VStack(alignment:.leading,spacing:7) {
-                        OperatingScene(report:situation,compact:true,selection:previewChoice,examples:routeExamples)
-                        Label("View use sequence",systemImage:"map")
-                    }
-                }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
                 EnvironmentLimits(report:situation,units:units)
             } else if let board=ChatDecisions(chat.history,workflow.document) {
                 DecisionRail(board:board)
@@ -420,24 +427,13 @@ struct WorkflowPane: View {
                 StudyBrowser(rows: trials, current: visibleRun, view: view).id(project)
                 Divider()
             }
-            ForEach(concepts) { concept in
-                let chosen=chat.history.chosen(in:workflow.document)?.id == concept.id
-                Button { choose(concept) } label: {
-                    VStack(alignment:.leading,spacing:6) {
-                        Text(concept.name).font(.callout.bold())
-                        Text(concept.diagram?.action ?? concept.approach).font(.callout)
-                        Label(chosen ? "Open design":"Select design",systemImage:chosen ? "checkmark.circle.fill":"arrow.right.circle")
-                            .foregroundStyle(OutpacePalette.teal).font(.callout.bold())
-                    }.padding(10).frame(maxWidth:.infinity,alignment:.leading)
-                        .background((chosen ? OutpacePalette.teal : Color.secondary).opacity(0.1),in:RoundedRectangle(cornerRadius:9))
-                        .contentShape(Rectangle())
-                }.buttonStyle(.plain).disabled(!canChooseDesign)
-                    .accessibilityIdentifier("sidebar-select-"+concept.id)
-            }
             ForEach(options) { option in
                 let concept = concepts.first { links[$0.id]?.run == option.id }
-                optionCard(title: concept?.name ?? option.label, run: option.id) {
+                DisclosureGroup(concept?.name ?? option.label) {
                     if let concept { conceptDetails(concept) }
+                    if !concepts.isEmpty {
+                        Button("Open in Design",systemImage:"cube") { view(option.id) }
+                    }
                     Text(option.mass_g.formatted(.number.precision(.fractionLength(1))) + " g modeled")
                         .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     let status = option.brief_checks?.status
@@ -460,6 +456,15 @@ struct WorkflowPane: View {
                         if !tradeoffs.pros.isEmpty { detail("Benefits", tradeoffs.pros.joined(separator: " · ")) }
                         if !tradeoffs.cons.isEmpty { detail("Tradeoffs", tradeoffs.cons.joined(separator: " · ")) }
                     }
+                    if let evidence = option.goal_evidence, !evidence.isEmpty {
+                        DisclosureGroup("Ranked goals") {
+                            ForEach(evidence,id:\.rank) { row in
+                                Text("\(row.rank) · "+row.outcome+" · "+row.status)
+                                Text(row.details.isEmpty ? row.test : row.details.joined(separator:" · ")).font(.caption)
+                            }
+                        }
+                    }
+                    if let problem = option.review_unavailable { Text(problem).foregroundStyle(.orange) }
                     if let checks = option.brief_checks, !checks.checks.isEmpty {
                         DisclosureGroup("Requirement checks") {
                             ForEach(checks.checks.indices, id: \.self) { index in
@@ -507,7 +512,7 @@ struct WorkflowPane: View {
         designCards { concept in
             if let model = workflow.document.evidence[concept.id] {
                 HStack {
-                    Button("View in viewer", systemImage: "cube") { view(model.run) }.controlSize(.small)
+                    Button("View CAD", systemImage: "cube") { view(model.run) }.controlSize(.small)
                     Text("Revision " + model.revision.prefix(8)).font(.caption).foregroundStyle(.secondary)
                 }
                 if model.review_version != workflow.document.review_version || workflow.document.reviewNeedsUpdate {

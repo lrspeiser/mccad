@@ -169,21 +169,19 @@ actor GoalMCP {
   }
 }
 
-struct GoalHome: NSViewRepresentable {
+struct StepInspection: NSViewRepresentable {
   let measures: DisplayUnits
   let saved: GoalBrief?
   let project: CADProjectKey
   let references: [String]
-  let store: (GoalBrief) -> Bool
-  let go: (Bool) -> Void
+  let setBusy: (Bool) -> Void
 
   @MainActor final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
     var lastUnits = DisplayUnits.metric
     var saved: GoalBrief?
     var project: CADProjectKey?
     var references: [String] = []
-    var store: ((GoalBrief) -> Bool)?
-    var go: ((Bool) -> Void)?
+    var setBusy: ((Bool) -> Void)?
     #if OUTPACE_JOURNEY
       static var testHost: ((Bridge, WKWebView) -> Void)?
       var pick: (() -> URL?)?
@@ -234,8 +232,9 @@ struct GoalHome: NSViewRepresentable {
         return
       }
       pending = true
+      setBusy?(true)
       Task { @MainActor in
-        defer { pending = false }
+        defer { pending = false; setBusy?(false) }
         do { replyHandler(try await perform(name, args), nil) } catch {
           replyHandler(nil, error.localizedDescription)
         }
@@ -282,9 +281,6 @@ struct GoalHome: NSViewRepresentable {
           return ["file": chosen.lastPathComponent]
         }
         return [:]
-      case "chat":
-        go?(false)
-        return [:]
       case "reviews":
         let root = AppPaths.workspace.appendingPathComponent("desktop/goal-reviews")
         try FileManager.default.createDirectory(
@@ -299,20 +295,15 @@ struct GoalHome: NSViewRepresentable {
           folder.appendingPathComponent("Approved/approved.step")
         ])
         return [:]
-      case "brief", "review_step":
+      case "review_step":
         guard let packet = args["goals"],
           let data = try? JSONSerialization.data(withJSONObject: packet),
-          let goals = try? JSONDecoder().decode(GoalBrief.self, from: data), goals.valid,
-          store?(goals) == true
+          let goals = try? JSONDecoder().decode(GoalBrief.self, from: data), goals.valid
         else {
           throw ReviewError.invalid(
-            "Enter the mission and a ranked objective. Wait for any active chat to finish.")
+            "Enter the inspection goal and at least one objective.")
         }
         saved = goals
-        if name == "brief" {
-          go?(true)
-          return [:]
-        }
         guard let file else { throw ReviewError.invalid("Select a STEP to inspect.") }
         approved = false
         folder = try await session.connect(file)
@@ -332,8 +323,7 @@ struct GoalHome: NSViewRepresentable {
     b.project = project
     b.references = references
     b.saved = saved
-    b.store = store
-    b.go = go
+    b.setBusy = setBusy
     return b.makePage()
   }
   func updateNSView(_ page: WKWebView, context: Context) {
@@ -341,8 +331,7 @@ struct GoalHome: NSViewRepresentable {
       context.coordinator.lastUnits = measures
       measures.apply(to: page)
     }
-    context.coordinator.store = store
-    context.coordinator.go = go
+    context.coordinator.setBusy = setBusy
   }
   static func dismantleNSView(_ page: WKWebView, coordinator: Bridge) {
     page.configuration.userContentController.removeScriptMessageHandler(

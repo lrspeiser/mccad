@@ -2,7 +2,7 @@ import SwiftUI
 
 /// A view onto existing CAD runs. Switching never restores or commits a revision.
 struct ChatWorkspace {
-    let focused: Bool
+    let returnToCurrent: () -> Void
     let versions: [ReviewItem]
     let current: Set<String>
     let canSwitch: Bool
@@ -10,6 +10,7 @@ struct ChatWorkspace {
     let guide: AnyView?
     let make: (() -> Void)?
     let simulate: (() -> Void)?
+    let simulating: Bool
 
     static func versions(_ items: [ReviewItem], key: CADProjectKey) -> [ReviewItem] {
         items.filter {
@@ -49,7 +50,7 @@ struct ChatWorkspaceBar: View {
             HStack {
                 Button("Options",systemImage:"square.on.square",action:options)
                 if let simulate = tools.simulate {
-                    Button("Simulate",systemImage:"play.circle",action:simulate)
+                    Button(tools.simulating ? "Back to CAD" : "Simulate",systemImage:"play.circle",action:simulate)
                 }
                 if let make = tools.make {
                     Button(tools.guide == nil ? "Make":"Close guide",systemImage:"hammer",action:make)
