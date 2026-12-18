@@ -53,3 +53,16 @@ To cover the window a new user sees, use a clean folder and the native composer.
     python desktop/tests/chat_start_mcp.py /Applications/Outpace.app "$dest" "My design should fold flat."
 
 Without **--send**, this captures the empty and filled composer without spending a model turn. Add **--send** in a fresh folder to verify the transition to chat, inspect Environment through **workflow_focus**, and check that exactly one user message reached the Agent thread.
+
+## Check live Agent updates
+
+Prepare a new isolated folder, then run the test below. It uses one real Codex turn and asks for two short updates to make the intermediate states observable. The number and timing of comments in normal chats depend on the model.
+
+    app=/Applications/Outpace.app
+    folder=$(mktemp -d)/chat
+    bash desktop/prepare-user-mcp.sh "$app" "$folder"
+    python desktop/tests/chat_updates_mcp.py "$app" "$folder"
+
+Inspect the working, finished and reopened screenshots. The first comment stays above the second, and the final recommendation has its own heading. Each comment is copyable. On macOS 15 or later, scrolling up pauses automatic scrolling. Use **Latest** to catch up.
+
+**project_chat_read** includes these assistant messages in order with **progressUpdate** set to true. Consumers looking for the final response should skip them. Tool activity remains available separately through **project_chat_progress**. Conversations saved by older builds can only show the messages they recorded.

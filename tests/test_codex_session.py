@@ -61,18 +61,20 @@ class Stub:
             self.send(id=501, method="item/commandExecution/requestApproval", params={})
             self.send(id=502, method="item/permissions/requestApproval", params={})
             self.send(id=503, method="mcpServer/elicitation/request", params={})
-            for thread, turn, phase, text in [
-                ("other", "active", "final_answer", "wrong project"),
-                (self.thread, "old", "final_answer", "wrong turn"),
-                (self.thread, "active", "commentary", "Planning"),
-                (self.thread, "active", "final_answer", "Done"),
+            for thread, turn, phase, key, text in [
+                ("other", "active", "final_answer", "a", "wrong project"),
+                (self.thread, "old", "final_answer", "a", "wrong turn"),
+                (self.thread, "active", "commentary", "a", "Planning"),
+                (self.thread, "active", "commentary", "b", "Checking"),
+                (self.thread, "active", "commentary", "a", "Planning"),
+                (self.thread, "active", "final_answer", "c", "Done"),
             ]:
                 self.send(
                     method="item/completed",
                     params={
                         "threadId": thread,
                         "turnId": turn,
-                        "item": {"type": "agentMessage", "text": text, "phase": phase},
+                        "item": {"type": "agentMessage", "id": key, "text": text, "phase": phase},
                     },
                 )
             self.send(
@@ -145,7 +147,21 @@ def test_resume_rebinds_mcp_and_filters_events(monkeypatch, tmp_path):
     assert calls[0][0].thread == calls[1][0].thread
     assert [a["resumed"] for e, a in events if e == "agent_session"] == [False, True]
     assert [a["text"] for e, a in events if e == "delta"] == ["Done", "Done"]
-    assert ("agent_update", {"text": "Planning"}) in events
+    assert [a["text"] for e, a in events if e == "agent_update"] == ["Planning", "Checking"] * 2
+
+
+def test_only_completed_public_updates_are_forwarded_in_full():
+    events = []
+
+    def emit(event, **kw):
+        events.append((event, kw))
+
+    text = "Checking dimensions. " * 25 + "\nLast line."
+    item = {"type": "agentMessage", "phase": "commentary", "text": text}
+    agent.item_event("item/started", item, emit)
+    agent.item_event("item/completed", {**item, "type": "reasoning"}, emit)
+    agent.item_event("item/completed", item, emit)
+    assert events == [("agent_update", {"text": text})]
 
 
 def test_project_and_identity_boundaries(monkeypatch, tmp_path):

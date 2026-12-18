@@ -96,7 +96,7 @@ struct ChatDecisions: Equatable {
         guard history.revision == nil, history.options.isEmpty, history.flowStudies?.isEmpty != false,
               history.operatingReview == nil, doc.review == nil else {return nil}
         var results=[Decision]()
-        let messages=history.messages.filter {$0.iteration==nil && $0.intake==nil}
+        let messages=history.messages.filter(\.isDialogue)
         for message in messages.suffix(48) {
             if message.role=="user" {
                 if let i=results.indices.last,results[i].response==nil {

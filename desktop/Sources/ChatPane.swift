@@ -38,6 +38,7 @@ struct CADChatPane: View {
         Binding(get: { provider }, set: { storedProvider = $0 })
     }
     @State private var showTranscript = false
+    @State private var followLatest = true
     @State private var pickingReference = false
     private let docx = UTType(filenameExtension: "docx") ?? .data
 
@@ -201,21 +202,34 @@ struct CADChatPane: View {
                         Color.clear.frame(height: 1).id("chat-end")
                     }.padding(14)
                 }
-                .onAppear { reader.scrollTo("chat-end", anchor: .bottom) }
+                .trackChatScroll(followLatest:$followLatest)
+                .overlay(alignment:.bottomTrailing) {
+                    if !followLatest {
+                        Button("Latest",systemImage:"arrow.down") {
+                            followLatest = true
+                            reader.scrollTo("chat-end",anchor:.bottom)
+                        }.controlSize(.small).buttonStyle(.borderedProminent).padding(8)
+                    }
+                }
+                .onAppear {
+                    followLatest = true
+                    reader.scrollTo("chat-end", anchor: .bottom)
+                }
                 .onChange(of: chat.running) { _, running in
+                    guard followLatest else {return}
                     if !running && chat.history.questions?.first != nil {
                         DispatchQueue.main.async { reader.scrollTo("open-decision", anchor: .center) }
                     } else { reader.scrollTo("chat-end", anchor: .bottom) }
                 }
-                .onChange(of: chat.history.key) { _, _ in reader.scrollTo("chat-end") }
-                .onChange(of: chat.history.messages.last?.text) { _, _ in reader.scrollTo("chat-end") }
-                .onChange(of: activity.count) { _, _ in reader.scrollTo("chat-end") }
-                .onChange(of: chat.history.options.count) { _, _ in reader.scrollTo("chat-end") }
-                .onChange(of: chat.error) { _, _ in reader.scrollTo("chat-end") }
+                .onChange(of: chat.history.key) { _, _ in followLatest = true; reader.scrollTo("chat-end") }
+                .onChange(of: chat.history.messages.last?.text) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
+                .onChange(of: activity.count) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
+                .onChange(of: chat.history.options.count) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
+                .onChange(of: chat.error) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
                 .onChange(of: chat.history.questionAnswers?[0]?.choice) { _, choice in
                     if choice == .custom { reader.scrollTo("open-decision", anchor: .center) }
                 }
-                .onChange(of: chat.history.questionText) { _, _ in reader.scrollTo("chat-end") }
+                .onChange(of: chat.history.questionText) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
             }
             if !placementMode,!reviewingHistory,!chat.noSelection,workflow.key == chat.history.key {
                 ChatGuide(chat:chat,agent:provider == .codex && chat.history.mode == .agent,doc:workflow.document,visibleRun:visibleRun,inDesign:inDesign,
@@ -223,11 +237,6 @@ struct CADChatPane: View {
                           advance:advance,open:openProjectSection,view:select)
             }
             if !chat.history.queue.isEmpty { ChatQueueBar(chat: chat) }
-            if let update=chat.agentUpdate,chat.running,chat.status != "Stopping",!reviewingHistory {
-                Text(update).font(.callout).lineLimit(4).textSelection(.enabled)
-                    .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,10)
-                    .help(update)
-            }
             if let run = chat.progress.activity, !chat.noSelection, !reviewingHistory {
                 ChatActivityView(activity: run, live: chat.running, stopping: chat.status == "Stopping")
                     .id(run.started)
@@ -266,7 +275,7 @@ struct CADChatPane: View {
                 ChatBubble(author: "You", text: message.text, mine: true,
                            reuse: chat.draft.isEmpty ? { chat.draft = message.text } : nil)
             } else {
-                ChatBubble(author: "Outpace", text: message.text)
+                ChatBubble(author: message.author, text: message.text, update: message.isUpdate)
             }
         case .activity(let event):
             VStack(alignment: .leading, spacing: 4) {

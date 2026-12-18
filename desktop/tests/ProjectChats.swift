@@ -107,6 +107,29 @@ enum ProjectChatsCheck {
         precondition(queued.draft == "Check the material")
         queued.removeQueued(queued.history.queue[0].id)
         precondition(queued.history.queue.isEmpty)
+
+        queued.newChat()
+        let key = queued.history.key
+        let first = String(repeating: "The mounting plate needs clearance. ", count: 20) + "End."
+        let second = "Which motion?\n- Fold (recommended) — compact\n- Slide — smooth"
+        queued.receive(["event": "agent_update", "text": first])
+        precondition(library.history(key)?.messages.last?.text == first)
+        queued.receive(["event": "status", "text": "Checking the brief"])
+        queued.receive(["event": "agent_update", "text": "  \n"])
+        queued.receive(["event": "agent_update", "text": second])
+        precondition(library.history(key)?.messages.map(\.text) == [first, second])
+        precondition(ChatDecisions.parse(second) != nil)
+        precondition(ChatDecisions(queued.history, WorkflowDocument()) == nil)
+        queued.receive(["event": "delta", "text": "Final"])
+        queued.receive(["event": "delta", "text": " answer"])
+        precondition(queued.saveDraft())
+        let restored = CADChatState(workspace: workspace)
+        precondition(restored.history.key == key)
+        precondition(restored.history.messages.map(\.text) == [first, second, "Final answer"])
+        precondition(restored.history.messages.filter(\.isDialogue).map(\.text) == ["Final answer"])
+        precondition(restored.history.transcript ==
+            "Outpace · Update\n\(first)\n\nOutpace · Update\n\(second)\n\nOutpace\nFinal answer")
+        print("Verified full updates, separate reply, decisions, copied transcript and relaunch.")
         print("Project chats: legacy migration, separate drafts and branches, switch, and relaunch passed.")
     }
 }

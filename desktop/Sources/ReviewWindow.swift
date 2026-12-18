@@ -1788,7 +1788,7 @@ struct ReviewWindow: View {
                   workspace.panel == .environment || (workspace.panel == .files && state.active == nil &&
                   chat.history.revision == nil && chat.history.openingRequest != nil && visibleStudy == nil) {
             ConversationSummary(history:chat.history,document:workflow.document,running:chat.running,
-                                status:chat.agentUpdate ?? chat.status,compare:showOptions)
+                                status:chat.status,compare:showOptions)
         } else if !workspace.drawingMode, workspace.panel == .options,
                   comparableStudy == nil, state.comparison == nil {
             optionCanvas

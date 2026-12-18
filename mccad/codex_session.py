@@ -101,7 +101,7 @@ def item_event(method, item, emit):
     if kind == "agentMessage" and done:
         if text := item.get("text"):
             if item.get("phase") == "commentary":
-                emit("agent_update", text=text[:400])
+                emit("agent_update", text=text)
             else:
                 emit("delta", text=text)
         return
@@ -201,6 +201,7 @@ class Server:
                 return event["result"]
 
     async def stream(self):
+        shown_updates = set()
         while True:
             event = await self.read()
             method = event.get("method")
@@ -217,7 +218,17 @@ class Server:
                     )
                 return
             if data.get("turnId") == self.turn and method in {"item/started", "item/completed"}:
-                item_event(method, data["item"], self.emit)
+                item = data["item"]
+                if (
+                    method == "item/completed"
+                    and item.get("type") == "agentMessage"
+                    and item.get("phase") == "commentary"
+                    and (key := item.get("id"))
+                ):
+                    if key in shown_updates:
+                        continue
+                    shown_updates.add(key)
+                item_event(method, item, self.emit)
 
 
 async def run_session(request, path, binary, env, config, workflow, emit):

@@ -25,10 +25,29 @@ enum ChatEntry: Identifiable {
     }
 }
 
+extension View {
+    // Only a user scroll pauses the stream. Growing content alone must not pause it.
+    @ViewBuilder func trackChatScroll(followLatest: Binding<Bool>) -> some View {
+        if #available(macOS 15.0, *) {
+            onScrollPhaseChange { previous, phase, context in
+                if phase == .interacting {
+                    followLatest.wrappedValue = false
+                } else if phase == .idle && (previous == .interacting || previous == .decelerating) {
+                    let geometry = context.geometry
+                    followLatest.wrappedValue = geometry.visibleRect.maxY >= geometry.contentSize.height - 32
+                }
+            }
+        } else {
+            self
+        }
+    }
+}
+
 struct ChatBubble: View {
     let author: String
     let text: String
     var mine = false
+    var update = false
     var reuse: (() -> Void)?
 
     @ViewBuilder private var bodyText: some View {
@@ -39,7 +58,8 @@ struct ChatBubble: View {
     var body: some View {
         VStack(alignment: mine ? .trailing : .leading, spacing: 5) {
             HStack(spacing:8) {
-                Text(author).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(author).font(.caption.weight(.semibold))
+                    .foregroundStyle(update ? OutpacePalette.teal : Color.secondary)
                 CopyControl("Copy message",text:text)
             }
             bodyText.font(.body)
@@ -63,7 +83,7 @@ struct ChatBubble: View {
         .padding(mine ? .leading : .trailing, mine ? 32 : 12)
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(mine ? "chat-outgoing" : "chat-incoming")
+        .accessibilityIdentifier(update ? "chat-update" : (mine ? "chat-outgoing" : "chat-incoming"))
     }
 }
 
