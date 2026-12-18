@@ -719,6 +719,10 @@ def profile(path: Path):
 
     if (path / "agent-mode.json").is_file():
         server.tool()(show_interactive_view)
+        if context.viewed_run and not context.placement:
+            from .manufacture import register as register_manufacturing
+
+            register_manufacturing(server, context)
 
     @server.tool()
     def update_design_brief(

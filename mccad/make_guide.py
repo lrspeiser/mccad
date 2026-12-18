@@ -49,7 +49,7 @@ class Guide(Strict):
     limits: list[Line] = Field(min_length=1, max_length=24)
 
 
-def snapshot(request):
+def snapshot(request, *, read_printer=True):
     if os.getenv("MCCAD_TEAM") == "1" or os.getenv("MCCAD_PROJECTS"):
         raise ValueError("Make guides use a local workspace")
     root, manifest = stored_result(request.run)
@@ -73,7 +73,7 @@ def snapshot(request):
     ]
     if not items or len(items) > 256 or len({row["id"] for row in items}) != len(items):
         raise ValueError("Open an assembly with 1–256 unique parts-list entries")
-    profile = saved_profile()
+    profile = saved_profile() if read_printer else None
     with store(request) as state:
         record = state.get("make_guides", {}).get(request.run)
         pin = {
@@ -84,15 +84,7 @@ def snapshot(request):
         current = record and all(record[k] == v for k, v in pin.items())
         reason = None
         if current:
-            steps = record["guide"]["steps"]
-            if (
-                any(step.get("print_step") for step in steps)
-                and record.get("printer_profile") != profile
-            ):
-                reason = "The saved printer profile changed. Refresh the guide before printing."
-            elif not record.get("step_scope") and any(
-                len(item["occurrences"]) > 1 for item in items
-            ):
+            if not record.get("step_scope") and any(len(item["occurrences"]) > 1 for item in items):
                 reason = "Refresh this older guide to show the exact parts for each step."
             if reason:
                 current = False
@@ -115,7 +107,9 @@ def snapshot(request):
             "checks": manifest.get("brief_checks"),
             "overlaps": manifest.get("interference_count"),
             "guide": record["guide"] if current else None,
-            "guide_id": hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+            "guide_id": hashlib.sha256(
+                json.dumps([record, profile], sort_keys=True).encode()
+            ).hexdigest()
             if current
             else None,
             "stale": bool(record and not current),
@@ -204,7 +198,6 @@ def pin(data):
             "brief_version",
             "review_version",
             "saved_at",
-            "printer_profile",
         )
     }
 
@@ -231,12 +224,12 @@ def register(server, context, path):
 
     @server.tool()
     def save_make_guide(guide: Guide) -> dict[str, object]:
-        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access, include every non-reference ID and an observable check per step. For each step give exact occurrences from read_make_parts for the parts used in that step, including the specific copies of repeated hardware. Separate repeated operations on different sides. Set print_step=true for each 3D printing step. The app displays printer_profile directly. Use the saved profile, avoid repeating settings in prose, and ask for confirmation if unavailable. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
+        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access, include every non-reference ID and an observable check per step. For each step give exact occurrences from read_make_parts for the parts used in that step, including the specific copies of repeated hardware. Separate repeated operations on different sides. Set print_step=true for each 3D printing step. Use machine-independent part files. Do not require a printer or invent presets. Describe needed orientation and fit checks. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
         if not (path / "make-pin.json").is_file():
             raise ValueError("Read the current parts first")
         data = snapshot(request)
         if pin(data) != json.loads((path / "make-pin.json").read_bytes()):
-            raise ValueError("The design or printer profile changed. Read the parts again.")
+            raise ValueError("The design changed. Read the parts again.")
         validate(guide, data["items"])
         save(
             path,

@@ -300,7 +300,7 @@ struct CADChatPane: View {
     private func threadRow(_ row: ChatEntry) -> some View {
         switch row {
         case .local(let message):
-            if let tag = versionTag(message.cadRun), fullThread || message.visual != nil {
+            if let tag = versionTag(message.cadRun), fullThread || message.visual != nil || message.manufacturing != nil {
                 Text(tag).font(.caption.bold()).foregroundStyle(OutpacePalette.teal)
             }
             if let step = message.iteration {
@@ -315,6 +315,8 @@ struct CADChatPane: View {
                         Text(step.text).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                     }.font(.caption)
                 }.padding(9).background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
+            } else if let files=message.manufacturing {
+                ManufacturingFiles(receipt:files)
             } else if let html=message.visual {
                 InteractiveDrawing(title: message.text, html: html, id: message.id)
             } else if message.role == "user",message.text==CADChatHistory.previousGoalCommand,

@@ -130,6 +130,19 @@ actor GoalMCP {
     return try JSONDecoder().decode(BuildGuideReport.self, from: JSONSerialization.data(withJSONObject:result))
   }
 
+  func manufacture(_ project: CADProjectKey, run: String, choice: [String:String]) throws -> ManufacturingReceipt {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("export_manufacturing_files", ["request":[
+        "project":project.project, "branch":project.branch, "run":run, "choice":choice
+    ] as JSONObject])
+    let files = try JSONDecoder().decode(ManufacturingReceipt.self, from:JSONSerialization.data(withJSONObject:result))
+    guard files.run == run, files.part == choice["part"], files.process == choice["process"], !files.files.isEmpty else {
+        throw ReviewError.invalid("The selected part changed. Reopen Make.")
+    }
+    return files
+  }
+
   func printStep(_ project: CADProjectKey, run: String, guideID: String, step: Int) throws -> PreparedPlate {
     defer { close() }
     try launch(["--mcp"])

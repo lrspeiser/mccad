@@ -121,17 +121,16 @@ def test_step_occurrences_and_profile_scope(guide, monkeypatch):
         call("save_make_guide", data | {"steps": [first]})
     data["steps"] = [first, last]
     profile["nozzle_mm"] = 0.4
-    with pytest.raises(Exception, match="printer profile changed"):
-        call("save_make_guide", data)
-    call("read_make_parts")
     call("save_make_guide", data)
     publish(ctx, path)
     snapshot = make_guide_read(target)
     assert snapshot["guide"]["steps"][0]["occurrences"] == ["base", "left"]
     assert snapshot["guide"]["steps"][1]["occurrences"] == ["base", "right"]
+    old_id = snapshot["guide_id"]
     profile["infill"] = "20%"
     snapshot = make_guide_read(target)
-    assert snapshot["stale"] and snapshot["guide"] is None and "printer" in snapshot["stale_reason"]
+    assert not snapshot["stale"] and snapshot["guide"]
+    assert snapshot["guide_id"] != old_id  # previous slice request is invalidated
 
 
 def test_legacy_guide_requires_explicit_step_refresh(guide):

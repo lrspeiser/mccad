@@ -1572,7 +1572,12 @@ struct ReviewWindow: View {
             }
             if workspace.panel == .make && !workspace.details {
                 guide = AnyView(BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
-                    version:workflow.document.version,busy:chat.running,blocked:guideBlock,start:startGuide,exports:{openProjectSection(.release)},displayStep:{ selection in
+                    version:workflow.document.version,busy:chat.running,blocked:guideBlock,selection:state.part,
+                    adapt:{ prompt in
+                        guard guideBlock == nil, state.active?.id == item.id else { return }
+                        workspace.navigate(.design)
+                        generate(.revise,prompt)
+                    },start:startGuide,exports:{openProjectSection(.release)},displayStep:{ selection in
                         if selection == nil && assemblyStep?.run == item.id || state.active?.id == item.id {
                             assemblyStep = selection
                             state.displayGuide(selection)
@@ -1608,7 +1613,7 @@ struct ReviewWindow: View {
 
     private func startGuide() {
         guard guideBlock == nil, let run = pricingRun else { return }
-        var prompt = "Make a build guide for one assembly of this version. Include what to buy and make, numbered steps and checks. Show only the specific parts needed for each step. Split repeated operations by side or location. For any 3D printing, use my saved printer settings."
+        var prompt = "Make a build guide for one assembly of this version. Include what to buy and make, numbered steps and checks. Show only the specific parts needed for each step. Split repeated operations by side or location. For 3D printing, describe orientation and fit. Keep all steps independent of the printer and slicer."
         if let plan = parts.plan, plan.run == run {
             let choices = plan.parts.compactMap { part -> String? in
                 guard parts.overrides[1]?[part.id] != nil, let route = parts.route(part,at:1) else {return nil}

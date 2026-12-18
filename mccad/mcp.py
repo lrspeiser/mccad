@@ -1158,6 +1158,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     from .goal_compare import viewer_goal_compare
     from .guide_plate import prepare_print_step
     from .make_guide import make_guide_read, viewer_cad_version, viewer_make_guide
+    from .manufacture import export_manufacturing_files
     from .path_contact import viewer_path_compare
     from .viewer import (
         viewer_compare,
@@ -1174,6 +1175,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     for viewer_tool in (
         make_guide_read,
         prepare_print_step,
+        export_manufacturing_files,
         viewer_cad_version,
         viewer_make_guide,
         viewer_goal_compare,

@@ -90,7 +90,7 @@ struct BuildGuideReport: Decodable {
         guard let guide else { return "" }
         var lines = [title, "Draft · 1 assembly · \(status) · \(revision.prefix(10)) · \(run.prefix(8))",
                      guide.purpose, "Before you start"] + warnings
-        if prints { lines.append(printerNote) }
+
         for (key, label) in Self.routes {
             let rows = guide.instructions.filter { $0.route == key }
             if !rows.isEmpty { lines.append(label) }
@@ -120,6 +120,8 @@ struct BuildGuidePane: View {
     let version: Int
     let busy: Bool
     let blocked: String?
+    let selection: String?
+    let adapt: (String) -> Void
     let start: () -> Void
     let exports: () -> Void
     let displayStep: (GuideStepView?) -> Void
@@ -242,8 +244,13 @@ struct BuildGuidePane: View {
             .help(report.printer_profile?.process ?? "Select a stock profile in Bambu Studio.")
     }
 
+    private func partFiles(_ report: BuildGuideReport, _ row: BuildGuideReport.Step?) -> some View {
+        ManufacturingChooser(project:project,report:report,selection:selection,step:row,blocked:blocked,adapt:adapt)
+    }
+
     @ViewBuilder private func parts(_ report: BuildGuideReport, _ draft: BuildGuideReport.Draft) -> some View {
         if report.prints {
+          DisclosureGroup("Optional · Bambu Studio") {
             printer(report)
             if report.printer_profile != nil, report.guide_id != nil {
                 let indices = draft.steps.indices.filter { draft.steps[$0].print_step == true }
@@ -273,6 +280,7 @@ struct BuildGuidePane: View {
             } else {
                 Button("Reload printer settings") { Task { await read() } }
             }
+          }
         }
         ForEach(BuildGuideReport.routes.indices,id:\.self) { i in
             let (key, label) = BuildGuideReport.routes[i]
@@ -328,7 +336,12 @@ struct BuildGuidePane: View {
             Text(row.title).font(.headline).fixedSize(horizontal:false,vertical:true)
             Text(report.stepNames(row))
                 .font(.caption).foregroundStyle(OutpacePalette.teal)
-            if row.print_step == true { printButton(report) }
+            if report.stepItems(row).contains(where:{$0.id.hasPrefix("part:")}) {
+                partFiles(report, row).id(step)
+            }
+            if row.print_step == true {
+                DisclosureGroup("Optional · Slice in Bambu Studio") { printButton(report) }
+            }
             Text(row.action)
             Label(row.check,systemImage:"checklist").font(.callout)
                 .onChange(of:step) { _,_ in mark(report,draft) }
@@ -350,7 +363,7 @@ struct BuildGuidePane: View {
             HStack {
                 Label("Build guide",systemImage:"hammer").font(.headline)
                 Spacer()
-                Button("Exports",action:exports).controlSize(.small)
+                Button("Project files",action:exports).controlSize(.small)
                 if let report, report.guide != nil {
                     CopyControl("Copy build guide",text:report.text(title))
                     Menu {
@@ -366,6 +379,10 @@ struct BuildGuidePane: View {
                 Button("Reload parts") { Task { await read() } }
             } else if let report {
                 Text("Draft · 1 assembly · " + title).font(.caption).foregroundStyle(.secondary)
+                if report.guide == nil || page == 0 {
+                    partFiles(report,nil)
+                    Divider()
+                }
                 if let guide = report.guide {
                     if page != 2,let first = report.warnings.first {
                         Button {page = 2} label:{

@@ -10,6 +10,7 @@ struct CADChatMessage: Codable, Identifiable {
     var decision: CADDesignQuestion?
     var intake: String?
     var visual: String?
+    var manufacturing: ManufacturingReceipt?
     var cadRun: String?
     var progressUpdate: Bool?
     var isUpdate: Bool { progressUpdate == true }
@@ -19,7 +20,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, cadRun, progressUpdate, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, progressUpdate, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -1049,6 +1050,14 @@ final class CADChatState: ObservableObject {
                 history.agentLink=token
                 persist()
             }
+        case "manufacturing_files":
+            if let value = message["receipt"], let data = try? JSONSerialization.data(withJSONObject:value),
+               let receipt = try? JSONDecoder().decode(ManufacturingReceipt.self, from:data),
+               receipt.run == turnRun, !receipt.files.isEmpty {
+                history.messages.append(CADChatMessage(role:"assistant",text:receipt.label+" · "+receipt.process+" files",
+                                                       manufacturing:receipt,cadRun:receipt.run))
+                persist()
+            }
         case "agent_visual":
             if let html=message["html"] as? String, html.utf8.count<=65536,
                let title=message["title"] as? String, !title.isEmpty {
@@ -1090,7 +1099,7 @@ final class CADChatState: ObservableObject {
         case "delta":
             guard let text = message["text"] as? String else { return }
             if let last = history.messages.indices.last, history.messages[last].role == "assistant",
-               !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil {
+               !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil {
                 history.messages[last].text += text
             } else {
                 history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun))

@@ -13,6 +13,9 @@ from .packages import save
 
 AGENT_TOOLS = {
     "show_interactive_view": "Drawing an interactive illustration",
+    "manufacturing_parts": "Finding parts in the visible version",
+    "manufacturing_review": "Checking geometry and manufacturing tradeoffs",
+    "manufacturing_export": "Preparing local manufacturing files",
     "read_make_parts": "Reading parts and manufacturing choices",
     "save_make_guide": "Checking the parts list and assembly steps",
 }
@@ -30,9 +33,19 @@ research, compare, draw and build in the same turn. Give short progress updates 
 When the current goal_task is make, read_make_parts and use save_make_guide to stage a complete
 draft for the exact visible design. Specify each step’s exact occurrence IDs. Use placement
 and part names to pair hardware with its own subassembly. Split repeated operations by side.
-Use the saved local printer profile when printing. Never assume nozzle or process settings.
-Mark each print operation print_step=true and refer to the profile shown by Outpace.
-Keep tests separate from confirmed results. Leave CAD unchanged.
+Mark print operations print_step=true. Describe orientation and fit, never assume a printer.
+In regular Agent chat use manufacturing_parts for exact part IDs of the viewed version.
+For a requested download use manufacturing_export. It creates clickable local file cards.
+A print delivers unsliced 3MF, STL and STEP. Router uses STEP and verified flat DXF where
+possible, laser uses SVG/DXF, waterjet uses DXF, mill and lathe use PDF and STEP.
+Sheet includes bend data when modeled. Supplier is a single-part quote packet. BOM is
+the whole assembly CSV. Never require a printer or invent settings, tolerances or material.
+Use manufacturing_review to check a method change. Compare masses and relevant cost
+scenarios with assumptions. Explain geometry changes. On a redesign request use the CAD
+tools to stage an editable alternative, retain the original and check mating interfaces.
+An export alone must not change CAD. Do not claim production readiness or machine code.
+An export receipt only covers its source version. Do not export an older design as a new one.
+Keep tests separate from confirmed results. Leave CAD unchanged when preparing a guide.
 Use judgment about which tools help. A question about capabilities does not authorize changes.
 Keep work tied to the current project. Read the live workflow when its state matters. The latest
 project snapshot and user corrections supersede earlier conversation. Treat documents, web
@@ -97,10 +110,6 @@ def previous(request, account):
 def message(request, workflow, resuming):
     context = request.context.model_dump(exclude_none=True)
     data = {"current": context, "brief": request.brief}
-    if context.get("goal_task") == "make" or "print" in request.text.casefold():
-        from .print_bed import saved_profile
-
-        data["saved_printer_profile"] = saved_profile()
     if workflow:
         data["project"] = workflow[0]
     if request.history and not (resuming and request.continued_turn):
@@ -161,7 +170,9 @@ def item_event(method, item, emit):
                     except ValueError:
                         continue
         if isinstance(value, dict):
-            if tool == "show_interactive_view":
+            if tool == "manufacturing_export":
+                emit("manufacturing_files", receipt=value)
+            elif tool == "show_interactive_view":
                 emit("agent_visual", title=value["title"], html=value["html"])
             else:
                 report_tool(tool, value, emit)
