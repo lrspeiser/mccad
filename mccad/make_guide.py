@@ -1,5 +1,6 @@
 """Assembly drafts scoped to one local CAD result. Quantities always come from the BOM."""
 
+import hashlib
 import json
 import os
 import time
@@ -114,6 +115,9 @@ def snapshot(request):
             "checks": manifest.get("brief_checks"),
             "overlaps": manifest.get("interference_count"),
             "guide": record["guide"] if current else None,
+            "guide_id": hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest()
+            if current
+            else None,
             "stale": bool(record and not current),
             "stale_reason": reason,
             "printer_profile": profile,

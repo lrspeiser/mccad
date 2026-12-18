@@ -72,7 +72,8 @@ def settings():
         raise ValueError(
             "Install Bambu Studio in Applications and select stock printer and filament profiles."
         )
-    config = json.loads(CONFIG.read_bytes()).get("presets", {})
+    saved = json.loads(CONFIG.read_bytes())
+    config = saved.get("presets", {})
     if not config.get("machine") or not config.get("process") or not config.get("filaments"):
         raise ValueError("Choose printer, process and filament defaults in Bambu Studio first.")
     profiles = {
@@ -87,13 +88,26 @@ def settings():
         compatible = profiles[kind].get("compatible_printers")
         if compatible and config["machine"] not in compatible:
             raise ValueError("Choose matching stock presets in Bambu Studio.")
+    # Bambu Studio stores BedType as a numeric preference, separately from process presets.
+    # The CLI otherwise silently slices for a Cool Plate, even on a textured bed.
+    bed = {
+        "1": "Cool Plate",
+        "2": "Engineering Plate",
+        "3": "High Temp Plate",
+        "4": "Textured PEI Plate",
+    }
+    surface = bed.get(str(saved.get("app", {}).get("curr_bed_type")))
+    if not surface:
+        raise ValueError("Select a supported build plate in Bambu Studio and save the settings.")
+    profiles["process"]["curr_bed_type"] = surface
     return profiles
 
 
-def saved_profile():
+def saved_profile(presets=None):
     """Describe the same locally selected Bambu presets used by slice_bed. No paths or G-code."""
     try:
-        presets = settings()
+        if presets is None:
+            presets = settings()
         machine, process, filament = (presets[k] for k in ("machine", "process", "filament"))
         nozzle = float(machine["nozzle_diameter"][0])
         layer = float(process["layer_height"])
@@ -139,12 +153,12 @@ def inputs(root, manifest, occurrences):
     return files
 
 
-def run_cli(folder, profiles, objects):
+def run_cli(folder, profiles, objects, *, filenames=None, auto_orient=True):
     for kind, data in profiles.items():
         (folder / (kind + ".json")).write_text(json.dumps(data))
     names = []
     for i, data in enumerate(objects.values()):
-        name = f"item_{i + 1:02d}.stl"
+        name = filenames[i] if filenames else f"item_{i + 1:02d}.stl"
         (folder / name).write_bytes(data)
         names.append(name)
     args = [
@@ -152,7 +166,7 @@ def run_cli(folder, profiles, objects):
         "--debug",
         "2",
         "--orient",
-        "1",
+        "1" if auto_orient else "0",
         "--arrange",
         "1",
         "--load-settings",
@@ -264,7 +278,7 @@ def first_layer(gcode, labels):
     return paths
 
 
-def report(archive, objects, options):
+def report(archive, objects, options, *, filenames=None):
     plates = ET.fromstring(archive.read("Metadata/slice_info.config"))
     if len(plates.findall("plate")) != 1:
         raise ValueError("These parts need multiple plates. Select fewer parts and slice again.")
@@ -272,7 +286,10 @@ def report(archive, objects, options):
     metadata = {row.get("key"): row.get("value") for row in plate.findall("metadata")}
     if metadata.get("outside") != "false" or metadata.get("index") != "1":
         raise ValueError("Parts extend beyond the print bed.")
-    names = {f"item_{i + 1:02d}.stl": name for i, name in enumerate(objects)}
+    names = {
+        (filenames[i] if filenames else f"item_{i + 1:02d}.stl"): name
+        for i, name in enumerate(objects)
+    }
     printed = plate.findall("object")
     labels = {
         o.get("identify_id"): names.get(o.get("name"))
@@ -349,6 +366,8 @@ def slice_bed(root, manifest, options):
             elapsed = run_cli(folder, profiles, objects)
             with zipfile.ZipFile(folder / "plate.3mf") as archive:
                 result = report(archive, objects, options)
+            if result["bed"] != profiles["process"]["curr_bed_type"]:
+                raise ValueError("The sliced plate does not match the saved build surface.")
             return result | {"run": manifest["run"], "slicing_seconds": elapsed}
     except subprocess.TimeoutExpired as exc:
         raise ValueError("Bambu Studio timed out. Try fewer parts.") from exc

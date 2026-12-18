@@ -30,6 +30,10 @@ Checkpoints are intermediate CAD results. Each uses the exact saved pose. The vi
 
 **3D printing.** Make and the local slicer share the saved Bambu Studio machine, process and first filament preset. Save compatible stock profiles in Bambu Studio, then reopen Make. A changed profile prompts you to refresh the guide. Print steps and copied directions include nozzle, layer height, walls, infill and support settings. Unsaved overrides and physical printer configuration are outside the saved profile.
 
+**Make → Open in Bambu Studio** lists printable steps. Pick one to open it, or click **Open in Bambu Studio** on the assembly step. A single printable step opens directly. Outpace uses the exact modeled copies to make in that step. It puts the largest flat axis-aligned exterior face down at full scale, arranges the parts locally and checks the sliced 3MF against the saved presets and build surface. Check orientation, bridges, support, installed nozzle, material and plate in Bambu Studio before you print. Use **Show files** to find the sliced preview (`.gcode.3mf`) and the matching editable project (`.3mf`). Editing requires slicing again. No print job is sent.
+
+Desktop MCP clients can pass the project, branch, run, current `guide_id` from `make_guide_read` and one-based `step` to `prepare_print_step`. It writes a local 3MF in `desktop/print-plates` and reports its name, checksum, placement, settings, filament and estimated time. Only the app button opens Bambu Studio.
+
 **Local drafts.** To open a saved design and its chat, call `viewer_files` to list Files, then pass `operation=open`, the design entry ID and the current version. This uses the same action as clicking that row in Files. Pending edits block the switch. Poll the command receipt through `viewer_context`.
 
 The opt-in `mccad.draft_handoff` MCP server can transfer a self-contained preview project after multiple builds and guide generation. It verifies and re-signs the referenced previews and checkpoints locally. Messages and guides travel with the draft. The destination starts a new agent session and keeps existing projects separate.

@@ -1,10 +1,29 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
+import CryptoKit
 
 enum OutpacePalette {
   static let teal = Color(red: 0.25, green: 0.88, blue: 0.77)
   static let surface = Color(red: 0.045, green: 0.078, blue: 0.10)
+}
+
+struct PreparedPlate: Decodable {
+  let filename, sha256, run, guide_id, total_time, bed: String
+  let step: Int
+  let grams: Double
+  let warnings: [String]
+  var url: URL { AppPaths.workspace.appendingPathComponent("desktop/print-plates").appendingPathComponent(filename) }
+
+  func verify() throws {
+    guard filename.range(of: #"^Outpace-Step-[0-9]+-[A-Za-z0-9_.-]+\.gcode\.3mf$"#, options:.regularExpression) != nil,
+          url.resolvingSymlinksInPath() == AppPaths.workspace.resolvingSymlinksInPath()
+            .appendingPathComponent("desktop/print-plates").appendingPathComponent(filename),
+          let bytes = try? Data(contentsOf:url,options:.mappedIfSafe),
+          SHA256.hash(data:bytes).map({String(format:"%02x",$0)}).joined() == sha256 else {
+      throw ReviewError.invalid("The prepared file changed. Prepare this step again.")
+    }
+  }
 }
 
 /// One local user session, separate from the preview-only tools granted to the model.
@@ -109,6 +128,20 @@ actor GoalMCP {
       "project": project.project, "branch": project.branch, "run": run
     ]])
     return try JSONDecoder().decode(BuildGuideReport.self, from: JSONSerialization.data(withJSONObject:result))
+  }
+
+  func printStep(_ project: CADProjectKey, run: String, guideID: String, step: Int) throws -> PreparedPlate {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("prepare_print_step", ["request":[
+      "project":project.project, "branch":project.branch, "run":run, "step":step, "guide_id":guideID
+    ]])
+    let plate = try JSONDecoder().decode(PreparedPlate.self, from:JSONSerialization.data(withJSONObject:result))
+    guard plate.run == run, plate.step == step, plate.guide_id == guideID else {
+      throw ReviewError.invalid("The selected print step changed. Reload Make.")
+    }
+    try plate.verify()
+    return plate
   }
 
   func chatProgress(_ project: CADProjectKey) throws -> ChatActivity? {

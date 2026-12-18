@@ -50,6 +50,7 @@ struct BuildGuideReport: Decodable {
     }
     let items: [Item]
     let guide: Draft?
+    let guide_id: String?
     let overlaps: Int?
     let checks: CADChatOption.BriefReview?
 
@@ -127,6 +128,94 @@ struct BuildGuidePane: View {
     @State private var page = 0
     @State private var step = 0
     @State private var marked = false
+    @State private var choosingPrintStep = false
+    @State private var preparing = false
+    @State private var plate: PreparedPlate?
+    @State private var plateError: String?
+    @State private var preparation: Task<Void,Never>?
+
+    private func clearPlate() {
+        preparation?.cancel()
+        preparation = nil
+        preparing = false
+        plate = nil
+        plateError = nil
+    }
+
+    private func startPrintingPreview(_ report: BuildGuideReport, index: Int) {
+        choosingPrintStep = false
+        step = index
+        page = 1
+        openPlate(report,index:index)
+    }
+
+    private func openPlate(_ report: BuildGuideReport, index: Int) {
+        guard !preparing, !busy, let guideID = report.guide_id,
+              let draft = report.guide, draft.steps.indices.contains(index),
+              draft.steps[index].print_step == true else { return }
+        clearPlate()
+        preparing = true
+        preparation = Task { @MainActor in
+            defer { if !Task.isCancelled { preparing = false } }
+            do {
+                let result = try await GoalMCP().printStep(project,run:run,guideID:guideID,step:index+1)
+                try Task.checkCancellation()
+                guard self.report?.guide_id == guideID, page == 1, step == index, !busy else {return}
+                let studio = URL(fileURLWithPath:"/Applications/BambuStudio.app",isDirectory:true)
+                guard Bundle(url:studio)?.bundleIdentifier == "com.bambulab.bambu-studio" else {
+                    throw ReviewError.invalid("Install Bambu Studio in Applications and try again.")
+                }
+                plate = result
+                let config = NSWorkspace.OpenConfiguration()
+                config.activates = true
+                // Keep an existing Bambu editing session (including any unsaved changes) intact.
+                config.createsNewApplicationInstance = true
+                _ = try await NSWorkspace.shared.open([result.url],withApplicationAt:studio,configuration:config)
+            } catch is CancellationError { return }
+            catch { if !Task.isCancelled { plateError = error.localizedDescription } }
+        }
+    }
+
+    @ViewBuilder private func printButton(_ report: BuildGuideReport) -> some View {
+        printer(report)
+        if preparing {
+            HStack {
+                ProgressView().controlSize(.small)
+                Text("Orienting and slicing locally…")
+                Button("Cancel",action:clearPlate).controlSize(.small)
+            }
+        } else {
+            HStack {
+                Button { openPlate(report, index:step) } label: {
+                    Label("Open in Bambu Studio",systemImage:"arrow.up.right.square")
+                }.buttonStyle(.borderedProminent)
+                    .disabled(report.printer_profile == nil || report.guide_id == nil || busy)
+                    .accessibilityIdentifier("make-open-bambu")
+                if let plate {
+                    Button("Show files") { NSWorkspace.shared.activateFileViewerSelecting([plate.url]) }
+                }
+            }
+            if let plateError {
+                Text(plateError).foregroundStyle(.orange)
+                Button("Reload Make") { Task { clearPlate(); page=0; await read() } }
+            } else if let plate {
+                Text("\(plate.total_time) · \(plate.grams.formatted()) g · \(plate.bed)")
+                    .font(.caption).foregroundStyle(OutpacePalette.teal)
+                ForEach(plate.warnings.indices,id: \.self) { index in
+                    let warning = plate.warnings[index]
+                    Label(warning == "bed_temperature_too_high_than_filament"
+                          ? "Bambu flagged a high bed temperature for this filament. Check before printing."
+                          : "Bambu warning · " + warning.replacingOccurrences(of:"_",with:" "),
+                          systemImage:"exclamationmark.triangle")
+                        .font(.caption).foregroundStyle(.orange)
+                        .fixedSize(horizontal:false,vertical:true)
+                }
+            } else {
+                Text("Opens a sliced 3MF for review. Nothing is sent to the printer.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
 
     private func read() async {
         guard !busy else { return }
@@ -154,7 +243,37 @@ struct BuildGuidePane: View {
     }
 
     @ViewBuilder private func parts(_ report: BuildGuideReport, _ draft: BuildGuideReport.Draft) -> some View {
-        if report.prints { printer(report) }
+        if report.prints {
+            printer(report)
+            if report.printer_profile != nil, report.guide_id != nil {
+                let indices = draft.steps.indices.filter { draft.steps[$0].print_step == true }
+                Button {
+                    if indices.count == 1, let index = indices.first {
+                        startPrintingPreview(report, index:index)
+                    } else {
+                        choosingPrintStep.toggle()
+                    }
+                } label: {
+                    HStack {
+                        Label("Open in Bambu Studio",systemImage:"printer")
+                        if indices.count > 1 {
+                            Image(systemName:choosingPrintStep ? "chevron.up" : "chevron.down")
+                        }
+                    }
+                }.accessibilityIdentifier("make-bambu-steps")
+                if choosingPrintStep {
+                    ForEach(indices,id: \.self) { i in
+                        Button("Step \(i+1) · " + draft.steps[i].title) {
+                            startPrintingPreview(report, index:i)
+                        }.buttonStyle(.link).multilineTextAlignment(.leading)
+                            .fixedSize(horizontal:false,vertical:true)
+                            .accessibilityIdentifier("make-bambu-step-\(i+1)")
+                    }
+                }
+            } else {
+                Button("Reload printer settings") { Task { await read() } }
+            }
+        }
         ForEach(BuildGuideReport.routes.indices,id:\.self) { i in
             let (key, label) = BuildGuideReport.routes[i]
             let rows = draft.instructions.filter { $0.route == key }
@@ -205,11 +324,11 @@ struct BuildGuidePane: View {
                     Button("Next") { step += 1 }
                         .accessibilityIdentifier("make-next-step")
                 }
-            }.controlSize(.small)
+            }.controlSize(.small).disabled(preparing)
             Text(row.title).font(.headline).fixedSize(horizontal:false,vertical:true)
             Text(report.stepNames(row))
                 .font(.caption).foregroundStyle(OutpacePalette.teal)
-            if row.print_step == true { printer(report) }
+            if row.print_step == true { printButton(report) }
             Text(row.action)
             Label(row.check,systemImage:"checklist").font(.callout)
                 .onChange(of:step) { _,_ in mark(report,draft) }
@@ -266,12 +385,15 @@ struct BuildGuidePane: View {
         }.font(.callout).textSelection(.enabled).padding(12)
         .background(OutpacePalette.teal.opacity(0.075),in:RoundedRectangle(cornerRadius:11))
         .task(id:"\(run)-\(version)-\(busy)") {
+            clearPlate()
             report = nil
             if marked { displayStep(nil); marked = false }
-            page = 0; step = 0
+            page = 0; step = 0; choosingPrintStep = false
             await read()
         }
         .preference(key:GuideFocus.self,value:report == nil ? "" : "\(run)-\(page)-\(step)")
-        .onDisappear { if marked { displayStep(nil) } }
+        .onChange(of:page) { _, next in if next != 1 { clearPlate() } }
+        .onChange(of:step) { _, _ in if !preparing { clearPlate() } }
+        .onDisappear { clearPlate(); if marked { displayStep(nil) } }
     }
 }
