@@ -157,11 +157,16 @@ struct CADChatPane: View {
                 .onChange(of: chat.history.questionText) { _, _ in reader.scrollTo("chat-end") }
             }
             if !placementMode,!reviewingHistory,!chat.noSelection,workflow.key == chat.history.key {
-                ChatGuide(chat:chat,doc:workflow.document,visibleRun:visibleRun,inDesign:inDesign,
+                ChatGuide(chat:chat,agent:provider == .codex && chat.history.mode == .agent,doc:workflow.document,visibleRun:visibleRun,inDesign:inDesign,
                           enabled:!queueing && !workflow.busy && chat.draft.isEmpty && canStartTurn,
                           advance:advance,open:openProjectSection,view:select)
             }
             if !chat.history.queue.isEmpty { ChatQueueBar(chat: chat) }
+            if let update=chat.agentUpdate,chat.running,chat.status != "Stopping",!reviewingHistory {
+                Text(update).font(.callout).lineLimit(4).textSelection(.enabled)
+                    .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,10)
+                    .help(update)
+            }
             if let run = chat.progress.activity, !chat.noSelection, !reviewingHistory {
                 ChatActivityView(activity: run, live: chat.running, stopping: chat.status == "Stopping")
                     .id(run.started)
@@ -190,6 +195,7 @@ struct CADChatPane: View {
             case .failure(let error): workflow.error = error.localizedDescription
             }
         }
+        .onReceive(chat.previewRequests) { item in select(item.id,item.iteration) }
         .onAppear { if provider == .chatgpt { chat.checkChatGPT() } }
         .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
     }
@@ -203,12 +209,14 @@ struct CADChatPane: View {
                     HStack {
                         Text(step.label).font(.callout.weight(.semibold))
                         Spacer()
-                        Button("View") { select(step.id, step) }.controlSize(.small)
+                        Button("View") { chat.viewChatPreview(step.id) }.controlSize(.small)
                             .disabled(visibleRun == step.id)
                     }
                     Text(step.text).font(.caption).foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }.padding(9).background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
+            } else if let html=message.visual {
+                InteractiveDrawing(title: message.text, html: html, id: message.id)
             } else if message.role == "user" {
                 if let handle = message.sketch, let url = chat.sketchImage(handle) {
                     SketchAttachment(url: url)
@@ -266,6 +274,9 @@ struct CADChatPane: View {
                 }.menuStyle(.borderlessButton).fixedSize()
             }
             if !placementMode {
+                if provider == .codex {
+                    AgentControls(chat:chat)
+                }
                 HStack {
                     Button {goalArea = .goals} label:{
                         Label(chat.history.proposedGoals == nil ? "Edit goals" : "Review proposed goals",systemImage:"target")

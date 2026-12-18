@@ -111,6 +111,7 @@ struct DesignStart:View {
 /// A single, live next step. Navigation never sends a message or approves geometry.
 struct ChatGuide:View {
     @ObservedObject var chat:CADChatState
+    let agent:Bool
     let doc:WorkflowDocument
     let visibleRun:String?
     let inDesign:Bool
@@ -207,6 +208,9 @@ struct ChatGuide:View {
                     Button("Open Design"){open(.model)}
                 }
             }
+        } else if agent && history.questions?.first == nil {
+            // An ordinary conversation need not enter a design questionnaire.
+            EmptyView()
         } else if let advance {
             let decision=ChatDecisions(history,doc)?.current != nil || history.operatingReview?.answer == nil && history.operatingReview != nil
             let next = chat.draft.isEmpty ?

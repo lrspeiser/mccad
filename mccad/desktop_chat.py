@@ -74,6 +74,10 @@ class Prompt(Strict):
     brief: str = Field(default="", max_length=3000)
     candidate: Candidate | None = None
     workflow_review: bool = False
+    agent_mode: bool = False
+    continued_turn: bool = False
+    agent_link: Token | None = None
+    personal_context: bool = False
     answer_question: str | None = Field(default=None, max_length=280)
 
 
@@ -167,7 +171,9 @@ def emit(event, **payload):
                 issues=option.get("issues"),
             )
         if event != "trace" and trace.activity.dirty:
-            print(json.dumps({"event": "activity", "activity": trace.activity.snapshot}), flush=True)
+            print(
+                json.dumps({"event": "activity", "activity": trace.activity.snapshot}), flush=True
+            )
             trace.activity.dirty = False
     print(json.dumps({"event": event, **payload}, allow_nan=False), flush=True)
 
@@ -431,6 +437,17 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
     agent = isinstance(request, Prompt) and request.provider != "demo"
+    if (
+        isinstance(request, Prompt)
+        and request.agent_mode
+        and (
+            request.provider != "codex"
+            or request.workflow_review
+            or request.context.placement
+            or request.context.goal_task in {"discover", "concepts", "draft"}
+        )
+    ):
+        raise ValueError("Use Agent mode with a Codex design chat.")
     discovery = request.context.goal_task == "discover"
     if discovery and (
         not agent or request.context.placement or request.workflow_review or request.answer_question
@@ -734,7 +751,11 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                     status.append(
                         "Detailed geometry screen unavailable. " + option["review_unavailable"]
                     )
-        if (request.context.design_goals or request.context.goal_task == "draft") and commentary:
+        if (
+            request.agent_mode
+            or request.context.design_goals
+            or request.context.goal_task == "draft"
+        ) and commentary:
             status.append(commentary[-1])
         if request.context.sketch and workflow_read(project).get("decision"):
             status.append("Draft only. Answer the open question to refine the model.")
@@ -750,6 +771,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             summary += " Open the current revision in History and choose Use this revision in chat."
         elif last_failure:
             summary += "\n\n" + last_failure
+        if request.agent_mode and commentary:
+            summary += "\n\n" + commentary[-1]
         emit("delta", text=summary)
     elif request.context.goal_task == "draft":
         raise ValueError("No CAD preview was staged. Retry from Design or revise the brief.")

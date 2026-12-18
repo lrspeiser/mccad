@@ -119,6 +119,7 @@ struct GoalStudio: View {
     }
     private var locked:Bool { chat.running || !chat.history.queue.isEmpty || workflow.busy || chat.history.key != key }
     private var needsEnvironment: Bool {
+        if provider == .codex && chat.history.mode == .agent {return false}
         let history = chat.history
         if plan != history.goalBrief { return history.revision == nil }
         if let review = history.operatingReview {

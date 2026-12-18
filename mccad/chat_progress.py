@@ -56,11 +56,18 @@ class Activity:
             return
         elif event in {"tool_start", "tool_finish"}:
             from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS
+            from .codex_session import ACTIVITIES, AGENT_TOOLS
 
             tool = row.get("tool")
             key = (tool, row.get("call_id"))
             if event == "tool_start":
-                label = (LABELS | PLACEMENT_LABELS | DISCOVERY_LABELS).get(tool, "Outpace tool")
+                label = (
+                    LABELS
+                    | PLACEMENT_LABELS
+                    | DISCOVERY_LABELS
+                    | AGENT_TOOLS
+                    | {"codex_" + key: value for key, value in ACTIVITIES.items()}
+                ).get(tool, "Outpace tool")
                 self.pending.setdefault(key, []).append(self.step(label, now, "running"))
             else:
                 state = "done" if row.get("outcome") == "completed" else "failed"
@@ -80,6 +87,7 @@ class Activity:
             elif not self.pending and text in {
                 "Waiting for model response",
                 "ChatGPT · Reviewing CAD results",
+                "Codex · Reviewing results",
             }:
                 self.snapshot["phase"] = "Waiting for model"
             elif not self.pending and text.startswith("Starting "):

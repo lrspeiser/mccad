@@ -3,6 +3,7 @@
 import AppKit
 import SwiftUI
 import SceneKit
+import WebKit
 
 @main @MainActor enum UserChat {
     static func main() {
@@ -78,7 +79,42 @@ import SceneKit
                 NSApp.activate(ignoringOtherApps:true)
                 result["visible"]=win.isVisible
             }
-            if let x=input["pick_x"] as? Double, let y=input["pick_y"] as? Double {
+            if let name=input["visual"] as? String,
+               name.range(of:"^[a-z0-9_-]{1,48}$",options:.regularExpression) != nil {
+                if let message=chat.history.messages.last(where:{$0.visual != nil}),let html=message.visual {
+                    let drawing=DrawingWindow.open(id:message.id,title:message.text,html:html,offscreen:true)
+                    defer {drawing.window.close()}
+                    try await Task.sleep(nanoseconds:1_200_000_000)
+                    let web=drawing.web
+                    if let x=input["visual_x"] as? Double, let y=input["visual_y"] as? Double,
+                       (0...1).contains(x), (0...1).contains(y) {
+                        let local=NSPoint(x:x*web.bounds.width,y:(web.isFlipped ? y : 1-y)*web.bounds.height)
+                        let point=web.convert(local,to:nil)
+                        for kind:NSEvent.EventType in [.leftMouseDown,.leftMouseUp] {
+                            if let e=NSEvent.mouseEvent(with:kind,location:point,modifierFlags:[],timestamp:ProcessInfo.processInfo.systemUptime,
+                                windowNumber:drawing.window.windowNumber,context:nil,eventNumber:1,clickCount:1,pressure:1) {
+                                if let target=web.hitTest(point) {
+                                    if kind == .leftMouseDown {target.mouseDown(with:e)}
+                                    else {target.mouseUp(with:e)}
+                                }
+                            }
+                        }
+                        try await Task.sleep(nanoseconds:500_000_000)
+                    }
+                    let image=try await web.takeSnapshot(configuration:nil)
+                    if let tiff=image.tiffRepresentation,let bmp=NSBitmapImageRep(data:tiff) {
+                        try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+".png"))
+                        result["illustration"]=message.text
+                    }
+                } else {result["rejected"]="No interactive illustration"}
+            }
+            if let run=input["preview"] as? String {
+                if !chat.viewChatPreview(run) {result["rejected"]="No such chat preview in this project"}
+                else {try await Task.sleep(nanoseconds:1_300_000_000)}
+            }
+            if let name=input["mode"] as? String, let mode=ConversationMode(rawValue:name) {
+                if !chat.setMode(mode) {result["rejected"]="Busy or paused chat"}
+            } else if let x=input["pick_x"] as? Double, let y=input["pick_y"] as? Double {
                 if let view=partView(host), (0...1).contains(x), (0...1).contains(y),
                    !chat.running, workspace.panel == .parts, !workspace.drawingMode {
                     let local=NSPoint(x:x*view.bounds.width,y:(view.isFlipped ? y : 1-y)*view.bounds.height)
@@ -146,6 +182,9 @@ import SceneKit
                     try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+"-cad.png"))
                 }
             }
+            result["mode"]=chat.history.mode.rawValue
+            result["linked"]=chat.history.agentLink != nil
+            result["visuals"]=chat.history.messages.filter{$0.visual != nil}.count
             result["project"]=chat.history.project
             result["running"]=chat.running
             result["status"]=chat.status

@@ -44,15 +44,31 @@ async def packet(**args):
 
 
 @server.tool()
+async def user_preview(run: str, capture: str) -> dict:
+    """Use View in the current chat to inspect a saved CAD checkpoint or option."""
+    return await packet(preview=run, capture=capture)
+
+
+@server.tool()
+async def user_visual(capture: str, x: float | None = None, y: float | None = None) -> dict:
+    """Open and capture the latest interactive illustration in its own Outpace window."""
+    return await packet(visual=capture, visual_x=x, visual_y=y)
+
+
+@server.tool()
+async def user_mode(mode: Literal["agent", "guided"]) -> dict:
+    """Select the same conversation mode as the native chat control."""
+    return await packet(mode=mode)
+
+
+@server.tool()
 async def user_message(text: str, answer: str | None = None) -> dict:
     """Type a user message in CAD Chat or answer the exact pending question."""
     return await packet(text=text, answer=answer)
 
 
 @server.tool()
-async def user_advance(
-    project: str, version: int, action: Literal["concepts", "draft"]
-) -> dict:
+async def user_advance(project: str, version: int, action: Literal["concepts", "draft"]) -> dict:
     """Press Show options now or confirm Yes in Design on the named review version."""
     return await packet(advance=action, project=project, version=version)
 

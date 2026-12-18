@@ -156,7 +156,11 @@ async def exercise(args):
         # Only the review is copied. The live app never receives selection commands.
         if args.with_cad:
             raise ValueError("Synthetic CAD can only be linked to the built-in example")
-        source = StdioServerParameters(command=params.command, args=["--mcp"])
+        source_env = None
+        if args.review_workspace:
+            root = args.review_workspace.resolve(strict=True)
+            source_env = {"MCCAD_OUT": str(root), "MCCAD_STUDIO_DIR": str(root.parent / "studio")}
+        source = StdioServerParameters(command=params.command, args=["--mcp"], env=source_env)
         async with stdio_client(source) as channels, ClientSession(*channels) as reader:
             await reader.initialize()
             response = await reader.call_tool(
@@ -172,6 +176,8 @@ async def exercise(args):
                 or document["review_brief_version"] != document["brief_version"]
             ):
                 raise ValueError("Select a project with a current two-option review")
+    if args.motion and not args.copy_review:
+        raise ValueError("Use --copy-review with a two-motion review for --motion")
     if args.motion:
         env["OUTPACE_TEST_SIMULATE"] = "1"
     first, second = (c["id"] for c in comparison["concepts"])
@@ -321,6 +327,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--motion", action="store_true", help="Exercise Simulate for a two-motion comparison"
     )
+    parser.add_argument("--review-workspace", type=Path, help="Use an isolated MCP review source")
     parser.add_argument("app", type=Path)
     parser.add_argument("host", type=Path)
     parser.add_argument("output", type=Path)

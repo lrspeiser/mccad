@@ -41,6 +41,16 @@ The [hook registry](../contracts/mcp-roadmap.csv) lists the currently advertised
 
 The `status` and `milestone` columns separate live capabilities from proposed work. `roadmap_ids` ties each row to a requirement. `effect` identifies what a call can do. `variant` marks existing tools whose effect depends on the operation input.
 
+## CAD Chat and Codex
+
+With ChatGPT via Codex selected, Agent is the default for ordinary project chat. It uses the local Codex app-server with a saved thread per project and branch. Each turn registers the Outpace MCP tools against that turn’s current workspace, selection and brief. Codex can search the web and run scratch calculations. CAD changes stay in preview for your review. The Environment action checks constraints that could rule out a design. Agent chat can continue without a separate environment review.
+
+The information button next to Agent lets you start a new thread or opt into the Codex memories and connections configured on this Mac. The latter can share context with other services. It starts off disabled. A new thread retains the design and recent Outpace messages. Manage Codex’s independent history in Codex, including after deleting a local project. On sign-in or thread mismatch, return to the original account or start a new thread.
+
+Guided uses a fresh session and the step-by-step workflow. Switching back to Agent resumes its project thread and includes recent Outpace context. Dedicated review, early comparison, first-draft and STEP inspection actions continue to use their narrower tool sets. Both Codex modes allow up to 25 minutes per turn. Stop is available during generation.
+
+Agent can use the chat-only **show_interactive_view** tool to add a title and self-contained HTML with inline SVG, CSS or JavaScript. Open the card to explore the view beside chat. The sandboxed window has no host bridge or file access. Its controls only change the illustration. Describe a change in chat to update the design. See the [native comparison and capture recipe](../desktop/tests/user-chat.md#compare-persistent-agent-and-guided).
+
 ## Proposed contract rules
 
 - Return structured schemas with version, units, frame, capability profile and affected entity IDs. Page large results and use signed handles for geometry, analysis and downloadable artifacts. Preserve the same semantics through MCP, HTTP and the native app.

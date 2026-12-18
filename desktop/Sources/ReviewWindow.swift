@@ -546,7 +546,11 @@ struct ReviewWindow: View {
                 GoalHome(measures: measures, saved:chat.history.goalBrief, project:chat.history.key,
                          references:workflow.document.attachments.map(\.filename), store:{ chat.saveGoals($0) },go:{ withBrief in
                     bypassGoals=chat.history.key
-                    if withBrief { discoverEnvironment() }
+                    if withBrief {
+                        if chat.history.mode == .agent && sketchProvider == .codex {
+                            generate(.compare,"Use my saved goals to explore design directions. Identify the important constraints as you go. Ask only if a decision changes which designs make sense.")
+                        } else {discoverEnvironment()}
+                    }
                 }).id(chat.history.key).workspacePage(workspace.page == .design)
             } else {
                 designContent.workspacePage(workspace.page == .design)
@@ -624,6 +628,7 @@ struct ReviewWindow: View {
                                         reviewingHistory=false
                                         state.openRun(run,iteration:iteration)
                                         if state.active?.isFlowLayout == true { showOptions() }
+                                        else if state.active?.id == run { workspace.panel = .design }
                                     } else {openDesign(run)}
                                 },
                                 engineering: engineering, openProjectSection: openProjectSection,
@@ -1642,7 +1647,7 @@ struct ReviewWindow: View {
         let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
         let model = provider == .codex ? sketchModel : chat.planModel
         let active = state.active.flatMap { $0.projectID == chat.history.project && $0.branch == chat.history.key.branch ? $0.id : nil }
-        if (task == .compare || task == .build), let report = situation,
+        if (provider != .codex || chat.history.mode == .guided), (task == .compare || task == .build), let report = situation,
            report.brief_version != workflow.document.brief_version {
             showEnvironment()
             return
@@ -1736,7 +1741,7 @@ struct ReviewWindow: View {
         } else if discovering && chat.running {
             VStack(spacing:14) {
                 Image(systemName:"map").font(.largeTitle).foregroundStyle(OutpacePalette.teal)
-                Text("Checking the operating environment").font(.title2.bold())
+                Text("Finding constraints that could change the design").font(.title2.bold())
                 ProgressView(chat.status ?? "Reading project goals…")
                 Text("Design starts after you choose a direction.").foregroundStyle(.secondary)
             }.frame(maxWidth:.infinity,maxHeight:.infinity).background(OutpacePalette.surface)
@@ -1766,7 +1771,7 @@ struct ReviewWindow: View {
             ContentUnavailableView {
                 Label("Where will it be used?",systemImage:"map")
             } description: {
-                Text("Describe the user, surroundings and objects it must work with in Chat. Include a reference if you have one.")
+                Text("Review who will use this, where it needs to fit and what it touches. You can also continue in chat.")
             } actions: {
                 Button("Check environment",action:discoverEnvironment).disabled(!canGenerate)
             }
@@ -1784,7 +1789,7 @@ struct ReviewWindow: View {
                             .fixedSize(horizontal:false,vertical:true)
                         ChatQueueBar(chat:chat,expanded:true)
                     }
-                    if let situation, situation.brief_version != workflow.document.brief_version {
+                    if (sketchProvider != .codex || chat.history.mode == .guided), let situation, situation.brief_version != workflow.document.brief_version {
                         Label("The environment review predates this brief. Check it before generating CAD.",systemImage:"clock")
                             .foregroundStyle(.orange).fixedSize(horizontal:false,vertical:true)
                         if canGenerate {

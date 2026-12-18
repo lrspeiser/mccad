@@ -1,0 +1,131 @@
+import SwiftUI
+import WebKit
+
+struct AgentControls: View {
+    @ObservedObject var chat: CADChatState
+    @AppStorage("outpaceAgentPersonalContext") private var personal = false
+    @State private var settings = false
+    private var agent:Bool {chat.history.mode == .agent}
+    var body:some View {
+        VStack(alignment:.leading,spacing:5) {
+            HStack {
+                Picker("Conversation",selection:Binding(get:{chat.history.mode},set:{_ = chat.setMode($0)})) {
+                    Text("Agent").tag(ConversationMode.agent)
+                    Text("Guided").tag(ConversationMode.guided)
+                }.labelsHidden().pickerStyle(.segmented).controlSize(.small)
+                    .disabled(chat.running || !chat.history.queue.isEmpty)
+                Button {settings.toggle()} label: {Image(systemName:"info.circle")}
+                    .buttonStyle(.plain).accessibilityLabel("Conversation settings")
+                    .popover(isPresented:$settings) { details }
+            }
+            Text(agent ? (chat.history.agentLink == nil ? "Codex · New project thread" : "Codex · Continuing this project") :
+                 "Step by step · Outpace tools only")
+                .font(.caption).foregroundStyle(agent ? OutpacePalette.teal : Color.secondary)
+        }
+    }
+
+    private var details:some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("How chat works").font(.headline)
+            Text("Agent continues a Codex thread for this design. It can research, calculate, draw interactive views and stage CAD through Outpace. You choose what to apply.")
+            Text("Codex keeps its own history. Starting a new thread keeps your Outpace messages and design. Manage saved threads in Codex.")
+            Text("Guided uses a fresh session for each request and walks through the design steps. You can switch back to Agent later.")
+            Toggle("Use my Codex memories and connections",isOn:$personal)
+                .disabled(chat.running || !chat.history.queue.isEmpty)
+            Text("Applies on this Mac, subject to Codex settings. Connections may share information with other services. Changing this setting starts a new thread.").foregroundStyle(.secondary)
+            if chat.history.agentLink != nil {
+                Button("Start new Codex thread") { _ = chat.setMode(.agent,reset:true);settings=false }
+                    .disabled(chat.running || !chat.history.queue.isEmpty)
+            }
+        }.font(.callout).fixedSize(horizontal:false,vertical:true).padding().frame(width:315)
+    }
+}
+
+/// Supplied code runs only on explicit open, inside a script-only, opaque sandbox.
+/// No message handler, file base, credentials, popups or navigation into Outpace.
+struct InteractiveDrawing:View {
+    let title:String
+    let html:String
+    let id:String
+    var body:some View {
+        Button {DrawingWindow.open(id:id,title:title,html:html)} label: {
+            HStack {
+                Image(systemName:"rectangle.on.rectangle.angled")
+                VStack(alignment:.leading,spacing:4) {
+                    Text(title).font(.callout.bold()).fixedSize(horizontal:false,vertical:true)
+                    Text("Open interactive illustration").font(.caption)
+                }
+                Spacer()
+                Image(systemName:"arrow.up.left.and.arrow.down.right")
+            }.padding(11).foregroundStyle(OutpacePalette.teal)
+                .background(OutpacePalette.teal.opacity(0.09),in:RoundedRectangle(cornerRadius:10))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).textSelection(.disabled)
+    }
+}
+
+/// Keep each illustration alongside the main window so chat stays available.
+@MainActor final class DrawingWindow:NSObject,NSWindowDelegate,WKNavigationDelegate {
+    private static var visible:[String:DrawingWindow]=[:]
+    let window:NSWindow
+    let web:WKWebView
+    let id:String
+
+    @discardableResult
+    static func open(id:String,title:String,html:String,offscreen:Bool=false)->DrawingWindow {
+        let view=visible[id] ?? DrawingWindow(id:id,title:title,html:html)
+        visible[id]=view
+        if offscreen {
+            view.window.setFrameOrigin(NSPoint(x:-4000,y:-4000))
+            view.window.orderBack(nil)
+        } else {
+            view.window.makeKeyAndOrderFront(nil)
+        }
+        return view
+    }
+
+    private init(id:String,title:String,html:String) {
+        self.id=id
+        let config=WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
+        config.preferences.javaScriptCanOpenWindowsAutomatically=false
+        let size=NSRect(x:0,y:0,width:860,height:540)
+        web=WKWebView(frame:size,configuration:config)
+        window=NSWindow(contentRect:size,styleMask:[.titled,.closable,.resizable,.miniaturizable],
+                        backing:.buffered,defer:false)
+        super.init()
+        window.isReleasedWhenClosed=false
+        window.title="Outpace illustration · "+title
+        window.subtitle="Preview only · Changes here leave the CAD unchanged"
+        window.appearance=NSAppearance(named:.darkAqua)
+        window.minSize=NSSize(width:400,height:300)
+        window.isRestorable=false
+        window.contentView=web
+        window.delegate=self
+        window.center()
+        web.navigationDelegate=self
+        web.loadHTMLString(Self.page(html),baseURL:nil)
+    }
+    func windowWillClose(_ notification:Notification) {
+        web.stopLoading()
+        Self.visible.removeValue(forKey:id)
+    }
+    func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,
+                 decisionHandler:@escaping (WKNavigationActionPolicy)->Void) {
+        let url=action.request.url?.absoluteString ?? ""
+        decisionHandler(!action.shouldPerformDownload && action.targetFrame != nil &&
+            (url=="about:blank" || url=="about:srcdoc") ? .allow:.cancel)
+    }
+
+    static func page(_ html:String)->String {
+        let src=html.replacingOccurrences(of:"&",with:"&amp;")
+            .replacingOccurrences(of:"\"",with:"&quot;")
+            .replacingOccurrences(of:"<",with:"&lt;").replacingOccurrences(of:">",with:"&gt;")
+        return """
+        <!doctype html><meta charset="utf-8">
+        <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src about:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; connect-src 'none'">
+        <style>body{background:#0c171c;margin:0}iframe{display:block;border:0;width:100%;height:100vh}</style>
+        <iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="&lt;style&gt;body{font:15px system-ui;color:#edf7f6;background:#0c171c;accent-color:#40e0c4}&lt;/style&gt;\(src)"></iframe>
+        """
+    }
+}

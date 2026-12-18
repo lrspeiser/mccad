@@ -19,3 +19,27 @@ This workspace is separate from the regular Files list. The window stays visible
 ## Restore an existing conversation
 
 Finish a chat that reports steps and disconnect its hidden test host. Restart the MCP server with the same test folder. Poll **user_view** without sending a message. Its **activity_steps** should match the saved **project_chat_progress** count once restoration completes. The host checks that updates are published on the main thread. Switch to Environment, Options and Simulate with **workflow_focus**, verify the panel with **user_view** and compare **project_chat_read** before and after. Repeat from a cold launch to catch startup races.
+
+## Compare persistent Agent and Guided
+
+Start with two new folders prepared by the command above. Replace the two sample messages with your own. Each mode uses the same desktop Codex default. Keep personal context off for a controlled test. Running these commands uses your Codex subscription.
+
+    app=/Applications/Outpace.app
+    parent=$(mktemp -d)
+    first='I want to design a desk lamp'
+    second='Make it a freestanding adjustable lamp. Proceed to an editable assembly preview. Label assumptions, flag untested behavior and leave Apply to me.'
+    for mode in agent guided; do
+        bash desktop/prepare-user-mcp.sh "$app" "$parent/$mode"
+        python desktop/tests/compare_chat_mcp.py "$app" "$parent/$mode" "$mode" "$first" "$second"
+    done
+
+The helper uses **user_mode**, **user_message** and **user_view**. For a structured decision it reads the exact pending prompt from **project_chat_read** before answering. It records per-turn elapsed time from Send through idle, polling every 0.8 seconds. Each JSON file includes the prompt, observed activity, native chat and workflow. Keep that folder private. An error ends the test and stays in the record.
+
+To test persistence, send the first message alone, let the host close, and run the helper with the same folder and mode, the next message, and **--resume --prefix next-**. Verify a linked thread, a resume event and a recalled fact. **user_visual** opens the latest illustration. Pass a capture name and optional normalized x and y coordinates to click a control. The native window renders the sandboxed page.
+
+Use **--resume --gallery --prefix view-** without a message to cycle through saved checkpoints and options using **user_preview**. This changes the visible selection in the isolated folder. It requires no model call and never applies CAD. Report the initial run and any retries separately. A clean static fit or a rendered illustration cannot demonstrate function.
+
+After capturing both galleries, generate a local report from the two test folders. The report embeds the screenshots and text, so review the contents before sharing. The optional **--agent**, **--guided** and **--notes** arguments accept observations for the reader.
+
+    python desktop/tests/compare_report.py "$parent" --title "Desk lamp trial"
+    open "$parent/comparison.html"

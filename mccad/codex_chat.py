@@ -42,6 +42,7 @@ def cli_arguments(
     model=None,
     placement=False,
     discovery=False,
+    session=False,
 ):
     model = model or DEFAULT_MODEL
     if model != DEFAULT_MODEL and model not in FAST_MODELS:
@@ -71,6 +72,8 @@ def cli_arguments(
     config["model_reasoning_effort"] = DEFAULT_EFFORT if model == DEFAULT_MODEL else "low"
     if executable is None:
         config["mcp_servers.mccad.env.PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
+    if session:
+        return config
     flags = [arg for key, value in config.items() for arg in ("-c", f"{key}={json.dumps(value)}")]
     return [
         "exec",
@@ -166,6 +169,15 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
     if status.returncode or "Logged in using ChatGPT" not in account.decode(errors="replace"):
         raise ValueError("Sign into the Codex app or run codex login with your ChatGPT account.")
 
+    if request.agent_mode:
+        from .codex_session import run_session
+
+        config = cli_arguments(
+            path, request.turn, executable, workspace, model=request.model, session=True
+        )
+        emit("status", text=f"Starting {request.model or DEFAULT_MODEL} · Agent")
+        return await run_session(request, path, binary, env, config, workflow, emit)
+
     history = json.dumps([message.model_dump() for message in request.history], ensure_ascii=False)
     prompt = (
         instructions(request) + "\nUse the Outpace tools directly. "
@@ -222,17 +234,11 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
         child.stdin.close()
         complete = False
         async with asyncio.timeout(1500):
-            active_tools = 0
-            while line := await asyncio.wait_for(
-                child.stdout.readline(), 1200 if active_tools else 300
-            ):
+            # CLI JSON can go quiet while the model prepares a large assembly.
+            # Give both conversation modes the full turn budget. Stop still
+            # cancels the child process group immediately.
+            while line := await child.stdout.readline():
                 event = json.loads(line)
-                item = event.get("item", {})
-                if item.get("type") == "mcp_tool_call":
-                    if event["type"] == "item.started":
-                        active_tools += 1
-                    elif event["type"] == "item.completed":
-                        active_tools = max(active_tools - 1, 0)
                 if event["type"] == "turn.started":
                     emit("status", text="Waiting for model response")
                 elif event["type"] == "turn.completed":

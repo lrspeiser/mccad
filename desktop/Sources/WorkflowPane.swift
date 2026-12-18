@@ -216,7 +216,8 @@ struct WorkflowPane: View {
             } else {
                 Text(chat.history.goalBrief?.mission ?? "Describe who uses it, where and what it needs to work with.")
                     .fixedSize(horizontal:false,vertical:true)
-                Button("Check environment",systemImage:"map") {
+                Text("Find constraints that could rule out a design. You can continue in chat.").font(.caption).foregroundStyle(.secondary)
+                Button("Review constraints",systemImage:"map") {
                     generate(.discover,"Check operating conditions and limits before we design.")
                 }.disabled(!canGenerate)
             }
@@ -385,6 +386,10 @@ struct WorkflowPane: View {
             } else if let showComparison {
                 Button("View comparison",systemImage:"rectangle.split.2x1",action:showComparison)
                     .buttonStyle(.borderedProminent)
+            } else if chat.history.mode == .agent && concepts.isEmpty && options.isEmpty && chat.history.goalBrief != nil {
+                Button("Generate comparisons",systemImage:"rectangle.split.2x1") {
+                    generate(.compare,"Compare two design directions against the current goals. Label assumptions and save both in Options.")
+                }.disabled(!canGenerate).buttonStyle(.borderedProminent)
             } else if let situation, situation.answer == nil {
                 Button("Choose a direction",systemImage:"map",action:showContext).buttonStyle(.borderedProminent)
             } else if chat.history.revision == nil && options.isEmpty && concepts.isEmpty && chat.history.goalBrief != nil && situation == nil {

@@ -697,6 +697,18 @@ def profile(path: Path):
             concepts.tool()(tool)
         return concepts
 
+    def show_interactive_view(
+        title: Annotated[str, Field(min_length=1, max_length=80)],
+        html: Annotated[str, Field(min_length=1, max_length=48000)],
+    ) -> dict[str, str]:
+        """Draw a local, user-opened interactive illustration in chat. Supply self-contained HTML, inline SVG/CSS and optional inline JavaScript. Use a dark background with teal accents. No network, file, form, CAD or external dependencies. Label assumptions and units. Never request personal data or present an illustration as a verified result."""
+        if len(html.encode()) > 65536:
+            raise ValueError("Keep this illustration under 64 KiB.")
+        return {"title": title, "html": html}
+
+    if (path / "agent-mode.json").is_file():
+        server.tool()(show_interactive_view)
+
     @server.tool()
     def update_design_brief(
         markdown: Annotated[str, Field(max_length=3000)],

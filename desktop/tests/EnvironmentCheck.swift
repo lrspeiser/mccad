@@ -175,6 +175,10 @@ import SceneKit
         let groups=ChatMarkdown.groups(ChatMarkdown.blocks("**A**\n\nB\n\n1. C\n2. D"))
         precondition(groups.count==1 && String(groups[0].text.characters)=="A\n\nB\n\n1. C\n2. D")
         precondition(report.copied(.metric).contains("100 mm") && report.copied(.imperial).contains("in"))
+        precondition(chat.history.mode == .agent && chat.history.agentLink == nil)
+        precondition(chat.setMode(.guided) && CADChatState().history.mode == .guided)
+        precondition(chat.setMode(.agent) && CADChatState().history.mode == .agent)
+        precondition(!chat.viewChatPreview("unrelated"))
         precondition(chat.confirmOperatingChoice(report,answer:source,version:doc.brief_version))
         precondition(CADChatState().history.operatingReview?.answer == source)
         precondition(chat.confirmOperatingChoice(report,answer:report.answer!,version:doc.brief_version))
@@ -182,7 +186,7 @@ import SceneKit
         chat.draft = "Keep this pending while I compare directions."
         chat.enqueue(provider:.codex, model:"")
         let queued = chat.history.queue.first!
-        precondition(chat.queuePaused && !chat.running)
+        precondition(chat.queuePaused && !chat.running && !chat.setMode(.guided))
         let win=NSWindow(contentRect:NSRect(x:-4000,y:-4000,width:1360,height:865),styleMask:[.borderless],backing:.buffered,defer:false)
         let host=NSHostingView(rootView: ReviewWindow(chat:chat,workspace:workspace)
             .frame(width:1360,height:865).environment(\.colorScheme,.dark).tint(OutpacePalette.teal))
