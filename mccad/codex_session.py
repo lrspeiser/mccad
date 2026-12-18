@@ -41,7 +41,9 @@ possible, laser uses SVG/DXF, waterjet uses DXF, mill and lathe use PDF and STEP
 Sheet includes bend data when modeled. Supplier is a single-part quote packet. BOM is
 the whole assembly CSV. Never require a printer or invent settings, tolerances or material.
 Use manufacturing_review to check a method change. Compare masses and relevant cost
-scenarios with assumptions. Explain geometry changes. On a redesign request use the CAD
+scenarios with assumptions. For flat cutting use measured contour lengths and explicit
+cutting_rates. Never substitute inferred polymer printing costs for sheet cutting.
+Explain geometry changes. On a redesign request use the CAD
 tools to stage an editable alternative, retain the original and check mating interfaces.
 An export alone must not change CAD. Do not claim production readiness or machine code.
 An export receipt only covers its source version. Do not export an older design as a new one.

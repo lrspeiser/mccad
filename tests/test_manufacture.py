@@ -168,6 +168,31 @@ def test_agent_scope_and_receipt(assembly, tmp_path):
 
     assert call("manufacturing_parts")["run"] == run
     assert call("manufacturing_review", part="part:arm")["measurements"]["thickness_mm"] == 3
+    rates = {
+        "process": "laser",
+        "setup_per_batch": 15.0,
+        "stock_per_square_metre": 80.0,
+        "cut_per_metre": 2.0,
+        "start_per_contour": 0.25,
+        "handling_per_piece": 0.1,
+    }
+    result = call("manufacturing_review", part="part:arm", cutting_rates=rates)
+    assert "current" not in result
+    measured = result["measurements"]
+    assert measured["contours"] == 2
+    assert measured["blank_area_mm2"] == pytest.approx(840)
+    import math
+
+    length = 2 * (40 + 21) - 16 + math.pi * (4 + 6)
+    assert measured["cut_length_mm"] == pytest.approx(length)
+    lots = result["cutting_scenario"]["lots"]
+    assert [lot["pieces"] for lot in lots] == [2, 200, 200000]
+    for lot in lots:
+        expected = 15 + lot["pieces"] * (840 * 80 / 1e6 + length * 2 / 1000 + 0.5 + 0.1)
+        assert lot["batch_usd"] == pytest.approx(expected, abs=0.01)
+    with pytest.raises(Exception, match="No verified cut geometry"):
+        call("manufacturing_review", part="part:sample", cutting_rates=rates)
+
     receipt = call("manufacturing_export", choice={"part": "part:arm", "process": "print"})
     assert receipt["run"] == run
     events = []

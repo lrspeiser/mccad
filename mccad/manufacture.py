@@ -308,6 +308,50 @@ def export_manufacturing_files(request: Export) -> dict[str, object]:
         return record | {"folder": token, "files": entries}
 
 
+Rate = Annotated[float, Field(ge=0, le=1000000, allow_inf_nan=False)]
+
+
+class CuttingRates(Strict):
+    """USD assumptions supplied explicitly for this part and gauge."""
+
+    process: Literal["laser", "waterjet"]
+    setup_per_batch: Rate
+    stock_per_square_metre: Rate
+    cut_per_metre: Rate
+    start_per_contour: Rate
+    handling_per_piece: Rate
+
+
+def cutting_scenario(measured, count, rates):
+    if "cut_length_mm" not in measured:
+        raise ValueError("No verified cut geometry to price. Review the part or use STEP.")
+    costs = {
+        "stock": measured["blank_area_mm2"] * rates.stock_per_square_metre / 1e6,
+        "cut": measured["cut_length_mm"] * rates.cut_per_metre / 1000,
+        "starts": measured["contours"] * rates.start_per_contour,
+        "handling": rates.handling_per_piece,
+    }
+    from .production import LOTS
+
+    lots = []
+    for volume in LOTS:
+        total = rates.setup_per_batch + volume * count * sum(costs.values())
+        lots.append(
+            {
+                "assemblies": volume,
+                "pieces": volume * count,
+                "batch_usd": round(total, 2),
+                "per_assembly_usd": round(total / volume, 4),
+            }
+        )
+    return {
+        "basis": "Scenario only. One setup per part type per batch, rectangular blank per piece. Excludes nesting, finishing, assembly, tax and freight.",
+        "rates_usd": rates.model_dump(),
+        "per_piece_usd": costs,
+        "lots": lots,
+    }
+
+
 def register(server, context):
     request = target(context)
 
@@ -318,8 +362,10 @@ def register(server, context):
         return {k: data[k] for k in ("revision", "run", "items", "overlaps")}
 
     @server.tool()
-    def manufacturing_review(part: str) -> dict[str, object]:
-        """Measure the current solid and test flat-cut feasibility. Returns current mass, modeled cost scenarios per lot in cents and process review points. No CAD changes or quotes."""
+    def manufacturing_review(
+        part: str, cutting_rates: CuttingRates | None = None
+    ) -> dict[str, object]:
+        """Measure the solid and check flat-cut feasibility. Family-based sourcing scenarios are in cents. For a laser or waterjet comparison supply explicit USD cutting_rates. These replace inferred routes. No quotes."""
         data = snapshot(request, read_printer=False)
         choice = Choice(part=part, process="supplier")
         row = next((r for r in data["items"] if r["id"] == part), None)
@@ -342,6 +388,13 @@ def register(server, context):
                 review=True,
             )
         plan = production_plan(root, manifest, [row])
+        if cutting_rates is not None:
+            return {
+                "measurements": measured,
+                "grams": plan["parts"][0]["grams"],
+                "cutting_scenario": cutting_scenario(measured, row["quantity"], cutting_rates),
+                "check": CHECKS[cutting_rates.process],
+            }
         return {
             "measurements": measured,
             "current": plan["parts"][0],

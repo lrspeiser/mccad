@@ -220,6 +220,13 @@ def generate(root):
                 raise ValueError("Missing flat pattern CUT layer.")
             doc.saveas(profile)
             info["thickness_mm"] = flat["thickness_mm"]
+            holes = flat.get("holes", [])
+            length, width = flat["flat_length_mm"], flat["width_mm"]
+            info["blank_area_mm2"] = length * width
+            info["cut_length_mm"] = round(
+                2 * (length + width) + sum(math.tau * h["radius_mm"] for h in holes), 6
+            )
+            info["contours"] = 1 + len(holes)
             notes += ["Formed part. Use the separate bend layout and verify bend allowance."]
             for bend in flat.get("bends") or [flat]:
                 notes.append(
@@ -230,6 +237,10 @@ def generate(root):
                 face, thickness = through_profile(solid)
                 section_dxf(profile, face)
                 info["thickness_mm"] = round(thickness, 6)
+                bounds = face.BoundingBox()
+                info["blank_area_mm2"] = round(bounds.xlen * bounds.ylen, 6)
+                info["cut_length_mm"] = round(sum(e.Length() for e in face.Edges()), 6)
+                info["contours"] = len(face.Wires())
             except ValueError as error:
                 profile.unlink(missing_ok=True)
                 if mode in {"laser", "waterjet", "sheet"}:

@@ -19,7 +19,7 @@ The first five shop intake formats for print, router, laser, mill and lathe foll
 
 ## Agent and desktop MCP
 
-Agent has three tools on the visible version. `manufacturing_parts` lists IDs and occurrences. `manufacturing_review` checks whether a thin-axis extrusion reproduces the part and supplies current mass and illustrative sourcing costs. `manufacturing_export` returns cards for the selected version. Ask for an editable alternative to change geometry. Confirm any assumptions and review the new version before using its files.
+Agent has three tools on the visible version. `manufacturing_parts` lists IDs and occurrences. `manufacturing_review` checks whether a thin-axis extrusion reproduces the part and supplies current mass and illustrative sourcing costs. `manufacturing_export` returns cards for the selected version. For verified through cuts the review includes contour count, total perimeter and rectangular blank area. Optional `cutting_rates` supplies a process (laser or waterjet), setup per batch, material per square metre, cutting per metre, start cost per contour and handling per piece, all in USD. The resulting scenarios use explicit rates and BOM quantities for 1, 100 and 100,000 assemblies. Ask for an editable alternative to change geometry. Confirm any assumptions and review the new version before using its files.
 
 Desktop MCP clients call `make_guide_read` to get the run and part IDs. Call `export_manufacturing_files` with the same project, branch and run. For example, the choice within the request can be
 
