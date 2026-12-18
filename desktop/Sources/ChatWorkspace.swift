@@ -8,9 +8,10 @@ struct ChatWorkspace {
     let canSwitch: Bool
     let switchTo: (ReviewItem) -> Void
     let guide: AnyView?
-    let make: (() -> Void)?
-    let simulate: (() -> Void)?
-    let simulating: Bool
+    let detail: AnyView?
+    let updates: [String]
+    let toggleDetail: () -> Void
+    let openTopic: (WorkspacePanel) -> Void
 
     static func versions(_ items: [ReviewItem], key: CADProjectKey) -> [ReviewItem] {
         items.filter {
@@ -30,7 +31,6 @@ struct ChatWorkspaceBar: View {
     }
     let tools: ChatWorkspace
     let visible: String?
-    let options: () -> Void
     var body: some View {
         VStack(alignment: .leading,spacing:7) {
             if tools.versions.count > 1 {
@@ -52,16 +52,6 @@ struct ChatWorkspaceBar: View {
                     }
                 }.disabled(!tools.canSwitch).accessibilityIdentifier("chat-cad-versions")
             }
-            HStack {
-                Button("Options",systemImage:"square.on.square",action:options)
-                if let simulate = tools.simulate {
-                    Button(tools.simulating ? "Back to CAD" : "Simulate",systemImage:"play.circle",action:simulate)
-                }
-                if let make = tools.make {
-                    Button(tools.guide == nil ? "Make":"Close guide",systemImage:"hammer",action:make)
-                        .accessibilityIdentifier("chat-make")
-                }
-            }.controlSize(.small)
         }.padding(.horizontal,10).padding(.bottom,7)
     }
 }

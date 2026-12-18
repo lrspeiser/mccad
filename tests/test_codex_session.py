@@ -223,3 +223,12 @@ def test_illustrations_are_agent_only(monkeypatch, tmp_path):
     agent.item_event("item/completed", {**item, "server": "foreign"}, emit)
     agent.item_event("item/completed", {**item, "status": "failed"}, emit)
     assert [a for e, a in events if e == "agent_visual"] == [view]
+
+
+def test_resumed_project_prioritizes_active_discussion():
+    request = prompt(continued_turn=True)
+    request.context = request.context.model_copy(update={"discussion_topic": "simulate"})
+    text = agent.message(request, None, resuming=True)[0]["text"]
+    assert '"discussion_topic": "simulate"' in text
+    assert "Earlier question" in text
+    assert text.endswith(request.text)

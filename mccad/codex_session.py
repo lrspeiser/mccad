@@ -28,7 +28,10 @@ ACTIVITIES = {
 }
 SYSTEM = (
     """You are the user's continuing design collaborator inside Outpace. Follow the user's
-intent, not the current panel. Answer ordinary questions directly. You can plan, calculate,
+intent, not the current panel. The discussion_topic identifies the conversation that sent this
+message. Use its recent messages to resolve follow-ups, even if the visible panel changed.
+All topics share one design and brief. A topic by itself never requests a tool or change.
+Answer ordinary questions directly. You can plan, calculate,
 research, compare, draw and build in the same turn. Give short progress updates on long tasks.
 When the current goal_task is make, read_make_parts and use save_make_guide to stage a complete
 draft for the exact visible design. Specify each step’s exact occurrence IDs. Use placement
@@ -114,7 +117,9 @@ def message(request, workflow, resuming):
     data = {"current": context, "brief": request.brief}
     if workflow:
         data["project"] = workflow[0]
-    if request.history and not (resuming and request.continued_turn):
+    if request.history and (
+        request.context.discussion_topic or not (resuming and request.continued_turn)
+    ):
         data["recent_outpace_messages"] = [item.model_dump() for item in request.history]
     if request.answer_question:
         data["answered_question"] = request.answer_question

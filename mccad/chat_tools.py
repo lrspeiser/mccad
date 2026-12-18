@@ -71,6 +71,7 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import save, verified_manifest
+from .project_chat import DiscussionTopic
 from .project_intent import ProjectIntent
 from .project_setup import ProjectConfigure, configure_command
 from .release import preflight as review_release
@@ -128,6 +129,9 @@ class Canvas(Strict):
 
 
 class Context(Strict):
+    discussion_topic: DiscussionTopic | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     design_goals: DesignGoals | None = Field(default=None, exclude_if=lambda value: value is None)
     chosen_concept: str | None = Field(
         default=None, pattern=r"^[a-z][a-z0-9_]{0,47}$", exclude_if=lambda value: value is None

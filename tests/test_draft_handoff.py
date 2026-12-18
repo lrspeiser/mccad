@@ -38,7 +38,9 @@ def test_copy_preview_draft_between_workspaces(tmp_path):
             {
                 "project": key.project,
                 "turn": turn,
-                "messages": [{"role": "user", "text": "A switch"}],
+                "messages": [{"role": "user", "text": "A switch", "topic": "parts"}],
+                "composerText": "Unsent design",
+                "topicDrafts": {"parts": "Unsent parts"},
                 "options": [receipt],
             },
         )
@@ -63,6 +65,9 @@ def test_copy_preview_draft_between_workspaces(tmp_path):
         assert handle != result["handle"]
         assert verified_manifest(handle)[1]["run"] == run
         assert read_project_chat(ProjectChatRead(project="switch"))["options"] == [receipt]
+        copied = json.loads((dst / "desktop/conversations/switch/main.json").read_text())
+        assert copied["messages"][0]["topic"] == "parts"
+        assert "composerText" not in copied and "topicDrafts" not in copied
         assert (dst / "desktop" / "agent-arrival").is_file()
         assert not (dst / "desktop" / "chat-history.json").exists()
         assert json.loads((turn_path(turn) / f"option-{run}.json").read_text())["handle"] == handle
@@ -148,3 +153,29 @@ def test_multiple_preview_turns_and_later_guide(tmp_path):
                 verified_manifest(json.loads(receipt.read_bytes())["handle"])[1]["run"]
                 == option["id"]
             )
+
+
+def test_topic_filter_before_paging_and_legacy_conversation(tmp_path):
+    folder = tmp_path / "desktop" / "conversations" / "switch"
+    folder.mkdir(parents=True)
+    rows = [
+        {"role": "user", "text": "Original request"},
+        {"role": "user", "text": "Which loads?", "topic": "simulate"},
+        {"role": "assistant", "text": "Original design", "topic": "design"},
+        {"role": "assistant", "text": "Axial and transverse", "topic": "simulate"},
+    ]
+    save(folder, "main.json", {"project": "switch", "messages": rows, "brief": "Shared"})
+    with workspace(tmp_path):
+
+        def read(**kwargs):
+            return read_project_chat(ProjectChatRead(project="switch", **kwargs))
+
+        assert read()["messages"] == rows
+        assert read(topic="design")["messages"] == [rows[0], rows[2]]
+        assert read(topic="parts")["messages"] == []
+        first = read(topic="simulate", limit=1)
+        assert first["messages"] == [rows[1]]
+        assert first["next_offset"] == 1 and first["brief"] == "Shared"
+        assert read(topic="simulate", offset=1)["messages"] == [rows[3]]
+        with pytest.raises(ValueError):
+            read(topic="files")

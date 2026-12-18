@@ -30,7 +30,14 @@ struct CADChatPane: View {
     var tools: ChatWorkspace? = nil
     private var compact: Bool { tools != nil && !firstMessage }
     @State private var settings = false
-    @State private var fullThread = false
+    private enum Filter { case topic, version, project }
+    @State private var filter: Filter = .topic
+    @State private var showGuide = true
+    private var fullThread: Bool { filter == .project }
+    private var here: Bool { placementMode || chat.turnTopic == chat.topic }
+    private var intake: Bool { placementMode || ["design", "environment", "options"].contains(chat.topic) }
+    private var showDecision: Bool { intake || here || fullThread }
+    private var guideVisible: Bool { showGuide && tools?.guide != nil }
 
     private var scope: String? {
         guard let tools, tools.versions.count > 1, let visibleRun,
@@ -39,10 +46,16 @@ struct CADChatPane: View {
     }
 
     private var thread: [ChatEntry] {
-        guard let scope, !fullThread else {return ChatEntry.thread(chat.history.messages,activity)}
-        return ChatEntry.thread(chat.history.messages.filter { $0.cadRun == scope },
-                                activity.filter { $0.run == scope })
+        if placementMode || fullThread { return ChatEntry.thread(chat.history.messages, activity) }
+        let version = filter == .version ? scope : nil
+        return ChatEntry.thread(chat.history.messages.filter {
+            $0.topicID == chat.topic && (version == nil || $0.cadRun == version)
+        }, activity.filter { row in
+            let destination = WorkspacePanel.threads.first { $0.workflow != nil && $0.workflow == row.destination }
+            return (destination ?? .design) == chat.currentTopic && (version == nil || row.run == version)
+        })
     }
+
     private func versionTag(_ run:String?) -> String? {
         guard let run,let i = tools?.versions.firstIndex(where:{$0.id == run}) else {return nil}
         return "V\(i+1)"
@@ -62,8 +75,19 @@ struct CADChatPane: View {
     private let docx = UTType(filenameExtension: "docx") ?? .data
 
     private var transcript: String {
-        let text = chat.history.transcript
-        guard let error = chat.error else { return text }
+        if placementMode { return chat.history.transcript }
+        var entries = thread.map { row -> String in
+            switch row {
+            case .local(let message):
+                let label = fullThread ? WorkspacePanel.topic(message.topicID).threadTitle + " · " : ""
+                return label + message.author + "\n" + message.text
+            case .activity(let event):
+                return "Project update\n" + event.text
+            }
+        }
+        if showDecision, let question = chat.history.questionText { entries.append("Design questions\n" + question) }
+        let text = entries.joined(separator: "\n\n")
+        guard here, let error = chat.error else { return text }
         return text + (text.isEmpty ? "" : "\n\n") + "Error\n" + error
     }
 
@@ -83,6 +107,8 @@ struct CADChatPane: View {
 
     private func send() {
         guard canSend else { return }
+        if !queueing { showGuide = false }
+        if filter == .version && scope == nil { filter = .topic }
         chat.send(provider: provider, model: selectedModel, viewing: sameProjectSelection ? visibleRun : nil,
                   selected: sameProjectSelection ? part : nil,
                   edge: sameProjectSelection ? edge : nil)
@@ -154,66 +180,46 @@ struct CADChatPane: View {
     private var conversation:some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if let tools, !tools.versions.isEmpty || tools.simulate != nil || tools.make != nil {
-                ChatWorkspaceBar(tools: tools, visible: visibleRun, options: {openProjectSection(.concepts)})
-            } else if !placementMode && (environment != nil || compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
-                HStack {
-                    if let environment {
-                        Button("Environment",systemImage:"map",action:environment)
-                    }
-                    if let compareLayouts {
-                        Button("View comparison", systemImage:"rectangle.split.2x1", action:compareLayouts)
-                            .buttonStyle(.borderedProminent).accessibilityIdentifier("compare-layouts")
-                    }
-                    if compareLayouts == nil, ChatDecisions(chat.history,workflow.document) != nil {
-                        Button("Options",systemImage:"square.on.square") {openProjectSection(.concepts)}
-                    } else if compareLayouts == nil, chat.history.options.isEmpty, let count = workflow.document.review?.concepts.count, count > 0 {
-                        Button("Options (\(count))",systemImage:"square.on.square") {
-                            openProjectSection(.concepts)
-                        }
-                    }
-                }.controlSize(.small).padding(.horizontal,10).padding(.bottom,6)
-            }
-            if let tag = versionTag(scope) {
-                HStack {
-                    Label(fullThread ? "All project messages" : tag + " messages", systemImage:"bubble.left")
-                    Spacer()
-                    Button(fullThread ? "Only "+tag : "All messages") { fullThread.toggle() }
-                        .buttonStyle(.link)
-                }.font(.caption).padding(.horizontal,12).padding(.bottom,7)
+            if let tools {
+                if tools.versions.count > 1 { ChatWorkspaceBar(tools: tools, visible: visibleRun) }
+                topicControls(tools)
             }
             Divider()
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 11) {
-                        if activity.isEmpty && chat.history.messages.isEmpty && chat.history.options.isEmpty &&
-                           !chat.running && chat.error == nil {
-                            Text(placementMode
-                                 ? "Ask about this STEP file or select a part to inspect it. Use Move to preview and check placement changes."
-                                 : "What should your design accomplish? Use Edit goals to rank priorities, or describe the change here.")
+                        if placementMode && thread.isEmpty && !chat.running && chat.error == nil {
+                            Text("Ask about this STEP file or select a part to inspect it. Use Move to preview and check placement changes.")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
-                        if scope != nil && !fullThread && thread.isEmpty {
-                            Text("No messages linked to this version. Open All messages to see the original project conversation.")
-                                .font(.callout).foregroundStyle(.secondary)
+                        if !placementMode, thread.isEmpty, !guideVisible, !chat.running || !here {
+                            Text(filter == .version ? "No messages here for this version. Choose This thread to see all versions." : chat.currentTopic.conversationHint)
+                                .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                         }
                         ForEach(thread) { row in
                             threadRow(row)
                         }
-                        if !reviewingHistory, let studies=chat.history.flowStudies, !studies.isEmpty {
+                        if let updates = tools?.updates, !updates.isEmpty {
+                            DisclosureGroup("Project updates (\(updates.count))") {
+                                ForEach(updates.indices, id: \.self) { i in
+                                    Text(updates[i]).frame(maxWidth:.infinity,alignment:.leading).textSelection(.enabled)
+                                }
+                            }.font(.callout).foregroundStyle(.secondary).id(chat.topic)
+                        }
+                        if intake, !reviewingHistory, let studies=chat.history.flowStudies, !studies.isEmpty {
                             GoalStudyCard(studies: studies, base: chat.history.revision, select: select, ask: { text in
                                 _ = chat.goalTurn(.compare,text:text,provider:provider,model:selectedModel,viewing:sameProjectSelection ? visibleRun:nil)
                             })
                         }
-                        if !reviewingHistory, let question = chat.history.questions?.first, chat.intakeTask == nil {
+                        if showDecision, !reviewingHistory, let question = chat.history.questions?.first, chat.intakeTask == nil {
                             if chat.running {
                                 Label("Open decision · " + question.prompt, systemImage: "questionmark.circle")
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             } else { questionCard(question).id("open-decision") }
                         }
-                        if let guide = tools?.guide {
+                        if guideVisible, let guide = tools?.guide {
                             guide.id("inline-guide")
-                        } else if !chat.history.options.isEmpty && !reviewingHistory {
+                        } else if intake && chat.topic != "environment" && !chat.history.options.isEmpty && !reviewingHistory {
                             if tools == nil {
                                 Button("Open Options",systemImage:"square.on.square") {openProjectSection(.concepts)}.buttonStyle(.link)
                             }
@@ -222,7 +228,7 @@ struct CADChatPane: View {
                                 optionApproval(option)
                             }
                         }
-                        if let error = chat.error {
+                        if let error = chat.error, here {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(alignment: .top) {
                                     Image(systemName: "exclamationmark.circle")
@@ -254,21 +260,30 @@ struct CADChatPane: View {
                     reader.scrollTo("chat-end", anchor: .bottom)
                 }
                 .onChange(of: visibleRun) { _, _ in
-                    fullThread = false
+                    if scope == nil && filter == .version { filter = .topic }
                     followLatest = true
                     DispatchQueue.main.async { reader.scrollTo("chat-end",anchor:.bottom) }
                 }
-                .onChange(of: fullThread) { _, _ in reader.scrollTo("chat-end",anchor:.bottom) }
-                .onChange(of: tools?.guide != nil) { _, open in
+                .onChange(of: chat.topic) { _, _ in
+                    filter = .topic
+                    showGuide = !chat.history.messages.contains { $0.topicID == "make" }
+                    followLatest = true
+                    DispatchQueue.main.async { reader.scrollTo("chat-end",anchor:.bottom) }
+                }
+                .onChange(of: filter) { _, _ in reader.scrollTo("chat-end",anchor:.bottom) }
+                .onChange(of: tools?.detail != nil) { _, open in
+                    if !open && chat.topic == "make" { showGuide = true }
+                }
+                .onChange(of: guideVisible) { _, open in
                     if open || followLatest { followLatest = true; reader.scrollTo("chat-end",anchor:.bottom) }
                 }
                 .onChange(of: chat.running) { _, running in
-                    guard followLatest else {return}
-                    if !running && chat.history.questions?.first != nil {
+                    guard followLatest, here else {return}
+                    if !running && showDecision && chat.history.questions?.first != nil {
                         DispatchQueue.main.async { reader.scrollTo("open-decision", anchor: .center) }
                     } else { reader.scrollTo("chat-end", anchor: .bottom) }
                 }
-                .onChange(of: chat.history.key) { _, _ in followLatest = true; reader.scrollTo("chat-end") }
+                .onChange(of: chat.history.key) { _, _ in filter = .topic; showGuide = true; followLatest = true; reader.scrollTo("chat-end") }
                 .onChange(of: chat.history.messages.last?.text) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
                 .onChange(of: activity.count) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
                 .onChange(of: chat.history.options.count) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
@@ -278,14 +293,18 @@ struct CADChatPane: View {
                 }
                 .onChange(of: chat.history.questionText) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
             }
-            if !placementMode,!reviewingHistory,!chat.noSelection,workflow.key == chat.history.key,
+            if intake,!placementMode,!reviewingHistory,!chat.noSelection,workflow.key == chat.history.key,
                tools?.guide == nil, !compact || chat.history.options.isEmpty {
                 ChatGuide(chat:chat,agent:provider == .codex && chat.history.mode == .agent,doc:workflow.document,visibleRun:visibleRun,inDesign:inDesign,
                           enabled:!queueing && !workflow.busy && chat.draft.isEmpty && canStartTurn,
                           advance:advance,open:openProjectSection,view:select)
             }
             if !chat.history.queue.isEmpty { ChatQueueBar(chat: chat) }
-            if let run = chat.progress.activity, !chat.noSelection, !reviewingHistory {
+            if !here, chat.running || chat.error != nil, let tools {
+                let source = WorkspacePanel.topic(chat.turnTopic)
+                Button((chat.running ? "Working in " : "Check ") + source.threadTitle, systemImage: "arrow.up.left") { tools.openTopic(source) }
+                    .buttonStyle(.link).padding(.horizontal,12).padding(.vertical,6)
+            } else if here, let run = chat.progress.activity, !chat.noSelection, !reviewingHistory {
                 ChatActivityView(activity: run, live: chat.running, stopping: chat.status == "Stopping")
                     .id(run.started)
             } else if chat.running {
@@ -300,7 +319,12 @@ struct CADChatPane: View {
     private func threadRow(_ row: ChatEntry) -> some View {
         switch row {
         case .local(let message):
-            if let tag = versionTag(message.cadRun), fullThread || message.visual != nil || message.manufacturing != nil {
+            if fullThread {
+                let source = WorkspacePanel.topic(message.topicID)
+                Button(source.threadTitle, systemImage: source.icon) { filter = .topic; tools?.openTopic(source) }
+                    .font(.caption).buttonStyle(.link)
+            }
+            if let tag = versionTag(message.cadRun), fullThread || message.role == "user" || message.visual != nil || message.manufacturing != nil {
                 Text(tag).font(.caption.bold()).foregroundStyle(OutpacePalette.teal)
             }
             if let step = message.iteration {
@@ -349,10 +373,37 @@ struct CADChatPane: View {
         !reviewingHistory && active?.projectID == chat.history.project && active?.branch == chat.history.key.branch
     }
 
+    @ViewBuilder private func topicControls(_ tools: ChatWorkspace) -> some View {
+        HStack(spacing: 8) {
+            Button(tools.detail == nil ? chat.currentTopic.toolTitle : "Hide tools",
+                   systemImage: tools.detail == nil ? "slider.horizontal.2.square" : "chevron.up",
+                   action: tools.toggleDetail)
+                .accessibilityIdentifier("thread-tools")
+            if tools.guide != nil {
+                Button(guideVisible ? "Hide guide" : "Build guide", systemImage:"hammer") { showGuide.toggle() }
+                    .accessibilityIdentifier("chat-make")
+            }
+            Spacer(minLength: 0)
+            Menu {
+                Button("This thread") { filter = .topic }
+                if let tag = versionTag(scope) { Button("This thread · " + tag) { filter = .version } }
+                Button("All messages") { filter = .project }
+            } label: {
+                Text(fullThread ? "All messages" : filter == .version ? (versionTag(scope) ?? "This thread") : "This thread")
+            }.fixedSize().accessibilityIdentifier("thread-filter")
+        }.controlSize(.small).padding(.horizontal,10).padding(.bottom,7)
+        if let detail = tools.detail {
+            Divider()
+            detail.frame(minHeight: 120, idealHeight: 235, maxHeight: 285)
+                .background(OutpacePalette.surface).id(chat.topic)
+        }
+    }
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text(placementMode ? "STEP Chat" : "CAD Chat").font(.headline)
+                Text(placementMode ? "STEP Chat" : firstMessage ? "CAD Chat" : chat.currentTopic.threadTitle)
+                    .font(.headline).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer()
                 if compact {
                     Button { settings.toggle() } label: {
@@ -371,6 +422,10 @@ struct CADChatPane: View {
                 } else { Text(provider.title).font(.caption).foregroundStyle(.secondary) }
                 Menu {
                     Button("Copy chat") { putOnClipboard(transcript) }.disabled(transcript.isEmpty)
+                    if !fullThread && !placementMode {
+                        Button("Copy all project messages") { putOnClipboard(chat.history.transcript) }
+                            .disabled(chat.history.messages.isEmpty)
+                    }
                     Button("Select chat text…") { showTranscript = true }.disabled(transcript.isEmpty)
                     if chat.history.traceID != nil { Button("Show trace") { chat.showTrace() } }
                     if CADChatProvider.available.count > 1 {
@@ -549,11 +604,12 @@ struct CADChatPane: View {
             Text(chat.draft.utf8.count > 4000 ? "Message too long. Limit 4,000 UTF-8 bytes." : queueing ? "Queued messages use the next available design and share context with OpenAI." : "Send shares relevant chat, references and CAD context with OpenAI.")
                 .font(.caption).foregroundStyle(.secondary)
             CADPromptInput(text: $chat.draft, submit: send, focusOnOpen:firstMessage || wide)
+                .id(chat.topic)
                 .frame(height: firstMessage || chat.draft.contains("\n") || chat.draft.count>140 ? 108:64)
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Describe a design, change, or project update")
+                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Message " + chat.currentTopic.threadTitle + "…")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }

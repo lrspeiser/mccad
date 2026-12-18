@@ -59,7 +59,7 @@ async def run(args):
         )
         if args.tools:
             # Exercise both focused sheets on the offscreen 1420 x 925 host.
-            for name, x, inset, y in (("goals", 565, 110, 41), ("step", 796, 84, 23)):
+            for name, x, inset, y in (("goals", 647, 110, 41), ("step", 878, 84, 23)):
                 await call("user_click", x=x, y=690)
                 await asyncio.sleep(1)
                 sheet = await call("user_view", capture=name)
@@ -72,13 +72,24 @@ async def run(args):
                 assert back["draftBytes"] == ready["draftBytes"] and not back["messages"]
                 print("Returned from", name, "with unsent draft", flush=True)
             if not args.send:
-                await call("user_click", x=250, y=28)
+                await call("user_click", x=72, y=85)
                 files = await call("user_view", capture="draft-files")
                 assert files["panel"] == "files" and files["draftBytes"] == ready["draftBytes"]
-                await call("user_click", x=250, y=28)
+                await call("user_click", x=70, y=167)
                 back = await call("user_view", capture="draft-back")
-                assert back.get("panel") is None and back["draftBytes"] == ready["draftBytes"]
-                print("Verified draft through Files and back", flush=True)
+                assert back.get("panel") == "design" and back["draftBytes"] == ready["draftBytes"]
+                await call("user_click", x=70, y=290)
+                empty = await call("user_view", capture="empty-simulation")
+                assert empty["topic"] == "simulate" and empty["draftBytes"] == 0
+                await call("user_type", text="Try two loads")
+                await call("user_click", x=70, y=167)
+                back = await call("user_view")
+                assert back["topic"] == "design" and back["draftBytes"] == ready["draftBytes"]
+                await call("user_click", x=70, y=290)
+                restored = await call("user_view", capture="simulation-draft")
+                assert restored["topic"] == "simulate" and restored["draftBytes"] == 13
+                assert not restored["running"] and not restored["messages"]
+                print("Verified independent drafts through Files and thread switches", flush=True)
         if not args.send:
             return
         start = time.monotonic()

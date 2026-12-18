@@ -1,6 +1,6 @@
 # One project, one canvas in Outpace
 
-The header shows Outpace's version and build, the current file name and a short identifier. Click **Files & tools** to show the file list. Choose **Chat + CAD** to return. See the [navigation guide](outpace-navigation.md). A teal highlight marks the open file. Files with the same name have distinct identifiers.
+The header shows Outpace's version and build, the current file name and a short identifier. Click **Files** for the project list. Click any project thread to return to chat. See the [navigation guide](outpace-navigation.md). A teal highlight marks the open file. Files with the same name have distinct identifiers.
 
 - **Files → New** (⌘N) opens an empty **New Design** with its own chat. Use the sidebar to move between activities without changing projects. Click a section again to collapse it.
 - **Open CAD…** (⌘O) opens editable projects or imports STEP and STP files. Each STEP has its own saved placement and conversation. Select a part and ask **STEP Chat** for its name, instance ID or dimensions. Chat sees the saved revision and axis-aligned bounds. Pending offsets are separate from saved bounds. Use **Move** and **Check & apply** for placement edits. For a standalone review, choose **… → Review STEP without placement…**.

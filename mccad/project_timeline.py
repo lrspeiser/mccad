@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .api import outputs
 from .design_workflow import WorkflowProject, workflow_read
-from .project_chat import ProjectChatRead, saved_project_chat
+from .project_chat import ProjectChatLocation, saved_project_chat
 from .project_history import RevisionList, history
 from .revisions import Missing
 
@@ -14,7 +14,7 @@ RUN = re.compile(r"[0-9a-f]{32}")
 VIEW_FILES = {"robot.glb", "assembly.glb", "single.glb", "original.glb"}
 
 
-class ProjectTimeline(ProjectChatRead):
+class ProjectTimeline(ProjectChatLocation):
     """Read a page of project history, most recent steps first."""
 
 

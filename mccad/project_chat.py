@@ -1,6 +1,7 @@
 """Read local Mac project conversations without driving the window."""
 
 import json
+from typing import Literal
 
 from pydantic import Field
 
@@ -8,15 +9,31 @@ from .api import outputs
 from .revisions import Branch, Project
 from .validation import Strict
 
+DiscussionTopic = Literal[
+    "design",
+    "environment",
+    "options",
+    "simulate",
+    "checks",
+    "electrical",
+    "parts",
+    "make",
+    "history",
+]
+
 
 class ProjectChatList(Strict):
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=25, ge=1, le=100)
 
 
-class ProjectChatRead(ProjectChatList):
+class ProjectChatLocation(ProjectChatList):
     project: Project
     branch: Branch = "main"
+
+
+class ProjectChatRead(ProjectChatLocation):
+    topic: DiscussionTopic | None = None
 
 
 def read_saved(path):
@@ -65,7 +82,7 @@ def list_project_chats(request: ProjectChatList):
     }
 
 
-def saved_project_chat(request: ProjectChatRead):
+def saved_project_chat(request: ProjectChatLocation):
     path = conversation_folder() / request.project / f"{request.branch}.json"
     chat = read_saved(path)
     if chat is None:
@@ -87,7 +104,10 @@ def read_project_chat(request: ProjectChatRead):
             "branch": request.branch,
             "messages": [],
         }
-    messages, next_offset = paged(chat.get("messages", []), request)
+    rows = chat.get("messages", [])
+    if request.topic:
+        rows = [row for row in rows if (row.get("topic") or "design") == request.topic]
+    messages, next_offset = paged(rows, request)
     return {
         "found": True,
         "project": request.project,

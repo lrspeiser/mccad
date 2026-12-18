@@ -1092,7 +1092,7 @@ def project_chat_list(request: ProjectChatList) -> dict[str, object]:
 
 @server.tool()
 def project_chat_read(request: ProjectChatRead) -> dict[str, object]:
-    """Read the local project's saved chat, brief, questions and CAD checkpoints."""
+    """Read saved messages, optionally filtered by topic, with the shared brief and CAD checkpoints."""
     return read_project_chat(request)
 
 

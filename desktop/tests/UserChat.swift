@@ -257,6 +257,9 @@ import WebKit
                 result["composerFocused"]=win.firstResponder === field
                 result["draftBytes"]=field.string.utf8.count
             }
+            result["versions"]=ChatWorkspace.versions(workspace.sketchReview?.options ?? [], key:chat.history.key).count
+            result["topic"]=chat.topic
+            result["topicMessages"]=chat.history.messages.filter { $0.topicID == chat.topic }.count
             result["mode"]=chat.history.mode.rawValue
             result["linked"]=chat.history.agentLink != nil
             result["visuals"]=chat.history.messages.filter{$0.visual != nil}.count

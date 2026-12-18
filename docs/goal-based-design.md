@@ -1,6 +1,6 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to start in CAD Chat. Describe the product in one message or use **Rank goals**. [Files & tools](outpace-navigation.md) opens the project list. Existing projects keep their conversations. Imported assemblies have their own placement tools. Model turns use the selected account.
+Choose **File → New Design** or press **⌘N** to start in CAD Chat. Describe the product in one message or use **Rank goals**. [Files](outpace-navigation.md) opens the project list. Existing projects keep their conversations. Imported assemblies have their own placement tools. Model turns use the selected account.
 
 ## 1. Decide what success means
 

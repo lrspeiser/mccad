@@ -12,6 +12,9 @@ struct CADChatMessage: Codable, Identifiable {
     var visual: String?
     var manufacturing: ManufacturingReceipt?
     var cadRun: String?
+    var topic: String?
+    // Older builds recorded a single conversation. Keep it intact in Design.
+    var topicID: String { topic ?? "design" }
     var progressUpdate: Bool?
     var isUpdate: Bool { progressUpdate == true }
     // Progress belongs to the transcript, not the dialogue used to infer a decision.
@@ -20,7 +23,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, progressUpdate, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, topic, progressUpdate, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -155,6 +158,8 @@ struct QueuedPrompt: Codable, Identifiable {
     let text: String
     let provider: String
     let model: String
+    var topic: String?
+    var topicID: String { topic ?? "design" }
 }
 
 enum ConversationMode: String, Codable {
@@ -223,6 +228,22 @@ struct CADChatHistory: Codable {
     var questionAnswers: [Int: CADQuestionAnswer]?
     var brief: String?
     var composerText: String?
+    var topicDrafts: [String:String]?
+    var lastTopic: String?
+
+    func draft(in topic: String) -> String {
+        (topic == "design" ? composerText : topicDrafts?[topic]) ?? ""
+    }
+
+    mutating func saveDraft(_ text: String, in topic: String) {
+        let value = text.isEmpty ? nil : text
+        if topic == "design" { composerText = value }
+        else {
+            var drafts = topicDrafts ?? [:]
+            drafts[topic] = value
+            topicDrafts = drafts.isEmpty ? nil : drafts
+        }
+    }
 
     // Match both ways. Never infer an answer from card order or a single shared keyword.
     func conceptAnswers(in doc: WorkflowDocument) -> [String:String]? {
@@ -347,6 +368,25 @@ final class CADChatState: ObservableObject {
     @Published private(set) var planAccount: CADChatPlanAccount?
     @Published var planModel = ""
     @Published var draft = ""
+    @Published private(set) var topic = "design"
+    private(set) var turnTopic = "design"
+
+    // Files is a temporary project picker. It must not change the destination of a draft.
+    func selectTopic(_ panel: WorkspacePanel?) {
+        let next = panel ?? .design
+        guard next != .files, !noSelection, topic != next.id else { return }
+        history.saveDraft(draft, in: topic)
+        topic = next.id
+        history.lastTopic = topic
+        draft = history.draft(in: topic)
+        persist()
+    }
+
+    var currentTopic: WorkspacePanel { WorkspacePanel.topic(topic) }
+
+    func hasDraft(in panel: WorkspacePanel) -> Bool {
+        !(topic == panel.id ? draft : history.draft(in: panel.id)).isEmpty
+    }
     @Published var placement: JSONObject?
     var canvasContext: ((CADProjectKey) -> JSONObject?)?
 
@@ -364,7 +404,9 @@ final class CADChatState: ObservableObject {
         let active = closed ? nil : library.active
         history = active ?? CADChatHistory(isDraft: true)
         projects = library.projects
-        draft = history.composerText ?? ""
+        topic = WorkspacePanel.topic(history.lastTopic).id
+        turnTopic = history.messages.last?.topicID ?? "design"
+        draft = history.draft(in: topic)
         noSelection = closed
         // Migrate the last conversation from older versions and register an empty new workspace.
         persist()
@@ -443,7 +485,7 @@ final class CADChatState: ObservableObject {
         openProject(history.key, revision: revision)
         if history.isDraft == true || history.title == nil { history.title = label }
         history.isDraft = false
-        history.messages.append(CADChatMessage(role: "assistant", text: detail))
+        history.messages.append(CADChatMessage(role: "assistant", text: detail, topic: topic))
         persist()
     }
 
@@ -457,7 +499,9 @@ final class CADChatState: ObservableObject {
         history = saved
         progress = ChatTurnProgress()
         queuePaused = true
-        draft = saved.composerText ?? ""
+        topic = WorkspacePanel.topic(saved.lastTopic).id
+        turnTopic = saved.messages.last?.topicID ?? "design"
+        draft = saved.draft(in: topic)
         presentation = nil
         error = nil
     }
@@ -625,7 +669,7 @@ final class CADChatState: ObservableObject {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.utf8.count <= 4000 else { return }
         if history.queue.isEmpty { queuePaused = !running || stopRequested }
-        history.pending = history.queue + [QueuedPrompt(text: text, provider: provider.rawValue, model: model)]
+        history.pending = history.queue + [QueuedPrompt(text: text, provider: provider.rawValue, model: model, topic: topic)]
         draft = ""
         if !persist() { queuePaused = true }
     }
@@ -633,7 +677,7 @@ final class CADChatState: ObservableObject {
     func removeQueued(_ id: UUID, edit: Bool = false) {
         guard let row = history.queue.first(where: { $0.id == id }) else { return }
         if edit {
-            guard draft.isEmpty else { return }
+            guard draft.isEmpty, row.topicID == topic else { return }
             draft = row.text
         }
         history.pending = history.queue.filter { $0.id != id }
@@ -659,7 +703,7 @@ final class CADChatState: ObservableObject {
         // Resolve the new candidate after the preceding turn. Never re-use a transient part pick.
         let prior = history.pending
         history.pending = Array(history.queue.dropFirst())
-        send(row.text, provider: provider, model: row.model, clearDraft: false, viewing: history.viewedRun)
+        send(row.text, provider: provider, model: row.model, clearDraft: false, viewing: history.viewedRun, queuedTopic: row.topicID)
         if !running {
             history.pending = prior
             queuePaused = true
@@ -671,7 +715,7 @@ final class CADChatState: ObservableObject {
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
                       viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
                       answering: Bool = false, newSketch: String? = nil, goalTask: GoalTask? = nil,
-                      advance: IntakeTask? = nil, review: WorkflowDocument? = nil) {
+                      advance: IntakeTask? = nil, review: WorkflowDocument? = nil, queuedTopic: String? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
@@ -682,6 +726,8 @@ final class CADChatState: ObservableObject {
 
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
+        let origin = queuedTopic ?? topic
+        if placement == nil { context["discussion_topic"] = origin }
         if let goals=history.goalBrief, placement==nil {context["design_goals"]=goals.packet}
         // Dedicated review actions retain their scoped tools. Free chat is never
         // redirected into a questionnaire just because a brief was saved.
@@ -717,9 +763,10 @@ final class CADChatState: ObservableObject {
         }
         var messages = history.messages
         if answering, let questionText = history.questionText {
-            messages.append(CADChatMessage(role: "assistant", text: questionText, decision: history.questions?.first))
+            messages.append(CADChatMessage(role: "assistant", text: questionText, decision: history.questions?.first, topic: origin))
         }
-        let recent = messages.filter(\.isDialogue).suffix(advance == nil ? 6 : 8).map {
+        // Keep the shared brief and project agent, but resolve short follow-ups in this topic.
+        let recent = messages.filter { $0.isDialogue && $0.topicID == origin }.suffix(advance == nil ? 6 : 8).map {
             ["role": $0.role, "content": String($0.text.prefix(800))]
         }
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
@@ -741,6 +788,7 @@ final class CADChatState: ObservableObject {
         }
         guard launch(packet, stoppable: true, initialStatus: "Starting " + provider.title) else { return }
 
+        turnTopic = origin
         turnStart = history.messages.count
         turnRun = viewing
         if let chosen = context["chosen_concept"] as? String {
@@ -750,7 +798,7 @@ final class CADChatState: ObservableObject {
         if !history.options.isEmpty && history.optionsTurn == nil { history.optionsTurn = history.turn }
         history.turn = turn
         if let newSketch { history.sketch = newSketch }
-        messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch, intake:advance?.rawValue, cadRun:viewing))
+        messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch, intake:advance?.rawValue, cadRun:viewing, topic:origin))
         history.messages = messages
         if clearDraft { draft = "" }
         persist()
@@ -890,7 +938,7 @@ final class CADChatState: ObservableObject {
         guard !noSelection else { return true }
         do {
             var snapshot = history
-            snapshot.composerText = draft.isEmpty ? nil : draft
+            snapshot.saveDraft(draft, in: topic)
             try library.save(snapshot)
             if FileManager.default.fileExists(atPath: closedMarker.path) {
                 try FileManager.default.removeItem(at: closedMarker)
@@ -940,6 +988,7 @@ final class CADChatState: ObservableObject {
             self.error = error.localizedDescription
             return false
         }
+        turnTopic = topic
         process = child
         progress = ChatTurnProgress()
         receivedDone = false
@@ -975,7 +1024,7 @@ final class CADChatState: ObservableObject {
                 self.status = nil
                 if self.stopRequested {
                     let detail = self.progress.savedBrief ? " The brief was saved." : ""
-                    self.history.messages.append(CADChatMessage(role: "assistant", text: "Stopped." + detail))
+                    self.history.messages.append(CADChatMessage(role: "assistant", text: "Stopped." + detail, topic:self.turnTopic))
                 } else if self.error == nil && (!self.receivedDone || child.terminationReason != .exit || child.terminationStatus != 0) {
                     self.error = "Outpace stopped before finishing. Open Show trace for details."
                 }
@@ -1055,13 +1104,13 @@ final class CADChatState: ObservableObject {
                let receipt = try? JSONDecoder().decode(ManufacturingReceipt.self, from:data),
                receipt.run == turnRun, !receipt.files.isEmpty {
                 history.messages.append(CADChatMessage(role:"assistant",text:receipt.label+" · "+receipt.process+" files",
-                                                       manufacturing:receipt,cadRun:receipt.run))
+                                                       manufacturing:receipt,cadRun:receipt.run,topic:turnTopic))
                 persist()
             }
         case "agent_visual":
             if let html=message["html"] as? String, html.utf8.count<=65536,
                let title=message["title"] as? String, !title.isEmpty {
-                history.messages.append(CADChatMessage(role:"assistant",text:title,visual:html,cadRun:turnRun))
+                history.messages.append(CADChatMessage(role:"assistant",text:title,visual:html,cadRun:turnRun,topic:turnTopic))
                 persist()
             }
         case "attached":
@@ -1075,7 +1124,7 @@ final class CADChatState: ObservableObject {
         case "agent_update":
             guard !stopRequested, let text = message["text"] as? String,
                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, progressUpdate: true))
+            history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, topic: turnTopic, progressUpdate: true))
             persist()
         case "status":
             if !stopRequested { status = message["text"] as? String }
@@ -1099,10 +1148,10 @@ final class CADChatState: ObservableObject {
         case "delta":
             guard let text = message["text"] as? String else { return }
             if let last = history.messages.indices.last, history.messages[last].role == "assistant",
-               !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil {
+               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil {
                 history.messages[last].text += text
             } else {
-                history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun))
+                history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, topic: turnTopic))
             }
             if Date.timeIntervalSinceReferenceDate - lastSaved > 0.5 { persist() }
         case "auth_url":
@@ -1149,7 +1198,7 @@ final class CADChatState: ObservableObject {
                   !history.messages.contains(where: { $0.iteration?.id == step.id })
             else { return }
             history.messages.append(CADChatMessage(role: "assistant", text: step.label + "\n" + step.text,
-                                                  cadRun: turnRun, iteration: step))
+                                                  cadRun: turnRun, topic: turnTopic, iteration: step))
             presentation = CADChatPresentation(id: step.id, iteration: step)
             persist()
         case "option":
@@ -1187,7 +1236,7 @@ final class CADChatState: ObservableObject {
             persist()
         case "published":
             history.needsExport = false
-            history.messages.append(CADChatMessage(role: "assistant", text: "Revision saved with STEP and GLB files."))
+            history.messages.append(CADChatMessage(role: "assistant", text: "Revision saved with STEP and GLB files.", topic: turnTopic))
             if let run = message["run"] as? String {
                 presentation = CADChatPresentation(id: run, iteration: nil)
             }

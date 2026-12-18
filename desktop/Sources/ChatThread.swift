@@ -165,10 +165,11 @@ struct ChatQueueBar: View {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(chat.history.queue) { row in
                             HStack {
-                                Text(row.text).lineLimit(2).help(row.text)
+                                Text(WorkspacePanel.topic(row.topic).threadTitle + " · " + row.text).lineLimit(2).help(row.text)
                                     .textSelection(.enabled)
                                 Spacer()
-                                Button("Edit") { chat.removeQueued(row.id, edit: true) }.disabled(!chat.draft.isEmpty)
+                                Button("Edit") { chat.removeQueued(row.id, edit: true) }.disabled(!chat.draft.isEmpty || row.topicID != chat.topic)
+                                    .help("Edit in the " + WorkspacePanel.topic(row.topic).threadTitle + " thread")
                                 Button("Remove", systemImage: "xmark") { chat.removeQueued(row.id) }
                                     .labelStyle(.iconOnly).help("Remove from queue")
                             }
@@ -176,7 +177,7 @@ struct ChatQueueBar: View {
                     }
                 }.frame(height: min(102, CGFloat(chat.history.queue.count) * 42))
             } else if let next = chat.history.queue.first {
-                Text(next.text).lineLimit(1).foregroundStyle(.secondary).help(next.text)
+                Text(WorkspacePanel.topic(next.topic).threadTitle + " · " + next.text).lineLimit(1).foregroundStyle(.secondary).help(next.text)
             }
         }.font(.caption).controlSize(.small).padding(.horizontal, 12).padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading).background(.quaternary)

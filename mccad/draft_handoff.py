@@ -209,7 +209,9 @@ def publish(key, source, expected_run, expected_version, expected_messages):
                 raise ValueError("A linked model is outside this draft")
             evidence["handle"] = handles[evidence["run"]]
         # Keep messages, never import a live agent session from another workspace.
-        copied = {k: v for k, v in chat.items() if k != "agentLink"}
+        copied = {
+            k: v for k, v in chat.items() if k not in ("agentLink", "composerText", "topicDrafts")
+        }
         save(stage, "chat.json", copied | {"viewedRun": expected_run})
         final_turn = turn_path(folder.name)
         final_turn.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
