@@ -92,6 +92,18 @@ async def user_advance(project: str, version: int, action: Literal["concepts", "
 
 
 @server.tool()
+async def user_design_name(name: str) -> dict:
+    """Type into the empty, focused name field of the new design sheet."""
+    return await packet(design_name=name)
+
+
+@server.tool()
+async def user_copy_transcript() -> dict:
+    """Select all and copy in the native transcript. Return only a private clipboard digest."""
+    return await packet(select_chat=True)
+
+
+@server.tool()
 async def user_pick(x: float, y: float) -> dict:
     """Click the Parts canvas with normalized coordinates from the top left."""
     return await packet(pick_x=x, pick_y=y)

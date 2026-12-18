@@ -1,21 +1,34 @@
 # Getting around Outpace
 
-**Start in CAD Chat.** Press ⌘N and describe what you want to build. The left rail stays visible. Open **Files** to switch projects or select a thread to return to work. Clicking a selected thread again keeps it open.
+Press **⌘N** and describe what you want to build. The sidebar leads into chat. A teal highlight connects the active conversation to its name. **Files** opens the project list.
 
-**Pick a thread.** For example, click **Simulation** to see available motion and discuss a test. Use **Simulation tools** above the messages to see the controls, then **Hide tools** to make room for chat. Each thread remembers its own unsent draft. A pencil marks a draft in another thread. You can keep reading or typing elsewhere while a reply arrives. Click **Working in…** to return to a running request.
+## Work on a subsystem or prototype
 
-**One project, shared context.** The threads share CAD, goals, references and the project's Agent session. Switching threads doesn't send a prompt or start a simulation. Earlier conversations stay together in **Design**. Select **This thread → All messages** for the project conversation, then click a message's topic to return to that thread. The chat menu can copy the visible conversation or all project messages.
+1. Select **Main design** or an existing subsystem. Click **+ Add** beside **Designs**.
+2. Choose **Subsystem**, **Prototype** or **Final version**. Name the new conversation. A subsystem can start with an empty canvas or an editable copy. A final candidate starts from the CAD in view.
+3. Choose **Create**. The new design has its own CAD, drafts and Agent session. A snapshot of the parent's brief provides context. A copied assembly keeps its interfaces. If you selected a part, the new design focuses on that occurrence.
+4. To make a variation of just one subsystem, select it before choosing **+ Add**. You can also click a part and choose **Prototype…** below the canvas.
 
-**Versions.** Choose **Versions** in chat to view another saved CAD preview in the same conversation. **Return to current** leaves a historical preview.
+Each design has a separate entry in Files. Applying a change affects only that design. A final version is an independent candidate for review. It does not automatically merge other branches, copy test results or approve manufacturing. Removing a parent from Files leaves its children accessible.
+
+## Discuss and copy
+
+Open **More topics** under the active design for **Simulation**, **Test results**, **Environment**, **Make** and other tools. Topics appear automatically when they have messages, drafts or new results. Each has its own draft. Click a topic to see its conversation and relevant tools on the left. Topic changes alone never send a message. Older messages with no topic stay in the main conversation.
+
+**Copy thread** copies every message in the current view. Click the text and press **⌘A** then **⌘C**, or drag across messages to select a passage. The small copy icon next to a message copies its full text. Whole-message copies preserve Markdown. Choose **All messages → Copy all** for every topic in the active design. Select a topic on the left to resume typing.
+
+## Inspect CAD
+
+Use **Versions** inside the canvas to view another saved CAD preview. **Return to current** leaves a historical preview. View, drawing, units and inspector controls stay with the model. Click a part to show **Details**, **Move**, **Make or buy** and **Files** below the model. These use the selected occurrence and the visible version. A fixed joint can limit movement. Closing details clears the selection. Imported STEP assemblies have their own placement pane.
 
 | What you want to do | Where to go | MCP panel |
 | --- | --- | --- |
 | Switch project or manage Trash | Files | `files` or `library` |
 | Review use, priorities and limits | Environment | `environment` or `brief` |
 | Compare alternatives | Options → Choose & build CAD, Select design or Open design | `options` |
-| See the design | Design. The workspace … menu also has Design details | `design` |
+| See the design | Main design → Design details | `design` |
 | Play concept motion | Simulation → Simulation tools | `simulate` |
-| Review evidence and open issues | Checks | `checks` |
+| Review evidence and open issues | Test results | `checks` |
 | Inspect wiring and power | Electrical | `electrical` |
 | Compare production routes and cost | Parts | `parts` |
 | Shop, make and assemble | Make → Build guide for a completed preview | `make` |
@@ -24,13 +37,13 @@
 
 **Opening STEP.** ⌘O opens the placement workspace. The workspace … menu also offers a standalone review and a specialized opening inspection. The inspection uses a local copy of the priorities. **Back to CAD Chat** closes the inspection. Creating or approving a repair is a separate decision.
 
-**Using MCP.** Call `workflow_focus` with the active project, branch and panel. Poll the exact command receipt with `viewer_context` until applied or rejected. Export tools report `panel=make` and `details=true`. Use `project_chat_read` with `topic="simulate"` to read only the Simulation thread. Omit `topic` for the full conversation. The topic filter runs before pagination. Before 0.19.54 the name `files` opened Make. Change older integrations that need output files to `exports`. The stored activity type `files` still describes output files. STEP placements have their own panel set and no Environment.
+**Using MCP.** Call `workflow_focus` with the active project, branch and panel. Poll the exact command receipt with `viewer_context` until applied or rejected. Export tools report `panel=make` and `details=true`. Use `project_chat_read` with `topic="simulate"` to read only the Simulation thread. Omit `topic` for the full conversation. The topic filter runs before pagination. For independent designs, `project_chat_read` and `project_chat_list` include an optional `designLink` with the kind, parent project and branch, and the source run when copied. Before 0.19.54 the name `files` opened Make. Change older integrations that need output files to `exports`. The stored activity type `files` still describes output files. STEP placements have their own panel set and no Environment.
 
 ## Design decisions and versions
 
 For a new Agent design with a matched comparison, **Choose & build CAD** sends one request. You can also answer the linked decision in chat. A planning decision can use two distinct `concept_ids` in answer order, suggestion first. They must match the IDs in the saved comparison. An unrelated decision stays open. **Select design** and the MCP command `workflow_focus` only navigate and save the choice.
 
-Checkpoints are intermediate CAD results. Each uses the exact saved pose. The viewer does not interpolate independent positions through a rotation. For motion, use Simulation and check which results are illustrative. The Versions menu lists completed previews. Choose **This thread → This thread · V2** to filter by the version on screen. **All messages** restores the conversation, including any older messages saved without a version link. The underlying project history remains shared.
+Checkpoints are intermediate CAD results. Each uses the exact saved pose. The viewer does not interpolate independent positions through a rotation. For motion, use Simulation and check which results are illustrative. The Versions menu lists completed previews. Check **Only V2 messages** on the left to filter by the version on screen. **All messages** restores the conversation, including any older messages saved without a version link. The underlying project history remains shared.
 
 **Make → Build guide → Start assembly** presents the parts for each step in a separate 3D view. Switch between **Exploded** and **Assembled** and drag to rotate. Use the parts menu to isolate a parts-list entry. The step shows the individual copies it needs, including the quantity for that step. The parts list still covers the full assembly. For older guides with repeated parts, generate an updated guide to identify individual copies. This illustration is for identification. Spacing and separation directions do not establish a valid disassembly path. The original CAD, camera and exports remain unchanged. `viewer_context` reports the assembly step and its occurrence IDs. Open checks appear first, with notes and limits available for review.
 

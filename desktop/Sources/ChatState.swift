@@ -167,6 +167,7 @@ enum ConversationMode: String, Codable {
 }
 
 struct CADChatHistory: Codable {
+    var designLink: DesignLink?
     var conversationMode: ConversationMode?
     var agentLink: String?
     var mode: ConversationMode { conversationMode ?? .agent }
@@ -434,6 +435,32 @@ final class CADChatState: ObservableObject {
         try Data().write(to: closedMarker, options: .atomic)
         noSelection = true
         switchHistory(to: CADChatHistory(isDraft:true))
+    }
+
+    func addDesign(_ kind: DesignLink.Kind, title:String, run:String?, focus:String?, seed:DesignSeed?) throws {
+        guard !running, !noSelection, history.queue.isEmpty, persist() else {
+            throw ReviewError.invalid("Finish pending work before creating another design.")
+        }
+        var child = CADChatHistory()
+        child.designLink = DesignLink(kind:kind, project:history.project, branch:history.key.branch,run:run,focus:focus,parentTitle:history.displayName)
+        child.title = title
+        child.conversationMode = history.mode
+        child.isDraft = false
+        // Inherit context as a snapshot. Avoid copying decisions, chat turns or approvals.
+        let parent = [history.displayName,history.goalBrief?.summary,history.brief,
+                      history.openingRequest].compactMap { $0 }.joined(separator:"\n")
+        child.brief = String(parent.prefix(2400))
+        child.selection = run == nil ? nil : focus
+        if let seed {
+            child.project = seed.project
+            child.options = [seed.option]
+            child.optionsTurn = seed.turn
+            child.viewedRun = seed.option.id
+        }
+        guard library.history(child.key) == nil else { throw ReviewError.invalid("Choose a new thread.") }
+        try library.save(child)
+        switchHistory(to:child)
+        refreshLibrary()
     }
 
     func newChat() {
@@ -777,7 +804,11 @@ final class CADChatState: ObservableObject {
             packet["agent_link"]=history.agentLink
             packet["personal_context"]=UserDefaults.standard.bool(forKey:"outpaceAgentPersonalContext")
         }
-        if let brief = history.brief { packet["brief"] = String(brief.prefix(3000)) }
+        if let link = history.designLink {
+            let focus = link.focus.map { " Focus on occurrence " + $0 + "." } ?? ""
+            let scope = link.kind.label + " · " + history.displayName + "." + focus
+            packet["brief"] = String((scope + " Work only in this independent design. Preserve interfaces with the parent. Parent context at creation:\n" + (history.brief ?? "")).prefix(3000))
+        } else if let brief = history.brief { packet["brief"] = String(brief.prefix(3000)) }
         if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
         if !model.isEmpty { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         if history.applied == nil, let previous = history.proposalTurn {

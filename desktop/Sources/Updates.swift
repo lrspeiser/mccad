@@ -86,9 +86,11 @@ struct OutpaceIdentity: View {
         HStack(spacing: 6) {
             Image(nsImage: NSApplication.shared.applicationIconImage).resizable().scaledToFit()
                 .frame(width:30,height:30).accessibilityHidden(true)
-            Text("Outpace").font(.headline)
-            Text(Self.version).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-                .accessibilityIdentifier("app-version")
+            VStack(alignment:.leading,spacing:1) {
+                Text("Outpace").font(.headline)
+                Text(Self.version).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("app-version")
+            }
             #if canImport(Sparkle)
             if let target = updates.availableVersion {
                 Button(action: updates.check) {

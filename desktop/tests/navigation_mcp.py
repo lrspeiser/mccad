@@ -121,15 +121,34 @@ async def check(app, root, clicks):
 
         await capture("home", None)
         if clicks:
+            home = await call("user_view")
+            assert home["copyCount"] == home["transcriptCount"] > 0
+            if "copyPoint" in home:
+                x, y = home["copyPoint"]
+                single = await call("user_click", x=x, y=y)
+                assert single.get("clipboardBytes", 0) > 0
+            for mode in ("thread", "all"):
+                if mode == "all":
+                    await call("user_click", x=70, y=225)
+                copied = await call("user_copy_transcript")
+                assert copied["allMessages"] == (mode == "all") and copied["selectedLength"] > 0
+                assert copied["copyCount"] == copied["transcriptCount"]
+                if mode == "all":
+                    assert copied["transcriptCount"] >= copied["messages"]
+                header = await call("user_click", x=560, y=25)
+                assert copied["clipboardHash"] == header["clipboardHash"]
+                print("Copy", mode, copied["clipboardBytes"], flush=True)
+            await call("user_click", x=70, y=187)
+            await call("user_click", x=70, y=259)
             # The thread rail never goes away, including when a thread is clicked twice.
             for index, panel in enumerate(rail):
-                y = 85 if index == 0 else 167 + 41 * (index - 1)
+                y = [101, 187, 295, 334, 373, 412, 451, 490, 529, 568][index]
                 await click("rail-" + panel, 70, y, panel)
                 await click("stay-" + panel, 70, y, panel)
                 if index:
-                    y_tools = 135 if first.get("versions", 1) > 1 else 107
-                    await click("tools-" + panel, 1067, y_tools, panel, True)
-                    await click("hide-" + panel, 1067, y_tools, panel)
+                    y_tools = 627
+                    await click("tools-" + panel, 52, y_tools, panel, True)
+                    await click("hide-" + panel, 52, y_tools, panel)
         for name in targets:
             receipt = await call("workflow_focus", **key, panel=name)
             for _ in range(60):

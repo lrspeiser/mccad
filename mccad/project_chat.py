@@ -75,6 +75,7 @@ def list_project_chats(request: ProjectChatList):
                 "branch": key[1],
                 "title": summaries[key].get("title"),
                 "revision": summaries[key].get("revision"),
+                **({"designLink": link} if (link := summaries[key].get("designLink")) else {}),
             }
             for key in items
         ],
@@ -117,7 +118,7 @@ def read_project_chat(request: ProjectChatRead):
         "next_offset": next_offset,
         **{
             key: chat[key]
-            for key in ("title", "revision", "brief", "options", "questions")
+            for key in ("title", "revision", "brief", "options", "questions", "designLink")
             if key in chat
         },
     }

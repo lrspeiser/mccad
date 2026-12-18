@@ -54,6 +54,12 @@ To cover the window a new user sees, use a clean folder and the native composer.
 
 Without **--send**, this captures the empty and filled composer without spending a model turn. Add **--send** in a fresh folder to verify the transition to chat, inspect Environment through **workflow_focus**, and check that exactly one user message reached the Agent thread.
 
+## Check conversations and selections
+
+Use `navigation_mcp.py --clicks` with a private single-preview fixture. It checks the left rail and expanded topics, an individual copy button, native Select All and the thread and project copy actions. The test host uses a private pasteboard. `user_copy_transcript` returns a digest and length.
+
+Click **+ Add** in a project with CAD. Use `user_design_name` to name the subsystem, then click Create. Wait for a new project and verify `designParent`, `sourceRun` and `viewedRun` through `user_view`. Repeat under the subsystem with Prototype. Type a draft, return to Main and open the prototype again. The main run and transcript should be unchanged and the prototype draft should return. These previews rebuild locally and consume no model turns.
+
 ## Check live Agent updates
 
 Prepare a new isolated folder, then run the test below. It uses one real Codex turn and asks for two short updates to make the intermediate states observable. The number and timing of comments in normal chats depend on the model.

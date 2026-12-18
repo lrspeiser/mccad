@@ -65,6 +65,13 @@ final class ReviewScene {
     private var section: SectionPlane?
     var sizeMetres: SIMD3<Float> { total.hi - total.lo }
 
+    // The viewer uses Y-up metres. Report the world-aligned envelope in CAD XYZ.
+    func envelopeMM(_ key:String) -> [Double]? {
+        guard let b=bounds[key] else { return nil }
+        let d = (b.hi-b.lo)*1000
+        return [Double(d.x), Double(d.z), Double(d.y)]
+    }
+
     func centre(of part: String) -> SIMD3<Float>? {
         bounds[part].map { ($0.lo + $0.hi) / 2 }
     }

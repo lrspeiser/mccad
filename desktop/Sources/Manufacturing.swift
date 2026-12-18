@@ -103,6 +103,7 @@ struct ManufacturingChooser: View {
     let step: BuildGuideReport.Step?
     let blocked: String?
     let adapt: (String) -> Void
+    var lockSelection = false
     @State private var chosen: String?
     @State private var method: String?
     @State private var receipt: ManufacturingReceipt?
@@ -122,6 +123,10 @@ struct ManufacturingChooser: View {
     static func title(_ id:String) -> String { methods.first{$0.0 == id}?.1 ?? "Assembly BOM" }
     private var items: [BuildGuideReport.Item] {
         let rows = (step.map {report.stepItems($0)} ?? report.items).filter{$0.id.hasPrefix("part:")}
+        if lockSelection {
+            guard let selection else { return [] }
+            return rows.filter { $0.occurrences.contains(selection) }
+        }
         if step?.print_step == true {
             let make = Set(report.guide?.instructions.filter{$0.route=="make"}.flatMap(\.items) ?? [])
             return rows.filter{make.contains($0.id)}
@@ -177,16 +182,18 @@ struct ManufacturingChooser: View {
             HStack {
                 Label("Part files",systemImage:"cube").fontWeight(.semibold)
                 Spacer()
-                if step == nil {
+                if step == nil && !lockSelection {
                     Button("Assembly BOM ↓") { generate("bom") }.buttonStyle(.link).disabled(working)
                         .accessibilityIdentifier("make-bom")
                 }
             }
             if !items.isEmpty {
-                Menu {
-                    ForEach(items,id:\.id) { item in Button(item.label) { pick(item.id) } }
-                } label: { Text(selected?.label ?? "Pick in CAD or choose a part") }
-                .accessibilityIdentifier("make-part")
+                if !lockSelection {
+                    Menu {
+                        ForEach(items,id:\.id) { item in Button(item.label) { pick(item.id) } }
+                    } label: { Text(selected?.label ?? "Pick in CAD or choose a part") }
+                    .accessibilityIdentifier("make-part")
+                }
                 if let selected {
                     HStack {
                         Menu {
@@ -225,5 +232,36 @@ struct ManufacturingChooser: View {
         }.onChange(of:selection) { _,_ in pick(nil) }
             .onChange(of:[material,finish,tolerance]) { _,_ in clear() }
             .onDisappear { clear() }
+    }
+}
+
+/// Scope exports to the exact run and occurrence, even for repeated components.
+struct SelectedPartFiles: View {
+    let project: CADProjectKey
+    let run, selection: String
+    let blocked: String?
+    let adapt: (String) -> Void
+    @State private var report: BuildGuideReport?
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment:.leading) {
+            if let report {
+                let matches = report.items.filter { $0.id.hasPrefix("part:") && $0.occurrences.contains(selection) }
+                if matches.count == 1 {
+                    ManufacturingChooser(project:project,report:report,selection:selection,step:nil,
+                                         blocked:blocked,adapt:adapt,lockSelection:true)
+                } else { Text("No unique manufacturing part matches this selection.") }
+            } else if let error { Text(error).foregroundStyle(.orange) }
+            else { ProgressView("Looking up part…") }
+        }.frame(maxWidth:.infinity,alignment:.leading)
+            .task(id:run) {
+                do {
+                    let value = try await GoalMCP().buildGuide(project, run:run)
+                    try Task.checkCancellation()
+                    guard value.run == run else { throw ReviewError.invalid("Reopen this CAD result.") }
+                    report = value
+                } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
+            }
     }
 }

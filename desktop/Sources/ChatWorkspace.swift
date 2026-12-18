@@ -7,11 +7,8 @@ struct ChatWorkspace {
     let current: Set<String>
     let canSwitch: Bool
     let switchTo: (ReviewItem) -> Void
-    let guide: AnyView?
-    let detail: AnyView?
-    let updates: [String]
-    let toggleDetail: () -> Void
-    let openTopic: (WorkspacePanel) -> Void
+    let allMessages: Bool
+    let versionOnly: Bool
 
     static func versions(_ items: [ReviewItem], key: CADProjectKey) -> [ReviewItem] {
         items.filter {
@@ -52,6 +49,6 @@ struct ChatWorkspaceBar: View {
                     }
                 }.disabled(!tools.canSwitch).accessibilityIdentifier("chat-cad-versions")
             }
-        }.padding(.horizontal,10).padding(.bottom,7)
+        }
     }
 }

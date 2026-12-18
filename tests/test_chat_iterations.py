@@ -232,3 +232,82 @@ def test_headless_workflow_uses_real_review_routes(monkeypatch, tmp_path):
     save(chat, "main.json", {"project": project, "messages": [{"role": "user", "text": "Move it"}]})
     assert post("/v2/projects/chat/list", {})["projects"][0]["project"] == project
     assert post("/v2/projects/chat/read", {"project": project})["messages"][0]["text"] == "Move it"
+
+
+def test_subsystem_prototype_is_detached_and_can_be_edited(monkeypatch, tmp_path):
+    from mccad.chat_tools import profile
+    from mccad.design_copy import DesignCopy, copy_design
+    from mccad.revisions import Missing, Read, read
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    root = Context(project="main-assembly")
+    folder = turn_path(uuid4().hex)
+    folder.mkdir(parents=True)
+    save(folder, "context.json", root.model_dump())
+
+    async def exercise():
+        _, original = await profile(folder).call_tool(
+            "change_preview",
+            {
+                "label": "Main",
+                "request": {"project": root.project, "key": "first", "source": source(12)},
+            },
+        )
+        request = DesignCopy(
+            project=root.project,
+            branch="main",
+            run=original["id"],
+            revision=original["revision"],
+            title="Grip",
+        )
+        for bad in ({"project": "another"}, {"branch": "earlier"}, {"revision": "0" * 64}):
+            with pytest.raises(ValueError, match="different design"):
+                await copy_design(request.model_copy(update=bad))
+        child = await copy_design(request)
+        prototype = await copy_design(
+            DesignCopy(
+                project=child["project"],
+                branch="main",
+                run=child["option"]["id"],
+                revision=child["option"]["revision"],
+                title="Prototype grip",
+            )
+        )
+        assert len({root.project, child["project"], prototype["project"]}) == 3
+        copy = prototype["option"]
+        ref = Candidate(turn=prototype["turn"], option=copy["id"], revision=copy["revision"])
+        draft = read_candidate(Context(project=prototype["project"]), turn_path, ref)
+        assert draft["metadata"]["title"] == "Prototype grip"
+        assert draft["source"]["graph"]["occurrences"]["carriage"]["origin"][0] == 12
+        _, edited = await profile(turn_path(prototype["turn"])).call_tool(
+            "change_preview",
+            {
+                "label": "Longer travel",
+                "request": {
+                    "project": prototype["project"],
+                    "key": "prototype-edit",
+                    "source": source(18),
+                },
+            },
+        )
+        receipt = json.loads(
+            (turn_path(prototype["turn"]) / f"option-{edited['id']}.json").read_text()
+        )
+        accept(
+            Accept(
+                preview=receipt["handle"], project=prototype["project"], revision=edited["revision"]
+            )
+        )
+        current = read(Read(project=prototype["project"]))
+        assert current["source"]["graph"]["occurrences"]["carriage"]["origin"][0] == 18
+        for project in [root.project, child["project"]]:
+            with pytest.raises(Missing):
+                read(Read(project=project))
+        saved = read_candidate(
+            root,
+            turn_path,
+            Candidate(turn=folder.name, option=original["id"], revision=original["revision"]),
+        )
+        assert saved["source"]["graph"]["occurrences"]["carriage"]["origin"][0] == 12
+
+    asyncio.run(exercise())

@@ -27,6 +27,12 @@ def main():
         from .sharing.service import SharingRequest, project_share
 
         result = project_share(SharingRequest.model_validate(request["sharing"]))
+    elif action == "design_copy":
+        import asyncio
+
+        from .design_copy import DesignCopy, copy_design
+
+        result = asyncio.run(copy_design(DesignCopy.model_validate(request)))
     elif action == "libraries":
         from .viewer import ViewerLibraries, viewer_libraries
 

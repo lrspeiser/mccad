@@ -4,6 +4,7 @@ import AppKit
 import SwiftUI
 import SceneKit
 import WebKit
+import CryptoKit
 
 @main @MainActor enum UserChat {
     static func main() {
@@ -44,12 +45,23 @@ import WebKit
         return nil
     }
 
+    static func transcript(_ root:NSView) -> TranscriptView? {
+        guard !root.isHiddenOrHasHiddenAncestor else { return nil }
+        if let view = root as? TranscriptView { return view }
+        for subview in root.subviews {
+            if let view = transcript(subview) { return view }
+        }
+        return nil
+    }
+
     static var displayed=false
     static var heldWindow:NSWindow?
     static var currentChat:CADChatState?
     static func run() async throws {
         let output=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
         precondition(AppPaths.workspace.standardizedFileURL == output.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
+        OutpaceClipboard.board = .withUniqueName()
+        defer { OutpaceClipboard.board.releaseGlobally() }
         let chat=CADChatState()
         // Catch an off-main restore even on a machine where the SwiftUI redraw
         // fits on the smaller cooperative thread stack.
@@ -102,6 +114,12 @@ import WebKit
                     try await Task.sleep(nanoseconds:700_000_000)
                     if before == chat.history.key {result["rejected"]="New Design did not open"}
                 }
+            }
+            if let name = input["design_name"] as? String {
+                if let field = win.attachedSheet?.firstResponder as? NSTextView, field.isEditable, field.string.isEmpty {
+                    field.insertText(name,replacementRange:NSRange(location:0,length:0))
+                    try await Task.sleep(nanoseconds:250_000_000)
+                } else { result["rejected"] = "Focus the empty design name first" }
             }
             if let typing=input["typing"] as? String {
                 guard !chat.running, chat.draft.isEmpty, chat.history.queue.isEmpty,
@@ -175,7 +193,7 @@ import WebKit
                 if !chat.setMode(mode) {result["rejected"]="Busy or paused chat"}
             } else if let x=input["pick_x"] as? Double, let y=input["pick_y"] as? Double {
                 if let view=partView(host), (0...1).contains(x), (0...1).contains(y),
-                   !chat.running, workspace.panel == .parts, !workspace.drawingMode {
+                   !chat.running, workspace.page == .design, !workspace.drawingMode {
                     let local=NSPoint(x:x*view.bounds.width,y:(view.isFlipped ? y : 1-y)*view.bounds.height)
                     let point=view.convert(local,to:nil)
                     for kind:NSEvent.EventType in [.leftMouseDown,.leftMouseUp] {
@@ -257,6 +275,29 @@ import WebKit
                 result["composerFocused"]=win.firstResponder === field
                 result["draftBytes"]=field.string.utf8.count
             }
+            if let view = transcript(host) {
+                if let copy = input["select_chat"] as? Bool, copy {
+                    guard win.makeFirstResponder(view) else {throw CocoaError(.coderInvalidValue)}
+                    view.selectAll(nil)
+                    view.copy(nil)
+                    result["selectedLength"]=view.selectedRange().length
+                }
+                let visible = view.subviews.filter {
+                    $0.accessibilityIdentifier()=="copy-message" && $0.frame.intersects(view.visibleRect)
+                }
+                if let button = visible.last {
+                    let p = button.convert(NSPoint(x:button.bounds.midX,y:button.bounds.midY),to:host)
+                    result["copyPoint"] = [p.x,host.isFlipped ? p.y : host.bounds.height-p.y]
+                }
+                result["transcriptCount"]=view.rows.count
+                result["copyCount"]=view.subviews.filter{$0.accessibilityIdentifier()=="copy-message"}.count
+            }
+            if let copied = OutpaceClipboard.board.string(forType:.string) {
+                result["clipboardHash"]=SHA256.hash(data:Data(copied.utf8)).map{String(format:"%02x",$0)}.joined()
+                result["clipboardBytes"]=copied.utf8.count
+            }
+            result["allMessages"]=workspace.allMessages
+            result["selectedPart"]=workspace.sketchReview?.part
             result["versions"]=ChatWorkspace.versions(workspace.sketchReview?.options ?? [], key:chat.history.key).count
             result["topic"]=chat.topic
             result["topicMessages"]=chat.history.messages.filter { $0.topicID == chat.topic }.count
@@ -270,6 +311,10 @@ import WebKit
             result["turn"]=chat.history.turn
             result["question"]=chat.history.questionText
             result["messages"]=chat.history.messages.count
+            result["designKind"]=chat.history.designLink?.kind.rawValue
+            result["designParent"]=chat.history.designLink?.project
+            result["sourceRun"]=chat.history.designLink?.run
+            result["viewedRun"]=chat.history.viewedRun
             result["completed"]=chat.progress.completed
             result["activity_steps"]=chat.progress.activity?.count
             result["failed"]=chat.progress.failed

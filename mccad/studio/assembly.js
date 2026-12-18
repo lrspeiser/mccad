@@ -34,7 +34,11 @@ function hostUpdate(fields) {
       ...fields,
     });
 }
-if (window.outpaceHost) document.documentElement.classList.add('hosted');
+if (window.outpaceHost) {
+  document.documentElement.classList.add('hosted');
+  // Keep the same controls, handlers and keyboard shortcuts in the selection pane.
+  $('actions').prepend($('move'), $('clear'));
+}
 let deferredRequest;
 function openOutpaceAssembly(request) {
   if (locked) {
@@ -334,7 +338,7 @@ function draw(idMode = false) {
     if (idMode) tint = [((i + 1) & 255) / 255, (((i + 1) >> 8) & 255) / 255, (((i + 1) >> 16) & 255) / 255];
     else if (hover) tint = selected(r.id, hover) ? gold : r.dim;
     else if (selected(r.id, target)) tint = draft || !choice ? mint : gold;
-    else if (pick && !draft) {
+    else if (pick && !draft && !(window.outpaceHost && choice)) {
       const number = listItems.findIndex((c) => selected(r.id, c.id));
       tint = number >= 0 ? colorsByNumber[number] : hitKeys.has(r.id) ? amber : r.dim;
     }
@@ -475,7 +479,7 @@ function labels() {
     draft ||
     down?.type === 'circle' ||
     down?.type === 'arrow' ||
-    (listItems.length === 1 && choice)
+    ((window.outpaceHost || listItems.length === 1) && choice)
   )
     return '';
   const used = [],
@@ -920,6 +924,12 @@ function refresh() {
   }
   for (const id of ['fit', 'plus', 'minus']) $(id).disabled = !scene || locked;
   $('clear').disabled = !(pick || draft) || blocked;
+  if (window.outpaceHost) {
+    $('move').hidden = !choice || !!draft || busy;
+    $('clear').hidden = !(pick || draft) || busy;
+    $('selectionName').hidden = !choice;
+    $('selectionName').textContent = choice ? choice.name + ' · ' + choice.id : '';
+  }
   $('apply').hidden = !draft || busy;
   $('apply').disabled = blocked;
   $('again').hidden = !draft || busy || !choice;
@@ -966,6 +976,7 @@ function refresh() {
         : pick
           ? hitKeys.size + ' highlighted'
           : 'Revision ' + scene.revision;
+  if (window.outpaceHost && choice && !draft && !busy) $('tag').hidden = true;
   const hints = {
     view: 'Drag to orbit · Shift-drag to pan · Scroll to zoom · Click a part to select',
     pan: 'Drag to pan · Scroll to zoom · Choose View to orbit',

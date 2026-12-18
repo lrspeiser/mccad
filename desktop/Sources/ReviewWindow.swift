@@ -79,9 +79,15 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published private(set) var panel: WorkspacePanel?
     @Published private(set) var details = false
     @Published var inspectingSTEP = false
+    @Published var allMessages = false
+    @Published var versionOnly = false
+    @Published var guideOpen = true
     func navigate(_ destination: WorkspacePanel?, details: Bool = false) {
         // Hide the drawing overlay, but keep its pad when returning to this run.
         if drawingMode { drawingMode = false }
+        allMessages = false
+        if destination != panel { versionOnly = false }
+        if destination == .make { guideOpen = true }
         if page == .design, let chat = sketchChat {
             let current = sketchReview?.active
             if current == nil || (current?.projectID == chat.history.project && current?.branch == chat.history.key.branch) {
@@ -201,7 +207,7 @@ struct ReviewWindow: View {
     @State private var reviewingHistory = false
     @State private var assemblyStep: GuideStepView?
     private var visibleAssemblyStep: GuideStepView? {
-        guard workspace.panel == .make, !workspace.details, !workspace.drawingMode,
+        guard workspace.panel == .make, workspace.guideOpen, !workspace.details, !workspace.drawingMode,
               state.comparison == nil, state.active?.id == assemblyStep?.run else { return nil }
         return assemblyStep
     }
@@ -213,6 +219,10 @@ struct ReviewWindow: View {
     @State private var vendorFit: VendorFitSummary?
     @State private var stepBusy = false
     @State private var showInspector = false
+    @State private var itemTab: PartTab = .overview
+    @State private var addingDesign: DesignLink.Kind?
+    @State private var topicTool: GoalArea?
+    @State private var partCardOpen = true
     private var chatWorkspace: Bool {
         workspace.page == .design && standaloneResult == nil && !chat.noSelection && !purging
     }
@@ -226,8 +236,20 @@ struct ReviewWindow: View {
         else if workspace.page == .assembly {
             PlacementPanel(workspace: workspace, panel: panel).id(workspace.assemblyID)
         } else if panel == .simulate {
-            SimulationPane(ask: prepareChat, available: chat.history.revision != nil,
-                           motions: motionOptions.map(\.name), openOptions:showOptions)
+            VStack(alignment:.leading,spacing:6) {
+                if !reviewingHistory, let studies = chat.history.flowStudies, !studies.isEmpty {
+                    GoalStudyCard(studies:studies,base:chat.history.revision,select:{ run, step in
+                        state.openRun(run,iteration:step)
+                        workspace.navigate(.design)
+                    },ask:{ text in
+                        let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
+                        _ = chat.goalTurn(.compare,text:text,provider:provider,
+                            model:provider == .codex ? sketchModel : chat.planModel,viewing:state.active?.id)
+                    })
+                }
+                SimulationPane(ask: prepareChat, available: chat.history.revision != nil,
+                               motions: motionOptions.map(\.name), openOptions:showOptions)
+            }
         } else if standaloneResult != nil { reviewPanel(panel) }
         else { projectDrawer }
     }
@@ -263,12 +285,10 @@ struct ReviewWindow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider()
             HStack(spacing: 0) {
-                WorkspaceRail(workspace: workspace, chat: chat, panels: panels, threaded: chatWorkspace)
-                Divider()
-                if let panel = workspace.panel, panels.contains(panel), !chatWorkspace || panel == .files {
+                sidebar
+                if let panel = workspace.panel, panels.contains(panel), !chatWorkspace || panel == .files,
+                   !(workspace.page == .assembly && panel == .design) {
                     VStack(spacing: 0) {
                         PanelHighlights(workspace: workspace)
                         panelRegion(panel)
@@ -282,9 +302,19 @@ struct ReviewWindow: View {
                 else { workspace.unread = [:]; workspace.visibleChanges = [] }
                 state.publishContext()
             }
-            .onChange(of: workspace.details) { _, _ in state.publishContext() }
+            .onChange(of: workspace.details) { _, open in
+                if open { partCardOpen = false }
+                state.publishContext()
+            }
+            .onChange(of: state.part) { _, selection in
+                partCardOpen = selection != nil
+                if selection != nil { showInspector = false }
+                itemTab = workspace.panel == .parts ? .cost : .overview
+            }
             .onChange(of: workspace.panel) { _, panel in
                 if workspace.page == .design {
+                    partCardOpen = panel != .make && !workspace.details
+                    itemTab = panel == .parts ? .cost : .overview
                     showSituation = panel == .environment
                     if panel != .design { showInspector = false }
                     if panel != .options { requestedStudy = nil; blockView = nil }
@@ -580,7 +610,7 @@ struct ReviewWindow: View {
     }
 
     private var chatStart:Bool {
-        chat.currentTopic == .design && !workspace.details &&
+        chat.currentTopic == .design && !workspace.allMessages && !workspace.details &&
         standaloneResult == nil && state.active == nil && !workspace.drawingMode && !chat.running &&
         chat.history.showsFirstMessage(workflow.document)
     }
@@ -588,6 +618,7 @@ struct ReviewWindow: View {
     // Leave the conversation in the center until a requested panel or visual needs the canvas.
     private var wideChat:Bool {
         if chatStart {return true}
+        if workspace.details { return false }
         if chatWorkspace, state.active == nil, !workspace.drawingMode, !discovering, !comparing,
            !reviewingHistory, chat.history.showsFirstMessage(workflow.document) { return true }
         if chatWorkspace, (workspace.panel == .files || workspace.panel == nil), state.active == nil,
@@ -617,17 +648,20 @@ struct ReviewWindow: View {
                 designContent.workspacePage(workspace.page == .design)
             }
             HStack(spacing: 0) {
-                DesignStudio(measures: measures, workspace: workspace, assembly: true)
-                    .id(workspace.storageRevision)
-                    .overlay { if workspace.page == .assembly { drawingCanvas } }
                 if let id = workspace.assemblyID, workspace.openingTitle == nil,
                    workspace.placementChat.history.key == workspace.placementKey(id) {
-                    Divider()
                     CADChatPane(chat: workspace.placementChat, active: nil, part: workspace.selectedPart,
-                                edge: nil, edgeTitle: nil, visibleRun: nil, select: { _, _ in },
+                                edge: nil, visibleRun: nil, select: { _, _ in },
                                 engineering: engineering, openProjectSection: { _ in }, activity: [],
                                 workflow: placementWorkflow, reviewingHistory: false, placementMode: true)
-                        .id(id).frame(width: 340)
+                        .id(id).frame(width:340).background(WorkspaceRail.chatBackground)
+                    Divider()
+                }
+                VStack(spacing:0) {
+                    canvasBar
+                    DesignStudio(measures: measures, workspace: workspace, assembly: true)
+                        .id(workspace.storageRevision)
+                        .overlay { if workspace.page == .assembly { drawingCanvas } }
                 }
             }
             .overlay {
@@ -659,31 +693,13 @@ struct ReviewWindow: View {
     private var designContent:some View {
         VStack(spacing:0) {
             HStack(spacing: 0) {
-                if !wideChat {
-                    VStack(spacing: 0) {
-                        VSplitView {
-                            viewportRegion().frame(minHeight: 280, idealHeight: 540, maxHeight: .infinity)
-                            if showInspector {
-                                Group {
-                                    if let comparison = state.comparison {
-                                        compareInspector(comparison.report)
-                                    } else { details }
-                                }.frame(minHeight: 168, idealHeight: 240)
-                            }
-                        }
-                        Divider()
-                        if showsModelTools { selectionStrip }
-                    }.frame(minWidth: 345, maxWidth: .infinity, maxHeight: .infinity)
-                        .overlay { if workspace.page == .design { drawingCanvas } }
-                    Divider()
-                }
                 if standaloneResult != nil {
                     ContentUnavailableView("CAD result", systemImage: "doc.text.magnifyingglass",
                         description: Text("This result has no editable project. Open a file or start a new design to chat."))
                         .frame(width: 255)
                 } else {
                     CADChatPane(chat: chat, active: state.active, part: state.part,
-                                edge: state.topology, edgeTitle: state.pickedEdge?.title,
+                                edge: state.topology,
                                 visibleRun: state.active?.id,
                                 select: { run, iteration in
                                     if let iteration {
@@ -697,12 +713,25 @@ struct ReviewWindow: View {
                                 engineering: engineering, openProjectSection: openProjectSection,
                                 activity: workflow.document.activity ?? [],
                                 workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
-                                compareLayouts: comparableStudy == nil ? nil : compareLatest, openAssembly: chooseCAD,
+                                openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
-                                advance:canOfferIntake ? startIntake : nil,inDesign:workspace.panel == .design,
                                 firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
                                 tools:chatTools)
-                        .frame(width:wideChat ? nil : (workspace.panel == .files ? 310 : 410))
+                        .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
+                        .background(WorkspaceRail.chatBackground)
+                }
+                if !wideChat {
+                    Divider()
+                    VStack(spacing:0) {
+                        canvasBar
+                        Divider()
+                        VSplitView {
+                            viewportRegion().frame(minHeight:240,idealHeight:520,maxHeight:.infinity)
+                                .overlay { if workspace.page == .design { drawingCanvas } }
+                            lowerPane
+                        }
+                        if showsModelTools && (state.part == nil || !partCardOpen) { selectionStrip }
+                    }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
                 }
             }
             Divider()
@@ -780,6 +809,10 @@ struct ReviewWindow: View {
             showSituation = false
         } else {
             state.showProject(key, item:preview ?? item ?? checkpoint)
+            if let focus = chat.history.designLink?.focus, state.model?.names.contains(focus) == true {
+                state.select(focus)
+                partCardOpen = true
+            }
         }
         filter = ""
         reviewingHistory = false
@@ -1414,19 +1447,132 @@ struct ReviewWindow: View {
         return state.active?.isFlowLayout == true ? "Blocking" : "3D CAD"
     }
 
-    private var header: some View {
-        HStack(spacing: 12) {
-            OutpaceIdentity()
-            Divider().frame(height: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(currentTitle).font(.headline).lineLimit(1).truncationMode(.middle)
-                Text(fileDetail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-            }.help(currentTitle + "\n" + fileDetail).accessibilityIdentifier("active-file")
-            Spacer(minLength: 4)
+    private var sidebar: some View {
+        VStack(alignment:.leading,spacing:0) {
+            OutpaceIdentity().padding(.leading,14).frame(height:54)
+            Text(currentTitle).font(.callout.weight(.semibold)).lineLimit(2)
+                .help(currentTitle + "\n" + fileDetail).accessibilityIdentifier("active-file")
+                .padding(.horizontal,15).padding(.bottom,6)
+            ScrollView {
+                WorkspaceRail(workspace:workspace,chat:chat,panels:panels,threaded:chatWorkspace,
+                    canChange:canChangeDesign && chat.history.queue.isEmpty && !workspace.drawingMode &&
+                        !state.delta.contains(where:{$0 != 0}),open:{ key in
+                        if let project = projects.first(where:{ $0.id == key }) { select(project) }
+                    },add:{ addingDesign = .subsystem })
+                if chatWorkspace && !workspace.allMessages && workspace.panel != .files {
+                    threadActions
+                }
+            }.scrollIndicators(.hidden)
             if let progressText {
-                ProgressView().controlSize(.small)
-                Text(progressText).lineLimit(1).font(.caption)
+                Text(progressText).font(.caption).foregroundStyle(.secondary).lineLimit(2).padding(8)
             }
+            if workspace.page != .design && chat.running {
+                Button("Chat working…") { workspace.page = .design; workspace.navigate(.topic(chat.turnTopic)) }
+            }
+            HStack {
+                Button { workspace.joinShared = false; workspace.showSharing = true } label: {
+                    Label("Share", systemImage: !syncNotice.isEmpty ? "exclamationmark.icloud" : syncingProject ? "arrow.triangle.2.circlepath" : "person.2.badge.plus")
+                }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("project-sharing")
+                    .help(syncNotice.isEmpty ? "Share or join a project" : syncNotice)
+                Menu {
+                    Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
+                    Button("Engineering Libraries…") { workspace.showLibraries = true }
+                    Button("Open CAD…",action:chooseCAD).disabled(!canChangeDesign)
+                    Button("Review STEP without placement…") { state.openCAD(stepReview:true) }.disabled(!canChangeDesign)
+                    if chatWorkspace {
+                        Button("Inspect STEP openings…") { workspace.inspectingSTEP = true }
+                            .disabled(!canChangeDesign || !chat.history.queue.isEmpty || reviewingHistory)
+                    }
+                    if !standaloneReviews.isEmpty {
+                        Menu("Standalone reviews") {
+                            ForEach(standaloneReviews) { item in
+                                Button(item.title + " · " + item.subtitle) { openResult(item) }.disabled(!canChangeDesign)
+                            }
+                        }
+                    }
+                    Divider()
+                    if workspace.page == .design {
+                        Toggle("Follow agent", isOn: $state.followAgent)
+                        Button("Connect agent…", systemImage: "link") { connection = true }
+                    }
+                } label: {
+                    Label("More workspace actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                }.fixedSize()
+            }.padding(12)
+        }.frame(width:192).background(OutpacePalette.surface)
+        .sheet(item:$addingDesign) { startingKind in
+            NewDesignThread(parent:chat.history,item:state.active,selection:state.part,initialKind:startingKind) { kind, name, run, focus, seed in
+                if let run, state.active?.id != run { throw ReviewError.invalid("The visible CAD changed. Reopen the version to copy.") }
+                let target = focus ?? (run == nil ? nil : chat.history.designLink?.focus)
+                try chat.addDesign(kind,title:name,run:run,focus:target,seed:seed)
+                state.refresh(followResults:false)
+                showChatProject()
+                workspace.navigate(.design)
+            }
+        }
+    }
+
+    private var threadActions: some View {
+        let topic = chat.currentTopic
+        return VStack(alignment:.leading,spacing:11) {
+            Divider()
+            Button(workspace.details ? "Hide tools" : topic.toolTitle,
+                   systemImage:workspace.details ? "chevron.down" : "slider.horizontal.3") {
+                workspace.navigate(topic,details:!workspace.details)
+            }.accessibilityIdentifier("thread-tools")
+            if topic == .make && guideItem != nil {
+                Button(workspace.guideOpen && !workspace.details ? "Hide guide" : "Build guide",systemImage:"hammer") {
+                    if workspace.details { workspace.navigate(.make) }
+                    else { workspace.guideOpen.toggle(); partCardOpen = false }
+                }.accessibilityIdentifier("chat-make")
+            }
+            if canOfferIntake && (topic == .design || topic == .environment) {
+                Button("Show options now",systemImage:"square.on.square") { startIntake(.concepts) }
+                    .disabled(!canGenerate || !chat.draft.isEmpty)
+            }
+            if !reviewingHistory {
+                if topic == .environment || (topic == .design && chat.history.proposedGoals != nil) {
+                    Button(chat.history.proposedGoals == nil ? "Rank goals" : "Review goals",systemImage:"target") { topicTool = .goals }
+                }
+                if topic == .design && !chatStart { toolButton(.pages) }
+                if topic == .simulate { toolButton(.test) }
+                if topic == .make { toolButton(.output) }
+                if topic == .design, let active = state.active, let project = active.editableProject,
+                   let revision = active.revision, project != chat.history.project || active.branch != chat.history.key.branch || revision != chat.history.revision {
+                    Button("Use this revision", systemImage:"bubble.left") {
+                        chat.attach(project:project,revision:revision,branch:active.branch,
+                                    selected:state.part,title:active.title,topology:state.topology)
+                    }.disabled(chat.running || !chat.draft.isEmpty || !chat.history.queue.isEmpty)
+                }
+            }
+            if chatVersions.count > 1, let index=chatVersions.firstIndex(where: { $0.id == state.active?.id }) {
+                Toggle("Only V\(index+1) messages",isOn:$workspace.versionOnly).toggleStyle(.checkbox)
+                    .accessibilityIdentifier("thread-filter")
+            }
+        }.font(.callout).buttonStyle(.plain).foregroundStyle(.secondary)
+            .padding(.horizontal,15).padding(.top,8)
+            .sheet(item:$topicTool) { area in
+                let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
+                let current = state.active.flatMap {
+                    $0.projectID == chat.history.project && $0.branch == chat.history.key.branch ? $0 : nil
+                }
+                ChatToolSheet(chat:chat, workflow:workflow, provider:provider,
+                    model:provider == .codex ? sketchModel : chat.planModel, visible:current?.id,
+                    current:current, area:area, section:openProjectSection,
+                    sketch:{ workspace.startSketch(chat) }, environment:showEnvironment)
+            }
+    }
+
+    private func toolButton(_ area:GoalArea) -> some View {
+        Button(area.rawValue,systemImage:area.icon) { topicTool = area }.disabled(workflow.busy)
+    }
+
+    private var canvasBar: some View {
+        HStack(spacing:8) {
+            if chatWorkspace && chatVersions.count > 1 {
+                ChatWorkspaceBar(tools:chatTools,visible:state.active?.id)
+            }
+            Spacer(minLength:0)
             if (workspace.page == .design && (!chat.noSelection || standaloneResult != nil)) || (workspace.page == .assembly && workspace.assemblyID != nil) {
                 Picker("Canvas",selection:Binding(
                     get:{ workspace.drawingMode },
@@ -1436,89 +1582,178 @@ struct ReviewWindow: View {
                     })) {
                     Text(canvasLabel).tag(false)
                     Text("Drawing").tag(true)
-                }.pickerStyle(.segmented).labelsHidden().frame(width:188)
+                }.pickerStyle(.segmented).labelsHidden().frame(minWidth:122,idealWidth:174,maxWidth:184)
                     .disabled(!workspace.drawingMode && (chat.running || !chat.history.queue.isEmpty || workflow.busy || state.operation != nil || workspace.preview))
                     .help("Draw in the same canvas or return to the current view.")
-            }
-            if workspace.page != .design && chat.running {
-                Button("Chat working…") { workspace.page = .design; workspace.navigate(.topic(chat.turnTopic)) }
             }
             Menu {
                 UnitsPicker().pickerStyle(.inline)
             } label: { Label(measures.symbol, systemImage: "ruler") }
                 .fixedSize().help("Measurements · Metric or Imperial")
                 .accessibilityLabel("Measurements in " + measures.symbol)
-            Button { workspace.joinShared = false; workspace.showSharing = true } label: {
-                Label("Share", systemImage: !syncNotice.isEmpty ? "exclamationmark.icloud" : syncingProject ? "arrow.triangle.2.circlepath" : "person.2.badge.plus")
-            }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("project-sharing")
-                .help(syncNotice.isEmpty ? "Share or join a project" : syncNotice)
-            Menu {
-                Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
-                Button("Engineering Libraries…") { workspace.showLibraries = true }
-                Button("Open CAD…",action:chooseCAD).disabled(!canChangeDesign)
-                Button("Review STEP without placement…") { state.openCAD(stepReview:true) }.disabled(!canChangeDesign)
-                if chatWorkspace {
-                    Button("Inspect STEP openings…") { workspace.inspectingSTEP = true }
-                        .disabled(!canChangeDesign || !chat.history.queue.isEmpty || reviewingHistory)
-                    Button("Design details") { workspace.navigate(.design, details:true) }
-                    Button("Simulation tools") { workspace.navigate(.simulate, details:true) }
-                    Button("Exports") { openProjectSection(.release) }
-                }
-                if !standaloneReviews.isEmpty {
-                    Menu("Standalone reviews") {
-                        ForEach(standaloneReviews) { item in
-                            Button(item.title + " · " + item.subtitle) { openResult(item) }.disabled(!canChangeDesign)
-                        }
-                    }
-                }
-                Divider()
-                if workspace.page == .design {
-                    Toggle("Follow agent", isOn: $state.followAgent)
-                    Button(showInspector ? "Hide Inspector" : "Show Inspector") {
-                        if !showInspector { workspace.navigate(.design) }
-                        showInspector.toggle()
-                    }.disabled(state.active == nil)
-                    Button("Connect agent…", systemImage: "link") { connection = true }
-                }
-            } label: {
-                Label("More workspace actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
-            }.fixedSize()
-        }.padding(.horizontal, 14).padding(.vertical, 10)
+            if workspace.page == .design && state.active != nil {
+                Button {
+                    showInspector.toggle()
+                    partCardOpen = !showInspector && !workspace.details && state.part != nil
+                } label: { Image(systemName:"sidebar.right") }
+                    .help(showInspector ? "Hide inspector" : "Model inspector")
+            }
+        }.controlSize(.small).padding(.horizontal,10).frame(height:42).background(OutpacePalette.surface)
+    }
+
+    @ViewBuilder private var lowerPane: some View {
+        if showInspector {
+            Group {
+                if let comparison = state.comparison { compareInspector(comparison.report) }
+                else { details }
+            }.frame(minHeight:170,idealHeight:245)
+        } else if partCardOpen, showsModelTools, let key = state.part, state.comparison == nil {
+            itemDetails(key).id((state.active?.id ?? "") + "/" + key)
+                .frame(minHeight:158,idealHeight:itemTab == .cost ? 315 : 212,maxHeight:itemTab == .overview ? 240 : 380)
+        } else if chatWorkspace, workspace.details, let topic = workspace.panel, topic != .files {
+            panelRegion(topic).frame(minHeight:175,idealHeight:290)
+        } else if workspace.panel == .make, workspace.guideOpen, guideItem != nil {
+            ScrollViewReader { reader in
+                ScrollView { guideContent.id("guide").padding(10) }
+                    .onPreferenceChange(GuideFocus.self) { _ in reader.scrollTo("guide",anchor:.top) }
+            }.frame(minHeight:200,idealHeight:330)
+        }
     }
 
     private var showsModelTools: Bool {
-        guard state.model != nil, !workspace.drawingMode, visibleAssemblyStep == nil else { return false }
+        guard state.model != nil, !workspace.drawingMode, visibleAssemblyStep == nil, !(workspace.panel == .parts && parts.showBed) else { return false }
         if workspace.panel == .simulate && !motionOptions.isEmpty { return false }
         if workspace.panel == .options { return visibleStudy != nil && blockView != nil }
         return workspace.panel != .environment
     }
 
-    private var selectionStrip: some View {
-        HStack(spacing: 10) {
-            Menu {
-                TextField("Filter parts", text: $filter)
-                ForEach((state.model?.names ?? []).filter {
-                    filter.isEmpty || $0.localizedStandardContains(filter)
-                }, id: \.self) { name in
-                    Button(name) { state.select(name) }
-                }
-            } label: { Label("Model parts", systemImage: "cube") }
-            .fixedSize().disabled(state.model == nil)
-            if let selection = state.pickedEdge?.title ?? state.part {
-                Text(selection).font(.caption.monospaced()).lineLimit(1)
-                    .accessibilityIdentifier("selected-occurrence")
+    private enum PartTab: String, CaseIterable {
+        case overview = "Details", move = "Move", cost = "Make or buy", files = "Files"
+    }
+
+    private func production(_ plan:ProductionPlan, selected:String?) -> some View {
+        ProductionView(state:parts,plan:plan,selected:selected,
+            canDraft:canGenerate && chat.draft.isEmpty && state.active?.projectID == chat.history.project &&
+                state.active?.branch == chat.history.key.branch && !state.delta.contains(where:{$0 != 0}),
+            draft:{ generate(.revise,$0) },publish:state.publishContext)
+    }
+
+    private func itemDetails(_ key:String) -> some View {
+        let plan = parts.plan.flatMap { $0.run == pricingRun ? $0 : nil }
+        let item = plan?.part(key)
+        return VStack(alignment:.leading,spacing:8) {
+            HStack(spacing:9) {
+                partMenu(iconOnly:true)
+                Text(item?.name ?? key).font(.headline).lineLimit(1).help(key)
+                    .accessibilityIdentifier("selected-part")
+                CopyControl("Copy part name",text:key)
                 Spacer()
-                if workspace.panel != .parts, pricingRun != nil, state.part != nil, state.comparison == nil {
-                    Button("Make or buy") { workspace.navigate(.parts) }
+                if chatWorkspace && !reviewingHistory && state.active?.revision != nil {
+                    Button("Prototype…") { addingDesign = .prototype }
+                        .disabled(!canChangeDesign || !chat.history.queue.isEmpty || state.delta.contains(where:{$0 != 0}))
+                        .help("Start an independent design focused on this part")
                 }
-                Button("Inspect", systemImage: "sidebar.right") { showInspector = true }
-                Button(state.part.map(state.hidden.contains) == true ? "Show" : "Hide") { state.toggleHide() }
-            } else {
-                Text(state.model == nil ? "Start in CAD Chat" : "Click a part to select it")
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer()
+                Button(state.hidden.contains(key) ? "Show" : "Hide") { state.toggleHide() }
+                Button { state.highlight([]); state.select(nil) } label: {
+                    Image(systemName:"xmark")
+                }.help("Close details and clear selection").accessibilityIdentifier("clear-part")
+            }.controlSize(.small)
+            Picker("Part actions",selection:$itemTab) {
+                ForEach(PartTab.allCases,id:\.self) { tab in
+                    Text(tab.rawValue).tag(tab)
+                }
+            }.pickerStyle(.segmented).labelsHidden().accessibilityIdentifier("part-actions")
+            switch itemTab {
+            case .overview:
+                ScrollView {
+                    HStack(alignment:.top,spacing:14) {
+                        PartThumbnail(model:state.model,key:key)
+                        VStack(alignment:.leading,spacing:6) {
+                            Text(key).font(.callout.monospaced()).foregroundStyle(.secondary)
+                            if let sizes = state.model?.envelopeMM(key) {
+                                Text("Approx. XYZ envelope   " + measures.sizes(sizes))
+                            }
+                            if let item {
+                                Text("\(item.count) per product · \(item.family) assumed" +
+                                    (item.grams.map { " · " + $0.formatted(.number.precision(.fractionLength(2))) + " g" } ?? ""))
+                                if !item.check.isEmpty { Text(item.check).font(.caption).foregroundStyle(.secondary) }
+                            }
+                            if state.evidence.reportedClashes.contains(key) {
+                                Label("Reported interference · review in Checks",systemImage:"exclamationmark.triangle")
+                                    .foregroundStyle(.orange)
+                            }
+                            if let edge = state.pickedEdge { Text(edge.title).foregroundStyle(accent) }
+                            if state.canShowCADEdges || !state.cadEdges.isEmpty {
+                                Button(state.cadEdges.isEmpty ? "Select CAD edges" : "Hide CAD edges") { state.toggleCADEdges() }
+                                    .disabled(state.edgeLoading)
+                            }
+                            ForEach(state.evidence.checks.filter { $0.occurrences.contains(key) }) { row in
+                                Label(row.name + " · " + row.detail,systemImage:row.passed ? "checkmark.circle" : "exclamationmark.triangle")
+                                    .foregroundStyle(row.passed ? Color.secondary : .orange)
+                            }
+                            ForEach(state.evidence.features.filter { $0.id == key || $0.id == item?.id }) { feature in
+                                featureDimensions(feature)
+                                featureSteps(feature)
+                            }
+                        }.textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
+                    }
+                }
+            case .move:
+                ScrollView {
+                    VStack(alignment:.leading,spacing:8) {
+                        if !state.evidence.mates.contains(where: { $0.child == key && !$0.checkOnly }) {
+                            Text("Preview a translation. Copy the change to request a CAD revision.").foregroundStyle(.secondary)
+                            movePreview
+                            if !state.candidates.isEmpty {
+                                Text("Possible overlaps · " + state.candidates.joined(separator:", ")).foregroundStyle(.orange)
+                            }
+                        } else if let constraint = state.evidence.mates.first(where:{ $0.child == key && !$0.checkOnly }) {
+                            Text(constraint.kind == "fixed" ? "Fixed to \(constraint.parent). Moving this part requires a change to its joint." :
+                                 "This joint controls how the part moves.").foregroundStyle(.secondary)
+                        }
+                        mateList(state.evidence.mates.filter { $0.parent == key || $0.child == key })
+                    }
+                }
+            case .cost:
+                if let plan, item != nil { production(plan, selected:key) }
+                else { Text("No manufacturing estimate for this occurrence.").foregroundStyle(.secondary); Spacer() }
+            case .files:
+                if let run = guideItem?.id {
+                    ScrollView {
+                        SelectedPartFiles(project:chat.history.key,run:run,selection:key,blocked:guideBlock) { prompt in
+                            if guideBlock == nil && state.active?.id == run { generate(.revise,prompt) }
+                        }
+                    }
+                } else { Text("Open a saved CAD version to generate files.").foregroundStyle(.secondary); Spacer() }
             }
-        }.padding(.horizontal, 12).padding(.vertical, 8)
+        }.padding(12).frame(maxWidth:.infinity,alignment:.leading)
+            .background(OutpacePalette.surface).accessibilityIdentifier("part-details")
+    }
+
+    private func partMenu(iconOnly:Bool) -> some View {
+        Menu {
+            if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() } }
+            TextField("Filter parts", text:$filter)
+            ForEach((state.model?.names ?? []).filter {
+                filter.isEmpty || $0.localizedStandardContains(filter)
+            }, id: \.self) { name in
+                Button(name) { selectPartRow([name]) }
+            }
+        } label: {
+            if iconOnly { Image(systemName:"cube").foregroundStyle(accent) }
+            else { Label("Model parts",systemImage:"cube") }
+        }.fixedSize().help("Choose another part")
+            .disabled(state.model == nil || state.delta.contains(where:{$0 != 0}))
+    }
+
+    private var selectionStrip: some View {
+        HStack(spacing:10) {
+            partMenu(iconOnly:false)
+            if let key = state.part {
+                Button("Details for " + key) { selectPartRow([key]) }.lineLimit(1)
+            } else { Text("Click a part for details").font(.caption).foregroundStyle(.secondary) }
+            Spacer()
+        }.padding(.horizontal,12).padding(.vertical,8)
     }
 
     private var chatVersions: [ReviewItem] {
@@ -1556,9 +1791,15 @@ struct ReviewWindow: View {
         }
     }
     private var chatTools: ChatWorkspace {
-        var guide: AnyView?
-        if let item = guideItem, workspace.panel == .make && !workspace.details {
-            guide = AnyView(BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
+        let versions = chatVersions
+        return ChatWorkspace(returnToCurrent:{ showChatProject(); workspace.navigate(.design) },
+            versions:versions,current:Set(versions.filter(isCurrent).map(\.id)),canSwitch:canSwitchVersion,
+            switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly)
+    }
+
+    @ViewBuilder private var guideContent: some View {
+        if let item = guideItem {
+            BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
                 version:workflow.document.version,busy:chat.running,blocked:guideBlock,selection:state.part,
                 adapt:{ prompt in
                     guard guideBlock == nil, state.active?.id == item.id else { return }
@@ -1568,20 +1809,8 @@ struct ReviewWindow: View {
                         assemblyStep = selection
                         state.displayGuide(selection)
                     }
-                }).id(item.id))
+                }).id(item.id)
         }
-        let topic = chat.currentTopic
-        let detail = workspace.details && workspace.panel == topic ? panelRegion(topic) : nil
-        let versions = chatVersions
-        let current = versions.filter(isCurrent)
-        return ChatWorkspace(returnToCurrent:{
-                                showChatProject()
-                                workspace.navigate(.design)
-                             },versions:versions,current:Set(current.map(\.id)),canSwitch:canSwitchVersion,
-                             switchTo:switchVersion,guide:guide,detail:detail,
-                             updates:workspace.visibleChanges.filter { $0 != "New reply" },
-                             toggleDetail:{ workspace.navigate(topic, details:detail == nil) },
-                             openTopic:{ workspace.navigate($0) })
     }
 
     private var guideBlock: String? {
@@ -1723,6 +1952,8 @@ struct ReviewWindow: View {
         }
         state.highlight([])
         state.select(key)
+        showInspector = false
+        partCardOpen = true
     }
 
     private func handleDesignPreview(_ command: ViewerCommand) throws -> String {
@@ -1982,10 +2213,13 @@ struct ReviewWindow: View {
                 .id(chat.history.project + "/" + chat.history.key.branch + "/" + String(workflow.document.review_version ?? 0))
         } else if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,
            state.comparison == nil, !workspace.drawingMode {
-            ProductionView(state:parts,plan:plan,selected:state.part,model:state.model,colors:state.assemblyColors,cad:geometryViewport,
-                canDraft:canGenerate && chat.draft.isEmpty && state.active?.projectID == chat.history.project &&
-                    state.active?.branch == chat.history.key.branch && !state.delta.contains(where:{$0 != 0}),
-                draft:{ generate(.revise,$0) },publish:state.publishContext)
+            if parts.showBed { PrintBedView(state:parts,plan:plan,publish:state.publishContext) }
+            else {
+                VStack(spacing:0) {
+                    if state.part == nil || !partCardOpen { production(plan, selected:nil) }
+                    geometryViewport
+                }
+            }
         } else if workspace.panel == .design, state.active == nil, !workspace.drawingMode,
                   chat.running, let concept = chat.buildingChoice ?? chosen {
             BuildingCanvas(concept:concept, status:chat.progress.milestone ?? chat.status)
@@ -2198,7 +2432,11 @@ struct ReviewWindow: View {
         ZStack(alignment: .top) {
             OutpacePalette.surface
             if let model = state.model {
-                CanvasView(model: model, reset: state.cameraReset, select: state.pick,
+                CanvasView(model: model, reset: state.cameraReset, select: { key, point in
+                            partCardOpen = key != nil
+                            showInspector = false
+                            state.pick(key, point)
+                        },
                            cameraChanged: state.synchronizeCamera,
                            edges: state.visibleCADEdges, edgeSelected: state.pickEdge)
                     .accessibilityLabel("3D CAD viewport")
@@ -2216,11 +2454,7 @@ struct ReviewWindow: View {
                     }.padding(12)
                     Spacer()
                     HStack {
-                        if let edge = state.pickedEdge, state.topology != nil {
-                            Label(edge.title, systemImage: "scope").font(.caption)
-                        } else if let mate = state.mateLabel {
-                            Label(mate, systemImage: "link").font(.caption)
-                        } else if state.scaleReference != .hidden {
+                        if state.scaleReference != .hidden {
                             Text(state.scaleReference.rawValue).font(.caption)
                         } else {
                             Label("Drag to orbit · Scroll to zoom", systemImage: "rotate.3d").font(.caption)
@@ -2255,9 +2489,6 @@ struct ReviewWindow: View {
             Button(state.display == .solid ? "Show wireframe" : "Show solid") {
                 state.setDisplay(state.display == .solid ? .wireframe : .solid)
             }
-            Button(state.cadEdges.isEmpty && !state.edgeLoading ? "Select CAD edges" : "Hide CAD edges") {
-                state.toggleCADEdges()
-            }.disabled(!state.canShowCADEdges)
             Menu("Part colors") {
                 ForEach(AssemblyColors.allCases, id: \.self) { mode in
                     Button { state.setAssemblyColors(mode) } label: {
@@ -2393,6 +2624,27 @@ struct ReviewWindow: View {
         }.padding(.top, 4)
     }
 
+    private var movePreview: some View {
+        VStack(alignment:.leading) {
+            HStack(spacing: 7) {
+                ForEach(0..<3) { axis in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(["X", "Y", "Z"][axis] + " " + measures.symbol).font(.caption2).foregroundStyle(.secondary)
+                        TextField("0", value: Binding(get: { state.delta[axis] / measures.scale },
+                            set: { state.offset(axis, $0 * measures.scale) }),
+                            format: .number.precision(.fractionLength(0...5)))
+                            .textFieldStyle(.roundedBorder).accessibilityLabel(["X", "Y", "Z"][axis] + " offset")
+                    }
+                }
+            }
+            HStack {
+                Button("Reset move") { state.resetPreview() }
+                Spacer(minLength: 2)
+                Button("Copy change") { state.copyChange() }.tint(accent)
+            }.controlSize(.small)
+        }
+    }
+
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 9) {
@@ -2407,23 +2659,7 @@ struct ReviewWindow: View {
                             Button(state.hidden.contains(part) ? "Show" : "Hide") { state.toggleHide() }
                         }.controlSize(.small)
                     } else {
-                        HStack(spacing: 7) {
-                            ForEach(0..<3) { axis in
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(["X", "Y", "Z"][axis] + " " + measures.symbol).font(.caption2).foregroundStyle(.secondary)
-                                    TextField("0", value: Binding(get: { state.delta[axis] / measures.scale },
-                                        set: { state.offset(axis, $0 * measures.scale) }),
-                                        format: .number.precision(.fractionLength(0...5)))
-                                        .textFieldStyle(.roundedBorder).accessibilityLabel(["X", "Y", "Z"][axis] + " offset")
-                                }
-                            }
-                        }
-                        HStack {
-                            Button("Reset move") { state.resetPreview() }
-                            Button(state.hidden.contains(part) ? "Show" : "Hide") { state.toggleHide() }
-                            Spacer(minLength: 2)
-                            Button("Copy change") { state.copyChange() }.tint(accent)
-                        }.controlSize(.small)
+                        movePreview
                     }
                 } else {
                     Text("Select a part to inspect or preview a move.")
@@ -2965,12 +3201,14 @@ struct ReviewWindow: View {
         }
     }
 
-    private var mates: some View {
+    private var mates: some View { mateList(state.evidence.mates) }
+
+    private func mateList(_ rows:[MateRow]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let count = state.evidence.degreesOfFreedom {
+            if rows.count == state.evidence.mates.count, let count = state.evidence.degreesOfFreedom {
                 Text("\(count) motion coordinates").font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(state.evidence.mates) { mate in
+            ForEach(rows) { mate in
                 VStack(alignment: .leading, spacing: 5) {
                     HStack {
                         Text(mate.title).fontWeight(.semibold)

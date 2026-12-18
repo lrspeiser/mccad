@@ -60,7 +60,7 @@ async def run(args):
         if args.tools:
             # Exercise both focused sheets on the offscreen 1420 x 925 host.
             for name, x, inset, y in (("goals", 647, 110, 41), ("step", 878, 84, 23)):
-                await call("user_click", x=x, y=690)
+                await call("user_click", x=x, y=608)
                 await asyncio.sleep(1)
                 sheet = await call("user_view", capture=name)
                 assert sheet["sheetWidth"] > 600 and sheet["inspectingSTEP"] == (name == "step")
@@ -72,20 +72,21 @@ async def run(args):
                 assert back["draftBytes"] == ready["draftBytes"] and not back["messages"]
                 print("Returned from", name, "with unsent draft", flush=True)
             if not args.send:
-                await call("user_click", x=72, y=85)
+                await call("user_click", x=72, y=101)
                 files = await call("user_view", capture="draft-files")
                 assert files["panel"] == "files" and files["draftBytes"] == ready["draftBytes"]
-                await call("user_click", x=70, y=167)
+                await call("user_click", x=70, y=187)
                 back = await call("user_view", capture="draft-back")
                 assert back.get("panel") == "design" and back["draftBytes"] == ready["draftBytes"]
-                await call("user_click", x=70, y=290)
+                await call("user_click", x=70, y=260)
+                await call("user_click", x=70, y=373)
                 empty = await call("user_view", capture="empty-simulation")
                 assert empty["topic"] == "simulate" and empty["draftBytes"] == 0
                 await call("user_type", text="Try two loads")
-                await call("user_click", x=70, y=167)
+                await call("user_click", x=70, y=187)
                 back = await call("user_view")
                 assert back["topic"] == "design" and back["draftBytes"] == ready["draftBytes"]
-                await call("user_click", x=70, y=290)
+                await call("user_click", x=70, y=373)
                 restored = await call("user_view", capture="simulation-draft")
                 assert restored["topic"] == "simulate" and restored["draftBytes"] == 13
                 assert not restored["running"] and not restored["messages"]

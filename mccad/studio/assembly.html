@@ -361,7 +361,7 @@
       background: #413226;
       border-color: #866443;
     }
-    .tools svg {
+    .tools svg, #actions svg {
       height: 17px;
       width: 17px;
       fill: none;
@@ -624,6 +624,10 @@
     .hosted aside { border-top: 1px solid var(--line); }
     .hosted #detail { overflow: auto; padding: 8px 12px; }
     .hosted #foot { padding: 6px 12px; }
+    .hosted #selectionName { font-weight: 600; overflow-wrap: anywhere; margin-bottom: 6px; }
+    .hosted #actions button { flex: 0 1 auto; }
+    .hosted #actions button.on { color: var(--teal); }
+    .hosted #actions svg { vertical-align: middle; margin-right: 5px; }
     .hosted #foot:not(:has(#actions button:not([hidden]))):has(#busy:empty):has(#failure:empty) { display: none; }
     .hosted section { min-height: 0; }
   </style>
@@ -708,6 +712,7 @@
         <small id="subtitle">Local CAD · Outpace MCP</small>
       </div>
       <div id="detail">
+        <div id="selectionName" hidden></div>
         <div id="thread" aria-live="polite"></div>
         <div id="choices" hidden></div>
       </div>

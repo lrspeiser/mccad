@@ -20,9 +20,9 @@ Open a saved design and choose **Share** to create a private GitHub project. Inv
 
 [Watch the 38-second walkthrough](examples/milestones/99-grotto-sdk.mp4) · [Sharing, compute, MCP and API guide](docs/distribution-sharing.md#share-a-native-project-in-outpace-01935) · [Earlier conflict and recovery walkthrough](examples/milestones/98-project-sharing.mp4)
 
-## CAD Chat and Goal Based Design in 0.19.55
+## CAD Chat and Goal Based Design in 0.19.60
 
-Use **Choose & build CAD** for a matched decision in Agent mode. The sketch stays visible during the build. Checkpoints show intermediate geometry. **Versions** shows completed designs. Each topic has its own chat and draft. Choose **This thread → All messages** to see the project conversation. In **Make → Start assembly**, switch between assembled and exploded views or isolate a part. See [the walkthrough and MCP controls](docs/outpace-navigation.md).
+Use **Choose & build CAD** for a matched decision in Agent mode. The sketch stays visible during the build. Checkpoints show intermediate geometry. Select **+ Add** in the sidebar to start a subsystem, independent prototype or final candidate. Open **More topics** under a design to discuss tests. **Copy thread** copies that conversation. **All messages → Copy all** includes every topic in the current design. Select a part to open its controls beneath the CAD. **Versions** stays in the canvas. In **Make → Start assembly**, switch between assembled and exploded views or isolate a part. See [the walkthrough and MCP controls](docs/outpace-navigation.md).
 
 Press **⌘N** and describe your design in CAD Chat. Use [Files](docs/outpace-navigation.md) to switch projects or [rank product goals, compare options and mark up drawings](docs/goal-based-design.md). The dark workspace uses teal controls. Inspect a single STEP, compare bore sections, mark up the alternative and ask Astra to revise it. Approve the checked design copy or continue in chat. The [paired drawing trials](examples/benchcad/README.md) are an optional private evaluation. These features are in the development build.
 

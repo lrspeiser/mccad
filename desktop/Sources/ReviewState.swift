@@ -475,6 +475,7 @@ final class ReviewState: ObservableObject {
 
     func pick(_ key: String?, _ position: SCNVector3?) {
         let hasTranslation = delta.contains { $0 != 0 }
+        requested.removeAll()
         select(key)
         if let position, part == key, key != nil, !hasTranslation, motion == nil {
             hitPoint = [Double(position.x) * 1000, -Double(position.z) * 1000, Double(position.y) * 1000]
@@ -715,7 +716,7 @@ final class ReviewState: ObservableObject {
     func redraw() {
         candidates = model?.update(active: part,
             cadOffset: SIMD3(Float(delta[0]), Float(delta[1]), Float(delta[2])),
-            highlighted: requested.union(evidence.reportedClashes), hidden: hidden) ?? []
+            highlighted: part == nil ? requested.union(evidence.reportedClashes) : requested, hidden: hidden) ?? []
         if let baseline = comparison?.baseline {
             _ = baseline.update(active: nil, cadOffset: .zero, highlighted: baselineHighlights,
                                 hidden: baselineHidden)
@@ -1129,9 +1130,14 @@ extension ReviewState {
     }
 }
 
+// The isolated test host supplies a private pasteboard.
+enum OutpaceClipboard {
+    static var board = NSPasteboard.general
+}
+
 func putOnClipboard(_ value: String) {
-    NSPasteboard.general.clearContents()
-    NSPasteboard.general.setString(value, forType: .string)
+    OutpaceClipboard.board.clearContents()
+    OutpaceClipboard.board.setString(value, forType: .string)
 }
 
 final class PartView: SCNView {

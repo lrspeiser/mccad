@@ -94,65 +94,30 @@ extension ProjectPartsState {
     }
 }
 
-struct ProductionView<CAD: View>: View {
+struct ProductionView: View {
     @ObservedObject var state: ProjectPartsState
     let plan: ProductionPlan
     let selected: String?
-    let model: ReviewScene?
-    let colors: AssemblyColors
-    let cad: CAD
     let canDraft: Bool
     let draft: (String) -> Void
     let publish: () -> Void
     @State private var details = false
-    @State private var isolated: NSImage?
     private var part: ProductionPlan.Part? { plan.part(selected) }
     private var volume: Int { state.quantity }
 
     @ViewBuilder var body: some View {
-        if state.showBed {
-            PrintBedView(state:state,plan:plan,publish:publish)
-        } else { assembly }
-    }
-
-    private var assembly: some View {
-        GeometryReader { frame in
-            VStack(spacing:0) {
-                volumeBar
-                Divider()
-                cad.frame(maxWidth:.infinity,maxHeight:.infinity)
-                    .overlay(alignment:.leading) {
-                        if let isolated, let part, frame.size.width >= 490, frame.size.height > 510 {
-                            VStack(spacing:3) {
-                                Image(nsImage:isolated).resizable().scaledToFit().frame(width:90,height:90)
-                                Text(part.name).lineLimit(2).font(.caption.bold()).foregroundStyle(OutpacePalette.teal)
-                            }.padding(5).frame(width:108)
-                            .background(Color(red:0.092,green:0.136,blue:0.17),in:RoundedRectangle(cornerRadius:8))
-                            .overlay(RoundedRectangle(cornerRadius:8).stroke(OutpacePalette.teal.opacity(0.65)))
-                            .padding(.leading,12).allowsHitTesting(false)
-                        }
-                    }
-                    .task(id: plan.run + "/" + (selected ?? "") + "/" + colors.rawValue) {
-                        isolated = nil
-                        await Task.yield()
-                        if let selected, !Task.isCancelled { isolated = model?.partImage(selected) }
-                    }
-                Divider()
-                if let part, let route = state.route(part,at:volume), let lot = route.lot(volume) {
-                    ScrollView {
-                        VStack(alignment:.leading, spacing:8) {
-                            heading(part,route)
-                            methods(part, route)
-                            design(part, route, lot)
-                        }.padding(12).frame(maxWidth:.infinity,alignment:.leading)
-                    }.id(part.id)
-                    .frame(height:max(110,min(378,frame.size.height * 0.50)))
-                } else {
-                    Label("Click a part in the model or list to compare how to make or buy it.",systemImage:"cursorarrow.click")
-                        .font(.callout).padding(12)
-                }
-            }.font(.callout)
-        }
+        VStack(spacing:0) {
+            if let part, let route = state.route(part,at:volume), let lot = route.lot(volume) {
+                ScrollView {
+                    volumeBar
+                    VStack(alignment:.leading, spacing:8) {
+                        heading(part,route)
+                        methods(part,route)
+                        design(part, route, lot)
+                    }.padding(12).frame(maxWidth:.infinity,alignment:.leading)
+                }.id(part.id)
+            } else { volumeBar }
+        }.font(.callout)
         .onChange(of:state.quantity) { _,_ in publish() }
         .onChange(of:state.quotes) { _,_ in publish() }
         .onChange(of:state.overrides) { _,_ in publish() }
@@ -164,7 +129,7 @@ struct ProductionView<CAD: View>: View {
             HStack {
                 Text("Build quantity").fontWeight(.semibold)
                 Spacer()
-                if !plan.printableKeys.isEmpty {
+                if part == nil && !plan.printableKeys.isEmpty {
                     Button("Shared print bed",systemImage:"printer") {
                         state.openBed(.home,keys:state.bedItems)
                     }.controlSize(.small).help("Compare home prototyping and commercial manufacturing")
@@ -192,13 +157,15 @@ struct ProductionView<CAD: View>: View {
                     Button { state.quantity = n } label: {
                         VStack(alignment:.leading,spacing:2) {
                             Text(n.formatted()+" ×").font(.caption.bold()).foregroundStyle(active ? OutpacePalette.teal : .secondary)
-                            Text(dollars(amount.batch,per:n)).font(.system(size:17,weight:.semibold)).monospacedDigit()
                             if let part, let choice = state.route(part,at:n), let line = choice.lot(n) {
-                                Text(part.name+" "+dollars(state.batch(part,choice,n),per:line.required))
-                                    .font(.caption).foregroundStyle(active ? OutpacePalette.teal : Color.primary)
+                                let batch = state.batch(part,choice,n)
+                                Text(dollars(batch,per:line.required)).font(.headline.monospacedDigit())
+                                Text(dollars(batch)+" batch").font(.caption).foregroundStyle(.secondary)
+                            } else {
+                                Text(dollars(amount.batch,per:n)).font(.system(size:17,weight:.semibold)).monospacedDigit()
+                                Text(amount.missing == 0 ? dollars(amount.batch)+" batch" : "Partial · \(amount.missing) open")
+                                    .font(.caption2).foregroundStyle(amount.missing > 0 ? Color.orange : .secondary)
                             }
-                            Text(amount.missing == 0 ? dollars(amount.batch)+" batch" : "Partial · \(amount.missing) open")
-                                .font(.caption2).foregroundStyle(amount.missing > 0 ? Color.orange : .secondary)
                         }.lineLimit(1).minimumScaleFactor(0.66).padding(7).frame(maxWidth:.infinity,alignment:.leading)
                         .background(active ? OutpacePalette.teal.opacity(0.13) : .secondary.opacity(0.07),in:RoundedRectangle(cornerRadius:7))
                         .overlay(RoundedRectangle(cornerRadius:7).stroke(active ? OutpacePalette.teal : .secondary.opacity(0.16)))
@@ -207,7 +174,7 @@ struct ProductionView<CAD: View>: View {
                     .help("Estimate for \(n.formatted()) products · \(dollars(amount.batch)) in modeled parts")
                 }
             }
-            Text("Estimated parts per product · USD · excludes assembly and tax").font(.caption2).foregroundStyle(.secondary)
+            Text(part == nil ? "Estimated parts per product · USD · excludes assembly and tax" : "Estimated cost per part · USD · excludes assembly and tax").font(.caption2).foregroundStyle(.secondary)
         }.padding(.horizontal,12).padding(.vertical,8)
     }
 
@@ -379,5 +346,22 @@ private struct ProcessSection: View {
             }
         }.background(OutpacePalette.teal.opacity(0.09),in:RoundedRectangle(cornerRadius:6))
         .accessibilityLabel("Illustrative process section")
+    }
+}
+
+struct PartThumbnail: View {
+    let model: ReviewScene?
+    let key: String
+    @State private var image: NSImage?
+    var body: some View {
+        Group {
+            if let image { Image(nsImage:image).resizable().scaledToFit() }
+            else { Image(systemName:"cube").foregroundStyle(.secondary) }
+        }.frame(width:104,height:96)
+            .background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:8))
+            .task(id:key) {
+                await Task.yield()
+                if !Task.isCancelled { image = model?.partImage(key) }
+            }
     }
 }
