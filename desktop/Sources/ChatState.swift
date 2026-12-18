@@ -10,6 +10,7 @@ struct CADChatMessage: Codable, Identifiable {
     var decision: CADDesignQuestion?
     var intake: String?
     var visual: String?
+    var cadRun: String?
     var progressUpdate: Bool?
     var isUpdate: Bool { progressUpdate == true }
     // Progress belongs to the transcript, not the dialogue used to infer a decision.
@@ -18,7 +19,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, progressUpdate, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, cadRun, progressUpdate, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -106,6 +107,7 @@ struct CADDesignQuestion: Codable, Equatable {
     let prompt: String
     let suggestion: String
     let alternatives: [String]
+    var concept_ids: [String]? = nil
     var principles: [String]? = nil
     struct Mark: Codable, Equatable {
         let shape, tone, label: String
@@ -221,6 +223,30 @@ struct CADChatHistory: Codable {
     var brief: String?
     var composerText: String?
 
+    // Match both ways. Never infer an answer from card order or a single shared keyword.
+    func conceptAnswers(in doc: WorkflowDocument) -> [String:String]? {
+        guard let q = questions?.first, q == doc.decision, !doc.reviewNeedsUpdate,
+              let concepts = doc.review?.concepts, concepts.count == 2, q.alternatives.count == 1 else {return nil}
+        let values = [q.suggestion] + q.alternatives
+        guard Set(values).count == 2 else {return nil}
+        let ids: [String]
+        if let explicit = q.concept_ids {
+            ids = explicit
+        } else {
+            // Legacy reviews have neither IDs nor a guaranteed sort order.
+            ids = values.enumerated().compactMap { i,value in
+                let title = ChatDecisions.Choice(value).title.lowercased()
+                let matches = concepts.filter { c in
+                    if let views = q.views, views.indices.contains(i), c.diagram?.view == views[i] {return true}
+                    return c.name.lowercased() == title || c.id.replacingOccurrences(of:"_",with:" ") == title
+                }
+                return matches.count == 1 ? matches[0].id : nil
+            }
+        }
+        guard ids.count == 2, Set(ids).count == 2, Set(ids) == Set(concepts.map(\.id)) else {return nil}
+        return Dictionary(uniqueKeysWithValues:zip(ids,values))
+    }
+
     var questionText: String? {
         questions.map { $0.map(\.text).joined(separator: "\n\n") }
     }
@@ -312,6 +338,9 @@ final class CADChatState: ObservableObject {
     private var receivedDone = false
     @Published private(set) var error: String?
     @Published private(set) var intakeTask: IntakeTask?
+    @Published private(set) var buildingChoice: WorkflowConcept?
+    private var turnRun: String?
+    private var turnStart = 0
     @Published private(set) var running = false
     @Published private(set) var canStop = false
     @Published private(set) var planAccount: CADChatPlanAccount?
@@ -480,6 +509,12 @@ final class CADChatState: ObservableObject {
     }
 
     // A local choice does not run the model. Leave a paused queue and draft untouched.
+    func buildChoice(_ concept: WorkflowConcept, answer: String?, provider: CADChatProvider, model: String) {
+        guard !running, history.queue.isEmpty, draft.isEmpty else { return }
+        let text = (answer ?? concept.name) + "\nBuild this as an editable CAD preview. Keep it unapplied. Label assumptions, check the fit and link the preview to the selected option."
+        send(text, provider: provider, model: model, clearDraft: false, viewing: nil, answering: answer != nil)
+    }
+
     var canChooseConcept: Bool { !running && !noSelection && (queuePaused || history.queue.isEmpty) }
 
     @discardableResult
@@ -559,6 +594,12 @@ final class CADChatState: ObservableObject {
 
     func submitDesignAnswers(provider: CADChatProvider, model: String) {
         guard let answers = history.designAnswers else { return }
+        if let doc = WorkflowState.currentDocument(history.key),
+           let links = history.conceptAnswers(in: doc),
+           let selected = links.first(where: { $0.value == answers }),
+           let concept = doc.review?.concepts.first(where: { $0.id == selected.key }) {
+            guard chooseConcept(concept, in: doc) else { return }
+        }
         send(answers, provider: provider, model: model, clearDraft: false, viewing: history.viewedRun, answering: true)
     }
 
@@ -699,11 +740,16 @@ final class CADChatState: ObservableObject {
         }
         guard launch(packet, stoppable: true, initialStatus: "Starting " + provider.title) else { return }
 
+        turnStart = history.messages.count
+        turnRun = viewing
+        if let chosen = context["chosen_concept"] as? String {
+            buildingChoice = WorkflowState.currentDocument(history.key)?.review?.concepts.first { $0.id == chosen }
+        }
         intakeTask=advance
         if !history.options.isEmpty && history.optionsTurn == nil { history.optionsTurn = history.turn }
         history.turn = turn
         if let newSketch { history.sketch = newSketch }
-        messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch, intake:advance?.rawValue))
+        messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch, intake:advance?.rawValue, cadRun:viewing))
         history.messages = messages
         if clearDraft { draft = "" }
         persist()
@@ -922,6 +968,8 @@ final class CADChatState: ObservableObject {
                 self.process = nil
                 self.running = false
                 self.intakeTask = nil
+                self.buildingChoice = nil
+                self.turnRun = nil
                 self.canStop = false
                 self.status = nil
                 if self.stopRequested {
@@ -1004,7 +1052,7 @@ final class CADChatState: ObservableObject {
         case "agent_visual":
             if let html=message["html"] as? String, html.utf8.count<=65536,
                let title=message["title"] as? String, !title.isEmpty {
-                history.messages.append(CADChatMessage(role:"assistant",text:title,visual:html))
+                history.messages.append(CADChatMessage(role:"assistant",text:title,visual:html,cadRun:turnRun))
                 persist()
             }
         case "attached":
@@ -1018,7 +1066,7 @@ final class CADChatState: ObservableObject {
         case "agent_update":
             guard !stopRequested, let text = message["text"] as? String,
                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            history.messages.append(CADChatMessage(role: "assistant", text: text, progressUpdate: true))
+            history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, progressUpdate: true))
             persist()
         case "status":
             if !stopRequested { status = message["text"] as? String }
@@ -1045,7 +1093,7 @@ final class CADChatState: ObservableObject {
                !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil {
                 history.messages[last].text += text
             } else {
-                history.messages.append(CADChatMessage(role: "assistant", text: text))
+                history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun))
             }
             if Date.timeIntervalSinceReferenceDate - lastSaved > 0.5 { persist() }
         case "auth_url":
@@ -1092,7 +1140,7 @@ final class CADChatState: ObservableObject {
                   !history.messages.contains(where: { $0.iteration?.id == step.id })
             else { return }
             history.messages.append(CADChatMessage(role: "assistant", text: step.label + "\n" + step.text,
-                                                  iteration: step))
+                                                  cadRun: turnRun, iteration: step))
             presentation = CADChatPresentation(id: step.id, iteration: step)
             persist()
         case "option":
@@ -1108,6 +1156,12 @@ final class CADChatState: ObservableObject {
                 history.applied = nil
                 history.needsExport = nil
             }
+            // Pin messages from this turn, including drawings sent before the preview.
+            // Later options in the same turn get their own subsequent updates.
+            if !progress.hasPreview, turnStart < history.messages.count {
+                for i in turnStart..<history.messages.count { history.messages[i].cadRun = option.id }
+            }
+            turnRun = option.id
             progress.hasPreview = true
             history.options.append(option)
             presentation = CADChatPresentation(id: option.id, iteration: nil)

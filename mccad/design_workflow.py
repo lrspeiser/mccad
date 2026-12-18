@@ -156,6 +156,13 @@ class SketchMark(Strict):
 
 
 class DesignDecision(Strict):
+    concept_ids: list[Name] | None = Field(
+        default=None,
+        min_length=2,
+        max_length=2,
+        exclude_if=lambda v: v is None,
+        description="Only for a choice between concepts in Options. IDs in answer order, suggestion first.",
+    )
     prompt: Annotated[str, Field(min_length=1, max_length=280)]
     suggestion: Annotated[str, Field(min_length=1, max_length=280)]
     alternatives: list[Annotated[str, Field(min_length=1, max_length=280)]] = Field(
@@ -183,6 +190,10 @@ class DesignDecision(Strict):
 
     @model_validator(mode="after")
     def check_principles(self):
+        if self.concept_ids is not None and (
+            len(set(self.concept_ids)) != 2 or len(self.alternatives) != 1
+        ):
+            raise ValueError("Provide two distinct concept IDs and two choices")
         if self.views is not None and len(self.views) != 1 + len(self.alternatives):
             raise ValueError("Give one use view per choice")
         if self.principles is not None and len(self.principles) != 1 + len(self.alternatives):

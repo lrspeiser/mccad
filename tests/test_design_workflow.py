@@ -329,3 +329,18 @@ def test_first_draft_is_preview_only_and_has_no_question_tools(tmp_path, monkeyp
             "remove_project_reference",
         }
     )
+
+
+def test_decision_concept_links_are_optional_distinct_and_in_answer_order():
+    from mccad.design_workflow import DesignDecision
+
+    question = {"prompt": "Which motion?", "suggestion": "Slide", "alternatives": ["Fold"]}
+    assert "concept_ids" not in DesignDecision(**question).model_dump()
+    links = ["sliding", "folding"]
+    linked = DesignDecision(**question, concept_ids=links)
+    assert linked.model_dump()["concept_ids"] == links
+    for ids in [["one"], ["one", "one"], ["one", "two", "three"]]:
+        with pytest.raises(ValueError):
+            DesignDecision(**question, concept_ids=ids)
+    with pytest.raises(ValueError):
+        DesignDecision(prompt="Which?", suggestion="Slide", concept_ids=links)

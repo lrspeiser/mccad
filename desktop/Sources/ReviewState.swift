@@ -25,6 +25,11 @@ final class ReviewState: ObservableObject {
     weak var workspace: OutpaceWorkspace?
     var productionContext: ((String, String?) -> JSONObject?)?
     private var designDiagram: [String:String]?
+    private var guideStep: GuideStepView?
+    func displayGuide(_ selection: GuideStepView?) {
+        guideStep = selection
+        publishContext()
+    }
 
     func displayedDiagram(_ info:[String:String]?) {
         designDiagram = info
@@ -297,11 +302,8 @@ final class ReviewState: ObservableObject {
         reviewingChatOption = historical || item.editableProject == nil
         if let pose { synchronizeCamera(pose) }
         if iteration?.phase == "wireframe" && display != .wireframe { setDisplay(.wireframe) }
-        if let changes = iteration?.changes, !changes.isEmpty {
-            DispatchQueue.main.async { [weak self] in
-                guard let self, self.active?.id == run else { return }
-                self.model?.animatePlacements(changes)
-            }
+        if let changes = iteration?.changes, let errors=model?.poseDiscrepancies(changes), !errors.isEmpty {
+            problem = "The view differs from this checkpoint. Check these parts before relying on the pose: " + errors.prefix(5).joined(separator:", ")
         }
     }
 
@@ -809,6 +811,12 @@ final class ReviewState: ObservableObject {
                 "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
+            if let guideStep, guideStep.run == active.id, workspace?.panel == .make,
+               workspace?.details == false, workspace?.drawingMode == false {
+                viewport["assembly_step"] = guideStep.index + 1
+                viewport["step_occurrences"] = guideStep.keys.sorted()
+                viewport["assembly_illustration"] = true
+            }
             if comparison == nil {
                 viewport["part_colors"] = assemblyColors.rawValue
                 viewport["muted_count"] = model.partShades.count

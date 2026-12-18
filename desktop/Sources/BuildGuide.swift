@@ -40,14 +40,15 @@ struct BuildGuideReport: Decodable {
     }
     static let routes = [("buy","Buy"), ("make","Make"), ("stock","From stock"),
                          ("reference","Tools & references"), ("review","Decide before building")]
-    var warnings: [String] {
-        var result = guide?.limits ?? []
+    var openChecks: [String] {
+        var result: [String] = []
         if let overlaps, overlaps > 0 { result.append("\(overlaps) CAD overlaps need review.") }
         for check in checks?.checks ?? [] where check.status != "passed" {
             result.append(check.label + " · " + check.status + "\n" + check.detail)
         }
         return result
     }
+    var warnings:[String] { openChecks + (guide?.limits ?? []) }
     func text(_ title: String) -> String {
         guard let guide else { return "" }
         var lines = [title, "Draft · 1 assembly · \(status) · \(revision.prefix(10)) · \(run.prefix(8))",
@@ -83,7 +84,7 @@ struct BuildGuidePane: View {
     let blocked: String?
     let start: () -> Void
     let exports: () -> Void
-    let highlight: ([String]) -> Void
+    let displayStep: (GuideStepView?) -> Void
     @State private var report: BuildGuideReport?
     @State private var failure: String?
     @State private var page = 0
@@ -104,7 +105,8 @@ struct BuildGuidePane: View {
 
     private func mark(_ report: BuildGuideReport, _ draft: BuildGuideReport.Draft) {
         marked = page == 1 && draft.steps.indices.contains(step)
-        highlight(marked ? report.matching(draft.steps[step].items).flatMap(\.occurrences) : [])
+        displayStep(marked ? GuideStepView(run:run,index:step,title:draft.steps[step].title,
+                    items:report.matching(draft.steps[step].items)) : nil)
     }
 
     @ViewBuilder private func parts(_ report: BuildGuideReport, _ draft: BuildGuideReport.Draft) -> some View {
@@ -135,7 +137,7 @@ struct BuildGuidePane: View {
         Picker("Guide",selection:$page) {
             Text("Parts").tag(0)
             Text("Assembly").tag(1)
-            Text("Checks (\(report.warnings.count))").tag(2)
+            Text("Checks (\(report.openChecks.count))").tag(2)
         }.labelsHidden().pickerStyle(.segmented).onChange(of:page) { _,_ in mark(report,draft) }
         if page == 0 {
             parts(report,draft)
@@ -166,8 +168,14 @@ struct BuildGuidePane: View {
             Label(row.check,systemImage:"checklist").font(.callout)
                 .onChange(of:step) { _,_ in mark(report,draft) }
         } else {
-            ForEach(report.warnings.indices,id:\.self) { i in
-                Label(report.warnings[i],systemImage:"exclamationmark.triangle")
+            if report.openChecks.isEmpty { Text("No open CAD checks. Read the limits before building.") }
+            ForEach(report.openChecks.indices,id:\.self) { i in
+                Label(report.openChecks[i],systemImage:"checklist")
+            }
+            if !draft.limits.isEmpty {
+                DisclosureGroup("Notes and limits (\(draft.limits.count))") {
+                    ForEach(draft.limits.indices,id:\.self) { i in Text(draft.limits[i]).padding(.vertical,4) }
+                }
             }
         }
     }
@@ -194,7 +202,7 @@ struct BuildGuidePane: View {
             } else if let report {
                 Text("Draft · 1 assembly · " + title).font(.caption).foregroundStyle(.secondary)
                 if let guide = report.guide {
-                    if let first = report.warnings.first {
+                    if page != 2,let first = report.warnings.first {
                         Button {page = 2} label:{
                             Label(first,systemImage:"exclamationmark.triangle")
                                 .font(.caption).foregroundStyle(.orange).lineLimit(2)
@@ -213,11 +221,11 @@ struct BuildGuidePane: View {
         .background(OutpacePalette.teal.opacity(0.075),in:RoundedRectangle(cornerRadius:11))
         .task(id:"\(run)-\(version)-\(busy)") {
             report = nil
-            if marked { highlight([]); marked = false }
+            if marked { displayStep(nil); marked = false }
             page = 0; step = 0
             await read()
         }
         .preference(key:GuideFocus.self,value:report == nil ? "" : "\(run)-\(page)-\(step)")
-        .onDisappear { if marked { highlight([]) } }
+        .onDisappear { if marked { displayStep(nil) } }
     }
 }

@@ -314,24 +314,46 @@ final class ReviewScene {
         edgeWireframe = node
     }
 
-    func animatePlacements(_ changes: [CADIteration.Change]) {
-        let moving: [(SCNNode, SIMD3<Float>, SIMD3<Float>)] = changes.compactMap { change in
-            guard change.translation_mm.count == 3,
-                  let node = indexed[change.occurrence], let home = homes[change.occurrence] else {
-                return nil
-            }
-            let d = change.translation_mm.map(Float.init)
-            let offset = SIMD3(d[0], d[2], -d[1]) / 1_000
-            return (node, home - offset, home)
+    /// Checkpoints contain final world transforms, not a kinematic trajectory.
+    /// Never reconstruct a previous frame by subtracting translations from rotated geometry.
+    func poseDiscrepancies(_ changes: [CADIteration.Change]) -> [String] {
+        changes.compactMap { change in
+            guard let node = indexed[change.occurrence], let home = homes[change.occurrence],
+                  simd_distance(node.simdWorldPosition,home) < 0.000001 else { return change.occurrence }
+            return nil
         }
-        SCNTransaction.begin()
-        SCNTransaction.animationDuration = 0
-        for (node, before, _) in moving { node.simdWorldPosition = before }
-        SCNTransaction.commit()
-        SCNTransaction.begin()
-        SCNTransaction.animationDuration = 0.65
-        for (node, _, after) in moving { node.simdWorldPosition = after }
-        SCNTransaction.commit()
+    }
+
+    /// A second scene, sharing only immutable mesh data. Never feeds back into placement, picks or export.
+    init?(guide source: ReviewScene, parts: Set<String>, separated: Bool) {
+        let keys = parts.sorted()
+        guard !keys.isEmpty, keys.allSatisfy({source.indexed[$0] != nil}) else {return nil}
+        var frames = [String:Bounds]()
+        for key in keys { frames[key] = source.bounds[key] }
+        let presentation = GuideLayout.offsets(frames,separated:separated)
+        for key in keys {
+            guard let original=source.indexed[key], let geom=original.geometry,
+                  let frame=frames[key], let offset=presentation[key] else {return nil}
+            let node = SCNNode(geometry:geom)
+            node.name = key
+            node.simdTransform = original.simdWorldTransform
+            node.simdPosition += offset
+            scene.rootNode.addChildNode(node)
+            indexed[key]=node
+            homes[key]=node.simdWorldPosition
+            bounds[key]=frame.translated(offset)
+            for p in frame.corners {total.include(p+offset)}
+        }
+        scene.background.contents = source.scene.background.contents
+        for light in source.scene.rootNode.childNodes where light.light != nil {
+            scene.rootNode.addChildNode(light.clone())
+        }
+        camera.camera=SCNCamera()
+        camera.camera?.fieldOfView=34
+        scene.rootNode.addChildNode(camera)
+        scene.rootNode.addChildNode(aim)
+        resetCamera(projection:.parallel)
+        camera.camera?.orthographicScale = Double(max(simd_length(sizeMetres),0.001))*0.61
     }
 
     func setDisplay(_ display: ModelDisplay, section plane: SectionPlane?) {

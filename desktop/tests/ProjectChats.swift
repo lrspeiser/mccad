@@ -3,6 +3,7 @@ import Foundation
 @main
 enum ProjectChatsCheck {
     static func main() throws {
+        try versionFlow()
         let workspace = FileManager.default.temporaryDirectory
             .appendingPathComponent("mccad-project-chats-" + UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: workspace) }
@@ -148,5 +149,46 @@ enum ProjectChatsCheck {
             "Outpace · Update\n\(first)\n\nOutpace · Update\n\(second)\n\nOutpace\nFinal answer")
         print("Verified full updates, separate reply, decisions, copied transcript and relaunch.")
         print("Project chats: legacy migration, separate drafts and branches, switch, and relaunch passed.")
+    }
+
+    private static func versionFlow() throws {
+        let option: (String,String) -> WorkflowConcept = {
+            WorkflowConcept(id:$0,name:$1,approach:"",load_path:"",benefits:[],tradeoffs:[],
+                            manufacturing:[],failures:[],release_blockers:[])
+        }
+        var document = WorkflowDocument()
+        document.review = WorkflowReviewData(summary:"",requirements:[],
+            concepts:[option("sliding","Slide"), option("rotary","Turn")],questions:[])
+        document.review_version = 4
+        document.review_brief_version = 0
+        let question = CADDesignQuestion(prompt:"Which motion?",suggestion:"Turn — fewer parts",
+            alternatives:["Slide — less effort"],concept_ids:["rotary","sliding"])
+        document.decision = question
+        var thread=CADChatHistory(questions:[question])
+        let answers=thread.conceptAnswers(in:document)
+        precondition(answers?["rotary"] == question.suggestion && answers?["sliding"] == question.alternative)
+        document.brief_version += 1
+        precondition(thread.conceptAnswers(in:document) == nil)
+        document.brief_version = 0
+        var unrelated=CADDesignQuestion(prompt:"Which material?",suggestion:"Steel",alternatives:["Brass"])
+        document.decision = unrelated
+        thread.questions = [unrelated]
+        precondition(thread.conceptAnswers(in:document) == nil)
+        unrelated.concept_ids = ["missing","rotary"]
+        document.decision=unrelated
+        thread.questions=[unrelated]
+        precondition(thread.conceptAnswers(in:document) == nil)
+        thread.messages = [CADChatMessage(role:"assistant",text:"Before",visual:"<svg/>",cadRun:"v1"),
+                           CADChatMessage(role:"assistant",text:"After",visual:"<svg/>",cadRun:"v2")]
+        let restored = try JSONDecoder().decode(CADChatHistory.self,from:JSONEncoder().encode(thread))
+        precondition(restored.messages.map(\.cadRun)==["v1","v2"])
+        precondition(restored.messages.map(\.text)==["Before","After"])
+        let thin = Bounds(lo:.zero,hi:SIMD3<Float>(0.08,0.004,0.02))
+        let layers = ["plate":thin,"cover":thin.translated([0,0.004,0])]
+        let spread=GuideLayout.offsets(layers,separated:true)
+        precondition(spread["plate"] == .zero && spread["cover"]!.y>0)
+        precondition(GuideLayout.offsets(layers,separated:false).values.allSatisfy{$0 == .zero})
+        precondition(GuideLayout.offsets(["plate":thin],separated:true)["plate"] == .zero)
+        print("Verified decision matching, stale and unrelated choices, version pins and assembly spacing.")
     }
 }

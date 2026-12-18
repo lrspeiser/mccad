@@ -30,6 +30,23 @@ struct CADChatPane: View {
     var tools: ChatWorkspace? = nil
     private var compact: Bool { tools != nil && !firstMessage }
     @State private var settings = false
+    @State private var fullThread = false
+
+    private var scope: String? {
+        guard let tools, tools.versions.count > 1, let visibleRun,
+              tools.versions.contains(where:{$0.id == visibleRun}) else {return nil}
+        return visibleRun
+    }
+
+    private var thread: [ChatEntry] {
+        guard let scope, !fullThread else {return ChatEntry.thread(chat.history.messages,activity)}
+        return ChatEntry.thread(chat.history.messages.filter { $0.cadRun == scope },
+                                activity.filter { $0.run == scope })
+    }
+    private func versionTag(_ run:String?) -> String? {
+        guard let run,let i = tools?.versions.firstIndex(where:{$0.id == run}) else {return nil}
+        return "V\(i+1)"
+    }
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -157,6 +174,14 @@ struct CADChatPane: View {
                     }
                 }.controlSize(.small).padding(.horizontal,10).padding(.bottom,6)
             }
+            if let tag = versionTag(scope) {
+                HStack {
+                    Label(fullThread ? "All project messages" : tag + " messages", systemImage:"bubble.left")
+                    Spacer()
+                    Button(fullThread ? "Only "+tag : "All messages") { fullThread.toggle() }
+                        .buttonStyle(.link)
+                }.font(.caption).padding(.horizontal,12).padding(.bottom,7)
+            }
             Divider()
             ScrollViewReader { reader in
                 ScrollView {
@@ -168,7 +193,11 @@ struct CADChatPane: View {
                                  : "What should your design accomplish? Use Edit goals to rank priorities, or describe the change here.")
                                 .font(.callout).foregroundStyle(.secondary)
                         }
-                        ForEach(ChatEntry.thread(chat.history.messages, activity)) { row in
+                        if scope != nil && !fullThread && thread.isEmpty {
+                            Text("No messages linked to this version. Open All messages to see the original project conversation.")
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
+                        ForEach(thread) { row in
                             threadRow(row)
                         }
                         if !reviewingHistory, let studies=chat.history.flowStudies, !studies.isEmpty {
@@ -224,6 +253,12 @@ struct CADChatPane: View {
                     followLatest = true
                     reader.scrollTo("chat-end", anchor: .bottom)
                 }
+                .onChange(of: visibleRun) { _, _ in
+                    fullThread = false
+                    followLatest = true
+                    DispatchQueue.main.async { reader.scrollTo("chat-end",anchor:.bottom) }
+                }
+                .onChange(of: fullThread) { _, _ in reader.scrollTo("chat-end",anchor:.bottom) }
                 .onChange(of: tools?.guide != nil) { _, open in
                     if open || followLatest { followLatest = true; reader.scrollTo("chat-end",anchor:.bottom) }
                 }
@@ -265,10 +300,13 @@ struct CADChatPane: View {
     private func threadRow(_ row: ChatEntry) -> some View {
         switch row {
         case .local(let message):
+            if let tag = versionTag(message.cadRun), fullThread || message.visual != nil {
+                Text(tag).font(.caption.bold()).foregroundStyle(OutpacePalette.teal)
+            }
             if let step = message.iteration {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        Text(step.label).font(.callout.weight(.semibold))
+                        Text("Checkpoint · "+step.label).font(.callout.weight(.semibold))
                         Spacer()
                         Button("View") { chat.viewChatPreview(step.id) }.controlSize(.small)
                             .disabled(visibleRun == step.id)

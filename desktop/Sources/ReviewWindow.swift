@@ -193,6 +193,12 @@ struct ReviewWindow: View {
     @StateObject private var placementWorkflow = WorkflowState()
     @StateObject private var timeline = ProjectTimelineState()
     @State private var reviewingHistory = false
+    @State private var assemblyStep: GuideStepView?
+    private var visibleAssemblyStep: GuideStepView? {
+        guard workspace.panel == .make, !workspace.details, !workspace.drawingMode,
+              state.comparison == nil, state.active?.id == assemblyStep?.run else { return nil }
+        return assemblyStep
+    }
     @State private var historyBuild: UUID?
     @State private var historyError: String?
 
@@ -408,6 +414,9 @@ struct ReviewWindow: View {
             else {showSituation=false;workspace.navigate(.design)}
         }
         .onChange(of: chat.running) { _, running in
+            if running, chat.buildingChoice != nil, state.active == nil, !workspace.drawingMode {
+                workspace.navigate(.design)
+            }
             if !running {
                 workflow.refresh()
                 if !discovering && workflow.document.review != nil && !workflow.document.reviewNeedsUpdate &&
@@ -1468,7 +1477,7 @@ struct ReviewWindow: View {
     }
 
     private var showsModelTools: Bool {
-        guard state.model != nil, !workspace.drawingMode else { return false }
+        guard state.model != nil, !workspace.drawingMode, visibleAssemblyStep == nil else { return false }
         if workspace.panel == .simulate && !motionOptions.isEmpty { return false }
         if workspace.panel == .options { return visibleStudy != nil && blockView != nil }
         return workspace.panel != .environment
@@ -1546,8 +1555,11 @@ struct ReviewWindow: View {
             }
             if workspace.panel == .make && !workspace.details {
                 guide = AnyView(BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
-                    version:workflow.document.version,busy:chat.running,blocked:guideBlock,start:startGuide,exports:{openProjectSection(.release)},highlight:{ keys in
-                        if state.active?.id == item.id {state.highlight(keys)}
+                    version:workflow.document.version,busy:chat.running,blocked:guideBlock,start:startGuide,exports:{openProjectSection(.release)},displayStep:{ selection in
+                        if selection == nil && assemblyStep?.run == item.id || state.active?.id == item.id {
+                            assemblyStep = selection
+                            state.displayGuide(selection)
+                        }
                     }).id(item.id))
             }
         }
@@ -1806,6 +1818,33 @@ struct ReviewWindow: View {
         }
     }
 
+    private var buildOnSelect: Bool {
+        guard canGenerate, canChooseDesign, chat.draft.isEmpty, chat.history.revision == nil,
+              chat.history.options.isEmpty, workflow.document.evidence.isEmpty,
+              sketchProvider == .codex, chat.history.mode == .agent else {return false}
+        return (chat.history.questions?.first == nil && workflow.document.decision == nil) ||
+               chat.history.conceptAnswers(in:workflow.document) != nil
+    }
+
+    // Only an explicit build click may start a turn. MCP focus and reopening a saved model stay read-only.
+    private func selectAndBuild(_ concept: WorkflowConcept) {
+        let version = workflow.document.review_version
+        let question = workflow.document.decision
+        workflow.refresh()
+        guard buildOnSelect, version == workflow.document.review_version,
+              question == workflow.document.decision else {
+            state.problem = "The comparison changed. Review the current options before building."
+            return
+        }
+        let answer = chat.history.conceptAnswers(in:workflow.document)?[concept.id]
+        guard chat.chooseConcept(concept,in:workflow.document) else {return}
+        reviewingHistory = false
+        showSituation = false
+        workspace.navigate(.design)
+        state.showProject(chat.history.key,item:nil)
+        chat.buildChoice(concept, answer:answer, provider:.codex,model:sketchModel)
+    }
+
     private func chooseDesign(_ concept:WorkflowConcept) {
         let version=workflow.document.review_version
         workflow.refresh()
@@ -1927,7 +1966,10 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var viewport: some View {
-        if workspace.panel == .simulate, !motionOptions.isEmpty {
+        if let assembly=visibleAssemblyStep, let model=state.model {
+            GuideCanvas(model:model, step:assembly)
+                .id(assembly.run + "/" + String(assembly.index))
+        } else if workspace.panel == .simulate, !motionOptions.isEmpty {
             MotionPlayer(concepts:motionOptions)
                 .id(chat.history.project + "/" + chat.history.key.branch + "/" + String(workflow.document.review_version ?? 0))
         } else if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,
@@ -1936,6 +1978,9 @@ struct ReviewWindow: View {
                 canDraft:canGenerate && chat.draft.isEmpty && state.active?.projectID == chat.history.project &&
                     state.active?.branch == chat.history.key.branch && !state.delta.contains(where:{$0 != 0}),
                 draft:{ generate(.revise,$0) },publish:state.publishContext)
+        } else if workspace.panel == .design, state.active == nil, !workspace.drawingMode,
+                  chat.running, let concept = chat.buildingChoice ?? chosen {
+            BuildingCanvas(concept:concept, status:chat.progress.milestone ?? chat.status)
         } else if let task=chat.intakeTask,chat.running,state.active==nil,!workspace.drawingMode,
            (task != .concepts || workflow.document.review == nil),
            workspace.panel == (task == .concepts ? WorkspacePanel.options : WorkspacePanel.design) {
@@ -2102,7 +2147,7 @@ struct ReviewWindow: View {
                 }
                 ConceptGallery(review:review,selected:chosen?.id,
                     canChoose:canChooseDesign,
-                    model:linkedItem,choose:chooseDesign)
+                    model:linkedItem,buildOnSelect:buildOnSelect,choose:buildOnSelect ? selectAndBuild : chooseDesign)
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
         } else if !chat.history.options.isEmpty {
             ScrollView {
@@ -2153,7 +2198,8 @@ struct ReviewWindow: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(state.active?.title ?? "").font(.system(size: 16, weight: .semibold))
-                            Text(state.active?.subtitle ?? "").font(.caption).foregroundStyle(.white.opacity(0.7))
+                            Text(state.active?.iteration == true ? "Checkpoint · In progress" :
+                                chatVersions.firstIndex(where: { $0.id == state.active?.id }).map { "CAD version \($0+1)" } ?? state.active?.subtitle ?? "").font(.caption).foregroundStyle(.white.opacity(0.7))
                         }
                         Spacer()
                         Button { state.resetCamera() } label: {
@@ -2181,6 +2227,8 @@ struct ReviewWindow: View {
                     Spacer()
                     cameraMenu
                 }.padding(.top, 12).padding(.trailing, 10)
+            } else if chat.running && workspace.page == .design {
+                BuildingCanvas(concept:chat.buildingChoice ?? chosen, status:chat.progress.milestone ?? chat.status)
             } else {
                 VStack(spacing: 10) {
                     Image(systemName: "cube.transparent").font(.largeTitle)

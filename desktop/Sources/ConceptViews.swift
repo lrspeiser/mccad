@@ -256,6 +256,7 @@ struct ConceptSummary: View {
     var select: (() -> Void)? = nil
     var enabled = true
     var active = false
+    var selectTitle: String? = nil
 
     @ViewBuilder private var picture: some View {
         if let item {
@@ -276,13 +277,13 @@ struct ConceptSummary: View {
                     VStack(alignment:.leading,spacing:9) {
                         Text(concept.name).font(.headline).padding(.trailing,30)
                         picture
-                        Label(active ? "Open design" : "Select design",systemImage:active ? "checkmark.circle.fill" : "arrow.right.circle")
+                        Label(selectTitle ?? (active ? "Open design" : "Select design"),systemImage:active ? "checkmark.circle.fill" : "arrow.right.circle")
                             .font(.callout.bold()).padding(.vertical,7).frame(maxWidth:.infinity)
                             .foregroundStyle(Color.black)
                             .background(OutpacePalette.teal,in:RoundedRectangle(cornerRadius:7))
                     }.frame(maxWidth:.infinity,alignment:.leading).contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(!enabled).opacity(enabled ? 1 : 0.55)
-                    .accessibilityLabel((active ? "Open design " : "Select design ")+concept.name)
+                    .accessibilityLabel((selectTitle ?? (active ? "Open design" : "Select design"))+" "+concept.name)
                     .accessibilityIdentifier("select-concept-"+concept.id)
                     .overlay(alignment:.topTrailing) {
                         CopyControl("Copy design details",text:concept.copied)
@@ -363,6 +364,7 @@ struct ConceptGallery: View {
     let selected:String?
     let canChoose:Bool
     let model:(String)->ReviewItem?
+    var buildOnSelect = false
     let choose:((WorkflowConcept)->Void)?
 
     var body: some View {
@@ -385,7 +387,8 @@ struct ConceptGallery: View {
                     let active=concept.id==selected
                     VStack(alignment:.leading,spacing:10) {
                         ConceptSummary(concept:concept,item:model(concept.id),
-                            select:choose.map { action in { action(concept) } },enabled:canChoose,active:active)
+                            select:choose.map { action in { action(concept) } },enabled:canChoose,active:active,
+                            selectTitle:buildOnSelect ? "Choose & build CAD" : nil)
                         if choose == nil && active {
                             Label("Selected design",systemImage:"checkmark.circle.fill").foregroundStyle(OutpacePalette.teal)
                         }

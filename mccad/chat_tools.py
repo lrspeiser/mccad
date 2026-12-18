@@ -782,6 +782,7 @@ def profile(path: Path):
     ) -> dict[str, object]:
         """Ask one decision. For a new design read the workflow and ask before CAD.
         Offer a short label and its consequence separated by an em dash for each choice.
+        For an Options decision include both concept_ids in answer order. Use the same IDs in the review.
         On existing CAD or a sketch first publish an inspectable draft in this turn.
         """
         receipts = [*path.glob("iteration-*.json"), *path.glob("option-*.json")]

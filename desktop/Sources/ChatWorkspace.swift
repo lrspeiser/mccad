@@ -23,6 +23,11 @@ struct ChatWorkspace {
 }
 
 struct ChatWorkspaceBar: View {
+    private func label(_ item: ReviewItem, index: Int) -> String {
+        let title = item.versionLabel ?? item.title
+        let prefix = "V\(index+1) · "
+        return title.hasPrefix(prefix) ? title : prefix + title
+    }
     let tools: ChatWorkspace
     let visible: String?
     let options: () -> Void
@@ -35,13 +40,13 @@ struct ChatWorkspaceBar: View {
                         Button {
                             tools.switchTo(item)
                         } label: {
-                            Label("V\(i+1) · " + (item.versionLabel ?? item.title) + (tools.current.contains(item.id) ? " · Current" : ""),
+                            Label(label(item,index:i) + (tools.current.contains(item.id) ? " · Current" : ""),
                                   systemImage:item.id == visible ? "checkmark":"cube")
                         }
                     }
                 } label: {
                     if let index = tools.versions.firstIndex(where: {$0.id == visible}) {
-                        Text("Versions · V\(index+1) · " + (tools.versions[index].versionLabel ?? "")).lineLimit(1)
+                        Text("Versions · " + label(tools.versions[index],index:index)).lineLimit(1)
                     } else {
                         Text("CAD versions (\(tools.versions.count))")
                     }

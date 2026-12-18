@@ -32,6 +32,29 @@ extension CADChatHistory {
     }
 }
 
+struct BuildingCanvas: View {
+    let concept: WorkflowConcept?
+    let status: String?
+    var body: some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:14) {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(concept == nil ? "Working on your design" : "Building CAD").font(.title2.bold())
+                }.foregroundStyle(OutpacePalette.teal)
+                if let concept {
+                    Text(concept.name).font(.headline)
+                    if let scene = concept.useView { InUsePicture(scene:scene) }
+                    else if let diagram = concept.diagram { PrincipleSketch(principle:diagram.principle) }
+                    Text("Concept sketch · CAD will appear here").font(.caption)
+                }
+                Text(status ?? "Preparing the next step…").foregroundStyle(.secondary)
+                Text("You can queue feedback in chat.").font(.callout)
+            }.padding(24).frame(maxWidth:660,alignment:.leading).frame(maxWidth:.infinity)
+        }
+    }
+}
+
 struct DesignStart:View {
     let board:ChatDecisions?
     let choice:WorkflowConcept?
@@ -144,7 +167,7 @@ struct ChatGuide:View {
                     Text("Queue feedback below.").font(.caption).foregroundStyle(.secondary)
                 }
             } else if let step=recent.first {
-                card("Design · Preview \(recent.count)",checkpoint(step)) {
+                card("CAD checkpoint \(recent.count) · In progress",checkpoint(step)) {
                     if visibleRun != step.id {Button("See preview") {view(step.id,step)}}
                     Text("Queue feedback below.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -188,14 +211,12 @@ struct ChatGuide:View {
                 Button("Exports") {open(.release)}
             }
         } else if let step=recent.first,history.options.isEmpty {
-            card("Design · Last preview",checkpoint(step)) {
+            card("Design · Last checkpoint",checkpoint(step)) {
                 Button("View preview") {view(step.id,step)}
             }
-        } else if inDesign,let advance {
-            card("Design · Start a first draft?","I’ll use the review so far, label assumptions and leave CAD in preview.") {
-                Button("Yes, start designing"){advance(.draft)}.buttonStyle(.borderedProminent).disabled(!enabled)
-                Button("Back to review"){open(doc.review == nil ? .brief : .concepts)}
-            }
+        } else if inDesign,advance != nil {
+            // The canvas already offers the build action.
+            EmptyView()
         } else if let review=doc.review,!doc.reviewNeedsUpdate,history.revision==nil,history.options.isEmpty {
             if let choice=history.chosen(in:doc) {
                 card("Design · \(choice.name)","Review this choice and start a CAD preview when you’re ready.") {

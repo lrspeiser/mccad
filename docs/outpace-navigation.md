@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Switch project or manage Trash | Files & tools → Files | `files` or `library` |
 | Review use, priorities and limits | Environment | `environment` or `brief` |
-| Compare alternatives | Options → Select design or Open in Design | `options` |
+| Compare alternatives | Options → Choose & build CAD, Select design or Open design | `options` |
 | See the design | Design. The workspace … menu also has Design details | `design` |
 | Play concept motion | Simulate. For engineering requests use … → Simulation tools | `simulate` |
 | Review evidence and open issues | Checks | `checks` |
@@ -19,6 +19,14 @@
 **Opening STEP.** ⌘O opens the placement workspace. The workspace … menu also offers a standalone review and a specialized opening inspection. The inspection uses a local copy of the priorities. **Back to CAD Chat** closes the inspection. Creating or approving a repair is a separate decision.
 
 **Using MCP.** Call `workflow_focus` with the active project, branch and panel. Poll the exact command receipt with `viewer_context` until applied or rejected. Export tools report `panel=make` and `details=true`. Before 0.19.54 the name `files` opened Make. Change older integrations that need output files to `exports`. The stored activity type `files` still describes output files. STEP placements have their own panel set and no Environment.
+
+## Design decisions and versions
+
+For a new Agent design with a matched comparison, **Choose & build CAD** sends one request. You can also answer the linked decision in chat. A planning decision can use two distinct `concept_ids` in answer order, suggestion first. They must match the IDs in the saved comparison. An unrelated decision stays open. **Select design** and the MCP command `workflow_focus` only navigate and save the choice.
+
+Checkpoints are intermediate CAD results. Each uses the exact saved pose. The viewer does not interpolate independent positions through a rotation. For motion, use Simulate and check which results are illustrative. The Versions menu lists completed previews. When multiple versions exist, the chat filters messages and illustrations linked to the one on screen. **All messages** restores the conversation, including any older messages saved without a version link. The underlying project history remains shared.
+
+**Make → Start assembly** presents the parts for each step in a separate 3D view. Switch between **Exploded** and **Assembled** and drag to rotate. Use the parts menu to isolate a parts-list entry. Each entry includes all its occurrences. This illustration is for identification. Spacing and separation directions do not establish a valid disassembly path. The original CAD, camera and exports remain unchanged. `viewer_context` reports the assembly step and its occurrence IDs. Open checks appear first, with notes and limits available for review.
 
 ## Regression checks
 
