@@ -9,7 +9,8 @@ from pydantic import Field, StringConstraints
 
 from .design_workflow import WorkflowProject, store
 from .packages import save
-from .project_parts import Token, result_parts, stored_result
+from .print_bed import saved_profile
+from .project_parts import Token, json_file, result_parts, stored_result
 from .validation import Strict
 
 Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=480)]
@@ -33,6 +34,8 @@ class Instruction(Strict):
 class Step(Strict):
     title: Line
     items: Keys
+    occurrences: list[Line] | None = Field(default=None, max_length=4096)
+    print_step: bool = False
     action: Line
     check: Line
 
@@ -69,6 +72,7 @@ def snapshot(request):
     ]
     if not items or len(items) > 256 or len({row["id"] for row in items}) != len(items):
         raise ValueError("Open an assembly with 1–256 unique parts-list entries")
+    profile = saved_profile()
     with store(request) as state:
         record = state.get("make_guides", {}).get(request.run)
         pin = {
@@ -77,6 +81,20 @@ def snapshot(request):
             "review_version": state.get("review_version"),
         }
         current = record and all(record[k] == v for k, v in pin.items())
+        reason = None
+        if current:
+            steps = record["guide"]["steps"]
+            if (
+                any(step.get("print_step") for step in steps)
+                and record.get("printer_profile") != profile
+            ):
+                reason = "The saved printer profile changed. Refresh the guide before printing."
+            elif not record.get("step_scope") and any(
+                len(item["occurrences"]) > 1 for item in items
+            ):
+                reason = "Refresh this older guide to show the exact parts for each step."
+            if reason:
+                current = False
         evidence = state.get("evidence", {})
         linked = next(
             (
@@ -97,6 +115,8 @@ def snapshot(request):
             "overlaps": manifest.get("interference_count"),
             "guide": record["guide"] if current else None,
             "stale": bool(record and not current),
+            "stale_reason": reason,
+            "printer_profile": profile,
             "saved_at": record["saved_at"] if record else None,
             "concept": {
                 k: linked[k] for k in ("name", "approach", "manufacturing", "release_blockers")
@@ -139,13 +159,32 @@ def validate(guide, items):
                 assembly.add(key)
     if missing := required.keys() - seen:
         raise ValueError("Missing sourcing instructions for " + ", ".join(sorted(missing)))
+    groups = {row["id"]: set(row["occurrences"]) for row in items}
     used = set()
+    shown = set()
     for step in guide.steps:
         if len(set(step.items)) != len(step.items) or set(step.items) - seen:
             raise ValueError(f"Use unique parts-list IDs in step {step.title}")
+        allowed = [groups[key] for key in step.items if groups[key]]
+        if step.occurrences is None:
+            if any(len(group) > 1 for group in allowed):
+                raise ValueError(f"Specify exact occurrences for repeated parts in {step.title}")
+            selection = set().union(*allowed)
+        else:
+            selection = set(step.occurrences)
+            if len(selection) != len(step.occurrences) or selection - set().union(*allowed):
+                raise ValueError(f"Duplicate or unrelated occurrence in {step.title}")
+            if any(group.isdisjoint(selection) for group in allowed):
+                raise ValueError(
+                    f"Include at least one occurrence of each listed part in {step.title}"
+                )
+        shown.update(selection)
         used.update(step.items)
     if missing := assembly - used:
         raise ValueError("Missing assembly steps for " + ", ".join(sorted(missing)))
+
+    if missing := set().union(*(groups[key] for key in assembly)) - shown:
+        raise ValueError("Missing assembly occurrences: " + ", ".join(sorted(missing)[:12]))
 
 
 def target(context):
@@ -153,7 +192,17 @@ def target(context):
 
 
 def pin(data):
-    return {k: data[k] for k in ("run", "revision", "brief_version", "review_version", "saved_at")}
+    return {
+        k: data[k]
+        for k in (
+            "run",
+            "revision",
+            "brief_version",
+            "review_version",
+            "saved_at",
+            "printer_profile",
+        )
+    }
 
 
 def register(server, context, path):
@@ -163,19 +212,33 @@ def register(server, context, path):
     def read_make_parts() -> dict[str, object]:
         """Read exact BOM IDs, quantities, occurrences, fixed sourcing choices, matched concept and review limits for the visible model. Read before save_make_guide."""
         data = snapshot(request)
+        root, manifest = stored_result(request.run)
+        model = json_file(root, manifest, "plan.json", {}).get("model", {})
+        data["placements"] = {
+            name: {
+                k: v
+                for k, v in instance.items()
+                if k in {"part", "origin", "rotation", "translation", "transform"}
+            }
+            for name, instance in model.get("occurrences", {}).items()
+        }
         save(path, "make-pin.json", pin(data))
         return data
 
     @server.tool()
     def save_make_guide(guide: Guide) -> dict[str, object]:
-        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access, include every non-reference ID and an observable check per step. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
+        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access, include every non-reference ID and an observable check per step. For each step give exact occurrences from read_make_parts for the parts used in that step, including the specific copies of repeated hardware. Separate repeated operations on different sides. Set print_step=true for each 3D printing step. The app displays printer_profile directly. Use the saved profile, avoid repeating settings in prose, and ask for confirmation if unavailable. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
         if not (path / "make-pin.json").is_file():
             raise ValueError("Read the current parts first")
         data = snapshot(request)
         if pin(data) != json.loads((path / "make-pin.json").read_bytes()):
-            raise ValueError("The design review changed. Read the parts again.")
+            raise ValueError("The design or printer profile changed. Read the parts again.")
         validate(guide, data["items"])
-        save(path, "make-draft.json", {"pin": pin(data), "guide": guide.model_dump()})
+        save(
+            path,
+            "make-draft.json",
+            {"pin": pin(data), "guide": guide.model_dump(exclude_defaults=True)},
+        )
         return {
             "run": request.run,
             "lines": len(data["items"]),
@@ -203,7 +266,12 @@ def publish(context, path):
             or state.get("review_version") != data["review_version"]
         ):
             raise ValueError("The review or guide changed. Regenerate from Make.")
-        guides[request.run] = {**pin(data), "saved_at": time.time(), "guide": guide.model_dump()}
+        guides[request.run] = {
+            **pin(data),
+            "step_scope": 1,
+            "saved_at": time.time(),
+            "guide": guide.model_dump(exclude_defaults=True),
+        }
         state["version"] += 1
     return f"Draft build guide saved in Make · {len(data['items'])} parts-list entries · {len(guide.steps)} steps."
 

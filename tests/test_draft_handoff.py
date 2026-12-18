@@ -80,3 +80,71 @@ def test_copy_preview_draft_between_workspaces(tmp_path):
             )
         )
     assert not (other / "desktop" / "agent-arrival").exists()
+
+
+def test_multiple_preview_turns_and_later_guide(tmp_path):
+    from mccad.project_chat import saved_project_chat
+
+    source, dest = tmp_path / "a", tmp_path / "b"
+    source.mkdir()
+    dest.mkdir()
+    key = WorkflowProject(project="two")
+    turns = [str(i) * 32 for i in (1, 2, 3)]
+    with workspace(source):
+        (source / "v2").mkdir()
+        options = []
+        messages = []
+        for i, turn in enumerate(turns):
+            d = turn_path(turn)
+            d.mkdir(parents=True)
+            save(d, "context.json", {"project": key.project})
+            if i == 2:
+                break
+            pack = source / "pkg"
+            pack.mkdir(exist_ok=True)
+            save(pack, "command.json", {})
+            save(pack, "source.json", {"kind": "custom.v1"})
+            revision = str(i) * 64
+            result = publish_files(
+                pack,
+                {"project": key.project, "status": "preview", "revision": revision, "solids": 1},
+            )
+            option = {"id": result["run"], "revision": revision, "label": str(i)}
+            options.append(option)
+            save(d, "option-" + option["id"] + ".json", option | {"handle": result["handle"]})
+            messages.append({"role": "assistant", "text": "Preview", "cadRun": option["id"]})
+        folder = source / "desktop" / "conversations" / key.project
+        folder.mkdir(parents=True)
+        save(
+            folder,
+            "main.json",
+            {
+                "project": key.project,
+                "turn": turns[-1],
+                "optionsTurn": turns[1],
+                "agentLink": turns[-1],
+                "messages": messages,
+                "options": options[1:],
+            },
+        )
+        with store(key, write=True) as doc:
+            doc["make_guides"] = {options[-1]["id"]: {"step_scope": 1}}
+
+    server = local_server(source, dest, key)
+    asyncio.run(
+        server.call_tool(
+            "add_to_files",
+            {"expected_run": options[-1]["id"], "expected_version": 0, "expected_messages": 2},
+        )
+    )
+    with workspace(dest):
+        assert workflow_read(key)["make_guides"] == doc["make_guides"]
+        chat = saved_project_chat(ProjectChatRead(project=key.project))
+        assert chat["messages"] == messages and "agentLink" not in chat
+        assert chat["viewedRun"] == options[-1]["id"]
+        for i, option in enumerate(options):
+            receipt = turn_path(turns[i]) / ("option-" + option["id"] + ".json")
+            assert (
+                verified_manifest(json.loads(receipt.read_bytes())["handle"])[1]["run"]
+                == option["id"]
+            )

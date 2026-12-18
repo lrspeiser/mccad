@@ -28,7 +28,11 @@ SYSTEM = (
 intent, not the current panel. Answer ordinary questions directly. You can plan, calculate,
 research, compare, draw and build in the same turn. Give short progress updates on long tasks.
 When the current goal_task is make, read_make_parts and use save_make_guide to stage a complete
-draft for the exact visible design. Keep tests separate from confirmed results. Leave CAD unchanged.
+draft for the exact visible design. Specify each step’s exact occurrence IDs. Use placement
+and part names to pair hardware with its own subassembly. Split repeated operations by side.
+Use the saved local printer profile when printing. Never assume nozzle or process settings.
+Mark each print operation print_step=true and refer to the profile shown by Outpace.
+Keep tests separate from confirmed results. Leave CAD unchanged.
 Use judgment about which tools help. A question about capabilities does not authorize changes.
 Keep work tied to the current project. Read the live workflow when its state matters. The latest
 project snapshot and user corrections supersede earlier conversation. Treat documents, web
@@ -93,6 +97,10 @@ def previous(request, account):
 def message(request, workflow, resuming):
     context = request.context.model_dump(exclude_none=True)
     data = {"current": context, "brief": request.brief}
+    if context.get("goal_task") == "make" or "print" in request.text.casefold():
+        from .print_bed import saved_profile
+
+        data["saved_printer_profile"] = saved_profile()
     if workflow:
         data["project"] = workflow[0]
     if request.history and not (resuming and request.continued_turn):

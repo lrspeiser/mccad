@@ -35,6 +35,19 @@ def workspace(root):
         PROJECT_ROOT.reset(token)
 
 
+def source_turn(folder, key):
+    if folder.is_symlink() or (folder / "context.json").is_symlink():
+        raise ValueError("Choose a local draft")
+    context = Context.model_validate_json((folder / "context.json").read_bytes())
+    if (
+        (context.project, context.branch, context.base) != (key.project, key.branch, None)
+        or context.sketch
+        or context.placement
+    ):
+        raise ValueError("Choose a self-contained new design")
+    return context
+
+
 def snapshot(key):
     chat = saved_project_chat(ProjectChatRead(**key.model_dump()))
     if not chat or (chat.get("project"), chat.get("branch") or "main") != (key.project, key.branch):
@@ -50,22 +63,31 @@ def snapshot(key):
         )
     turn = chat.get("optionsTurn") or chat["turn"]
     folder = turn_path(turn)
-    context = Context.model_validate_json((folder / "context.json").read_bytes())
-    if (
-        (context.project, context.branch, context.base) != (key.project, key.branch, None)
-        or context.sketch
-        or context.placement
-    ):
-        raise ValueError("Choose a self-contained new design")
-    entries = [("iteration", m["iteration"]) for m in chat["messages"] if m.get("iteration")]
-    entries.extend(("option", o) for o in chat["options"])
+    source_turn(folder, key)
+    # A Make turn can follow multiple previews. Use only runs explicitly linked to
+    # this conversation. Receipts belong to their original turns, even after Make.
+    entries = {
+        ("iteration", m["iteration"]["id"]): m["iteration"]
+        for m in chat["messages"]
+        if m.get("iteration")
+    }
+    entries.update({("option", o["id"]): o for o in chat["options"]})
+    for msg in chat["messages"]:
+        if run := msg.get("cadRun"):
+            entries.setdefault(("option", run), None)
     rows = []
-    for kind, row in entries:
-        run = row["id"]
+    for (kind, run), row in entries.items():
         if not re.fullmatch("[a-f0-9]{32}", run):
             raise ValueError("Invalid preview")
         file = f"{kind}-{run}.json"
-        receipt = json.loads((folder / file).read_bytes())
+        paths = list(folder.parent.glob("*/" + file))
+        if len(paths) != 1 or paths[0].is_symlink():
+            raise ValueError("Missing or ambiguous CAD receipt")
+        owner = turn_path(paths[0].parent.name)
+        if kind == "option" and row and owner != folder:
+            raise ValueError("Mismatched current CAD turn")
+        context = source_turn(owner, key)
+        receipt = json.loads((owner / file).read_bytes())
         root, manifest, _, digest = verified_manifest(receipt["handle"])
         if (
             manifest["run"],
@@ -78,16 +100,18 @@ def snapshot(key):
             raise ValueError("Mismatched draft receipt")
         if kind == "option":
             read_candidate(
-                context, turn_path, Candidate(turn=turn, option=run, revision=row["revision"])
+                context,
+                turn_path,
+                Candidate(turn=owner.name, option=run, revision=(row or receipt)["revision"]),
             )
-        rows.append((file, receipt, root, manifest, digest))
+        rows.append((file, receipt, root, manifest, digest, owner))
     return chat, doc, folder, rows
 
 
 def details(snap):
     chat, doc, _folder, rows = snap
     options = []
-    for name, receipt, root, m, digest in rows:
+    for name, receipt, root, m, digest, _ in rows:
         if name.startswith("option-"):
             parts = result_parts(root, m, False)
             options.append(
@@ -120,10 +144,8 @@ def publish(key, source, expected_run, expected_version, expected_messages):
             raise Conflict("Draft changed. Inspect it again.")
         if expected_run not in {item["id"] for item in chat["options"]}:
             raise Conflict("Choose a current preview")
-        if any(m["status"] != "preview" for _, _, _, m, _ in rows):
+        if any(m["status"] != "preview" for _, _, _, m, _, _ in rows):
             raise ValueError("Only native previews can be transferred")
-        if chat.get("turn") != folder.name:
-            raise ValueError("The preview must come from the current chat turn")
     # A handoff must never resurrect a deleted project or merge unrelated history.
     desktop = dest / "desktop"
     target = desktop / "conversations" / key.project / f"{key.branch}.json"
@@ -140,18 +162,25 @@ def publish(key, source, expected_run, expected_version, expected_messages):
             raise Conflict("Destination already has a native design")
     with TemporaryDirectory(dir=dest) as tmp:
         stage = Path(tmp)
-        turn = stage / "turn"
-        turn.mkdir()
-        for name in (
-            "context.json",
-            "brief-scope.json",
-            "brief-contract.json",
-            "brief-contract-version.json",
-        ):
-            if (folder / name).is_file():
-                save(turn, name, json.loads((folder / name).read_bytes()))
+        owners = {row[-1] for row in rows}
+        if chat.get("turn"):
+            latest = folder.parent / turn_path(chat["turn"]).name
+            source_turn(latest, key)
+            owners.add(latest)
+        turns = stage / "turns"
+        for owner in owners:
+            turn = turns / owner.name
+            turn.mkdir(parents=True)
+            for name in (
+                "context.json",
+                "brief-scope.json",
+                "brief-contract.json",
+                "brief-contract-version.json",
+            ):
+                if (owner / name).is_file():
+                    save(turn, name, json.loads((owner / name).read_bytes()))
         handles = {}
-        for file, receipt, root, m, digest in rows:
+        for file, receipt, root, m, digest, owner in rows:
             run = receipt["id"]
             output = stage / run
             output.mkdir()
@@ -168,7 +197,7 @@ def publish(key, source, expected_run, expected_version, expected_messages):
                 raise ValueError("Source changed while copying")
             # Only bind the exact verified source manifest to this Mac's destination key.
             handles[run] = run + "." + sign(run + ":" + digest)
-            save(turn, file, receipt | {"handle": handles[run]})
+            save(turns / owner.name, file, receipt | {"handle": handles[run]})
         with workspace(source):
             if (
                 saved_project_chat(ProjectChatRead(**key.model_dump())) != chat
@@ -179,7 +208,9 @@ def publish(key, source, expected_run, expected_version, expected_messages):
             if evidence["run"] not in handles:
                 raise ValueError("A linked model is outside this draft")
             evidence["handle"] = handles[evidence["run"]]
-        save(stage, "chat.json", chat | {"viewedRun": expected_run})
+        # Keep messages, never import a live agent session from another workspace.
+        copied = {k: v for k, v in chat.items() if k != "agentLink"}
+        save(stage, "chat.json", copied | {"viewedRun": expected_run})
         final_turn = turn_path(folder.name)
         final_turn.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -188,18 +219,21 @@ def publish(key, source, expected_run, expected_version, expected_messages):
             with store(key, write=True) as current:
                 if current != empty(key):
                     raise Conflict("Destination already has design notes")
-                for run in [*handles, "turn"]:
-                    directory = final_turn if run == "turn" else dest / "v2" / run
+                transfers = [(stage / run, dest / "v2" / run) for run in handles]
+                transfers.extend((turns / owner.name, turn_path(owner.name)) for owner in owners)
+                for source_dir, directory in transfers:
                     directory.mkdir(mode=0o700)
                     created.append(directory)
                     for path in sorted(
-                        (stage / run).iterdir(), key=lambda p: p.name == "manifest.json"
+                        source_dir.iterdir(), key=lambda p: p.name == "manifest.json"
                     ):
                         os.link(path, directory / path.name)
                 for handle in handles.values():
                     verified_manifest(handle)
                 read_candidate(
-                    Context.model_validate_json((turn / "context.json").read_bytes()),
+                    Context.model_validate_json(
+                        (turns / folder.name / "context.json").read_bytes()
+                    ),
                     turn_path,
                     Candidate(
                         turn=folder.name,

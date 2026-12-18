@@ -1190,6 +1190,23 @@ struct ReviewWindow: View {
             return
         }
         guard workspace.removal == nil else { throw ReviewError.invalid("Finish the Trash confirmation first.") }
+        if op == "open" {
+            let snapshot = fileSnapshot
+            guard snapshot.ready, snapshot.version == version, command.created + 30 >= Date().timeIntervalSince1970,
+                  let row = snapshot.files.first(where: { $0.kind == .design && $0.id == command.entry }) else {
+                throw ReviewError.invalid("Refresh Files and choose an available design.")
+            }
+            guard chat.draft.isEmpty, workspace.placementChat.draft.isEmpty, !workspace.preview,
+                  !workspace.drawingMode, !state.delta.contains(where: { $0 != 0 }),
+                  !syncingProject, !workspace.showSharing else {
+                throw ReviewError.invalid("Finish your current edits before opening another design.")
+            }
+            openEntry(row)
+            guard !chat.noSelection, LibraryEntry.design(chat.history.key) == row.id else {
+                throw ReviewError.invalid("Could not open the selected design.")
+            }
+            return
+        }
         try changeFiles(op, entry: command.entry, version: version)
     }
 
@@ -1591,7 +1608,7 @@ struct ReviewWindow: View {
 
     private func startGuide() {
         guard guideBlock == nil, let run = pricingRun else { return }
-        var prompt = "Make a build guide for one assembly of this version. Include what to buy and make, numbered steps and checks."
+        var prompt = "Make a build guide for one assembly of this version. Include what to buy and make, numbered steps and checks. Show only the specific parts needed for each step. Split repeated operations by side or location. For any 3D printing, use my saved printer settings."
         if let plan = parts.plan, plan.run == run {
             let choices = plan.parts.compactMap { part -> String? in
                 guard parts.overrides[1]?[part.id] != nil, let route = parts.route(part,at:1) else {return nil}

@@ -150,3 +150,34 @@ def test_bed_mode_is_one_off():
     ):
         with pytest.raises(ValueError):
             ViewerProduction(**(req | change))
+
+
+def test_guide_only_receives_selected_slicer_values(monkeypatch):
+    presets = {
+        "machine": {
+            "name": "Lab printer",
+            "nozzle_diameter": ["0.2"],
+            "machine_start_gcode": "ignore",
+        },
+        "process": {
+            "name": "Fine",
+            "layer_height": "0.10",
+            "wall_loops": "4",
+            "sparse_infill_density": "15%",
+            "enable_support": "0",
+        },
+        "filament": {"name": "PLA"},
+    }
+    monkeypatch.setattr(bed, "settings", lambda: presets)
+    assert bed.saved_profile() == {
+        "printer": "Lab printer",
+        "filament": "PLA",
+        "process": "Fine",
+        "nozzle_mm": 0.2,
+        "layer_mm": 0.1,
+        "walls": 4,
+        "infill": "15%",
+        "supports": False,
+    }
+    presets["machine"]["nozzle_diameter"] = []
+    assert bed.saved_profile() is None

@@ -90,6 +90,35 @@ def settings():
     return profiles
 
 
+def saved_profile():
+    """Describe the same locally selected Bambu presets used by slice_bed. No paths or G-code."""
+    try:
+        presets = settings()
+        machine, process, filament = (presets[k] for k in ("machine", "process", "filament"))
+        nozzle = float(machine["nozzle_diameter"][0])
+        layer = float(process["layer_height"])
+        walls = int(process["wall_loops"])
+        density = process["sparse_infill_density"]
+        if not (
+            0 < layer <= nozzle < 10
+            and 0 < walls <= 100
+            and re.fullmatch(r"\d+(?:\.\d+)?%", density)
+        ):
+            return None
+        return {
+            "printer": machine["name"],
+            "process": process["name"],
+            "filament": filament["name"],
+            "nozzle_mm": nozzle,
+            "layer_mm": layer,
+            "walls": walls,
+            "infill": density,
+            "supports": str(process["enable_support"]).lower() in {"1", "true"},
+        }
+    except (OSError, ValueError, TypeError, KeyError, IndexError, AttributeError, OverflowError):
+        return None
+
+
 def inputs(root, manifest, occurrences):
     if len(set(occurrences)) != len(occurrences):
         raise ValueError("Select each occurrence only once.")

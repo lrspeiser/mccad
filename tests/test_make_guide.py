@@ -34,6 +34,7 @@ def guide(tmp_path, monkeypatch):
             {
                 "title": "Dry fit",
                 "items": ["part:pin", "part:base"],
+                "occurrences": ["base", "left", "right"],
                 "action": "Fit both pins.",
                 "check": "Check the fit at each end.",
             }
@@ -87,7 +88,10 @@ def test_block_wrong_scope_incomplete_or_duplicate_instructions(guide):
         call("save_make_guide", {**data, "instructions": data["instructions"][:1]})
     for ids, error in [(["part:base"], "Missing assembly"), (["invented"], "unique parts-list")]:
         with pytest.raises(Exception, match=error):
-            call("save_make_guide", {**data, "steps": [{**data["steps"][0], "items": ids}]})
+            call(
+                "save_make_guide",
+                {**data, "steps": [{**data["steps"][0], "items": ids, "occurrences": None}]},
+            )
     with pytest.raises(ValueError, match="No build guide"):
         publish(ctx, path)
     call("save_make_guide", data)
@@ -96,3 +100,46 @@ def test_block_wrong_scope_incomplete_or_duplicate_instructions(guide):
     with pytest.raises(ValueError, match="changed"):
         publish(ctx, path)
     assert make_guide_read(target)["guide"] is None
+
+
+def test_step_occurrences_and_profile_scope(guide, monkeypatch):
+    target, ctx, path, call, data = guide
+    profile = {"nozzle_mm": 0.2, "layer_mm": 0.1, "walls": 4, "infill": "15%"}
+    monkeypatch.setattr("mccad.make_guide.saved_profile", lambda: profile.copy())
+    assert call("read_make_parts")["printer_profile"] == profile
+    first = data["steps"][0] | {"occurrences": ["base", "left"], "print_step": True}
+    last = first | {"occurrences": ["base", "right"], "print_step": False}
+    for ids, message in [
+        (None, "exact occurrences"),
+        (["base", "base", "left"], "Duplicate"),
+        (["base", "unlisted"], "unrelated"),
+        (["base"], "at least one"),
+    ]:
+        with pytest.raises(Exception, match=message):
+            call("save_make_guide", data | {"steps": [first | {"occurrences": ids}, last]})
+    with pytest.raises(Exception, match="Missing assembly occurrences"):
+        call("save_make_guide", data | {"steps": [first]})
+    data["steps"] = [first, last]
+    profile["nozzle_mm"] = 0.4
+    with pytest.raises(Exception, match="printer profile changed"):
+        call("save_make_guide", data)
+    call("read_make_parts")
+    call("save_make_guide", data)
+    publish(ctx, path)
+    snapshot = make_guide_read(target)
+    assert snapshot["guide"]["steps"][0]["occurrences"] == ["base", "left"]
+    assert snapshot["guide"]["steps"][1]["occurrences"] == ["base", "right"]
+    profile["infill"] = "20%"
+    snapshot = make_guide_read(target)
+    assert snapshot["stale"] and snapshot["guide"] is None and "printer" in snapshot["stale_reason"]
+
+
+def test_legacy_guide_requires_explicit_step_refresh(guide):
+    target, ctx, path, call, data = guide
+    call("read_make_parts")
+    call("save_make_guide", data)
+    publish(ctx, path)
+    with store(target, write=True) as state:
+        del state["make_guides"][target.run]["step_scope"]
+    result = make_guide_read(target)
+    assert result["stale"] and "older guide" in result["stale_reason"]

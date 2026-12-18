@@ -14,8 +14,23 @@ struct BuildGuideReport: Decodable {
         let items: [String]
         let route, detail: String
     }
+    struct Printer: Decodable {
+        let printer, process, filament, infill: String
+        let nozzle_mm, layer_mm: Double
+        let walls: Int
+        let supports: Bool
+        var summary: String {
+            let machine = printer.components(separatedBy:" \(nozzle_mm) nozzle").first ?? printer
+            return "\(machine) · \(filament.components(separatedBy:" @").first ?? filament) · \(nozzle_mm) mm nozzle"
+        }
+        var settings: String {
+            String(format:"%.2f mm layers",layer_mm) + " · \(walls) walls · \(infill) infill · supports " + (supports ? "on" : "off")
+        }
+    }
     struct Step: Decodable {
         let title, action, check: String
+        let occurrences: [String]?
+        let print_step: Bool?
         let items: [String]
     }
     struct Draft: Decodable {
@@ -26,6 +41,13 @@ struct BuildGuideReport: Decodable {
     }
     let run, revision, status: String
     let stale: Bool
+    let stale_reason: String?
+    let printer_profile: Printer?
+    var prints: Bool { guide?.steps.contains { $0.print_step == true } == true }
+    var printerNote: String {
+        guard let p = printer_profile else { return "Confirm the printer settings in Bambu Studio. No supported saved profile found." }
+        return p.summary + "\n" + p.settings
+    }
     let items: [Item]
     let guide: Draft?
     let overlaps: Int?
@@ -34,6 +56,20 @@ struct BuildGuideReport: Decodable {
     func matching(_ ids: [String]) -> [Item] {
         let keys = Set(ids)
         return items.filter { keys.contains($0.id) }
+    }
+    func stepItems(_ step: Step) -> [Item] {
+        let selected = Set(step.occurrences ?? [])
+        return matching(step.items).compactMap { row in
+            guard !row.occurrences.isEmpty else { return row }
+            guard step.occurrences != nil else { return row.occurrences.count == 1 ? row : nil }
+            let parts = row.occurrences.filter { selected.contains($0) }
+            guard !parts.isEmpty else { return nil }
+            return Item(id:row.id, item:row.item, method:row.method, quantity:parts.count,
+                        occurrences:parts, vendor:row.vendor, sku:row.sku)
+        }
+    }
+    func stepNames(_ step: Step) -> String {
+        stepItems(step).map { $0.quantity > 1 ? "\($0.quantity) × \($0.item)" : $0.item }.joined(separator:", ")
     }
     func names(_ ids: [String]) -> String {
         matching(ids).map(\.label).joined(separator: "\n")
@@ -53,6 +89,7 @@ struct BuildGuideReport: Decodable {
         guard let guide else { return "" }
         var lines = [title, "Draft · 1 assembly · \(status) · \(revision.prefix(10)) · \(run.prefix(8))",
                      guide.purpose, "Before you start"] + warnings
+        if prints { lines.append(printerNote) }
         for (key, label) in Self.routes {
             let rows = guide.instructions.filter { $0.route == key }
             if !rows.isEmpty { lines.append(label) }
@@ -61,7 +98,7 @@ struct BuildGuideReport: Decodable {
         if !guide.supplies.isEmpty { lines += ["Additional supplies & tools"] + guide.supplies }
         lines.append("Assembly · Part counts above are totals for the entire build.")
         for (i, step) in guide.steps.enumerated() {
-            lines += ["\(i + 1). " + step.title, matching(step.items).map(\.item).joined(separator: ", "),
+            lines += ["\(i + 1). " + step.title, stepNames(step),
                       step.action, "Check · " + step.check]
         }
         return lines.joined(separator: "\n\n")
@@ -106,10 +143,18 @@ struct BuildGuidePane: View {
     private func mark(_ report: BuildGuideReport, _ draft: BuildGuideReport.Draft) {
         marked = page == 1 && draft.steps.indices.contains(step)
         displayStep(marked ? GuideStepView(run:run,index:step,title:draft.steps[step].title,
-                    items:report.matching(draft.steps[step].items)) : nil)
+                    items:report.stepItems(draft.steps[step])) : nil)
+    }
+
+    private func printer(_ report: BuildGuideReport) -> some View {
+        Label(report.printerNote,systemImage:"printer")
+            .font(.caption).fixedSize(horizontal:false,vertical:true)
+            .foregroundStyle(report.printer_profile == nil ? Color.orange : Color.primary)
+            .help(report.printer_profile?.process ?? "Select a stock profile in Bambu Studio.")
     }
 
     @ViewBuilder private func parts(_ report: BuildGuideReport, _ draft: BuildGuideReport.Draft) -> some View {
+        if report.prints { printer(report) }
         ForEach(BuildGuideReport.routes.indices,id:\.self) { i in
             let (key, label) = BuildGuideReport.routes[i]
             let rows = draft.instructions.filter { $0.route == key }
@@ -162,8 +207,9 @@ struct BuildGuidePane: View {
                 }
             }.controlSize(.small)
             Text(row.title).font(.headline).fixedSize(horizontal:false,vertical:true)
-            Text(report.matching(row.items).map(\.item).joined(separator:", "))
+            Text(report.stepNames(row))
                 .font(.caption).foregroundStyle(OutpacePalette.teal)
+            if row.print_step == true { printer(report) }
             Text(row.action)
             Label(row.check,systemImage:"checklist").font(.callout)
                 .onChange(of:step) { _,_ in mark(report,draft) }
@@ -210,7 +256,7 @@ struct BuildGuidePane: View {
                     }
                     instructions(report,guide)
                 } else {
-                    if report.stale { Text("The brief changed. Generate an updated guide.").foregroundStyle(.orange) }
+                    if report.stale { Text(report.stale_reason ?? "The brief changed. Generate an updated guide.").foregroundStyle(.orange) }
                     Button("Generate build guide",action:start).buttonStyle(.borderedProminent)
                         .disabled(blocked != nil).accessibilityIdentifier("make-guide-generate")
                     Text(blocked ?? "\(report.items.count) parts-list entries · One chat request. No orders.")

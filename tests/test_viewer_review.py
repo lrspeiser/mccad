@@ -170,7 +170,12 @@ def test_files_scope_and_confirmation(tmp_path, monkeypatch):
         viewer_files(ViewerFiles(operation="restore", entry=entry, version=version))
     with pytest.raises(ValueError, match="Confirm"):
         ViewerFiles(operation="empty_trash", version=version)
+    with pytest.raises(ValueError, match="design entry"):
+        viewer_files(ViewerFiles(operation="open", entry="step/other", version=version))
+    with pytest.raises(ValueError, match="changed"):
+        viewer_files(ViewerFiles(operation="open", entry=entry, version="a" * 64))
     for op, key in (
+        ("open", entry),
         ("empty_trash", None),
         ("delete", entry),
         ("restore", "step/other"),

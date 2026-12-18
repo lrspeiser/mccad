@@ -26,7 +26,13 @@ For a new Agent design with a matched comparison, **Choose & build CAD** sends o
 
 Checkpoints are intermediate CAD results. Each uses the exact saved pose. The viewer does not interpolate independent positions through a rotation. For motion, use Simulate and check which results are illustrative. The Versions menu lists completed previews. When multiple versions exist, the chat filters messages and illustrations linked to the one on screen. **All messages** restores the conversation, including any older messages saved without a version link. The underlying project history remains shared.
 
-**Make → Start assembly** presents the parts for each step in a separate 3D view. Switch between **Exploded** and **Assembled** and drag to rotate. Use the parts menu to isolate a parts-list entry. Each entry includes all its occurrences. This illustration is for identification. Spacing and separation directions do not establish a valid disassembly path. The original CAD, camera and exports remain unchanged. `viewer_context` reports the assembly step and its occurrence IDs. Open checks appear first, with notes and limits available for review.
+**Make → Start assembly** presents the parts for each step in a separate 3D view. Switch between **Exploded** and **Assembled** and drag to rotate. Use the parts menu to isolate a parts-list entry. The step shows the individual copies it needs, including the quantity for that step. The parts list still covers the full assembly. For older guides with repeated parts, generate an updated guide to identify individual copies. This illustration is for identification. Spacing and separation directions do not establish a valid disassembly path. The original CAD, camera and exports remain unchanged. `viewer_context` reports the assembly step and its occurrence IDs. Open checks appear first, with notes and limits available for review.
+
+**3D printing.** Make and the local slicer share the saved Bambu Studio machine, process and first filament preset. Save compatible stock profiles in Bambu Studio, then reopen Make. A changed profile prompts you to refresh the guide. Print steps and copied directions include nozzle, layer height, walls, infill and support settings. Unsaved overrides and physical printer configuration are outside the saved profile.
+
+**Local drafts.** To open a saved design and its chat, call `viewer_files` to list Files, then pass `operation=open`, the design entry ID and the current version. This uses the same action as clicking that row in Files. Pending edits block the switch. Poll the command receipt through `viewer_context`.
+
+The opt-in `mccad.draft_handoff` MCP server can transfer a self-contained preview project after multiple builds and guide generation. It verifies and re-signs the referenced previews and checkpoints locally. Messages and guides travel with the draft. The destination starts a new agent session and keeps existing projects separate.
 
 ## Regression checks
 

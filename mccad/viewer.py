@@ -391,18 +391,18 @@ def viewer_libraries(request: ViewerLibraries) -> dict[str, object]:
 
 
 class ViewerFiles(Strict):
-    operation: Literal["list", "delete", "restore", "start_fresh", "restore_all", "empty_trash"] = (
-        "list"
-    )
+    operation: Literal[
+        "list", "open", "delete", "restore", "start_fresh", "restore_all", "empty_trash"
+    ] = "list"
     version: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     entry: str | None = Field(default=None, min_length=1, max_length=180)
     confirm: bool = False
 
     @model_validator(mode="after")
     def scoped_operation(self):
-        single = self.operation in ("delete", "restore")
+        single = self.operation in ("open", "delete", "restore")
         if single != (self.entry is not None):
-            raise ValueError("Supply an entry ID only for delete or restore")
+            raise ValueError("Supply an entry ID only for open, delete or restore")
         if self.operation != "list" and not self.version:
             raise ValueError("List Files first and supply its version")
         if self.operation == "empty_trash" and not self.confirm:
@@ -413,7 +413,7 @@ class ViewerFiles(Strict):
 
 
 def viewer_files(request: ViewerFiles) -> dict[str, object]:
-    """List the Mac Files sidebar or queue a Trash action. List first.
+    """List the Mac Files sidebar, open a design with its chat, or queue a Trash action. List first. Open requires a design entry from the current list and its version.
     Use confirm=true for delete, start_fresh or empty_trash after user approval.
     Empty Trash requires final approval on the Mac and permanently removes local project data.
     Check viewer_context for the final receipt.
@@ -429,6 +429,8 @@ def viewer_files(request: ViewerFiles) -> dict[str, object]:
     library = snapshot["library"]
     if not library["ready"]:
         raise ValueError("Wait for the active operation to finish")
+    if request.operation == "open" and not request.entry.startswith("design/"):
+        raise ValueError("Open a design entry to restore its CAD and chat")
     scope = "trash" if request.operation in ("restore", "restore_all", "empty_trash") else "files"
     if not any(request.entry is None or row["id"] == request.entry for row in library[scope]):
         raise ValueError("No matching entry in the requested list")
