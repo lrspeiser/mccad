@@ -43,3 +43,13 @@ After capturing both galleries, generate a local report from the two test folder
 
     python desktop/tests/compare_report.py "$parent" --title "Desk lamp trial"
     open "$parent/comparison.html"
+
+## Test the first screen
+
+To cover the window a new user sees, use a clean folder and the native composer. **user_new_design** invokes the File menu command. **user_type** requires a visible, empty CAD Chat input. **user_return** sends the typed text, consuming a model turn. These steps run before the regular transcript and brief checks.
+
+    dest=$(mktemp -d)/new-design
+    bash desktop/prepare-user-mcp.sh /Applications/Outpace.app "$dest"
+    python desktop/tests/chat_start_mcp.py /Applications/Outpace.app "$dest" "My design should fold flat."
+
+Without **--send**, this captures the empty and filled composer without spending a model turn. Add **--send** in a fresh folder to verify the transition to chat, inspect Environment through **workflow_focus**, and check that exactly one user message reached the Agent thread.

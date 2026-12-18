@@ -162,6 +162,14 @@ import SceneKit
                      .init(label:"Reduce hand effort",consequence:"Allow a longer handle.",focus_step:2)],
             brief_version:doc.brief_version,answer:"Hold a wet rim")
         var mock=CADChatHistory()
+        precondition(mock.showsFirstMessage(WorkflowDocument()))
+        precondition(!mock.showsFirstMessage(doc))
+        mock.messages=[CADChatMessage(role:"user",text:source)]
+        precondition(mock.openingRequest == source && !mock.showsFirstMessage(WorkflowDocument()))
+        mock.messages=[]
+        let long=String(repeating:"工",count:220)
+        let plan=GoalBrief(mission:long,objectives:Array(repeating:ProductGoal(outcome:long,test:long),count:10))
+        precondition(plan.valid && plan.chatRequest.utf8.count<=4000 && plan.chatRequest.contains(plan.mission))
         mock.project=key.project
         mock.title="Kitchen can opener"
         mock.operatingReview=report

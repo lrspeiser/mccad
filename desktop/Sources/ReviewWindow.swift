@@ -190,7 +190,7 @@ struct ReviewWindow: View {
     @StateObject private var engineering = EngineeringState()
     @StateObject private var parts = ProjectPartsState()
     @State private var vendorFit: VendorFitSummary?
-    @State private var bypassGoals: CADProjectKey?
+    @State private var stepReview: CADProjectKey?
     @State private var showInspector = false
     @State private var dimensionEdit: SketchDimensionEdit?
     @State private var mateEdit: MatePositionEdit?
@@ -346,6 +346,10 @@ struct ReviewWindow: View {
             showChatProject()
             if let tab = state.active?.validationTab { openProjectSection(tab) }
         }
+        .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in
+            if !chat.draft.isEmpty { _ = chat.saveDraft() }
+            if !workspace.placementChat.draft.isEmpty { _ = workspace.placementChat.saveDraft() }
+        }
         .onChange(of: workspace.drawingMode) { _, _ in state.publishContext() }
         .onChange(of: state.workflowFocusID) { _, _ in
             if let section = state.workflowFocus { openProjectSection(section) }
@@ -388,6 +392,7 @@ struct ReviewWindow: View {
             }
         }
         .onChange(of: chat.history.key) { _, _ in
+            stepReview=nil
             showSituation = nil
             rememberedChoice = nil
             operatingPick = nil
@@ -523,11 +528,21 @@ struct ReviewWindow: View {
         }
     }
 
-    private var startWithGoals:Bool {
-        bypassGoals != chat.history.key && chat.history.revision == nil &&
-        chat.history.messages.isEmpty && chat.history.options.isEmpty && state.active == nil &&
-        !workspace.drawingMode && !chat.running && chat.history.sketch == nil &&
-        chat.history.queue.isEmpty
+    private var chatStart:Bool {
+        standaloneResult == nil && state.active == nil && !workspace.drawingMode && !chat.running &&
+        chat.history.showsFirstMessage(workflow.document)
+    }
+
+    // Leave the conversation in the center until a requested panel or visual needs the canvas.
+    private var wideChat:Bool {
+        if chatStart {return true}
+        return (workspace.panel == .files || workspace.panel == nil) &&
+            !chat.noSelection && state.active == nil && standaloneResult == nil &&
+            !workspace.drawingMode && !reviewingHistory && !discovering && !comparing &&
+            chat.history.revision == nil && chat.history.options.isEmpty && chat.history.sketch == nil &&
+            chat.history.operatingReview == nil && chat.history.flowStudies?.isEmpty != false &&
+            chat.history.questions?.isEmpty != false && workflow.document.review == nil &&
+            workflow.document.evidence.isEmpty && !chat.history.messages.contains(where:{$0.iteration != nil})
     }
 
     private var editors: some View {
@@ -542,13 +557,13 @@ struct ReviewWindow: View {
                     Button("Open CAD…") { state.openCAD() }
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
                     .accessibilityIdentifier("no-open-design").workspacePage(workspace.page == .design)
-            } else if startWithGoals {
+            } else if chatStart && stepReview == chat.history.key {
                 GoalHome(measures: measures, saved:chat.history.goalBrief, project:chat.history.key,
                          references:workflow.document.attachments.map(\.filename), store:{ chat.saveGoals($0) },go:{ withBrief in
-                    bypassGoals=chat.history.key
+                    stepReview=nil
                     if withBrief {
                         if chat.history.mode == .agent && sketchProvider == .codex {
-                            generate(.compare,"Use my saved goals to explore design directions. Identify the important constraints as you go. Ask only if a decision changes which designs make sense.")
+                            if let plan=chat.history.goalBrief { generate(.compare,plan.chatRequest) }
                         } else {discoverEnvironment()}
                     }
                 }).id(chat.history.key).workspacePage(workspace.page == .design)
@@ -598,22 +613,24 @@ struct ReviewWindow: View {
     private var designContent:some View {
         VStack(spacing:0) {
             HStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    VSplitView {
-                        viewportRegion().frame(minHeight: 280, idealHeight: 540, maxHeight: .infinity)
-                        if showInspector {
-                            Group {
-                                if let comparison = state.comparison {
-                                    compareInspector(comparison.report)
-                                } else { details }
-                            }.frame(minHeight: 168, idealHeight: 240)
+                if !wideChat {
+                    VStack(spacing: 0) {
+                        VSplitView {
+                            viewportRegion().frame(minHeight: 280, idealHeight: 540, maxHeight: .infinity)
+                            if showInspector {
+                                Group {
+                                    if let comparison = state.comparison {
+                                        compareInspector(comparison.report)
+                                    } else { details }
+                                }.frame(minHeight: 168, idealHeight: 240)
+                            }
                         }
-                    }
+                        Divider()
+                        if (!showingSituation && !discovering && !comparing && (visibleStudy == nil || blockView != nil)) || workspace.drawingMode { selectionStrip }
+                    }.frame(minWidth: 345, maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay { if workspace.page == .design { drawingCanvas } }
                     Divider()
-                    if (!showingSituation && !discovering && !comparing && (visibleStudy == nil || blockView != nil)) || workspace.drawingMode { selectionStrip }
-                }.frame(minWidth: 345, maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay { if workspace.page == .design { drawingCanvas } }
-                Divider()
+                }
                 if standaloneResult != nil {
                     ContentUnavailableView("CAD result", systemImage: "doc.text.magnifyingglass",
                         description: Text("This result has no editable project. Open a file or start a new design to chat."))
@@ -635,9 +652,10 @@ struct ReviewWindow: View {
                                 activity: workflow.document.activity ?? [],
                                 workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
                                 compareLayouts: comparableStudy == nil ? nil : compareLatest, openAssembly: chooseCAD,
-                                environment: situation == nil && earlyDecisions == nil ? nil : showEnvironment, chooseConcept:chooseDesign,
-                                advance:canOfferIntake ? startIntake : nil,inDesign:workspace.panel == .design)
-                        .frame(width: 340)
+                                environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment, chooseConcept:chooseDesign,
+                                advance:canOfferIntake ? startIntake : nil,inDesign:workspace.panel == .design,
+                                firstMessage:chatStart,wide:wideChat,inspectSTEP:{stepReview=chat.history.key})
+                        .frame(width:wideChat ? nil : 340)
                 }
             }
             Divider()
@@ -1057,7 +1075,6 @@ struct ReviewWindow: View {
                     if let next {
                         chat.openProject(next.id,revision:next.item?.revision,title:next.title)
                         guard chat.history.key == next.id else { throw ReviewError.invalid("Could not switch designs.") }
-                        bypassGoals=next.id
                     } else {
                         try chat.closeProject()
                     }
@@ -1767,14 +1784,11 @@ struct ReviewWindow: View {
                 if chat.running {ProgressView(chat.status ?? "Reading your choice…")}
                 else if !chat.draft.isEmpty {Text("Send or clear your chat draft before sending a choice.").font(.callout)}
             }.frame(maxWidth:.infinity,maxHeight:.infinity)
-        } else if !workspace.drawingMode, workspace.panel == .environment, situation == nil {
-            ContentUnavailableView {
-                Label("Where will it be used?",systemImage:"map")
-            } description: {
-                Text("Review who will use this, where it needs to fit and what it touches. You can also continue in chat.")
-            } actions: {
-                Button("Check environment",action:discoverEnvironment).disabled(!canGenerate)
-            }
+        } else if !workspace.drawingMode, situation == nil,
+                  workspace.panel == .environment || (workspace.panel == .files && state.active == nil &&
+                  chat.history.revision == nil && chat.history.openingRequest != nil && visibleStudy == nil) {
+            ConversationSummary(history:chat.history,document:workflow.document,running:chat.running,
+                                status:chat.agentUpdate ?? chat.status,compare:showOptions)
         } else if !workspace.drawingMode, workspace.panel == .options,
                   comparableStudy == nil, state.comparison == nil {
             optionCanvas

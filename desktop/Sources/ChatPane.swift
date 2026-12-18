@@ -25,6 +25,9 @@ struct CADChatPane: View {
     var chooseConcept: ((WorkflowConcept)->Void)? = nil
     var advance: ((IntakeTask)->Void)? = nil
     var inDesign=false
+    var firstMessage=false
+    var wide=false
+    var inspectSTEP:(()->Void)? = nil
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -66,13 +69,71 @@ struct CADChatPane: View {
     }
 
     var body: some View {
+        Group {
+            if firstMessage {
+                opening.id(chat.history.key)
+            } else if wide {
+                conversation.frame(maxWidth:740).frame(maxWidth:.infinity)
+            } else { conversation }
+        }
+        .sheet(item:$goalArea) { area in
+            GoalStudio(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
+                visible:sameProjectSelection ? visibleRun : nil,current:sameProjectSelection ? active : nil,area:area,
+                open:{select($0,nil)},section:openProjectSection,sketch:startMarkup,environment:environment,chooseConcept:chooseConcept)
+        }
+        .task(id: chat.history.traceID) { await chat.restoreActivity() }
+        .sheet(isPresented: $showTranscript) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Chat transcript").font(.headline)
+                SelectableTranscript(text: transcript)
+                    .frame(minWidth: 520, minHeight: 340)
+                HStack {
+                    Button("Copy chat") { putOnClipboard(transcript) }
+                    Spacer()
+                    Button("Done") { showTranscript = false }.keyboardShortcut(.cancelAction)
+                }
+            }.padding(16)
+        }
+        .fileImporter(isPresented: $pickingReference, allowedContentTypes: [.plainText, .pdf, .png, .jpeg, docx]) {
+            switch $0 {
+            case .success(let file): workflow.attach(file)
+            case .failure(let error): workflow.error = error.localizedDescription
+            }
+        }
+        .onReceive(chat.previewRequests) { item in select(item.id,item.iteration) }
+        .onAppear { if provider == .chatgpt { chat.checkChatGPT() } }
+        .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
+    }
+
+    private var opening:some View {
+        VStack(spacing:18) {
+            Spacer(minLength:8)
+            Image(systemName:"bubble.left.and.text.bubble.right")
+                .font(.system(size:32,weight:.medium)).foregroundStyle(OutpacePalette.teal)
+            Text("What do you want to build?").font(.system(size:29,weight:.semibold))
+            Text("Start with one message. Environment keeps track of your goals and constraints as we go.")
+                .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            VStack(spacing:0) {
+                header
+                Divider()
+                if let error=chat.error {Text(error).foregroundStyle(.orange).textSelection(.enabled).padding(8)}
+                composer
+            }.background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:16))
+                .overlay(RoundedRectangle(cornerRadius:16).stroke(OutpacePalette.teal.opacity(0.32)))
+            HStack(spacing:22) {
+                Button("Rank goals",systemImage:"target") {goalArea = .goals}
+                if let startMarkup {Button("Sketch",systemImage:"pencil.tip",action:startMarkup)}
+                if let inspectSTEP {Button("Inspect STEP",systemImage:"cube",action:inspectSTEP)}
+            }.buttonStyle(.link).controlSize(.regular).disabled(workflow.busy)
+            Spacer(minLength:16)
+        }.frame(maxWidth:630).padding(28)
+            .frame(maxWidth:.infinity,maxHeight:.infinity)
+            .background(OutpacePalette.surface).accessibilityIdentifier("new-design-chat")
+    }
+
+    private var conversation:some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-                .sheet(item:$goalArea) { area in
-                    GoalStudio(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
-                        visible:sameProjectSelection ? visibleRun : nil,current:sameProjectSelection ? active : nil,area:area,
-                        open:{select($0,nil)},section:openProjectSection,sketch:startMarkup,environment:environment,chooseConcept:chooseConcept)
-                }
             if !placementMode && (environment != nil || compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
                 HStack {
                     if let environment {
@@ -176,28 +237,6 @@ struct CADChatPane: View {
             Divider()
             composer
         }
-        .task(id: chat.history.traceID) { await chat.restoreActivity() }
-        .sheet(isPresented: $showTranscript) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Chat transcript").font(.headline)
-                SelectableTranscript(text: transcript)
-                    .frame(minWidth: 520, minHeight: 340)
-                HStack {
-                    Button("Copy chat") { putOnClipboard(transcript) }
-                    Spacer()
-                    Button("Done") { showTranscript = false }.keyboardShortcut(.cancelAction)
-                }
-            }.padding(16)
-        }
-        .fileImporter(isPresented: $pickingReference, allowedContentTypes: [.plainText, .pdf, .png, .jpeg, docx]) {
-            switch $0 {
-            case .success(let file): workflow.attach(file)
-            case .failure(let error): workflow.error = error.localizedDescription
-            }
-        }
-        .onReceive(chat.previewRequests) { item in select(item.id,item.iteration) }
-        .onAppear { if provider == .chatgpt { chat.checkChatGPT() } }
-        .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
     }
 
     @ViewBuilder
@@ -217,6 +256,9 @@ struct CADChatPane: View {
                 }.padding(9).background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
             } else if let html=message.visual {
                 InteractiveDrawing(title: message.text, html: html, id: message.id)
+            } else if message.role == "user",message.text==CADChatHistory.previousGoalCommand,
+                      message.id==chat.history.messages.first?.id,chat.history.goalBrief != nil {
+                ChatBubble(author:"Outpace · From the goals form",text:"Compare design options using the saved goals.")
             } else if message.role == "user" {
                 if let handle = message.sketch, let url = chat.sketchImage(handle) {
                     SketchAttachment(url: url)
@@ -277,16 +319,18 @@ struct CADChatPane: View {
                 if provider == .codex {
                     AgentControls(chat:chat)
                 }
-                HStack {
-                    Button {goalArea = .goals} label:{
-                        Label(chat.history.proposedGoals == nil ? "Edit goals" : "Review proposed goals",systemImage:"target")
-                    }.buttonStyle(.link)
-                    Spacer()
-                    Button {openProjectSection(.concepts)} label:{Image(systemName:"rectangle.split.2x1")}.help("Compare options")
-                    Button {goalArea = .pages} label:{Image(systemName:"pencil.tip")}.help("Mark up a drawing or page")
-                    Button {goalArea = .test} label:{Image(systemName:"checkmark.shield")}.help("Run a test")
-                    Button {goalArea = .output} label:{Image(systemName:"shippingbox")}.help("Deliverables")
-                }.controlSize(.small)
+                if !firstMessage {
+                    HStack {
+                        Button {goalArea = .goals} label:{
+                            Label(chat.history.proposedGoals == nil ? "Edit goals" : "Review proposed goals",systemImage:"target")
+                        }.buttonStyle(.link)
+                        Spacer()
+                        Button {openProjectSection(.concepts)} label:{Image(systemName:"rectangle.split.2x1")}.help("Compare options")
+                        Button {goalArea = .pages} label:{Image(systemName:"pencil.tip")}.help("Mark up a drawing or page")
+                        Button {goalArea = .test} label:{Image(systemName:"checkmark.shield")}.help("Run a test")
+                        Button {goalArea = .output} label:{Image(systemName:"shippingbox")}.help("Deliverables")
+                    }.controlSize(.small)
+                }
                 if let plan=chat.history.goalBrief {
                     Text(plan.mission).font(.caption.weight(.medium)).lineLimit(2)
                     Text("1 · "+(plan.objectives.first?.outcome ?? "")+"  ·  "+String(plan.objectives.count)+" goals").font(.caption).lineLimit(1).foregroundStyle(.secondary)
@@ -431,12 +475,12 @@ struct CADChatPane: View {
             }
             Text(chat.draft.utf8.count > 4000 ? "Message too long. Limit 4,000 UTF-8 bytes." : queueing ? "Queued messages use the next available design and share context with OpenAI." : "Send shares relevant chat, references and CAD context with OpenAI.")
                 .font(.caption).foregroundStyle(.secondary)
-            CADPromptInput(text: $chat.draft, submit: send)
-                .frame(height: chat.draft.contains("\n") || chat.draft.count>140 ? 108:64)
+            CADPromptInput(text: $chat.draft, submit: send, focusOnOpen:firstMessage || wide)
+                .frame(height: firstMessage || chat.draft.contains("\n") || chat.draft.count>140 ? 108:64)
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text(queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Describe a design, change, or project update")
+                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Describe a design, change, or project update")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }
@@ -615,6 +659,7 @@ private final class CADPromptTextView: NSTextView {
 private struct CADPromptInput: NSViewRepresentable {
     @Binding var text: String
     let submit: () -> Void
+    var focusOnOpen=false
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         var text: Binding<String>
@@ -656,6 +701,12 @@ private struct CADPromptInput: NSViewRepresentable {
         scroll.autohidesScrollers = true
         scroll.drawsBackground = false
         scroll.documentView = field
+        if focusOnOpen {
+            DispatchQueue.main.async { [weak field] in
+                guard let field,let window=field.window,!field.isHiddenOrHasHiddenAncestor else {return}
+                window.makeFirstResponder(field)
+            }
+        }
         return scroll
     }
 

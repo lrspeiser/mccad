@@ -28,6 +28,15 @@ import WebKit
         }
         return nil
     }
+    static func inputField(_ root:NSView) -> NSTextView? {
+        guard !root.isHiddenOrHasHiddenAncestor else {return nil}
+        if let field=root as? NSTextView,field.accessibilityIdentifier()=="cad-chat-input" {return field}
+        for child in root.subviews {
+            if let field=inputField(child) {return field}
+        }
+        return nil
+    }
+
     static var displayed=false
     static var heldWindow:NSWindow?
     static var currentChat:CADChatState?
@@ -63,6 +72,36 @@ import WebKit
         while let line=await Task.detached(operation:{readLine()}).value {
             let input=try JSONSerialization.jsonObject(with:Data(line.utf8)) as! JSONObject
             var result:JSONObject=[:]
+            if input["new_design"] as? Bool == true {
+                if chat.running || !chat.draft.isEmpty || !chat.history.queue.isEmpty {
+                    result["rejected"]="Busy or draft present"
+                } else {
+                    let before=chat.history.key
+                    // Same command path as File > New Design.
+                    workspace.newFile += 1
+                    try await Task.sleep(nanoseconds:700_000_000)
+                    if before == chat.history.key {result["rejected"]="New Design did not open"}
+                }
+            }
+            if let typing=input["typing"] as? String {
+                guard !chat.running, chat.draft.isEmpty, chat.history.queue.isEmpty,
+                      let field=inputField(host), field.string.isEmpty else {
+                    print("OUTPACE_REPLY {\"rejected\":\"No empty CAD Chat composer\"}")
+                    fflush(stdout)
+                    continue
+                }
+                field.insertText(typing,replacementRange:NSRange(location:0,length:0))
+                try await Task.sleep(nanoseconds:230_000_000)
+            }
+            if input["return"] as? Bool == true {
+                if let field=inputField(host),!chat.running,!chat.draft.isEmpty,field.string==chat.draft,
+                   let event=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],
+                    timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,
+                    context:nil,characters:"\r",charactersIgnoringModifiers:"\r",isARepeat:false,keyCode:36) {
+                    field.keyDown(with:event)
+                    try await Task.sleep(nanoseconds:250_000_000)
+                } else {result["rejected"]="No unsent message in CAD Chat"}
+            }
             if input["show"] as? Bool == true {
                 if !displayed {
                     displayed=true
@@ -181,6 +220,11 @@ import WebKit
                 if let view=partView(host),let tiff=view.snapshot().tiffRepresentation,let bmp=NSBitmapImageRep(data:tiff) {
                     try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+"-cad.png"))
                 }
+            }
+            if let field=inputField(host) {
+                result["composerWidth"]=Int(field.enclosingScrollView?.bounds.width ?? 0)
+                result["composerFocused"]=win.firstResponder === field
+                result["draftBytes"]=field.string.utf8.count
             }
             result["mode"]=chat.history.mode.rawValue
             result["linked"]=chat.history.agentLink != nil

@@ -214,12 +214,16 @@ struct WorkflowPane: View {
                 }.disabled(!canGenerate || board.current != nil)
                     .help("Answer the current question before requesting a deeper review.")
             } else {
-                Text(chat.history.goalBrief?.mission ?? "Describe who uses it, where and what it needs to work with.")
-                    .fixedSize(horizontal:false,vertical:true)
-                Text("Find constraints that could rule out a design. You can continue in chat.").font(.caption).foregroundStyle(.secondary)
-                Button("Review constraints",systemImage:"map") {
-                    generate(.discover,"Check operating conditions and limits before we design.")
-                }.disabled(!canGenerate)
+                if chat.history.openingRequest == nil && workflow.document.notes.isEmpty {
+                    Text("Your first message starts the project brief.").foregroundStyle(.secondary)
+                } else if let request=chat.history.openingRequest,chat.history.goalBrief == nil {
+                    DisclosureGroup("Original request") {Text(request).font(.callout).textSelection(.enabled)}
+                }
+                if chat.history.openingRequest != nil || !workflow.document.notes.isEmpty {
+                    Button("Review constraints",systemImage:"map") {
+                        generate(.discover,"Check operating conditions and limits before we design.")
+                    }.disabled(!canGenerate).help("Check for constraints that could change the design.")
+                }
             }
             if let brief=chat.history.goalBrief {
                 HStack {
@@ -249,8 +253,6 @@ struct WorkflowPane: View {
                     CopyControl("Copy brief",text:notes)
                 }
             }
-            Button("Edit brief in chat",systemImage:"bubble.left") { ask("Update the project brief to ") }
-                .buttonStyle(.link).controlSize(.small)
             requirements
         }
     }

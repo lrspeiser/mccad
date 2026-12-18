@@ -23,6 +23,12 @@ struct GoalBrief: Codable, Equatable {
         ["mission":mission, "objectives":objectives.map { ["outcome":$0.outcome, "test":$0.test, "required":$0.required] as JSONObject }, "choice":choice]
     }
 
+    var chatRequest: String {
+        // The complete ranked plan is also sent as structured context.
+        let text=summary.utf8.count <= 3850 ? summary : mission
+        return text+"\n\nCompare design options against these goals."
+    }
+
     var summary: String {
         ([mission] + objectives.enumerated().map { i, row in
             "\(i+1). \(row.outcome)" + (row.required ? " (required)" : "") + (row.test.isEmpty ? "" : " · \(row.test)")

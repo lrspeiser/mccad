@@ -44,6 +44,24 @@ async def packet(**args):
 
 
 @server.tool()
+async def user_new_design() -> dict:
+    """Choose File > New Design in the isolated native app."""
+    return await packet(new_design=True)
+
+
+@server.tool()
+async def user_type(text: str) -> dict:
+    """Enter text in the visible, empty native CAD Chat composer without sending."""
+    return await packet(typing=text)
+
+
+@server.tool()
+async def user_return() -> dict:
+    """Press Return in the visible composer, consuming one real model turn."""
+    return await packet(**{"return": True})
+
+
+@server.tool()
 async def user_preview(run: str, capture: str) -> dict:
     """Use View in the current chat to inspect a saved CAD checkpoint or option."""
     return await packet(preview=run, capture=capture)
