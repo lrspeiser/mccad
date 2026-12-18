@@ -72,6 +72,17 @@ import WebKit
         while let line=await Task.detached(operation:{readLine()}).value {
             let input=try JSONSerialization.jsonObject(with:Data(line.utf8)) as! JSONObject
             var result:JSONObject=[:]
+            if let x = input["click_x"] as? Double, let y = input["click_y"] as? Double,
+               x >= 0, y >= 0, x < host.bounds.width, y < host.bounds.height {
+                let local = NSPoint(x:x,y:host.isFlipped ? y : host.bounds.height-y)
+                for kind:NSEvent.EventType in [.leftMouseDown,.leftMouseUp] {
+                    guard let event=NSEvent.mouseEvent(with:kind,location:host.convert(local,to:nil),modifierFlags:[],
+                        timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,
+                        context:nil,eventNumber:1,clickCount:1,pressure:1) else {throw CocoaError(.fileReadUnknown)}
+                    win.sendEvent(event)
+                }
+                try await Task.sleep(nanoseconds:350_000_000)
+            }
             if input["new_design"] as? Bool == true {
                 if chat.running || !chat.draft.isEmpty || !chat.history.queue.isEmpty {
                     result["rejected"]="Busy or draft present"

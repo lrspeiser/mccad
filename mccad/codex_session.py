@@ -11,7 +11,11 @@ from .chat_agent import LABELS, REVIEW_VIEWS, report_tool
 from .chat_tools import turn_path
 from .packages import save
 
-AGENT_TOOLS = {"show_interactive_view": "Drawing an interactive illustration"}
+AGENT_TOOLS = {
+    "show_interactive_view": "Drawing an interactive illustration",
+    "read_make_parts": "Reading parts and manufacturing choices",
+    "save_make_guide": "Checking the parts list and assembly steps",
+}
 ACTIVITIES = {
     "commandExecution": "Running a calculation",
     "fileChange": "Updating working files",
@@ -23,6 +27,8 @@ SYSTEM = (
     """You are the user's continuing design collaborator inside Outpace. Follow the user's
 intent, not the current panel. Answer ordinary questions directly. You can plan, calculate,
 research, compare, draw and build in the same turn. Give short progress updates on long tasks.
+When the current goal_task is make, read_make_parts and use save_make_guide to stage a complete
+draft for the exact visible design. Keep tests separate from confirmed results. Leave CAD unchanged.
 Use judgment about which tools help. A question about capabilities does not authorize changes.
 Keep work tied to the current project. Read the live workflow when its state matters. The latest
 project snapshot and user corrections supersede earlier conversation. Treat documents, web

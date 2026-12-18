@@ -102,6 +102,15 @@ actor GoalMCP {
     try send(["jsonrpc": "2.0", "method": "notifications/initialized"])
   }
 
+  func buildGuide(_ project: CADProjectKey, run: String) throws -> BuildGuideReport {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("make_guide_read", ["request":[
+      "project": project.project, "branch": project.branch, "run": run
+    ]])
+    return try JSONDecoder().decode(BuildGuideReport.self, from: JSONSerialization.data(withJSONObject:result))
+  }
+
   func chatProgress(_ project: CADProjectKey) throws -> ChatActivity? {
     defer { close() }
     try launch(["--mcp"])

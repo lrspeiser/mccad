@@ -71,7 +71,7 @@ private func goalMM(_ value:Double) -> String {
 }
 
 enum GoalTask: String {
-    case discover, plan, compare, build, test, revise
+    case discover, plan, compare, build, test, revise, make
 }
 
 enum GoalArea: String, CaseIterable, Identifiable {

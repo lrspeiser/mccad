@@ -192,6 +192,27 @@ struct ReviewWindow: View {
     @State private var vendorFit: VendorFitSummary?
     @State private var stepReview: CADProjectKey?
     @State private var showInspector = false
+    @State private var showTools = false
+    private var chatWorkspace: Bool {
+        workspace.page == .design && standaloneResult == nil && !chat.noSelection && !purging
+    }
+    private var focused: Bool {
+        guard chatWorkspace, !showTools else { return false }
+        switch workspace.panel {
+        case .files, .design, .make, nil: return true
+        case .simulate: return !motionOptions.isEmpty
+        default: return false
+        }
+    }
+    private func toggleTools() {
+        if focused { showTools = true }
+        else {
+            showTools = false
+            showInspector = false
+            showSituation = false
+            if workspace.panel != .make { workspace.panel = nil }
+        }
+    }
     @State private var dimensionEdit: SketchDimensionEdit?
     @State private var mateEdit: MatePositionEdit?
     @State private var pathEdit: CADPathAction?
@@ -238,9 +259,11 @@ struct ReviewWindow: View {
             header
             Divider()
             HStack(spacing: 0) {
-                WorkspaceRail(workspace: workspace, panels: panels)
-                Divider()
-                if let panel = workspace.panel, panels.contains(panel) {
+                if !focused {
+                    WorkspaceRail(workspace: workspace, panels: panels)
+                    Divider()
+                }
+                if !focused, let panel = workspace.panel, panels.contains(panel) {
                     VStack(spacing: 0) {
                         PanelHighlights(workspace: workspace)
                         panelRegion(panel)
@@ -536,6 +559,8 @@ struct ReviewWindow: View {
     // Leave the conversation in the center until a requested panel or visual needs the canvas.
     private var wideChat:Bool {
         if chatStart {return true}
+        if focused, (workspace.panel == .files || workspace.panel == nil), state.active == nil,
+           !workspace.drawingMode, !discovering, !comparing, !reviewingHistory { return true }
         return (workspace.panel == .files || workspace.panel == nil) &&
             !chat.noSelection && state.active == nil && standaloneResult == nil &&
             !workspace.drawingMode && !reviewingHistory && !discovering && !comparing &&
@@ -654,8 +679,9 @@ struct ReviewWindow: View {
                                 compareLayouts: comparableStudy == nil ? nil : compareLatest, openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment, chooseConcept:chooseDesign,
                                 advance:canOfferIntake ? startIntake : nil,inDesign:workspace.panel == .design,
-                                firstMessage:chatStart,wide:wideChat,inspectSTEP:{stepReview=chat.history.key})
-                        .frame(width:wideChat ? nil : 340)
+                                firstMessage:chatStart,wide:wideChat,inspectSTEP:{stepReview=chat.history.key},
+                                tools:chatTools)
+                        .frame(width:wideChat ? nil : (focused ? 410 : 340))
                 }
             }
             Divider()
@@ -1336,6 +1362,11 @@ struct ReviewWindow: View {
     private var header: some View {
         HStack(spacing: 12) {
             OutpaceIdentity()
+            if chatWorkspace {
+                Button(focused ? "Files & tools" : "Chat + CAD",
+                       systemImage:"sidebar.left",action:toggleTools)
+                    .accessibilityIdentifier("toggle-workspace-tools")
+            }
             Divider().frame(height: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(currentTitle).font(.headline).lineLimit(1).truncationMode(.middle)
@@ -1422,9 +1453,96 @@ struct ReviewWindow: View {
         }.padding(.horizontal, 12).padding(.vertical, 8)
     }
 
+    private var chatVersions: [ReviewItem] {
+        ChatWorkspace.versions(state.options,key:chat.history.key)
+    }
+    private var canSwitchVersion: Bool {
+        !chat.running && chat.history.queue.isEmpty && !workspace.drawingMode && state.operation == nil &&
+        workspace.page == .design && state.comparison == nil && !state.delta.contains(where:{$0 != 0})
+    }
+    private func switchVersion(_ item: ReviewItem) {
+        guard canSwitchVersion, chatVersions.contains(where:{$0.id == item.id}) else {return}
+        let current = (item.editableProject != nil && item.revision == chat.history.revision)
+            || chat.history.pendingOption(viewing:item.id) != nil
+        let make = workspace.panel == .make
+        if current {
+            reviewingHistory = false
+            openDesign(item.id)
+        } else {
+            showSituation = false
+            state.openRun(item.id,historical:true)
+            guard state.active?.id == item.id else {return}
+            reviewingHistory = true
+            workspace.panel = .design
+        }
+        if make {workspace.panel = .make}
+    }
+    private var chatTools: ChatWorkspace {
+        let item = state.active.flatMap { item in
+            item.projectID == chat.history.project && item.branch == chat.history.key.branch &&
+                item.versionLabel != nil && !item.iteration ? item : nil
+        }
+        var guide: AnyView?
+        var make: (() -> Void)?
+        if let item {
+            make = {
+                showSituation = false
+                workspace.panel = workspace.panel == .make ? .design : .make
+                showTools = false
+            }
+            if workspace.panel == .make {
+                guide = AnyView(BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
+                    version:workflow.document.version,busy:chat.running,blocked:guideBlock,start:startGuide,highlight:{ keys in
+                        if state.active?.id == item.id {state.highlight(keys)}
+                    }).id(item.id))
+            }
+        }
+        let simulate: (() -> Void)? = motionOptions.isEmpty ? nil : {
+            workspace.panel = workspace.panel == .simulate ? .design : .simulate
+            showSituation = false
+            showTools = false
+        }
+        let versions = chatVersions
+        let current = versions.filter { row in
+            chat.history.pendingOption(viewing:row.id) != nil ||
+              (row.editableProject != nil && row.revision == chat.history.revision)
+        }
+        return ChatWorkspace(focused:focused,versions:versions,current:Set(current.map(\.id)),canSwitch:canSwitchVersion,
+                             switchTo:switchVersion,guide:guide,make:make,simulate:simulate)
+    }
+
+    private var guideBlock: String? {
+        if chat.history.mode != .agent || sketchProvider != .codex { return "Select Agent with Codex in CAD Chat." }
+        if !chat.draft.isEmpty || !chat.history.queue.isEmpty { return "Finish the draft or queued messages first." }
+        if state.delta.contains(where:{$0 != 0}) || state.comparison != nil || workspace.drawingMode {
+            return "Return to one saved CAD view and finish any moves."
+        }
+        if !canGenerate || state.active?.projectID != chat.history.key.project ||
+            state.active?.branch != chat.history.key.branch || pricingRun == nil {
+            return "Open the current design and finish pending edits."
+        }
+        return nil
+    }
+
+    private func startGuide() {
+        guard guideBlock == nil, let run = pricingRun else { return }
+        var prompt = "Make a build guide for one assembly of this version. Include what to buy and make, numbered steps and checks."
+        if let plan = parts.plan, plan.run == run {
+            let choices = plan.parts.compactMap { part -> String? in
+                guard parts.overrides[1]?[part.id] != nil, let route = parts.route(part,at:1) else {return nil}
+                return part.name + " · " + route.title
+            }
+            if !choices.isEmpty { prompt += "\nMy one-unit choices in Parts\n" + choices.joined(separator:"\n") }
+        }
+        generate(.make, prompt)
+    }
+
     private var projectFiles: some View {
         VStack(alignment: .leading, spacing: 8) {
             if standaloneResult == nil {
+                if pricingRun == nil {
+                    Text("Open a CAD preview or a saved design to generate a build guide.").font(.callout)
+                }
                 Text("Prepare for fabrication").fontWeight(.semibold)
                 Text("Draft a request, review it in Chat and press Send.").font(.caption).foregroundStyle(.secondary)
                 Button("Drawings & DXF in Chat") {
@@ -1532,6 +1650,27 @@ struct ReviewWindow: View {
     }
 
     private func handleDesignPreview(_ command: ViewerCommand) throws -> String {
+        if command.action == .cad_version {
+            guard command.project == chat.history.project, command.branch == chat.history.key.branch,
+                  let item = chatVersions.first(where:{$0.id == command.run}), canSwitchVersion else {
+                throw ReviewError.invalid("Open this design and finish pending work before switching versions.")
+            }
+            switchVersion(item)
+            guard state.active?.id == item.id else {throw ReviewError.invalid("Cannot open this version.")}
+            return item.id
+        }
+        if command.action == .make_guide {
+            guard let run = command.run, run == pricingRun, command.project == chat.history.project,
+                  command.branch == chat.history.key.branch, command.created + 30 >= Date().timeIntervalSince1970,
+                  guideBlock == nil else {
+                throw ReviewError.invalid(guideBlock ?? "Open the matching CAD and retry from Make.")
+            }
+            showTools = false
+            workspace.panel = .make
+            startGuide()
+            guard chat.running else { throw ReviewError.invalid(chat.error ?? "Unable to start CAD Chat.") }
+            return run
+        }
         if command.action == .production {
             guard let run = command.run, run == pricingRun, let plan = parts.plan, plan.run == run,
                   let key = command.occurrences?.first, state.model?.names.contains(key) == true,

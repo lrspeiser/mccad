@@ -668,6 +668,12 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     if not agent:
         return
+    if request.context.goal_task == "make":
+        from .make_guide import publish
+
+        receipt = publish(request.context, path)
+        emit("delta", text=receipt + ("\n\n" + commentary[-1] if commentary else ""))
+        return
     if discovery:
         report = path / "operating-context.json"
         if not report.is_file():

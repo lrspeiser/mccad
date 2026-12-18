@@ -1,0 +1,225 @@
+"""Assembly drafts scoped to one local CAD result. Quantities always come from the BOM."""
+
+import json
+import os
+import time
+from typing import Annotated, Literal
+
+from pydantic import Field, StringConstraints
+
+from .design_workflow import WorkflowProject, store
+from .packages import save
+from .project_parts import Token, result_parts, stored_result
+from .validation import Strict
+
+Line = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=480)]
+Keys = Annotated[list[Line], Field(min_length=1, max_length=256)]
+
+
+class GuideTarget(WorkflowProject):
+    run: Token
+
+
+class GuideStart(GuideTarget):
+    confirm: Literal[True]
+
+
+class Instruction(Strict):
+    items: Keys
+    route: Literal["make", "buy", "stock", "reference", "review"]
+    detail: Line
+
+
+class Step(Strict):
+    title: Line
+    items: Keys
+    action: Line
+    check: Line
+
+
+class Guide(Strict):
+    purpose: Line
+    supplies: list[Line] = Field(max_length=40)
+    instructions: list[Instruction] = Field(min_length=1, max_length=256)
+    steps: list[Step] = Field(min_length=1, max_length=100)
+    limits: list[Line] = Field(min_length=1, max_length=24)
+
+
+def snapshot(request):
+    if os.getenv("MCCAD_TEAM") == "1" or os.getenv("MCCAD_PROJECTS"):
+        raise ValueError("Make guides use a local workspace")
+    root, manifest = stored_result(request.run)
+    if (
+        manifest.get("branch", "main") != request.branch
+        or manifest.get("iteration_phase")
+        or manifest.get("status") not in {"preview", "exploratory"}
+        or not manifest.get("revision")
+    ):
+        raise ValueError("Open a completed CAD preview or saved revision on this branch")
+    bill = result_parts(root, manifest, False)
+    if bill["project"] != request.project or bill["run"] != request.run:
+        raise ValueError("This CAD result belongs to a different project")
+    items = [
+        {
+            k: row[k]
+            for k in ("id", "item", "quantity", "method", "occurrences", "vendor", "sku", "note")
+            if k in row
+        }
+        for row in bill["items"]
+    ]
+    if not items or len(items) > 256 or len({row["id"] for row in items}) != len(items):
+        raise ValueError("Open an assembly with 1–256 unique parts-list entries")
+    with store(request) as state:
+        record = state.get("make_guides", {}).get(request.run)
+        pin = {
+            "revision": manifest["revision"],
+            "brief_version": state["brief_version"],
+            "review_version": state.get("review_version"),
+        }
+        current = record and all(record[k] == v for k, v in pin.items())
+        evidence = state.get("evidence", {})
+        linked = next(
+            (
+                c
+                for c in (state.get("review") or {}).get("concepts", [])
+                if evidence.get(c["id"], {}).get("run") == request.run
+                and evidence[c["id"]].get("review_version") == state.get("review_version")
+                and state.get("review_brief_version") == state["brief_version"]
+            ),
+            None,
+        )
+        return {
+            "run": request.run,
+            **pin,
+            "status": manifest["status"],
+            "items": items,
+            "checks": manifest.get("brief_checks"),
+            "overlaps": manifest.get("interference_count"),
+            "guide": record["guide"] if current else None,
+            "stale": bool(record and not current),
+            "saved_at": record["saved_at"] if record else None,
+            "concept": {
+                k: linked[k] for k in ("name", "approach", "manufacturing", "release_blockers")
+            }
+            if linked
+            else None,
+        }
+
+
+def make_guide_read(request: GuideTarget) -> dict[str, object]:
+    """Read one CAD result's parts, model checks and current draft assembly guide. No generation or purchase."""
+    return snapshot(request)
+
+
+def viewer_make_guide(request: GuideStart) -> dict[str, object]:
+    """Press Generate build guide for the open CAD via one real CAD Chat turn. Requires user authorization and confirm=true. No orders or CAD changes. Poll viewer_context for the receipt, then project_chat_progress and make_guide_read."""
+    from .viewer import enqueue
+
+    snapshot(request)
+    return enqueue("make_guide", **request.model_dump(exclude={"confirm"}))
+
+
+def validate(guide, items):
+    required = {row["id"]: row["method"] for row in items}
+    seen = set()
+    assembly = set()
+    for instruction in guide.instructions:
+        for key in instruction.items:
+            if key not in required or key in seen:
+                raise ValueError(f"Use a known parts-list ID exactly once in instructions: {key}")
+            seen.add(key)
+            if required[key] in {"make", "buy", "stock"} and instruction.route not in {
+                required[key],
+                "review",
+            }:
+                raise ValueError(
+                    f"Keep the assigned {required[key]} route for {key} or flag for review"
+                )
+            if instruction.route != "reference":
+                assembly.add(key)
+    if missing := required.keys() - seen:
+        raise ValueError("Missing sourcing instructions for " + ", ".join(sorted(missing)))
+    used = set()
+    for step in guide.steps:
+        if len(set(step.items)) != len(step.items) or set(step.items) - seen:
+            raise ValueError(f"Use unique parts-list IDs in step {step.title}")
+        used.update(step.items)
+    if missing := assembly - used:
+        raise ValueError("Missing assembly steps for " + ", ".join(sorted(missing)))
+
+
+def target(context):
+    return GuideTarget(project=context.project, branch=context.branch, run=context.viewed_run)
+
+
+def pin(data):
+    return {k: data[k] for k in ("run", "revision", "brief_version", "review_version", "saved_at")}
+
+
+def register(server, context, path):
+    request = target(context)
+
+    @server.tool()
+    def read_make_parts() -> dict[str, object]:
+        """Read exact BOM IDs, quantities, occurrences, fixed sourcing choices, matched concept and review limits for the visible model. Read before save_make_guide."""
+        data = snapshot(request)
+        save(path, "make-pin.json", pin(data))
+        return data
+
+    @server.tool()
+    def save_make_guide(guide: Guide) -> dict[str, object]:
+        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access, include every non-reference ID and an observable check per step. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
+        if not (path / "make-pin.json").is_file():
+            raise ValueError("Read the current parts first")
+        data = snapshot(request)
+        if pin(data) != json.loads((path / "make-pin.json").read_bytes()):
+            raise ValueError("The design review changed. Read the parts again.")
+        validate(guide, data["items"])
+        save(path, "make-draft.json", {"pin": pin(data), "guide": guide.model_dump()})
+        return {
+            "run": request.run,
+            "lines": len(data["items"]),
+            "steps": len(guide.steps),
+            "staged": True,
+        }
+
+
+def publish(context, path):
+    draft = path / "make-draft.json"
+    if not draft.is_file():
+        raise ValueError("No build guide was saved. Retry from Make or check the parts list.")
+    payload = json.loads(draft.read_bytes())
+    request = target(context)
+    data = snapshot(request)
+    guide = Guide.model_validate(payload["guide"])
+    validate(guide, data["items"])
+    with store(request, write=True) as state:
+        guides = state.setdefault("make_guides", {})
+        old = guides.get(request.run, {})
+        if (
+            pin(data) != payload["pin"]
+            or old.get("saved_at") != data["saved_at"]
+            or state["brief_version"] != data["brief_version"]
+            or state.get("review_version") != data["review_version"]
+        ):
+            raise ValueError("The review or guide changed. Regenerate from Make.")
+        guides[request.run] = {**pin(data), "saved_at": time.time(), "guide": guide.model_dump()}
+        state["version"] += 1
+    return f"Draft build guide saved in Make · {len(data['items'])} parts-list entries · {len(guide.steps)} steps."
+
+
+def viewer_cad_version(request: GuideTarget) -> dict[str, object]:
+    """Select a completed version in CAD Chat for the open project. Inspection only for older CAD. No commit, restore, model call or changes to messages."""
+    from .viewer import enqueue
+
+    root, manifest = stored_result(request.run)
+    from .design_review import project
+
+    if (
+        project(root, manifest) != (request.project, request.branch)
+        or manifest.get("iteration_phase")
+        or manifest.get("status") not in {"preview", "exploratory"}
+        or not manifest.get("revision")
+    ):
+        raise ValueError("Choose a completed CAD version in this project and branch")
+    return enqueue("cad_version", **request.model_dump())

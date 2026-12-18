@@ -104,6 +104,12 @@ async def user_open(project: str, branch: str = "main") -> dict:
 
 
 @server.tool()
+async def user_click(x: float, y: float) -> dict:
+    """Click once inside the isolated 1420 × 925 test window, in points from the top left."""
+    return await packet(click_x=x, click_y=y)
+
+
+@server.tool()
 async def user_view(capture: str | None = None, show: bool = False) -> dict:
     """Get native UI status and optionally capture the app canvas in the test folder."""
     return await packet(capture=capture, show=show)

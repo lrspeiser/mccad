@@ -66,3 +66,19 @@ Prepare a new isolated folder, then run the test below. It uses one real Codex t
 Inspect the working, finished and reopened screenshots. The first comment stays above the second, and the final recommendation has its own heading. Each comment is copyable. On macOS 15 or later, scrolling up pauses automatic scrolling. Use **Latest** to catch up.
 
 **project_chat_read** includes these assistant messages in order with **progressUpdate** set to true. Consumers looking for the final response should skip them. Tool activity remains available separately through **project_chat_progress**. Conversations saved by older builds can only show the messages they recorded.
+
+## Check a build guide in Make
+
+In a disposable project, start with one completed CAD preview and no guide. Run the following with the folder containing that project and its native test host. The first invocation sends one real Agent request. The second only reopens Make.
+
+    python desktop/tests/make_guide_mcp.py /Applications/Outpace.app "$folder" --generate
+    python desktop/tests/make_guide_mcp.py /Applications/Outpace.app "$folder"
+
+The test uses the desktop MCP tool **viewer_make_guide** with the visible project, branch, run and explicit confirmation. It presses the same button as **Make → Generate build guide**. A queued command is not a saved guide. Check the receipt with **viewer_context**, then **project_chat_progress** and **make_guide_read**. Inspect the two screenshots. In CAD Chat choose **Make**. Expand Buy or Make for the sourcing details. Press **Start assembly** and **Next** to watch the relevant parts highlight. Use **Files & tools** to show the full workspace and **Chat + CAD** to hide it. The test-only **user_click** uses window points from the upper left of the isolated window.
+
+Guides apply to one product and one saved CAD result, including previews. Quantities come from its bill of materials. Each guide is a draft. Review the proposed routes, dimensions, hardware, checks and warnings before making anything. A new review or brief requires regeneration. Changing a one-unit choice in Parts requires pressing **Regenerate build guide** to send the choice to Chat. Keep tool and test references separate from purchases.
+
+
+## Check versions in CAD Chat
+
+Use a project with two completed previews. Check the **Versions** menu beside the CAD chat. It excludes intermediate poses, other projects and other branches. Use **project_timeline** to identify a saved option, then **viewer_cad_version** with project, branch and run. Check its receipt and the visible run with **viewer_context**. Check that the earlier preview is view-only. Return to the current version and compare the messages, pending options and revision returned by **project_chat_read** before and after. Switching is for inspection within one conversation. It never commits a preview or creates a separate chat.

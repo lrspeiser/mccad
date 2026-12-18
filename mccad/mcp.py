@@ -1155,6 +1155,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     server.tool()(desktop_present)
     server.tool()(viewer_measure_selection)
     from .goal_compare import viewer_goal_compare
+    from .make_guide import make_guide_read, viewer_cad_version, viewer_make_guide
     from .path_contact import viewer_path_compare
     from .viewer import (
         viewer_compare,
@@ -1169,6 +1170,9 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     )
 
     for viewer_tool in (
+        make_guide_read,
+        viewer_cad_version,
+        viewer_make_guide,
         viewer_goal_compare,
         viewer_path_compare,
         viewer_open,

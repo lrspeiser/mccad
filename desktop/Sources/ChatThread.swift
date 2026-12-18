@@ -49,10 +49,18 @@ struct ChatBubble: View {
     var mine = false
     var update = false
     var reuse: (() -> Void)?
+    @State private var expanded = false
+    private var summary: String? {
+        guard !mine, !update, text.count > 440 else {return nil}
+        let paragraphs = text.components(separatedBy:"\n\n").filter{!$0.isEmpty}
+        let lead = paragraphs.prefix(2).joined(separator:"\n\n")
+        guard lead.count < text.count else {return nil}
+        return lead.count <= 350 ? lead : paragraphs.first
+    }
 
     @ViewBuilder private var bodyText: some View {
         if mine && !text.contains("\n") { Text(verbatim: text) }
-        else { ChatMarkdown(text) }
+        else { ChatMarkdown(expanded ? text : summary ?? text) }
     }
 
     var body: some View {
@@ -75,6 +83,9 @@ struct ChatBubble: View {
                             .fill(Color(red: 0.025, green: 0.37, blue: 0.40))
                     }
                 }
+            if summary != nil {
+                Button(expanded ? "Show less" : "Show full reply") {expanded.toggle()}.buttonStyle(.link)
+            }
         }
         .contextMenu {
             Button("Copy message") { putOnClipboard(text) }

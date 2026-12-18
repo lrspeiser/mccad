@@ -28,6 +28,9 @@ struct CADChatPane: View {
     var firstMessage=false
     var wide=false
     var inspectSTEP:(()->Void)? = nil
+    var tools: ChatWorkspace? = nil
+    private var compact: Bool { tools?.focused == true && !firstMessage }
+    @State private var settings = false
     @State private var goalArea:GoalArea?
     @AppStorage("cadChatProvider") private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -59,7 +62,7 @@ struct CADChatPane: View {
     }
 
     private var canSend: Bool {
-        (!placementMode || chat.placement != nil) && (canStartTurn || chat.running) && !workflow.busy && chat.draft.utf8.count <= 4000 && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !reviewingHistory && (!placementMode || chat.placement != nil) && (canStartTurn || chat.running) && !workflow.busy && chat.draft.utf8.count <= 4000 && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func send() {
@@ -135,7 +138,9 @@ struct CADChatPane: View {
     private var conversation:some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            if !placementMode && (environment != nil || compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
+            if let tools, !tools.versions.isEmpty || tools.simulate != nil || tools.make != nil {
+                ChatWorkspaceBar(tools: tools, visible: visibleRun, options: {openProjectSection(.concepts)})
+            } else if !placementMode && (environment != nil || compareLayouts != nil || (chat.history.options.isEmpty && workflow.document.review?.concepts.isEmpty == false)) {
                 HStack {
                     if let environment {
                         Button("Environment",systemImage:"map",action:environment)
@@ -179,10 +184,12 @@ struct CADChatPane: View {
                                     .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                             } else { questionCard(question).id("open-decision") }
                         }
-                        if !chat.history.options.isEmpty {
-                            Button("Open Options (\(chat.history.options.count))", systemImage: "square.on.square") {
-                                openProjectSection(.concepts)
-                            }.buttonStyle(.link)
+                        if let guide = tools?.guide {
+                            guide.id("inline-guide")
+                        } else if !chat.history.options.isEmpty && !reviewingHistory {
+                            if tools?.versions.isEmpty != false {
+                                Button("Open Options",systemImage:"square.on.square") {openProjectSection(.concepts)}.buttonStyle(.link)
+                            }
                             if let option = chat.history.options.first(where: { $0.id == visibleRun })
                                 ?? chat.history.options.first(where: { $0.id == chat.history.applied }) {
                                 optionApproval(option)
@@ -202,6 +209,10 @@ struct CADChatPane: View {
                         Color.clear.frame(height: 1).id("chat-end")
                     }.padding(14)
                 }
+                .onPreferenceChange(GuideFocus.self) { destination in
+                    guard !destination.isEmpty else { return }
+                    DispatchQueue.main.async { reader.scrollTo("inline-guide",anchor:.top) }
+                }
                 .trackChatScroll(followLatest:$followLatest)
                 .overlay(alignment:.bottomTrailing) {
                     if !followLatest {
@@ -214,6 +225,9 @@ struct CADChatPane: View {
                 .onAppear {
                     followLatest = true
                     reader.scrollTo("chat-end", anchor: .bottom)
+                }
+                .onChange(of: tools?.guide != nil) { _, open in
+                    if open { followLatest = true; reader.scrollTo("chat-end",anchor:.bottom) }
                 }
                 .onChange(of: chat.running) { _, running in
                     guard followLatest else {return}
@@ -231,7 +245,8 @@ struct CADChatPane: View {
                 }
                 .onChange(of: chat.history.questionText) { _, _ in if followLatest { reader.scrollTo("chat-end",anchor:.bottom) } }
             }
-            if !placementMode,!reviewingHistory,!chat.noSelection,workflow.key == chat.history.key {
+            if !placementMode,!reviewingHistory,!chat.noSelection,workflow.key == chat.history.key,
+               tools?.guide == nil, !compact || chat.history.options.isEmpty {
                 ChatGuide(chat:chat,agent:provider == .codex && chat.history.mode == .agent,doc:workflow.document,visibleRun:visibleRun,inDesign:inDesign,
                           enabled:!queueing && !workflow.busy && chat.draft.isEmpty && canStartTurn,
                           advance:advance,open:openProjectSection,view:select)
@@ -260,8 +275,9 @@ struct CADChatPane: View {
                         Button("View") { chat.viewChatPreview(step.id) }.controlSize(.small)
                             .disabled(visibleRun == step.id)
                     }
-                    Text(step.text).font(.caption).foregroundStyle(.secondary)
-                        .textSelection(.enabled)
+                    DisclosureGroup("Details") {
+                        Text(step.text).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                    }.font(.caption)
                 }.padding(9).background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
             } else if let html=message.visual {
                 InteractiveDrawing(title: message.text, html: html, id: message.id)
@@ -300,6 +316,12 @@ struct CADChatPane: View {
             HStack {
                 Text(placementMode ? "STEP Chat" : "CAD Chat").font(.headline)
                 Spacer()
+                if compact {
+                    Button { settings.toggle() } label: {
+                        Label(settings ? "Hide settings" : "Chat settings",systemImage:"slider.horizontal.3")
+                            .labelStyle(.iconOnly)
+                    }.help("Model, mode and goals")
+                }
                 if provider == .codex {
                     Picker("ChatGPT via Codex", selection: $codexModel) {
                         Text("Astra 6.3 · extra high").tag("")
@@ -324,7 +346,7 @@ struct CADChatPane: View {
                     Label("Chat actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
                 }.menuStyle(.borderlessButton).fixedSize()
             }
-            if !placementMode {
+            if !placementMode && (!compact || settings || chat.history.proposedGoals != nil) {
                 if provider == .codex {
                     AgentControls(chat:chat)
                 }
@@ -465,7 +487,7 @@ struct CADChatPane: View {
                 }.font(.caption).controlSize(.small)
             }
             if reviewingHistory {
-                Label("Viewing earlier CAD · chat uses the current revision", systemImage: "clock")
+                Label("View only · Choose the current version to send a message.", systemImage: "clock")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if placementMode || sameProjectSelection, let selected = edgeTitle ?? part {

@@ -72,6 +72,7 @@ struct ReviewItem: Identifiable, Equatable {
         return label.hasPrefix("Space claim · ")
     }
     let date: Date
+    var versionLabel: String? = nil
 
     static func load(folder: URL, sample: Bool) -> ReviewItem? {
         let manifest = json(folder.appendingPathComponent("manifest.json"))
@@ -182,7 +183,9 @@ struct ReviewItem: Identifiable, Equatable {
              validationTab: (files["trial-wiring.json"] != nil || files["wiring.json"] != nil) ? .electrical :
                 (files["machining-review.json"] != nil || files["cam-sequence.json"] != nil || files["design-checks.json"] != nil || files["image-check.json"] != nil || files["robot-comparison.json"] != nil ? .cad : nil),
              studyRow: StudyRow(run: run, manifest: manifest), iterationPhase: manifest["iteration_phase"] as? String,
-             date: values?.contentModificationDate ?? .distantPast)
+             date: values?.contentModificationDate ?? .distantPast,
+             versionLabel: isPreview ? (manifest["label"] as? String ?? title) :
+                (project != nil && manifest["status"] as? String == "exploratory" ? title : nil))
     }
 
     var fabricationFiles: [String] {

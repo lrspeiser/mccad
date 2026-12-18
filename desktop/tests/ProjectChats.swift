@@ -80,6 +80,23 @@ enum ProjectChatsCheck {
         try JSONSerialization.data(withJSONObject: record).write(to: file)
         let preview = ReviewItem.load(folder: folder, sample: false)!
         precondition(preview.subtitle.hasPrefix("Preview "))
+        // The version menu includes completed previews in this project and branch only.
+        func version(_ id: String, _ extra: JSONObject) throws -> ReviewItem {
+            let dir = workspace.appendingPathComponent(String(repeating: id,count:32))
+            try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)
+            try Data().write(to:dir.appendingPathComponent("robot.glb"))
+            let row = record.merging(extra) { _, value in value }
+            try JSONSerialization.data(withJSONObject:row).write(to:dir.appendingPathComponent("manifest.json"))
+            return ReviewItem.load(folder:dir,sample:false)!
+        }
+        let prototype = try version("f",["label":"Local prototype"])
+        let fit = try version("a",["iteration_phase":"fit"])
+        let unrelated = try version("c",["project":"another"])
+        let alternate = try version("d",["branch":"other"])
+        let versions = ChatWorkspace.versions([prototype,fit,unrelated,alternate,preview],key:legacy.key)
+        precondition(versions.map(\.id) == [preview.id,prototype.id])
+        precondition(versions.last?.versionLabel == "Local prototype")
+        print("Verified version labels, order, checkpoints and project isolation.")
         let saved = CADChatState(workspace: workspace)
         precondition(saved.history.restoredPreview(in: [preview])?.id == run)
         precondition(saved.history.pendingOption(viewing: "accepted-run") == nil)

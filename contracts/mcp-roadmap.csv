@@ -69,6 +69,9 @@ geometry_measure,available,M1,Modeling,read,APP-02 CAD-08,"Return point and surf
 reference_resolve,available,M1,Modeling,preview,CAD-04 CAD-06,Map a semantic reference across revisions and show ambiguous matches for a user choice.
 tolerance_evaluate,available,M2,Analysis,artifact,CAD-08,Evaluate pinned affine tolerance stacks with exact bounds and documented process distributions.
 viewer_open,desktop_only,M1,Viewer,view,APP-02 APP-03,Show an authorized project and revision or a staged preview in an existing viewer.
+make_guide_read,desktop_only,M1,Viewer,read,APP-01 APP-02,"Read the parts and current assembly guide for a project, branch and CAD run."
+viewer_make_guide,desktop_only,M1,Viewer,job,APP-01 APP-02,"With explicit confirmation, start one CAD Chat turn to draft sourcing and assembly steps for the visible CAD."
+viewer_cad_version,desktop_only,M1,Viewer,view,APP-01 APP-02,Inspect a completed version in the current conversation without restoring or committing CAD.
 viewer_production,desktop_only,M1,Viewer,view,APP-01 APP-02,Select a CAD part and production scenario without editing CAD.
 viewer_design_preview,desktop_only,M1,Viewer,view,APP-01 APP-02,"List or preview an operating choice on the active design and export native diagrams or concept motion frames and movies without committing the selection."
 viewer_path_compare,desktop_only,M1,Viewer,read,APP-01 APP-02,"Compare two saved material handling concepts in a paired sphere contact simulation."

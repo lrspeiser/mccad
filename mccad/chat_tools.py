@@ -137,7 +137,9 @@ class Context(Strict):
     )
     intake_version: int | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
     goal_task: (
-        Literal["discover", "plan", "compare", "build", "test", "revise", "concepts", "draft"]
+        Literal[
+            "discover", "plan", "compare", "build", "test", "revise", "concepts", "draft", "make"
+        ]
         | None
     ) = Field(default=None, exclude_if=lambda value: value is None)
     sketch: Handle | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -641,6 +643,15 @@ def profile(path: Path):
         return workflow_pdf_search(
             PDFSearch(**project.model_dump(), id=id, query=query, page=page, offset=offset)
         )
+
+    if context.goal_task == "make":
+        from .make_guide import register as register_guide
+
+        guide = FastMCP("outpace-make")
+        guide.tool()(read_project_workflow)
+        guide.tool()(revision_read)
+        register_guide(guide, context, path)
+        return guide
 
     if context.goal_task == "discover":
         from .operating_context import register as register_discovery

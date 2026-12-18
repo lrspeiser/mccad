@@ -982,7 +982,7 @@ extension ReviewState {
         }
         for (file, command) in pending.sorted(by: { $0.1.created < $1.1.created }).prefix(24) {
             if command.action == .library && library == nil { continue }
-            let select = command.action == .workflow && command.concept != nil
+            let select = (command.action == .workflow && command.concept != nil) || command.action == .make_guide || command.action == .cad_version
             if (command.action == .design_preview || command.action == .production || select) && preview == nil { continue }
             var receipt: JSONObject = ["id": command.id, "action": command.action.rawValue, "status": "applied"]
             do {
@@ -1039,7 +1039,7 @@ extension ReviewState {
             return item
         }
         switch command.action {
-        case .design_preview, .production: throw ReviewError.invalid("Design preview is unavailable.")
+        case .cad_version, .make_guide, .design_preview, .production: throw ReviewError.invalid("Design preview is unavailable.")
         case .library: throw ReviewError.invalid("Files is unavailable.")
         case .workflow:
             guard let project = command.project, let panel = command.panel.flatMap(WorkflowTab.init(panel:)),
