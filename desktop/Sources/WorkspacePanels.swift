@@ -170,7 +170,7 @@ struct WorkspaceRail: View {
         if more { return Array(WorkspacePanel.threads.dropFirst()) }
         let recent = WorkspacePanel.recent(messages:chat.history.messages,activity:activity)
         let extra = WorkspacePanel.threads.dropFirst().filter { item in
-            !recent.contains(item) && (item == chat.currentTopic || chat.hasDraft(in:item) ||
+            !recent.contains(item) && ((item == .make && (chat.history.revision != nil || !chat.history.options.isEmpty)) || item == chat.currentTopic || chat.hasDraft(in:item) ||
                 (chat.running && chat.turnTopic == item.id) || (workspace.unread[item.id] ?? 0) > 0)
         }
         return recent + extra

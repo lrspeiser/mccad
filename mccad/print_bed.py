@@ -153,7 +153,7 @@ def inputs(root, manifest, occurrences):
     return files
 
 
-def run_cli(folder, profiles, objects, *, filenames=None, auto_orient=True):
+def run_cli(folder, profiles, objects, *, filenames=None, auto_orient=True, transforms=None):
     for kind, data in profiles.items():
         (folder / (kind + ".json")).write_text(json.dumps(data))
     names = []
@@ -168,7 +168,7 @@ def run_cli(folder, profiles, objects, *, filenames=None, auto_orient=True):
         "--orient",
         "1" if auto_orient else "0",
         "--arrange",
-        "1",
+        "0" if transforms else "1",
         "--load-settings",
         "machine.json;process.json",
         "--load-filaments",
@@ -182,6 +182,24 @@ def run_cli(folder, profiles, objects, *, filenames=None, auto_orient=True):
         *names,
     ]
     t = time.monotonic()
+    if transforms:
+        from .workshop import place_native
+
+        # Let Studio assign unique per-copy object IDs. Reposition only its
+        # unsliced project, then run a fresh slice without auto-arranging it.
+        template = args[: args.index("--slice")] + [
+            "--export-3mf",
+            "blank.3mf",
+            "--outputdir",
+            str(folder),
+            *names,
+        ]
+        template[template.index("--arrange") + 1] = "1"
+        build = subprocess.run(template, cwd=folder, check=False, capture_output=True, timeout=90)
+        if build.returncode or not (folder / "blank.3mf").exists():
+            raise ValueError("Studio could not create a plate for these pieces.")
+        place_native(folder, dict(zip(names, [transforms[k] for k in objects], strict=True)))
+        args = args[: -len(names)] + ["layout.3mf"]
     result = subprocess.run(args, cwd=folder, check=False, capture_output=True, timeout=240)
 
     if result.returncode or not (folder / "plate.3mf").exists():
@@ -328,6 +346,16 @@ def report(archive, objects, options, *, filenames=None):
         "",
     )
     paths = first_layer(code, labels)
+    # Display nozzle positions on the physical bed. Bambu's motion commands
+    # subtract the selected extruder offset. Never change the toolpath.
+    offsets = settings.get("extruder_offset")
+    if offsets and len(offsets) == 1:
+        dx, dy = map(float, offsets[0].split("x"))
+        if not math.isfinite(dx) or not math.isfinite(dy):
+            raise ValueError("Invalid nozzle offset.")
+        for lines in paths.values():
+            for line in lines:
+                line[:] = [[x + dx, y + dy] for x, y in line]
     if sum(len(line) for lines in paths.values() for line in lines) > 20000:
         paths = {}
     return {
@@ -368,6 +396,10 @@ def slice_bed(root, manifest, options):
                 result = report(archive, objects, options)
             if result["bed"] != profiles["process"]["curr_bed_type"]:
                 raise ValueError("The sliced plate does not match the saved build surface.")
+            if profiles["machine"].get("printable_area"):
+                from .workshop import bed_area
+
+                result["area"] = bed_area(profiles["machine"])
             return result | {"run": manifest["run"], "slicing_seconds": elapsed}
     except subprocess.TimeoutExpired as exc:
         raise ValueError("Bambu Studio timed out. Try fewer parts.") from exc

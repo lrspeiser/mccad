@@ -611,6 +611,7 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     commentary = []
     posted = set()
+    assembly_post = None
     completed_tools = set()
     attempted_cad = False
     last_failure = ""
@@ -634,9 +635,14 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             emit("delta", text="Layout unavailable. " + study["layout_error"] + "\n")
 
     def respond(event, **payload):
-        nonlocal attempted_cad, last_failure, active, worker_message
+        nonlocal attempted_cad, last_failure, active, worker_message, assembly_post
         if event == "thread_post":
             posted.add(payload["topic"])
+            # A structured guide owns the step numbering. Keep text as a fallback
+            # only when the agent ends the turn without saving a guide.
+            if agent and payload["topic"] == "assembly" and request.context.viewed_run:
+                assembly_post = payload
+                return
         if event == "tool_start":
             active += 1
         elif event == "tool_finish":
@@ -683,12 +689,14 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     if not agent:
         return
-    if request.context.goal_task == "make":
+    if request.context.goal_task == "make" or (path / "make-draft.json").is_file():
         from .make_guide import publish
 
         receipt = publish(request.context, path)
-        emit("delta", text=receipt + ("\n\n" + commentary[-1] if commentary else ""))
+        emit("make_guide_ready", run=request.context.viewed_run, text=receipt)
         return
+    if assembly_post:
+        emit("thread_post", **assembly_post)
     if discovery:
         report = path / "operating-context.json"
         if not report.is_file():

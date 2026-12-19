@@ -12,6 +12,9 @@ struct TranscriptEntry: Equatable, Identifiable {
     var literal = false
     var itemized = false
     var visual:ChatVisual?
+    var makePlan: MakePlan?
+    var modelID: ObjectIdentifier?
+    var panelHeight: CGFloat? { makePlan != nil ? MakePreview.height : research?.height ?? visual?.height }
     var current = false
     var export: ManufacturingReceipt?
     var research: ResearchFinding?
@@ -30,6 +33,7 @@ struct ChatTranscript: NSViewRepresentable {
     let identity: String
     let entries: [TranscriptEntry]
     let action: (String) -> Void
+    var makeModel: ReviewScene?
     var expand: ((ExpandedVisual)->Void)? = nil
     let reuse: ((String) -> Void)?
     var choose: ((String,String) -> Void)? = nil
@@ -73,6 +77,7 @@ struct ChatTranscript: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let view = scroll.documentView as? TranscriptView else { return }
+        view.makeModel = makeModel
         view.openItem = action
         view.expand = expand
         view.reuse = reuse
@@ -102,6 +107,7 @@ private final class TranscriptScroll: NSScrollView {
     private var threadID = ""
     private var offsets = [Int]()
     private var controls = [NSButton]()
+    weak var makeModel: ReviewScene?
     var openItem: ((String) -> Void)?
     var reuse: ((String) -> Void)?
     var choose: ((String,String) -> Void)?
@@ -234,7 +240,7 @@ private final class TranscriptScroll: NSScrollView {
         let height = max(size.height,ceil(endY + 2 * textContainerInset.height + 18))
         if height != frame.height { setFrameSize(NSSize(width:size.width,height:height)) }
         for (index,panel) in panels where rows.indices.contains(index) {
-            guard let panelHeight = rows[index].research?.height ?? rows[index].visual?.height else { continue }
+            guard let panelHeight = rows[index].panelHeight else { continue }
             let end = index+1 < offsets.count ? offsets[index+1] : textStorage?.length ?? 0
             let last = layoutManager.glyphIndexForCharacter(at:end-1)
             let line = layoutManager.lineFragmentRect(forGlyphAt:last,effectiveRange:nil)
@@ -350,6 +356,17 @@ private final class TranscriptScroll: NSScrollView {
                 let panel = NSHostingView(rootView:ResearchPanel(card:card, enabled:row.canReply) { [weak self] label in
                     self?.choose?(key,label)
                 })
+                panel.sizingOptions = []
+                panels[i] = panel
+                addSubview(panel)
+            } else if let plan = row.makePlan {
+                let block = NSMutableParagraphStyle()
+                block.minimumLineHeight = MakePreview.height + 4
+                storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:block]))
+                let panel = NSHostingView(rootView:MakePreview(plan:plan,model:makeModel) { [weak self] in
+                    self?.openItem?(row.id)
+                })
+                panel.identifier = NSUserInterfaceItemIdentifier("chat-make-parts")
                 panel.sizingOptions = []
                 panels[i] = panel
                 addSubview(panel)

@@ -823,7 +823,7 @@ final class ReviewState: ObservableObject {
                 "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
-            if let guideStep, guideStep.run == active.id, workspace?.panel == .make,
+            if let guideStep, guideStep.run == active.id, (workspace?.panel == .make || workspace?.panel == .assembly),
                workspace?.details == false, workspace?.drawingMode == false {
                 viewport["assembly_step"] = guideStep.index + 1
                 viewport["step_occurrences"] = guideStep.keys.sorted()

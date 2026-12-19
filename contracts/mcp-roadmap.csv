@@ -73,6 +73,10 @@ tolerance_evaluate,available,M2,Analysis,artifact,CAD-08,Evaluate pinned affine 
 viewer_open,desktop_only,M1,Viewer,view,APP-02 APP-03,Show an authorized project and revision or a staged preview in an existing viewer.
 make_guide_read,desktop_only,M1,Viewer,read,APP-01 APP-02,"Read the parts and current assembly guide for a project, branch and CAD run."
 export_manufacturing_files,desktop_only,M1,Viewer,artifact,APP-01 APP-02,"Export machine-independent review files for a modeled part or assembly BOM without printing, posting or ordering."
+workshop_read,desktop_only,M1,Viewer,read,APP-01 APP-02,"Read saved workshop equipment and detected printer bed."
+workshop_save,desktop_only,M1,Viewer,write,APP-01 APP-02,"Save named printers and equipment preferences locally."
+prepare_make_layout,desktop_only,M1,Viewer,artifact,APP-01 APP-02,"Preview or save a centered multi-object 3MF on a selected bed."
+prepare_make_plate,desktop_only,M1,Viewer,artifact,APP-01 APP-02,"Arrange selected copies on one local Bambu Studio plate with checked CAD and printer settings. No print or upload."
 prepare_print_step,desktop_only,M1,Viewer,artifact,APP-01 APP-02,"Prepare one checked Bambu Studio 3MF from a current print step locally without sending a job."
 viewer_make_guide,desktop_only,M1,Viewer,job,APP-01 APP-02,"With explicit confirmation, start one CAD Chat turn to draft sourcing and assembly steps for the visible CAD."
 viewer_cad_version,desktop_only,M1,Viewer,view,APP-01 APP-02,Inspect a completed version in the current conversation without restoring or committing CAD.

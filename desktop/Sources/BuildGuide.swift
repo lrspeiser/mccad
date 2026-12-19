@@ -14,7 +14,7 @@ struct BuildGuideReport: Decodable {
         let items: [String]
         let route, detail: String
     }
-    struct Printer: Decodable {
+    struct Printer: Codable {
         let printer, process, filament, infill: String
         let nozzle_mm, layer_mm: Double
         let walls: Int
@@ -220,6 +220,7 @@ struct BuildGuidePane: View {
             try Task.checkCancellation()
             guard result.run == run else { throw ReviewError.invalid("Reopen this CAD result.") }
             report = result
+            if let draft = result.guide { mark(result,draft) }
         } catch is CancellationError { return }
         catch { if !Task.isCancelled { failure = error.localizedDescription } }
     }
@@ -330,7 +331,7 @@ struct BuildGuidePane: View {
             Text(report.stepNames(row))
                 .font(.caption).foregroundStyle(OutpacePalette.teal)
             if report.stepItems(row).contains(where:{$0.id.hasPrefix("part:")}) {
-                partFiles(report, row).id(step)
+                DisclosureGroup("Part files") { partFiles(report, row).id(step) }
             }
             if row.print_step == true {
                 DisclosureGroup("Optional · Slice in Bambu Studio") { printButton(report) }
@@ -372,7 +373,7 @@ struct BuildGuidePane: View {
                 Button("Reload parts") { Task { await read() } }
             } else if let report {
                 Text("Draft · 1 assembly · " + title).font(.caption).foregroundStyle(.secondary)
-                if report.guide == nil || page == 0 {
+                if page == 0 {
                     partFiles(report,nil)
                     Divider()
                 }
@@ -398,7 +399,7 @@ struct BuildGuidePane: View {
             clearPlate()
             report = nil
             if marked { displayStep(nil); marked = false }
-            page = 0; step = 0; choosingPrintStep = false
+            page = 1; step = 0; choosingPrintStep = false
             await read()
         }
         .preference(key:GuideFocus.self,value:report == nil ? "" : "\(run)-\(page)-\(step)")

@@ -181,3 +181,44 @@ def test_check_settings_and_guide_before_publishing(step, tmp_path, monkeypatch)
         assert b"model_instance" not in preview.read("Metadata/model_settings.config")
     with zipfile.ZipFile(f.with_name(ready["editable_filename"])) as source:
         assert source.read("3D/Objects/object_1.model") == b"mesh"
+
+    data["revision"] = "a" * 64
+    result["paths"] = {}
+    choice = plate.MakePlate(
+        project=req.project,
+        branch=req.branch,
+        run=req.run,
+        profile=profile,
+        revision=data["revision"],
+        occurrences=["right"],
+    )
+    receipt = plate.prepare_make_plate(choice)
+    folder = tmp_path / "desktop" / "manufacturing" / receipt["folder"]
+    (entry,) = receipt["files"]
+    (file,) = folder.iterdir()
+    assert file.name == entry["filename"] and file.suffix == ".3mf"
+    assert receipt["plate"]["parts"] == ["right"] and plate.sha(file) == entry["sha256"]
+    with zipfile.ZipFile(file) as editable:
+        assert editable.read("3D/Objects/object_1.model") == b"mesh"
+
+
+def test_shared_plate_pins_cad_settings_and_each_copy(step):
+    req, data, _ = step
+    data["revision"] = "a" * 64
+    target = plate.MakePlate(
+        project=req.project,
+        branch=req.branch,
+        run=req.run,
+        profile=data["printer_profile"],
+        revision=data["revision"],
+        occurrences=["left", "right"],
+    )
+    assert plate.plate_selection(target, data).occurrences == ["left", "right"]
+    for update in [
+        {"occurrences": ["right", "right"]},
+        {"occurrences": ["other"]},
+        {"revision": "c" * 64},
+        {"profile": {"printer": "other"}},
+    ]:
+        with pytest.raises(ValueError):
+            plate.plate_selection(target.model_copy(update=update), data)

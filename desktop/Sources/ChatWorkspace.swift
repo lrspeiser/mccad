@@ -11,6 +11,8 @@ struct ChatWorkspace {
     let versionOnly: Bool
     let openTopic: (WorkspacePanel) -> Void
     var filesOnly = false
+    var makeModel: ReviewScene?
+    var openMake: ((MakePlan)->Void)?
     var expand: ((ExpandedVisual)->Void)? = nil
 
     static func versions(_ items: [ReviewItem], key: CADProjectKey) -> [ReviewItem] {

@@ -52,7 +52,7 @@ TOOL_GROUPS = {
     """,
     "make": """
         cad_export cam_sequence cam_setup_plan cam_simulate drawing_generate drawing_inspect
-        drawing_plan fabrication_packet manufacturing_export
+        drawing_plan fabrication_packet manufacturing_export plan_manufacturing
     """,
     "history": "review_history revision_read restore_project_brief restore_revision",
     # Native edits, handoffs, questions and interactive controls are inline.

@@ -241,6 +241,7 @@ def register(server, context, path):
             "lines": len(data["items"]),
             "steps": len(guide.steps),
             "staged": True,
+            "next": "Finish now. The guide opens in Assembly automatically. Do not post another set of steps.",
         }
 
 
@@ -270,7 +271,7 @@ def publish(context, path):
             "guide": guide.model_dump(exclude_defaults=True),
         }
         state["version"] += 1
-    return f"Draft build guide saved in Make · {len(data['items'])} parts-list entries · {len(guide.steps)} steps."
+    return f"Draft assembly guide · {len(guide.steps)} steps for this version."
 
 
 def viewer_cad_version(request: GuideTarget) -> dict[str, object]:

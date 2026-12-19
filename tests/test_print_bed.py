@@ -38,9 +38,10 @@ PLATE = """<plate>
 </plate>"""
 
 
-def read(plate=PLATE, code=GCODE):
+def read(plate=PLATE, code=GCODE, offset="0x0"):
     settings = {
         "printer_settings_id": "Printer",
+        "extruder_offset": [offset],
         "print_settings_id": "Standard",
         "filament_settings_id": ["PLA"],
         "curr_bed_type": "Plate",
@@ -181,3 +182,9 @@ def test_guide_only_receives_selected_slicer_values(monkeypatch):
     }
     presets["machine"]["nozzle_diameter"] = []
     assert bed.saved_profile() is None
+
+
+def test_illustration_uses_the_nozzle_offset_without_changing_gcode():
+    result = read(offset="0x2")
+    assert result["paths"]["left"][0][0] == [11, 12]
+    assert result["gcode_sha256"] == read()["gcode_sha256"]

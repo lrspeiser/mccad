@@ -421,7 +421,17 @@ final class ReviewScene {
         guard let source = indexed[key], let box = bounds[key], let device = MTLCreateSystemDefaultDevice() else { return nil }
         let renderer = SCNRenderer(device:device,options:nil)
         let isolated = SCNScene()
-        let node = source.clone()
+        // Isolate the material too. A muted, selected or sectioned body must remain
+        // legible in the small image without touching its appearance on the canvas.
+        guard let geometry = source.geometry?.copy() as? SCNGeometry else { return nil }
+        let finish = SCNMaterial()
+        finish.lightingModel = .blinn
+        finish.diffuse.contents = NSColor(srgbRed:0.52,green:0.83,blue:0.79,alpha:1)
+        finish.specular.contents = NSColor(white:0.35,alpha:1)
+        finish.isDoubleSided = true
+        geometry.materials = [finish]
+        geometry.shaderModifiers = nil
+        let node = SCNNode(geometry:geometry)
         node.simdTransform = source.simdWorldTransform
         node.isHidden = false
         isolated.rootNode.addChildNode(node)

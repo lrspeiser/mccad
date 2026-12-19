@@ -12,6 +12,8 @@ struct CADChatMessage: Codable, Identifiable {
     var visual: String?
     var research: ResearchFinding?
     var manufacturing: ManufacturingReceipt?
+    var makePlan: MakePlan?
+    var guideReady: Bool?
     var cadRun: String?
     var topic: String?
     // Older builds recorded a single conversation. Keep it intact in Design.
@@ -49,7 +51,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, guideReady, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -473,6 +475,11 @@ final class CADChatState: ObservableObject {
     private var stopRequested = false
     private var receivedDone = false
     private var leftOrigin = false
+    func finishedGuide(for run:String?) -> Bool {
+        guard let run, !running, !leftOrigin, !stopRequested, receivedDone, error == nil,
+              topic == turnTopic, history.queue.isEmpty, history.draft(in:"assembly").isEmpty else { return false }
+        return history.messages.dropFirst(turnStart).contains { $0.guideReady == true && $0.cadRun == run }
+    }
     func pendingDestination(run:String?) -> WorkspacePanel? {
         guard !running, !leftOrigin, !stopRequested, receivedDone, error == nil, draft.isEmpty,
               turnTopic == "design", topic == turnTopic, !progress.hasPreview else { return nil }
@@ -1444,6 +1451,20 @@ final class CADChatState: ObservableObject {
                 history.agentLink=token
                 persist()
             }
+        case "make_plan":
+            if let value = message["plan"], let data = try? JSONSerialization.data(withJSONObject:value),
+               let plan = try? JSONDecoder().decode(MakePlan.self, from:data), plan.run == turnRun,
+               !plan.parts.isEmpty, !plan.parts.contains(where:{$0.copies.isEmpty}) {
+                history.messages.append(CADChatMessage(role:"assistant",text:plan.summary,makePlan:plan,
+                    cadRun:plan.run,topic:"make",postedFrom:turnTopic == "make" ? nil : turnTopic))
+                persist()
+            }
+        case "make_guide_ready":
+            if let run = message["run"] as? String, run == turnRun, let text = message["text"] as? String {
+                history.messages.append(CADChatMessage(role:"assistant",text:text,guideReady:true,
+                    cadRun:run,topic:"assembly",postedFrom:turnTopic == "assembly" ? nil : turnTopic))
+                persist()
+            }
         case "manufacturing_files":
             if let value = message["receipt"], let data = try? JSONSerialization.data(withJSONObject:value),
                let receipt = try? JSONDecoder().decode(ManufacturingReceipt.self, from:data),
@@ -1536,7 +1557,7 @@ final class CADChatState: ObservableObject {
         case "delta":
             guard let text = message["text"] as? String else { return }
             if let last = history.messages.indices.last, history.messages[last].role == "assistant",
-               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil {
+               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil, history.messages[last].makePlan == nil, history.messages[last].guideReady != true {
                 history.messages[last].text += text
             } else {
                 history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, topic: turnTopic))

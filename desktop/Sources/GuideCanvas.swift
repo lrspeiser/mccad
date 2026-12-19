@@ -56,7 +56,7 @@ struct GuideCanvas: View {
     let model: ReviewScene
     let step: GuideStepView
     @State private var selection = ""
-    @State private var separate = true
+    @Binding var separate: Bool
     @State private var illustration: ReviewScene?
     private var selected: Set<String> {
         guard let row=step.items.first(where:{$0.id == selection}) else {return step.keys}

@@ -56,8 +56,7 @@ class Export(GuideTarget):
     choice: Choice
 
 
-def mesh_file(path, raw, title):
-    """Indexed mesh in millimetres. No slicer metadata, scripts, plate or printer profile."""
+def indexed_mesh(raw):
     if (
         len(raw) < 134
         or len(raw) != 84 + 50 * int.from_bytes(raw[80:84], "little")
@@ -77,6 +76,15 @@ def mesh_file(path, raw, title):
         if len(set(ids)) != 3:
             raise ValueError("Degenerate mesh. Check the part or use STEP.")
         faces.append(ids)
+    return vertices, faces
+
+
+def mesh_file(path, raw, title):
+    plate_file(path, {title: raw}, {})
+
+
+def plate_file(path, parts, transforms):
+    """3MF core objects with distinct IDs and rigid build transforms, in millimetres."""
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as z:
         z.writestr(
             "[Content_Types].xml",
@@ -88,20 +96,25 @@ def mesh_file(path, raw, title):
         )
         with z.open("3D/3dmodel.model", "w") as model:
             model.write(
-                (
-                    '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model" name="'
-                    + escape(title)
-                    + '"><mesh><vertices>'
-                ).encode()
+                b'<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources>'
             )
-            for x, y, zcoord in vertices:
-                model.write(f'<vertex x="{x:.9g}" y="{y:.9g}" z="{zcoord:.9g}"/>'.encode())
-            model.write(b"</vertices><triangles>")
-            for a, b, c in faces:
-                model.write(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>'.encode())
-            model.write(
-                b'</triangles></mesh></object></resources><build><item objectid="1"/></build></model>'
-            )
+            for index, (key, raw) in enumerate(parts.items(), 1):
+                name = escape(key, {'"': "&quot;"})
+                vertices, faces = indexed_mesh(raw)
+                model.write(
+                    f'<object id="{index}" type="model" name="{name}"><mesh><vertices>'.encode()
+                )
+                for x, y, zcoord in vertices:
+                    model.write(f'<vertex x="{x:.9g}" y="{y:.9g}" z="{zcoord:.9g}"/>'.encode())
+                model.write(b"</vertices><triangles>")
+                for a, b, c in faces:
+                    model.write(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>'.encode())
+                model.write(b"</triangles></mesh></object>")
+            model.write(b"</resources><build>")
+            for index, key in enumerate(parts, 1):
+                attr = f' transform="{transforms[key]}"' if key in transforms else ""
+                model.write(f'<item objectid="{index}"{attr}/>'.encode())
+            model.write(b"</build></model>")
 
 
 def bill(path, rows, choice, thickness):
@@ -359,7 +372,33 @@ def register(server, context):
     def manufacturing_parts() -> dict[str, object]:
         """List modeled part IDs, occurrences and routes on the currently visible version. Select by exact occurrence or name."""
         data = snapshot(request, read_printer=False)
-        return {k: data[k] for k in ("revision", "run", "items", "overlaps")}
+        from .workshop import inventory
+
+        return {k: data[k] for k in ("revision", "run", "items", "overlaps")} | {
+            "equipment": inventory().model_dump()
+        }
+
+    @server.tool()
+    def plan_manufacturing(process: Process, occurrences: list[str]) -> dict[str, object]:
+        """Show one visual Make selection in chat. Use exact occurrence IDs from manufacturing_parts, including each requested copy. No export, slicing, printer connection or order."""
+        data = snapshot(request, read_printer=False)
+        chosen = set(occurrences)
+        if not chosen or len(chosen) != len(occurrences) or len(chosen) > 4096:
+            raise ValueError("Select one to 4096 distinct CAD occurrences.")
+        parts = []
+        for row in data["items"]:
+            if row["id"].startswith("part:"):
+                copies = [key for key in row["occurrences"] if key in chosen]
+                if copies:
+                    parts.append({"name": row["item"], "copies": copies})
+        if {key for p in parts for key in p["copies"]} != chosen:
+            raise ValueError("Use exact modeled occurrences from manufacturing_parts.")
+        return {
+            "run": data["run"],
+            "revision": data["revision"],
+            "process": process,
+            "parts": parts,
+        }
 
     @server.tool()
     def manufacturing_review(

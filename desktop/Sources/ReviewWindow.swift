@@ -93,8 +93,7 @@ final class OutpaceWorkspace: StudioWorkspace {
         if drawingMode { drawingMode = false }
         chatView = .topic
         if destination != panel { versionOnly = false }
-        if destination == .make { guideOpen = true }
-        if destination == .assembly && destination != panel { guideOpen = false }
+        if destination == .make || destination == .assembly { guideOpen = true }
         if page == .design, let chat = sketchChat {
             let current = sketchReview?.active
             if current == nil || (current?.projectID == chat.history.project && current?.branch == chat.history.key.branch) {
@@ -236,6 +235,8 @@ struct ReviewWindow: View {
     @State private var addingDesign: DesignLink.Kind?
     @State private var topicTool: GoalArea?
     @State private var partCardOpen = true
+    @State private var chosenPlan: MakePlan?
+    @State private var explodedSteps = false
     private var chatWorkspace: Bool {
         workspace.page == .design && standaloneResult == nil && !chat.noSelection && !purging
     }
@@ -327,7 +328,9 @@ struct ReviewWindow: View {
             }
             .onChange(of: workspace.panel) { _, panel in
                 if workspace.page == .design {
-                    partCardOpen = panel != .make && !workspace.details
+                    partCardOpen = panel != .make && panel != .assembly && !workspace.details
+                    if panel != .make { chosenPlan = nil }
+                    if panel != .assembly { explodedSteps = false }
                     itemTab = panel == .parts ? .cost : .overview
                     showSituation = panel == .environment
                     if panel != .design { showInspector = false }
@@ -458,6 +461,13 @@ struct ReviewWindow: View {
                 workflow.refresh()
                 defer { discovering = false; comparing = false }
                 guard chat.turnTopic == chat.topic, chat.draft.isEmpty else { return }
+                if chatWorkspace, workspace.chatView == .topic, !workspace.details, !workspace.drawingMode,
+                   workspace.enlargedVisual == nil, !workspace.inspectingSTEP, !reviewingHistory,
+                   chat.finishedGuide(for:guideItem?.id) {
+                    partCardOpen = false
+                    workspace.navigate(.assembly)
+                    return
+                }
                 // Keep the live discussion in view when a comparison is ready.
                 // The inline result opens Options when the reader chooses to.
                 if chatWorkspace, !discovering, !comparing, chat.turnHasInlineDesign { return }
@@ -757,6 +767,10 @@ struct ReviewWindow: View {
                 if let visual = workspace.enlargedVisual {
                     Divider()
                     VisualCanvas(visual:visual,showOptions:showOptions,close:{workspace.enlargedVisual=nil})
+                } else if !wideChat, workspace.panel == .make, workspace.guideOpen, !workspace.details,
+                          !workspace.drawingMode, let item = guideItem {
+                    Divider()
+                    makeContent(item).frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
                 } else if !wideChat {
                     Divider()
                     VStack(spacing:0) {
@@ -1622,7 +1636,7 @@ struct ReviewWindow: View {
                 workspace.navigate(topic,details:!workspace.details)
             }.accessibilityIdentifier("thread-tools")
             if (topic == .make || topic == .assembly) && guideItem != nil {
-                Button(workspace.guideOpen && !workspace.details ? "Hide guide" : "Build guide",systemImage:"hammer") {
+                Button(workspace.guideOpen && !workspace.details ? "Show CAD" : (topic == .make ? "Show Make" : "Build guide"),systemImage:"hammer") {
                     if workspace.details { workspace.navigate(topic); workspace.guideOpen = true }
                     else { workspace.guideOpen.toggle(); partCardOpen = false }
                 }.accessibilityIdentifier("chat-make")
@@ -1717,7 +1731,7 @@ struct ReviewWindow: View {
             ScrollViewReader { reader in
                 ScrollView { guideContent.id("guide").padding(10) }
                     .onPreferenceChange(GuideFocus.self) { _ in reader.scrollTo("guide",anchor:.top) }
-            }.frame(minHeight:200,idealHeight:330)
+            }.frame(minHeight:200,idealHeight:330,maxHeight:372)
         }
     }
 
@@ -1897,7 +1911,20 @@ struct ReviewWindow: View {
             versions:versions,current:Set(versions.filter(isCurrent).map(\.id)),canSwitch:canSwitchVersion,
             switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly,
             openTopic:{ workspace.navigate($0) }, filesOnly:workspace.chatView == .files,
+            makeModel:state.model,openMake:{ plan in chosenPlan = plan; workspace.navigate(.make) },
             expand:{ workspace.enlargedVisual = $0 })
+    }
+
+    private func makeContent(_ item: ReviewItem) -> some View {
+        let latest = chat.history.messages.last(where: { $0.makePlan?.run == item.id })?.makePlan
+        let plan = chosenPlan?.run == item.id ? chosenPlan : latest
+        let identity = [item.id,plan?.process ?? ""] + (plan?.copies ?? [])
+        let board = MakeBoard(project:chat.history.key,run:item.id,model:state.model,plan:plan,blocked:guideBlock,
+            busy:chat.running, save:chat.saveExport, adapt:{ prompt in
+                guard guideBlock == nil, state.active?.id == item.id else { return }
+                generate(.revise,prompt)
+            },assemble:{ workspace.navigate(.assembly) },start:startGuide,showFiles:{ workspace.chatView = .files })
+        return board.id(identity)
     }
 
     @ViewBuilder private var guideContent: some View {
@@ -2309,7 +2336,7 @@ struct ReviewWindow: View {
 
     @ViewBuilder private var viewport: some View {
         if let assembly=visibleAssemblyStep, let model=state.model {
-            GuideCanvas(model:model, step:assembly)
+            GuideCanvas(model:model, step:assembly, separate:$explodedSteps)
                 .id(assembly.run + "/" + String(assembly.index))
         } else if workspace.panel == .simulate, !motionOptions.isEmpty {
             MotionPlayer(concepts:motionOptions)

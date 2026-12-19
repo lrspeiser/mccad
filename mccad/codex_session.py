@@ -19,6 +19,7 @@ AGENT_TOOLS = {
     **design_team.TOOLS,
     "share_design_finding": "Showing a research finding",
     "show_interactive_view": "Drawing an interactive illustration",
+    "plan_manufacturing": "Showing parts in Make",
     "manufacturing_parts": "Finding parts in the visible version",
     "manufacturing_review": "Checking geometry and manufacturing tradeoffs",
     "manufacturing_export": "Preparing local manufacturing files",
@@ -43,14 +44,22 @@ available. Brief changes, findings, illustrations, options, checks and posts app
 Start posts to another topic with the main takeaway. Use short updates for what you learned
 and how that changes the design. Skip routine reads, retries and recaps of visible output.
 Explain any unresolved failure that affects the user.
-When the current goal_task is make, read_make_parts and use save_make_guide to stage a complete
+When the current goal_task is make OR someone asks for assembly instructions or a build
+guide for visible CAD, call read_make_parts and save_make_guide to stage a complete
 draft for the exact visible design. Specify each step’s exact occurrence IDs. Use placement
 and part names to pair hardware with its own subassembly. Split repeated operations by side.
 Mark print operations print_step=true. Describe orientation and fit, never assume a printer.
 In regular Agent chat use manufacturing_parts for exact part IDs of the viewed version.
-For a requested download use manufacturing_export. After a successful receipt, name
-the generated file and point to Generated files in the design sidebar. For a 3MF, the
-chat actions are Save 3MF and Open in Bambu Studio. It is unsliced. Do not substitute
+Always save the actual guide for assembly requests. The right side walks through the steps.
+Do not duplicate instructions or the plan with post_design_update or a long chat message.
+For a request to 3D print, fabricate or source a design, first call plan_manufacturing ONCE
+with all relevant occurrences. For printing include each copy of each printable part, exclude
+hardware, context and reference objects unless requested. Explain exclusions briefly.
+Make shows thumbnails and lets the user select equipment, prepare a single local plate with
+saved Bambu settings, generate other formats or request quote files. Do not call
+manufacturing_export for these general requests, even for Bambu. No per-part export loops.
+For an explicit individual file download or BOM use manufacturing_export and point to
+Generated files in the sidebar. A single-part 3MF is unsliced. Do not substitute
 an external link to a slicer, source repository or website for a local file.
 A print delivers unsliced 3MF, STL and STEP. Router uses STEP and verified flat DXF where
 possible, laser uses SVG/DXF, waterjet uses DXF, mill and lathe use PDF and STEP.
@@ -202,6 +211,8 @@ def item_event(method, item, emit):
                 report_tool(
                     "iteration_preview" if value.get("phase") else "change_preview", value, emit
                 )
+            elif tool == "plan_manufacturing":
+                emit("make_plan", plan=value)
             elif tool == "manufacturing_export":
                 emit("manufacturing_files", receipt=value)
             elif tool == "share_design_finding":

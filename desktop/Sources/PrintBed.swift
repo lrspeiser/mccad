@@ -19,6 +19,7 @@ struct BedResult: Decodable, Equatable {
     let parts: [String]
     let paths: [String:[[[Double]]]]
     let cost: Cost
+    var area: BedArea?
 }
 
 extension ProductionPlan {
@@ -123,32 +124,48 @@ struct BedPicker: View {
     }
 }
 
-private struct PlateDrawing: View {
-    let result: BedResult
-    let plan: ProductionPlan
+struct PlateDrawing: View {
+    let parts: [String]
+    let paths: [String:[[[Double]]]]
+    var plan: ProductionPlan?
+    var area: BedArea?
+    var proposed = false
     private let palette: [Color] = [OutpacePalette.teal, Color(red:0.89,green:0.72,blue:0.48),
                                    Color(red:0.52,green:0.72,blue:0.92)]
-    private var points: [[Double]] { result.paths.values.flatMap { $0.flatMap { $0 } } }
+    private var points: [[Double]] { paths.values.flatMap { $0.flatMap { $0 } } }
     var body: some View {
         let xy = points
-        if !xy.isEmpty && result.parts.allSatisfy({ result.paths[$0]?.isEmpty == false }) {
+        if !xy.isEmpty && parts.allSatisfy({ paths[$0]?.isEmpty == false }) {
             Canvas { ctx, size in
                 let xs = xy.map { $0[0] }, ys = xy.map { $0[1] }
-                let x0 = xs.min()!, x1 = xs.max()!, y0 = ys.min()!, y1 = ys.max()!
+                let x0 = area == nil ? xs.min()! : 0
+                let y0 = area == nil ? ys.min()! : 0
+                let x1 = area?.width ?? xs.max()!
+                let y1 = area?.depth ?? ys.max()!
                 let scale = min((size.width-32)/max(1,x1-x0), (size.height-32)/max(1,y1-y0))
                 func point(_ p: [Double]) -> CGPoint {
                     CGPoint(x:size.width/2 + (p[0]-(x0+x1)/2)*scale,
                             y:size.height/2 - (p[1]-(y0+y1)/2)*scale)
                 }
+                let rect = CGRect(origin:point([x0,y1]),size:CGSize(width:(x1-x0)*scale,height:(y1-y0)*scale))
+                ctx.fill(Path(rect),with:.color(.white.opacity(0.05)))
+                ctx.stroke(Path(rect),with:.color(.white.opacity(0.49)),lineWidth:1.4)
+                ctx.clip(to:Path(rect))
+                if let area, area.exclude.count > 2 {
+                    var exclusion = Path()
+                    exclusion.addLines(area.exclude.map(point))
+                    exclusion.closeSubpath()
+                    ctx.fill(exclusion,with:.color(.orange.opacity(0.45)))
+                }
                 var grid = Path()
-                for i in stride(from:0.0,to:max(size.width,size.height),by:max(8,10*scale)) {
-                    grid.move(to:CGPoint(x:i,y:0)); grid.addLine(to:CGPoint(x:i,y:size.height))
-                    grid.move(to:CGPoint(x:0,y:i)); grid.addLine(to:CGPoint(x:size.width,y:i))
+                for i in stride(from:0.0,to:max(rect.width,rect.height),by:max(8,10*scale)) {
+                    grid.move(to:CGPoint(x:rect.minX+i,y:0)); grid.addLine(to:CGPoint(x:rect.minX+i,y:size.height))
+                    grid.move(to:CGPoint(x:0,y:rect.minY+i)); grid.addLine(to:CGPoint(x:size.width,y:rect.minY+i))
                 }
                 ctx.stroke(grid,with:.color(.white.opacity(0.07)),lineWidth:0.7)
-                for (i,key) in result.parts.enumerated() {
+                for (i,key) in parts.enumerated() {
                     var path = Path()
-                    for line in result.paths[key] ?? [] where line.count > 1 {
+                    for line in paths[key] ?? [] where line.count > 1 {
                         path.addLines(line.map(point))
                         path.closeSubpath()
                     }
@@ -156,12 +173,16 @@ private struct PlateDrawing: View {
                     ctx.fill(path,with:.color(color.opacity(0.5)),style:FillStyle(eoFill:true))
                     ctx.stroke(path,with:.color(color),lineWidth:1.5)
                 }
-            }.frame(height:180).background(Color.black.opacity(0.22),in:RoundedRectangle(cornerRadius:9))
-            Text("First-layer outlines · zoomed").font(.caption).foregroundStyle(.secondary)
+            }.frame(height:area == nil ? 180 : 252).background(Color.black.opacity(0.22),in:RoundedRectangle(cornerRadius:9))
+            Text((proposed ? "Centered footprints" : "Sliced first layer") + " · " + (area?.label ?? "Zoomed"))
+                .font(.caption).foregroundStyle(.secondary)
+            if let area, !area.exclude.isEmpty {
+                Label("Reserved area",systemImage:"square.fill").font(.caption).foregroundStyle(.orange)
+            }
             LazyVGrid(columns:[GridItem(.adaptive(minimum:137),alignment:.leading)]) {
-                ForEach(result.parts.indices,id:\.self) { i in
-                    let key = result.parts[i]
-                    let part = plan.part(key)
+                ForEach(parts.indices,id:\.self) { i in
+                    let key = parts[i]
+                    let part = plan?.part(key)
                     HStack(spacing:5) {
                         Circle().fill(palette[i % palette.count]).frame(width:8,height:8)
                         Text(part?.count == 1 ? part?.name ?? key : key)
@@ -236,7 +257,7 @@ struct PrintBedView: View {
             Spacer()
             Text(String(format:"%.2f g · %.2f m",r.grams,r.metres)).font(.headline)
         }
-        PlateDrawing(result:r,plan:plan)
+        PlateDrawing(parts:r.parts,paths:r.paths,plan:plan,area:r.area)
         Divider()
         LabeledContent("Filament at \(dollars(cost.filament_per_kg_minor))/kg",value:dollars(cost.material_minor))
         if state.bedMode == .commercial {

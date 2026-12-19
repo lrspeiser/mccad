@@ -582,3 +582,35 @@ def test_explicit_checklist_recovery(tmp_path):
     assert not route(reply="No test needed.")
     assert not route(topic="checks")
     assert not route(posted=True)
+
+
+@pytest.mark.parametrize("saved", [True, False])
+def test_assembly_guide_has_one_step_sequence(tmp_path, monkeypatch, saved):
+    from mccad import desktop_chat, make_guide
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    events = []
+    monkeypatch.setattr(
+        desktop_chat, "emit", lambda kind, **payload: events.append((kind, payload))
+    )
+    monkeypatch.setattr(desktop_chat, "attach_current", lambda request: request)
+    monkeypatch.setattr(make_guide, "publish", lambda context, path: "Guide ready")
+
+    async def reply(request, path, executable, respond, **kwargs):
+        respond("thread_post", topic="assembly", text="A different step list")
+        if saved:
+            (path / "make-draft.json").write_text("{}")
+        respond("delta", text="How to assemble this")
+
+    monkeypatch.setattr(desktop_chat, "codex_turn", reply)
+    request = desktop_chat.Prompt(
+        action="prompt",
+        provider="codex",
+        turn=uuid4().hex,
+        text="How do I assemble it?",
+        context={"project": "chat-assembly", "viewed_run": "a" * 32},
+    )
+    asyncio.run(desktop_chat.run(request, None))
+    assert [name for name, _ in events if name in {"make_guide_ready", "thread_post"}] == [
+        "make_guide_ready" if saved else "thread_post"
+    ]

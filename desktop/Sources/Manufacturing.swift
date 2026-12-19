@@ -18,6 +18,12 @@ struct ManufacturingReceipt: Codable, Equatable {
     let run, revision, folder, label, process, warning: String
     let part: String?
     let files: [File]
+    struct Plate: Codable, Equatable {
+        let printer, filament, bed, total_time: String
+        let parts: [String]
+        let grams: Double
+    }
+    var plate: Plate?
 
     func checkedURL(_ file: File) throws -> URL {
         let base = AppPaths.workspace.resolvingSymlinksInPath().appendingPathComponent("desktop/manufacturing")
@@ -36,10 +42,10 @@ struct ManufacturingReceipt: Codable, Equatable {
     var printFile: File? {
         process == "print" ? files.first { $0.ext == "3mf" } : nil
     }
-    var primary: File? { printFile ?? files.first { $0.ext == "zip" } ?? files.first }
+    var primary: File? { printFile ?? files.first { ["dxf","step","csv"].contains($0.ext) } ?? files.first }
     var chatLabel: String {
         guard let file = primary else { return label }
-        let detail = printFile == nil ? ManufacturingChooser.title(process) : "Unsliced 3MF"
+        let detail = plate != nil ? "Editable 3MF" : printFile == nil ? ManufacturingChooser.title(process) : "Unsliced 3MF"
         return file.filename + "\n" + label + " · " + detail
     }
 
@@ -134,7 +140,8 @@ struct ManufacturingFiles: View {
                     VStack(alignment:.leading) { printActions(printFile) }
                 }.controlSize(.small).disabled(checking)
             }
-            HStack {
+            if receipt.files.count > 1 || receipt.printFile == nil {
+              HStack {
                 Menu {
                     ForEach(receipt.files) { f in Button(f.title) { use(f,action:.save) } }
                 } label: { Label("Save…",systemImage:"arrow.down.to.line") }
@@ -146,7 +153,8 @@ struct ManufacturingFiles: View {
                 }
             }.disabled(checking).controlSize(.small)
             Text(receipt.files.map(\.title).joined(separator:"  ·  ")).font(.caption).foregroundStyle(OutpacePalette.teal)
-            Text(receipt.warning).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            }
+            Text(receipt.warning).font(.caption).foregroundStyle(receipt.plate == nil ? Color.secondary : Color.orange).fixedSize(horizontal:false,vertical:true)
             if let saved { Button("Show " + saved.lastPathComponent) { NSWorkspace.shared.activateFileViewerSelecting([saved]) }.buttonStyle(.link) }
             if let error { Text(error).font(.caption).foregroundStyle(.orange) }
         }.padding(10).background(OutpacePalette.surface,in:RoundedRectangle(cornerRadius:9))
@@ -162,6 +170,8 @@ struct ManufacturingChooser: View {
     let saveExport: (ManufacturingReceipt, CADProjectKey) throws -> Void
     let adapt: (String) -> Void
     var lockSelection = false
+    var sourcing = false
+    var equipment: ShopMachine?
     @State private var chosen: String?
     @State private var method: String?
     @State private var receipt: ManufacturingReceipt?
@@ -239,7 +249,7 @@ struct ManufacturingChooser: View {
     var body: some View {
         VStack(alignment:.leading,spacing:7) {
             HStack {
-                Label("Part files",systemImage:"cube").fontWeight(.semibold)
+                Label(sourcing ? "Order through a supplier" : "Part files",systemImage:"cube").fontWeight(.semibold)
                 Spacer()
                 if step == nil && !lockSelection {
                     Button("Assembly BOM ↓") { generate("bom") }.buttonStyle(.link).disabled(working)
@@ -255,10 +265,17 @@ struct ManufacturingChooser: View {
                 }
                 if let selected {
                     HStack {
+                        if let equipment, !sourcing {
+                            Button("Generate " + Self.title(equipment.process) + " files") { generate(equipment.process) }
+                        }
+                        if sourcing {
+                            Button("Prepare quote files") { generate("supplier") }.buttonStyle(.borderedProminent)
+                        } else {
                         Menu {
                             ForEach(Self.methods,id:\.0) { row in Button(row.1+"  ·  "+row.2) { generate(row.0) } }
                         } label: { Text(method.flatMap{$0=="bom" ? nil : Self.title($0)} ?? "Generate files for…") }
                         .accessibilityIdentifier("make-process")
+                        }
                         Button { details.toggle() } label: { Image(systemName:"slider.horizontal.3") }
                             .help("Optional material, finish and tolerances")
                     }

@@ -167,6 +167,30 @@ def test_agent_scope_and_receipt(assembly, tmp_path):
         return asyncio.run(server.call_tool(name, args))[1]
 
     assert call("manufacturing_parts")["run"] == run
+    assert {"read_make_parts", "save_make_guide"} <= {
+        t.name for t in asyncio.run(server.list_tools())
+    }
+    plan = call("plan_manufacturing", process="print", occurrences=["left", "right"])
+    assert plan["run"] == run and len(plan["parts"]) == 1
+    assert sorted(plan["parts"][0]["copies"]) == ["left", "right"]
+    assert not (tmp_path / "desktop" / "manufacturing").exists()
+    for keys in ([], ["left", "left"], ["no-such-part"]):
+        with pytest.raises(Exception, match="distinct CAD|exact modeled"):
+            call("plan_manufacturing", process="print", occurrences=keys)
+    events = []
+    item_event(
+        "item/completed",
+        {
+            "type": "mcpToolCall",
+            "tool": "plan_manufacturing",
+            "server": "mccad",
+            "status": "completed",
+            "id": "preview",
+            "result": {"structuredContent": plan},
+        },
+        lambda name, **payload: events.append((name, payload)),
+    )
+    assert ("make_plan", {"plan": plan}) in events
     assert call("manufacturing_review", part="part:arm")["measurements"]["thickness_mm"] == 3
     rates = {
         "process": "laser",
@@ -209,3 +233,53 @@ def test_agent_scope_and_receipt(assembly, tmp_path):
         lambda event, **args: events.append((event, args)),
     )
     assert ("manufacturing_files", {"receipt": receipt}) in events
+
+
+def test_equipment_and_centered_export(assembly, tmp_path):
+    from mccad.workshop import (
+        Equipment,
+        Layout,
+        Machine,
+        center,
+        inventory,
+        prepare_make_layout,
+        workshop_save,
+    )
+
+    _, run = assembly
+    stock = inventory().machines[0]
+    assert (stock.width, stock.depth) == (256, 256)
+    custom = Machine(name="Small printer", id="office", process="print", width=180, depth=160)
+    router = Machine(name="Wood", id="cnc", process="router", width=300, depth=500)
+    saved = Equipment(machines=[stock, custom, router], selected=custom.id)
+    workshop_save(saved)
+    assert inventory() == saved
+    with pytest.raises(ValueError):
+        Equipment(machines=[stock, stock])
+    req = Layout(
+        project="desk", run=run, revision="a" * 64, machine=custom, occurrences=["left", "right"]
+    )
+    preview = prepare_make_layout(req)
+    assert "receipt" not in preview
+    assert preview["area"] == {"width": 180, "depth": 160, "exclude": []}
+    assert not (tmp_path / "desktop" / "manufacturing").exists()
+    points = [p for paths in preview["paths"].values() for line in paths for p in line]
+    for values, target in zip(zip(*points, strict=True), [90, 80], strict=True):
+        assert (max(values) + min(values)) / 2 == pytest.approx(target, abs=0.01)
+    receipt = prepare_make_layout(req.model_copy(update={"export": True}))["receipt"]
+    (entry,) = receipt["files"]
+    path = tmp_path / "desktop" / "manufacturing" / receipt["folder"] / entry["filename"]
+    assert (
+        path.suffix == ".3mf" and hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"]
+    )
+    with zipfile.ZipFile(path) as z:
+        doc = ET.fromstring(z.read("3D/3dmodel.model"))
+        items = doc.findall("{*}build/{*}item")
+        assert len(items) == 2 and items[0].get("transform") != items[1].get("transform")
+    for updates in ({"revision": "b" * 64}, {"machine": router}, {"occurrences": ["missing"]}):
+        with pytest.raises(ValueError):
+            prepare_make_layout(req.model_copy(update=updates))
+    with pytest.raises(ValueError):
+        center({"too_large": [181, 200, 1]}, 180, 160)
+    with pytest.raises(ValueError):
+        center({"corner": [175, 175, 6]}, 180, 180, [[0, 0], [20, 0], [20, 20], [0, 20]])

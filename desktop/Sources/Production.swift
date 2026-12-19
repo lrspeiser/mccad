@@ -359,7 +359,8 @@ struct PartThumbnail: View {
             else { Image(systemName:"cube").foregroundStyle(.secondary) }
         }.frame(width:104,height:96)
             .background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:8))
-            .task(id:key) {
+            .id(key)
+            .task(id:model.map(ObjectIdentifier.init)) {
                 await Task.yield()
                 if !Task.isCancelled { image = model?.partImage(key) }
             }

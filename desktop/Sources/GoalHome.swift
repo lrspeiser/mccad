@@ -143,6 +143,58 @@ actor GoalMCP {
     return files
   }
 
+  func workshop() throws -> ShopInventory {
+    defer { close() }
+    try launch(["--mcp"])
+    let value = try call("workshop_read",[:])
+    return try JSONDecoder().decode(ShopInventory.self,from:JSONSerialization.data(withJSONObject:value))
+  }
+
+  func saveWorkshop(_ inventory:ShopInventory) throws {
+    var saved=inventory
+    saved.studio=nil
+    let payload = try JSONSerialization.jsonObject(with:JSONEncoder().encode(saved))
+    defer { close() }
+    try launch(["--mcp"])
+    _ = try call("workshop_save",["request":payload])
+  }
+
+  func layout(_ project:CADProjectKey, report:BuildGuideReport, machine:ShopMachine,
+              copies:[String], export:Bool) throws -> PlateLayout {
+    let row = try JSONSerialization.jsonObject(with:JSONEncoder().encode(machine))
+    defer { close() }
+    try launch(["--mcp"])
+    let value = try call("prepare_make_layout",["request":[
+        "project":project.project,"branch":project.branch,"run":report.run,"revision":report.revision,
+        "machine":row,"occurrences":copies,"export":export
+    ] as JSONObject])
+    let result = try JSONDecoder().decode(PlateLayout.self,from:JSONSerialization.data(withJSONObject:value))
+    guard result.run == report.run, result.parts.sorted() == copies.sorted(),
+          result.area.width == machine.width, result.area.depth == machine.depth,
+          !export || (result.receipt?.run == report.run && result.receipt?.revision == report.revision)
+    else { throw ReviewError.invalid("The layout changed. Refresh Make.") }
+    return result
+  }
+
+  func makePlate(_ project: CADProjectKey, report: BuildGuideReport, copies: [String]) throws -> MakePlateResult {
+    guard let profile = report.printer_profile else { throw ReviewError.invalid("Refresh the printer settings.") }
+    let preset = try JSONSerialization.jsonObject(with: JSONEncoder().encode(profile))
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("prepare_make_plate", ["request":[
+      "project":project.project, "branch":project.branch, "run":report.run, "revision":report.revision,
+      "profile":preset, "occurrences":copies
+    ] as JSONObject])
+    let data = try JSONSerialization.data(withJSONObject:result)
+    let receipt = try JSONDecoder().decode(ManufacturingReceipt.self, from:data)
+    let drawing = try JSONDecoder().decode(MakePlateResult.Drawing.self, from:data)
+    guard receipt.run == report.run, receipt.revision == report.revision,
+          receipt.plate?.parts.sorted() == copies.sorted(), receipt.plate?.printer == profile.printer,
+          let file = receipt.printFile else { throw ReviewError.invalid("The plate changed. Refresh Make.") }
+    _ = try receipt.checkedURL(file)
+    return MakePlateResult(receipt:receipt, paths:drawing.paths)
+  }
+
   func printStep(_ project: CADProjectKey, run: String, guideID: String, step: Int) throws -> PreparedPlate {
     defer { close() }
     try launch(["--mcp"])

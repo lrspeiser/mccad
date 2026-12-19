@@ -340,6 +340,12 @@ enum ProjectChatsCheck {
             process:"print",warning:"Unsliced",part:"shelf",files:[archive,file])
         precondition(receipt.primary == file && receipt.chatLabel.contains(file.filename))
         precondition((try? receipt.checkedURL(file)) == nil)
+        let plan = MakePlan(run:"model",revision:"version",process:"print",parts:[.init(name:"Bracket",copies:["a","b"])])
+        let proposed = CADChatMessage(role:"assistant",text:plan.summary,makePlan:plan,cadRun:"model",topic:"make",postedFrom:"design")
+        let guide = CADChatMessage(role:"assistant",text:"Assembly",guideReady:true,cadRun:"model",topic:"assembly",postedFrom:"make")
+        let restored = try JSONDecoder().decode([CADChatMessage].self,from:JSONEncoder().encode([proposed,guide]))
+        precondition(restored[0].makePlan == plan && restored[0].text.contains("2 × Bracket"))
+        precondition(restored[1].guideReady == true && restored[1].topicID == "assembly")
         let key = chat.history.key
         chat.draft = "Preserve this"
         try chat.saveExport(receipt,for:key)

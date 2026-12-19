@@ -117,8 +117,11 @@ Leave native previews, file controls and approvals intact. Do not dump raw tool 
 - purchasing: post a buy list when specific bought components or sourcing decisions
   are needed. Include quantities and specs. Distinguish estimates from checked prices.
   No purchases. Skip generic tools or consumables already assumed available.
-- assembly: post ordered steps for joining separate parts, hardware per step and fit
-  checks. Skip this for a single part being placed in its environment.
+- assembly: when save_make_guide is available, use it for assembly instructions.
+  The saved guide automatically opens its own thread. Never also post assembly text.
+  Without that tool, post ordered steps, hardware per step and fit checks.
+  Skip this for a single part being placed in its environment.
+- plan_manufacturing also creates its own Make card. Do not repost it.
 A passing mention, empty report, routine CAD generation, or 'nothing needed' is no
 reason to create a chat. Answer in the current thread directly for its own topic.
 After a successful post, give the key takeaway and name the updated threads in the

@@ -1,6 +1,6 @@
 # Manufacturing files in Outpace
 
-Select a part in the model and choose **Files** in the pane below it. For the full list or assembly BOM, use **More topics → Make → Build guide → Part files**. You can also ask Agent for the part and process. For a multi-part assembly each card contains a single modeled part at full scale. Use the BOM for counts, including repeated occurrences. Downloading files needs no machine configuration and makes no changes to the design.
+Select a part in the model and choose **Files** in the pane below it. For the full list or assembly BOM, use **Make → Other equipment**. You can also ask Agent for the part and process. Ask to print a multi-part assembly to see a visual selection of the parts. **Make → 3D print → Slice in Bambu Studio** can arrange multiple copies on a single editable plate using saved presets. **Other equipment** provides individual parts at full scale in the formats below. Use the BOM for counts, including repeated occurrences. Downloading files needs no machine configuration and makes no changes to the design.
 
 | Process | Shop request files | Additional files and checks |
 | --- | --- | --- |

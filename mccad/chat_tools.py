@@ -733,9 +733,11 @@ def profile(path: Path):
         server.tool()(share_design_finding)
         server.tool()(show_interactive_view)
         if context.viewed_run and not context.placement:
+            from .make_guide import register as register_guide
             from .manufacture import register as register_manufacturing
 
             register_manufacturing(server, context)
+            register_guide(server, context, path)
 
     @server.tool()
     def update_design_brief(

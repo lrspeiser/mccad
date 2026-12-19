@@ -50,10 +50,13 @@ struct CADChatPane: View {
 
     private var thread: [ChatEntry] {
         if filesOnly { return ChatEntry.thread(chat.history.messages.filter { $0.manufacturing != nil },[]) }
-        if placementMode || fullThread { return ChatEntry.thread(chat.history.messages, activity) }
+        // The file library owns receipts (including older per-part ZIP bundles).
+        // Keep the actual discussion and the visual selection together.
+        let messages = chat.history.messages.filter { $0.manufacturing == nil }
+        if placementMode || fullThread { return ChatEntry.thread(messages, activity) }
         let version = tools?.versionOnly == true ? scope : nil
         let comparison = chat.currentTopic == .options ? currentComparison : nil
-        return ChatEntry.thread(chat.history.messages.filter {
+        return ChatEntry.thread(messages.filter {
             ($0.topicID == chat.topic || $0.id == comparison || (tools != nil && $0.postedFrom == chat.topic)) &&
                 (version == nil || $0.cadRun == version)
         }, activity.filter { row in
@@ -92,6 +95,23 @@ struct CADChatPane: View {
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
                 // Project a post into its originating conversation at the same timestamp.
                 // Its destination and All messages still contain just the original.
+                if let plan = message.makePlan, let tools {
+                    var row = TranscriptEntry(id:entry.id,author:"Outpace · Make" + version,text:plan.summary)
+                    if plan.run == visibleRun, let model = tools.makeModel, active?.revision == plan.revision {
+                        row.makePlan = plan
+                        row.modelID = ObjectIdentifier(model)
+                    } else {
+                        row.button = "View parts" + version
+                        row.buttonID = "show-making-version"
+                    }
+                    return row
+                }
+                if message.guideReady == true {
+                    let here = !fullThread && chat.currentTopic == .assembly && message.cadRun == visibleRun
+                    return TranscriptEntry(id:entry.id,author:"Outpace · Assembly" + version,
+                        text:message.text + (here ? "\nUse Next beneath the model to follow the steps. Switch to Exploded to see how the pieces fit." : ""),
+                        button:here ? nil : "Open assembly steps",buttonID:"open-assembly-steps")
+                }
                 if !fullThread, !placementMode, tools != nil, message.postedFrom == chat.topic {
                     return TranscriptEntry(id:entry.id,author:"Outpace · " + source.threadTitle + version,
                                            text:message.excerpt,
@@ -172,7 +192,15 @@ struct CADChatPane: View {
         guard let entry = thread.first(where: { $0.id == id }) else { return }
         switch entry {
         case .local(let message):
-            if !fullThread, !placementMode, let tools, message.postedFrom == chat.topic {
+            if message.makePlan != nil || message.guideReady == true {
+                guard let tools, let run = message.cadRun else { return }
+                if run != visibleRun {
+                    guard tools.canSwitch, let item = tools.versions.first(where:{$0.id == run}) else { return }
+                    tools.switchTo(item)
+                }
+                if let plan = message.makePlan { tools.openMake?(plan) }
+                else { tools.openTopic(.assembly) }
+            } else if !fullThread, !placementMode, let tools, message.postedFrom == chat.topic {
                 tools.openTopic(.topic(message.topicID))
             } else if message.id == currentComparison, chat.currentTopic != .options {
                 tools?.openTopic(.options)
@@ -324,7 +352,7 @@ struct CADChatPane: View {
                     .padding(16).foregroundStyle(.secondary).textSelection(.enabled)
                 Spacer()
             } else {
-                ChatTranscript(identity:identity, entries:rows, action:openAttachment, expand:tools?.expand,
+                ChatTranscript(identity:identity, entries:rows, action:openAttachment, makeModel:tools?.makeModel, expand:tools?.expand,
                     reuse:chat.draft.isEmpty && !fullThread ? { chat.draft = $0 } : nil,
                     choose:{ key, label in
                         chat.prefer(key,label:label,provider:provider,model:selectedModel,

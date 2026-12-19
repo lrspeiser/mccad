@@ -1,4 +1,4 @@
-"""Prepare a local Bambu Studio plate for a single saved Make step. No printer connection."""
+"""Prepare a local Bambu Studio plate for selected parts or a saved Make step. No printer connection."""
 
 import hashlib
 import json
@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import zipfile
 from pathlib import Path
+from uuid import uuid4
 from xml.dom import minidom
 from xml.etree import ElementTree as ET
 
@@ -133,10 +134,73 @@ def preview_file(archive, output, info, machine):
     return [w.get("msg", "Slicer warning") for w in slice_info.findall("plate/warning")]
 
 
+class MakePlate(GuideTarget):
+    revision: str
+    occurrences: print_bed.Names
+    profile: dict[str, str | float | bool | int]
+
+
+def plate_selection(request, data):
+    if isinstance(request, PrintStep):
+        return selection(request, data)
+    if data["revision"] != request.revision:
+        raise ValueError("The CAD changed. Reopen Make.")
+    if not data["printer_profile"] or data["printer_profile"] != request.profile:
+        raise ValueError("Printer presets changed. Refresh Make before slicing.")
+    allowed = {
+        key for row in data["items"] if row["id"].startswith("part:") for key in row["occurrences"]
+    }
+    chosen = request.occurrences
+    if not set(chosen) <= allowed or len(set(chosen)) != len(chosen):
+        raise ValueError("Select distinct modeled copies in this CAD version.")
+    return print_bed.BedOptions(occurrences=chosen)
+
+
+def make_receipt(folder, plate, info, request, warnings, orientation):
+    # Publish only the editable, arranged project. Keep machine code out of standalone files.
+    files = folder / "files"
+    files.mkdir()
+    token = uuid4().hex
+    path = files / ("Outpace-plate-" + token[:10] + ".3mf")
+    plate.rename(path)
+    descriptions = {
+        "bed_temperature_too_high_than_filament": "Bambu flagged a high bed temperature for this filament. Check the bed and material presets.",
+    }
+    receipt = {
+        "run": request.run,
+        "revision": request.revision,
+        "folder": token,
+        "process": "print",
+        "label": f"Bambu plate · {len(info['parts'])} pieces · {info['total_time']} · {info['grams']:g} g",
+        "warning": " ".join(
+            [descriptions.get(w, "Bambu warning · " + w.replace("_", " ")) for w in warnings]
+            + ["Review orientation, supports and clearances in Bambu Studio before printing."]
+        ),
+        "files": [{"filename": path.name, "sha256": sha(path), "bytes": path.stat().st_size}],
+        "plate": {
+            k: info[k]
+            for k in ("printer", "parts", "total_time", "grams", "bed", "filament", "gcode_sha256")
+        },
+        "paths": info["paths"],
+        "orientation": orientation,
+    }
+    os.rename(files, folder.parent / token)
+    return receipt
+
+
+def prepare_make_plate(request: MakePlate) -> dict[str, object]:
+    """Prepare a single editable local Bambu Studio 3MF with each selected CAD occurrence once. Pass revision and exact saved printer_profile from make_guide_read as profile. No printing, upload or app launch."""
+    return _prepare(request)
+
+
 def prepare_print_step(request: PrintStep) -> dict[str, object]:
     """Slice the current Make print step locally, returning its Bambu 3MF filename and settings. Use the 1-based step and guide_id from make_guide_read. Never sends jobs or opens an app."""
+    return _prepare(request)
+
+
+def _prepare(request):
     data = snapshot(request)
-    options = selection(request, data)
+    options = plate_selection(request, data)
     root, manifest = stored_result(request.run)
     profiles = print_bed.settings()
     profile = data["printer_profile"]
@@ -151,9 +215,10 @@ def prepare_print_step(request: PrintStep) -> dict[str, object]:
         if len(objects) == 1
         else f"{len(objects)}-parts"
     )
-    base = outputs() / "desktop" / "print-plates"
+    destination = "manufacturing" if isinstance(request, MakePlate) else "print-plates"
+    base = outputs() / "desktop" / destination
     base.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if base.resolve() != outputs().resolve() / "desktop" / "print-plates":
+    if base.resolve() != outputs().resolve() / "desktop" / destination:
         raise ValueError("Use a local print folder in this workspace.")
     try:
         with tempfile.TemporaryDirectory(dir=base) as temp:
@@ -162,7 +227,18 @@ def prepare_print_step(request: PrintStep) -> dict[str, object]:
                 f"{i + 1:02d}-{re.sub('[^a-zA-Z0-9_.-]+', '-', k)[:60]}.stl"
                 for i, k in enumerate(objects)
             ]
-            print_bed.run_cli(folder, profiles, objects, filenames=names, auto_orient=False)
+            extra = {}
+            if isinstance(request, MakePlate) and profiles["machine"].get("printable_area"):
+                from .workshop import bed_area, positioned
+
+                _, extra["transforms"] = positioned(
+                    objects,
+                    {k: row["size_mm"] for k, row in orientation.items()},
+                    bed_area(profiles["machine"]),
+                )
+            print_bed.run_cli(
+                folder, profiles, objects, filenames=names, auto_orient=False, **extra
+            )
             plate = folder / "plate.3mf"
             with zipfile.ZipFile(plate) as archive:
                 info = print_bed.report(archive, objects, options, filenames=names)
@@ -182,8 +258,13 @@ def prepare_print_step(request: PrintStep) -> dict[str, object]:
                     )
                 preview = folder / "plate.gcode.3mf"
                 warnings = preview_file(archive, preview, info, profiles["machine"])
-            if selection(request, snapshot(request)) != options or print_bed.settings() != profiles:
+            if (
+                plate_selection(request, snapshot(request)) != options
+                or print_bed.settings() != profiles
+            ):
                 raise ValueError("Parts or printer settings changed. Reopen Make.")
+            if isinstance(request, MakePlate):
+                return make_receipt(folder, plate, info, request, warnings, orientation)
             digest = sha(preview)
             stem = f"Outpace-Step-{request.step}-{label}-{digest[:12]}"
             name = stem + ".gcode.3mf"
