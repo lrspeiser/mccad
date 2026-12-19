@@ -93,7 +93,7 @@ async def user_advance(project: str, version: int, action: Literal["concepts", "
 
 @server.tool()
 async def user_design_name(name: str) -> dict:
-    """Type into the empty, focused name field of the new design sheet."""
+    """Type into the focused, empty name field in Design chat or the new design sheet."""
     return await packet(design_name=name)
 
 

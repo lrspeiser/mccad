@@ -106,14 +106,7 @@ struct NewDesignThread: View {
         switch kind {
         case .subsystem: return selection ?? ""
         case .prototype: return "Prototype " + (parent.designLink?.kind == .subsystem ? parent.displayName : name)
-        case .final:
-            var proposal = "Final " + String(name.prefix(69))
-            var number = 1
-            while existingTitles.contains(proposal) {
-                number += 1
-                proposal = "Final \(number) · " + String(name.prefix(55))
-            }
-            return proposal
+        case .final: return AssemblyPlan.title(for:name,existing:existingTitles)
         }
     }
     private var name: String {
@@ -182,26 +175,6 @@ struct NewDesignThread: View {
             .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
     }
 
-    @MainActor private func check(_ item:ReviewItem, _ revision:String) async throws {
-        let selected = groups.compactMap { picks[$0.id] }
-        let start = AssemblyVersion(project:parent.project,branch:parent.key.branch,run:item.id,
-                                    revision:revision,label:item.versionLabel ?? item.title)
-        var request = start.pin
-        request["title"] = name
-        request["selections"] = selected.map(\.pin)
-        report = nil
-        var result = try await GoalMCP().checkAssembly(request)
-        let chosen = groups.map { group in
-            guard let version = picks[group.id] else { return group.title + " · As shown" }
-            let suffix = " · " + group.title
-            let label = version.label.hasSuffix(suffix) ? String(version.label.dropLast(suffix.count)) : version.label
-            return group.title + " · " + label
-        }
-        result.seed?.assembly = AssemblyRecord(parent:start,selections:selected,choices:chosen,
-                                               summary:result.summary,details:result.details)
-        report = result
-    }
-
     @MainActor private func submit() async {
         guard !busy else { return }
         busy = true
@@ -210,19 +183,16 @@ struct NewDesignThread: View {
         do {
             var seed:DesignSeed?
             if assembling, let item, let revision = item.revision {
-                if ready, let checked = report?.seed, checked.assembly?.parent.run == item.id,
-                   checked.assembly?.selections == groups.compactMap({ picks[$0.id] }) {
+                let plan = AssemblyPlan(item:item,revision:revision,parent:parent.key,title:name,groups:groups,picks:picks)
+                if let checked = plan.candidate(report) {
                     seed = checked
                 } else {
-                    try await check(item,revision)
+                    report = nil
+                    report = try await plan.check()
                     return
                 }
             } else if copyCAD, let item, let revision = item.revision {
-                let data = try await DesktopWorkflowCommand.run([
-                    "action":"design_copy", "title":name, "project":parent.project,
-                    "branch":parent.key.branch,"run":item.id,"revision":revision
-                ])
-                seed = try JSONDecoder().decode(DesignSeed.self,from:data)
+                seed = try await DesignSeed.copy(item:item,revision:revision,parent:parent.key,title:name)
             }
             try create(kind,name,copyCAD ? item?.id : nil,selection,seed)
             dismiss()

@@ -116,7 +116,8 @@ import CryptoKit
                 }
             }
             if let name = input["design_name"] as? String {
-                if let field = win.attachedSheet?.firstResponder as? NSTextView, field.isEditable, field.string.isEmpty {
+                if let field = target.firstResponder as? NSTextView, field.isEditable, field.string.isEmpty,
+                   win.attachedSheet != nil || field.isFieldEditor {
                     field.insertText(name,replacementRange:NSRange(location:0,length:0))
                     try await Task.sleep(nanoseconds:250_000_000)
                 } else { result["rejected"] = "Focus the empty design name first" }

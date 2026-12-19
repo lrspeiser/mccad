@@ -24,6 +24,7 @@ struct CADChatPane: View {
     var wide=false
     var inspectSTEP:(()->Void)? = nil
     var tools: ChatWorkspace? = nil
+    var assemblyChat: AssemblyChatContext? = nil
     @State private var settings = false
     @State private var attachment: CADChatMessage?
     @State private var copied = false
@@ -260,6 +261,10 @@ struct CADChatPane: View {
                    let option = chat.history.options.first(where: { $0.id == visibleRun }),
                    (chat.topic == "checks" || option.canApply && chat.history.applied == nil || chat.history.needsExport == true) {
                     optionApproval(option)
+                }
+                if let assemblyChat, !chat.running, chat.currentTopic == .design,
+                   chat.history.questions?.isEmpty != false, chat.history.queue.isEmpty {
+                    AssemblyChat(context:assemblyChat,chat:chat).id(assemblyChat.item.id)
                 }
                 composer
             }

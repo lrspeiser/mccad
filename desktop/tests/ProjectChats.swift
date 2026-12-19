@@ -119,6 +119,39 @@ enum ProjectChatsCheck {
         precondition(available(2).map(\.title) == ["clamp","hinge"])
         precondition(available(2).last?.versions.map(\.project) == ["hinge","test"])
         print("Verified single-part bypass, hidden design filtering and prototype scoping.")
+        let groups = available(2)
+        let owner = legacy.key
+        let picks = [hinge.key:groups[1].versions[1]]
+        let plan = AssemblyPlan(item:preview,revision:draft,parent:owner,title:"Final",groups:groups,picks:picks)
+        precondition(plan.selected.map(\.project) == ["test"] && plan.choices[0] == "clamp · As shown")
+        let failed = AssemblyReport(status:"blocked",summary:"1 collision at rest",details:["base × hinge"])
+        precondition(plan.candidate(failed) == nil)
+        let noteFolder = workspace.appendingPathComponent("assembly-chat",isDirectory:true)
+        let notes = CADChatState(workspace: noteFolder)
+        notes.openProject(owner)
+        notes.draft = "Keep this unsent idea"
+        try notes.recordAssemblyCheck(plan,report:failed)
+        try notes.recordAssemblyCheck(plan,report:failed)
+        let readback = CADChatState(workspace: noteFolder)
+        precondition(readback.draft == notes.draft && readback.history.messages.count == 1)
+        let receipt = readback.history.messages[0]
+        precondition(receipt.isUpdate && !receipt.isDialogue && receipt.cadRun == preview.id)
+        precondition(receipt.text.contains("base × hinge") && receipt.text.contains("test"))
+        readback.openProject(hinge.key)
+        do {
+            try readback.recordAssemblyCheck(plan,report:failed)
+            preconditionFailure("A late result was written into a different conversation")
+        } catch { precondition(readback.history.messages.isEmpty) }
+        let option = try JSONDecoder().decode(CADChatOption.self,from:JSONSerialization.data(withJSONObject:
+            ["id":run,"label":"Final","revision":draft,"mass_g":1,"ready":true,"issues":[]]))
+        var seed = DesignSeed(project:"result",turn:"turn",option:option)
+        seed.assembly = AssemblyRecord(parent:plan.start,selections:plan.selected,choices:plan.choices,
+            summary:"Clear",details:[])
+        let result = AssemblyReport(status:"checked",summary:"Clear",details:[],seed:seed)
+        precondition(plan.candidate(result)?.project == "result")
+        let changed = AssemblyPlan(item:preview,revision:draft,parent:owner,title:"Final",groups:groups,picks:[:])
+        precondition(changed.candidate(result) == nil)
+        print("Verified chat receipts, draft preservation, changed selections and late-result isolation.")
         let saved = CADChatState(workspace: workspace)
         precondition(saved.history.restoredPreview(in: [preview])?.id == run)
         precondition(saved.history.pendingOption(viewing: "accepted-run") == nil)

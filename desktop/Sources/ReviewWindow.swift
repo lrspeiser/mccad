@@ -716,7 +716,7 @@ struct ReviewWindow: View {
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
                                 firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
-                                tools:chatTools)
+                                tools:chatTools,assemblyChat:assemblyChatContext)
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)
                 }
@@ -1503,16 +1503,58 @@ struct ReviewWindow: View {
         .sheet(item:$addingDesign) { startingKind in
             NewDesignThread(parent:chat.history,item:state.active,selection:state.part,initialKind:startingKind,
                 existingTitles:Set(chat.projects.filter { $0.link?.parent == chat.history.key }.map(\.title)),
-                groups:AssemblyGroup.available(parent:chat.history.key,solids:state.model?.names.count ?? 0,
-                    projects:chat.projects,items:state.options,hidden:Set(trash.entries.map(\.id)))) { kind, name, run, focus, seed in
-                if let run, state.active?.id != run { throw ReviewError.invalid("The visible CAD changed. Reopen the version to copy.") }
-                let target = kind == .final ? nil : focus ?? (run == nil ? nil : chat.history.designLink?.focus)
-                try chat.addDesign(kind,title:name,run:run,focus:target,seed:seed)
-                state.refresh(followResults:false)
-                showChatProject()
-                workspace.navigate(.design)
-            }
+                groups:linkedSubsystems.count >= 2 ? linkedSubsystems : [],create:createDesign)
         }
+    }
+
+    private var linkedSubsystems: [AssemblyGroup] {
+        AssemblyGroup.linked(parent:chat.history.key,solids:state.model?.names.count ?? 0,
+            projects:chat.projects,items:state.options,hidden:Set(trash.entries.map(\.id)))
+    }
+
+    private func createDesign(_ kind:DesignLink.Kind, _ name:String, _ run:String?,
+                              _ focus:String?, _ seed:DesignSeed?) throws {
+        if let run, state.active?.id != run || state.active?.projectID != chat.history.project ||
+            state.active?.branch != chat.history.key.branch {
+            throw ReviewError.invalid("The visible CAD changed. Reopen the version to copy.")
+        }
+        let target = kind == .final ? nil : focus ?? (run == nil ? nil : chat.history.designLink?.focus)
+        try chat.addDesign(kind,title:name,run:run,focus:target,seed:seed)
+        state.refresh(followResults:false)
+        showChatProject()
+        workspace.navigate(.design)
+    }
+
+    private var assemblyChatContext: AssemblyChatContext? {
+        guard workspace.panel != .files, !workspace.allMessages, chat.currentTopic == .design,
+              !reviewingHistory, canSwitchVersion, !purging, !chat.noSelection,
+              let item = guideItem, let revision = item.revision,
+              (state.model?.names.count ?? 0) > 1 else { return nil }
+        let owner = chat.history.key
+        let groups = linkedSubsystems
+        let link = chat.history.designLink
+        let back = link.flatMap { link -> SidebarProject? in
+            guard link.kind == .subsystem, link.run != nil,
+                  !trash.entries.contains(where: { $0.id == LibraryEntry.design(link.parent) })
+            else { return nil }
+            return projects.first { $0.id == link.parent }
+        }
+        guard !groups.isEmpty || back != nil ||
+              (link == nil && !state.evidence.mates.isEmpty) else { return nil }
+        let titles = Set(chat.projects.filter { $0.link?.parent == owner }.map(\.title))
+        return AssemblyChatContext(item:item,revision:revision,owner:owner,groups:groups,
+            existingTitles:titles,focus:state.part,canReturn:back != nil,
+            returnToParent:{
+                guard let back else { return }
+                select(back)
+                if chat.history.key == back.id { workspace.navigate(.design) }
+            },create:{ kind, title, focus, seed in
+                guard chat.history.key == owner, canChangeDesign, canSwitchVersion,
+                      state.active?.id == item.id, linkedSubsystems == groups else {
+                    throw ReviewError.invalid("The design changed. Review the current versions and try again.")
+                }
+                try createDesign(kind,title,item.id,focus,seed)
+            })
     }
 
     private var threadActions: some View {

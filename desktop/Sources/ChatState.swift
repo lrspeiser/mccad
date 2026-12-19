@@ -438,6 +438,22 @@ final class CADChatState: ObservableObject {
         switchHistory(to: CADChatHistory(isDraft:true))
     }
 
+    /// A check is a user-requested update. It never changes the CAD or answers an agent question.
+    func recordAssemblyCheck(_ plan: AssemblyPlan, report: AssemblyReport) throws {
+        guard history.key == plan.owner, currentTopic == .design, !running, !noSelection else {
+            throw ReviewError.invalid("Return to the design you checked.")
+        }
+        let text = plan.message(report)
+        if let last = history.messages.last, last.cadRun == plan.start.run,
+           last.isUpdate, last.text == text { return }
+        history.messages.append(CADChatMessage(role:"assistant",text:text,
+            cadRun:plan.start.run,topic:"design",progressUpdate:true))
+        if !persist() {
+            history.messages.removeLast()
+            throw ReviewError.invalid("Couldn’t save the assembly check. Try again.")
+        }
+    }
+
     func addDesign(_ kind: DesignLink.Kind, title:String, run:String?, focus:String?, seed:DesignSeed?) throws {
         guard !running, !noSelection, history.queue.isEmpty, persist() else {
             throw ReviewError.invalid("Finish pending work before creating another design.")
