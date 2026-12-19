@@ -136,3 +136,40 @@ def test_parallel(monkeypatch, tmp_path, case):
         assert events[-2][1]["turn"] == req.turn and events[-2][1]["model"] == quick_answer.MODEL
     else:
         assert all(name != "quick_answer" for name, _ in events)
+
+
+def test_native_scope_and_cleanup(tmp_path, monkeypatch):
+    question = quick_answer.ShortQuestion(
+        turn=uuid4().hex,
+        quick_subject="Mount",
+        text="How should I test it?",
+        brief="single piece",
+        selection="clip",
+    )
+    with pytest.raises(ValueError):
+        quick_answer.ShortQuestion(**question.model_dump(), history=["excluded"])
+    seen = []
+    events = []
+
+    async def login():
+        return "codex", {}
+
+    async def small(binary, env, path, text):
+        from pathlib import Path
+
+        assert Path(path).is_dir()
+        assert "clip" in text and "Mount" in text and "single piece" in text
+        seen.append(Path(path))
+        return "Inspect the clip for movement after fitting."
+
+    monkeypatch.setattr(quick_answer, "signed_in_cli", login)
+    monkeypatch.setattr(quick_answer, "generate", small)
+
+    def receive(kind, **payload):
+        events.append((kind, payload))
+
+    asyncio.run(quick_answer.native(question, receive))
+    assert len(seen) == 1 and not seen[0].exists()
+    assert events[0][0] == "quick_answer" and events[0][1]["turn"] == question.turn
+    asyncio.run(quick_answer.native(question.model_copy(update={"text": "Move it"}), receive))
+    assert len(seen) == len(events) == 1

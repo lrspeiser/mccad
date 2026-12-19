@@ -459,6 +459,7 @@ final class CADChatState: ObservableObject {
     var canvasContext: ((CADProjectKey) -> JSONObject?)?
 
     private var process: Process?
+    private var suggestion: Process?
     private let desktopDirectory: URL
     private let library: CADChatLibrary
     private var lastSaved: TimeInterval = 0
@@ -918,7 +919,9 @@ final class CADChatState: ObservableObject {
                                    "provider": provider.rawValue, "history": recent]
         if agent {
             packet["agent_mode"]=true
-            if newSketch == nil, UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {
+            if newSketch == nil, !answering, goalTask == nil, !discover,
+               model.isEmpty || model == "gpt-6.3-astra",
+               UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {
                 let visible = history.options.first { $0.id == viewing }
                 let subject = [history.displayName, visible?.design_title, visible?.label].compactMap { $0 }
                 packet["quick_subject"] = String(subject.joined(separator: " · ").unicodeScalars.prefix(340))
@@ -941,7 +944,14 @@ final class CADChatState: ObservableObject {
                 packet["candidate"] = ["turn": previous, "option": choice.id, "revision": choice.revision]
             }
         }
+        // A single owner for the preliminary reply. Only this tiny packet goes to Luna.
+        let subject = packet.removeValue(forKey: "quick_subject") as? String
         guard launch(packet, stoppable: true, initialStatus: "Starting " + provider.title) else { return }
+        if let subject, text.count <= 700 {
+            requestSuggestion(["turn":turn, "text":text, "quick_subject":subject,
+                               "selection":context["selection"] as? String ?? "",
+                               "brief":String((packet["brief"] as? String ?? "").unicodeScalars.prefix(280))])
+        }
 
         turnTopic = origin
         turnStart = history.messages.count
@@ -1063,6 +1073,7 @@ final class CADChatState: ObservableObject {
         queuePaused = true
         status = "Stopping"
         canStop = false
+        cancelSuggestion()
         process.terminate()
     }
 
@@ -1115,6 +1126,44 @@ final class CADChatState: ObservableObject {
             self.error = "Could not save the local conversation."
             return false
         }
+    }
+
+    // Start alongside --chat so the small model does not wait for CAD, MCP or sketch loading.
+    private func requestSuggestion(_ subject: JSONObject) {
+        guard let executable = Bundle.main.executableURL,
+              let bytes = try? JSONSerialization.data(withJSONObject:subject) else { return }
+        let child = Process(), input = Pipe(), output = Pipe()
+        child.executableURL = executable
+        child.arguments = ["--quick-answer"]
+        child.standardInput = input
+        child.standardOutput = output
+        child.standardError = FileHandle.nullDevice
+        do {
+            try child.run()
+            suggestion = child
+            try input.fileHandleForWriting.write(contentsOf: bytes)
+            try input.fileHandleForWriting.close()
+        } catch {
+            cancelSuggestion()
+            return
+        }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let reply = output.fileHandleForReading.readDataToEndOfFile()
+            child.waitUntilExit()
+            DispatchQueue.main.async {
+                guard let self, self.suggestion === child else { return }
+                self.suggestion = nil
+                guard child.terminationStatus == 0,
+                      let message = try? JSONSerialization.jsonObject(with:reply) as? JSONObject,
+                      message["event"] as? String == "quick_answer" else { return }
+                self.receive(message)
+            }
+        }
+    }
+
+    private func cancelSuggestion() {
+        if let suggestion, suggestion.isRunning { suggestion.terminate() }
+        suggestion = nil
     }
 
     @discardableResult
@@ -1171,6 +1220,7 @@ final class CADChatState: ObservableObject {
             child.waitUntilExit()
             DispatchQueue.main.async {
                 guard let self else { return }
+                self.cancelSuggestion()
                 self.process = nil
                 self.running = false
                 self.intakeTask = nil

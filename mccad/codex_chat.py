@@ -8,8 +8,6 @@ import signal
 import sys
 from pathlib import Path
 
-from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS, instructions, report_tool
-
 
 def codex_binary():
     embedded = "ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
@@ -44,6 +42,8 @@ def cli_arguments(
     discovery=False,
     session=False,
 ):
+    from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS
+
     model = model or DEFAULT_MODEL
     if model != DEFAULT_MODEL and model not in FAST_MODELS:
         raise ValueError("Choose a supported Codex model or use the Outpace default.")
@@ -105,6 +105,8 @@ def cli_arguments(
 
 
 def report_item(event, emit):
+    from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS, report_tool
+
     item = event.get("item", {})
     if (
         item.get("type") == "agent_message"
@@ -144,9 +146,8 @@ def report_item(event, emit):
         emit("status", text="ChatGPT · Reviewing CAD results")
 
 
-async def codex_turn(request, path, executable, emit, *, workflow=None):
+async def signed_in_cli():
     binary = codex_binary()
-    workspace = path.parents[2].resolve()
     env = {
         key: value
         for key, value in os.environ.items()
@@ -162,13 +163,24 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
     )
     try:
         account, _ = await asyncio.wait_for(status.communicate(), timeout=10)
-    except TimeoutError as exc:
-        status.terminate()
-        await status.wait()
+    except (TimeoutError, asyncio.CancelledError) as exc:
+        if status.returncode is None:
+            status.terminate()
+            await status.wait()
+        if isinstance(exc, asyncio.CancelledError):
+            raise
         raise ValueError("Codex did not report its ChatGPT sign-in status.") from exc
     if status.returncode or "Logged in using ChatGPT" not in account.decode(errors="replace"):
         raise ValueError("Sign into the Codex app or run codex login with your ChatGPT account.")
 
+    return binary, env
+
+
+async def codex_turn(request, path, executable, emit, *, workflow=None):
+    from .chat_agent import instructions
+
+    workspace = path.parents[2].resolve()
+    binary, env = await signed_in_cli()
     if request.agent_mode:
         from .codex_session import run_session
 

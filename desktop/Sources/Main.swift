@@ -86,6 +86,8 @@ struct WorkspaceCommands: Commands {
         case "--chat":
             guard let app = Bundle.main.executableURL else { fail("Missing Outpace executable.") }
             runPython(["-m", "mccad.desktop_chat", app.path])
+        case "--quick-answer":
+            runPython(["-m", "mccad.quick_answer"])
         case "--chat-mcp":
             guard command.count == 2 else { fail("Provide a CAD chat turn ID.") }
             runPython(["-m", "mccad.chat_tools", command[1]])
