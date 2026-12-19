@@ -130,6 +130,24 @@ enum ProjectChatsCheck {
         let notes = CADChatState(workspace: noteFolder)
         notes.openProject(owner)
         notes.draft = "Keep this unsent idea"
+        let ideas = [["name":"Feed","purpose":"Meter the input"],["name":"Sort","purpose":"Separate the outputs"]]
+        let offer:JSONObject = ["event":"subsystem_suggestions","suggestions":ideas]
+        precondition(notes.history.maySuggestSubsystems)
+        notes.receive(["event":"subsystem_suggestions","suggestions":[ideas[0],ideas[0]]])
+        precondition(notes.history.subsystemIdeas == nil)
+        notes.receive(offer)
+        let subsystemOffer = CADChatState(workspace:noteFolder)
+        precondition(!subsystemOffer.history.maySuggestSubsystems && subsystemOffer.history.questions?.isEmpty != false)
+        precondition(subsystemOffer.history.remainingIdeas(["FEED"]).map(\.name) == ["Sort"])
+        precondition(subsystemOffer.history.messages.isEmpty && subsystemOffer.draft == notes.draft)
+        notes.dismissSubsystems()
+        notes.receive(offer)
+        precondition(notes.history.subsystemIdeas == [])
+        precondition(CADChatState(workspace:noteFolder).history.subsystemIdeas == [])
+        var linked = CADChatHistory()
+        linked.designLink = hinge.designLink
+        precondition(!linked.maySuggestSubsystems)
+        print("Verified optional subsystem naming, dismissal, project scope and draft preservation.")
         try notes.recordAssemblyCheck(plan,report:failed)
         try notes.recordAssemblyCheck(plan,report:failed)
         let readback = CADChatState(workspace: noteFolder)

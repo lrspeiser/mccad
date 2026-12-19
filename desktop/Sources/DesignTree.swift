@@ -27,6 +27,7 @@ struct DesignLink: Codable, Equatable {
     let run: String?
     let focus: String?
     let parentTitle: String?
+    var purpose: String?
     var parent: CADProjectKey { CADProjectKey(project:project,branch:branch) }
 }
 

@@ -716,7 +716,7 @@ struct ReviewWindow: View {
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
                                 firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
-                                tools:chatTools,assemblyChat:assemblyChatContext)
+                                tools:chatTools,assemblyChat:assemblyChatContext,planSubsystem:planSubsystem)
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)
                 }
@@ -1525,6 +1525,24 @@ struct ReviewWindow: View {
         workspace.navigate(.design)
     }
 
+    // A planning chat shares the brief. Only editable copies have a CAD revision
+    // that can be checked in Final assembly.
+    private var planSubsystem: ((String) throws -> Void)? {
+        guard workspace.panel != .files, !workspace.allMessages, chat.currentTopic == .design,
+              !reviewingHistory, canSwitchVersion, canChangeDesign, !chat.noSelection,
+              chat.history.designLink == nil, chat.history.subsystemIdeas?.isEmpty == false,
+              chat.history.revision == nil, chat.history.options.isEmpty, guideItem == nil,
+              chatTools.versions.isEmpty else { return nil }
+        let owner = chat.history.key
+        return { title in
+            guard chat.history.key == owner, canChangeDesign, canSwitchVersion,
+                  guideItem == nil, chatTools.versions.isEmpty else {
+                throw ReviewError.invalid("The design changed. Review it before creating a chat.")
+            }
+            try createDesign(.subsystem,title,nil,nil,nil)
+        }
+    }
+
     private var assemblyChatContext: AssemblyChatContext? {
         guard workspace.panel != .files, !workspace.allMessages, chat.currentTopic == .design,
               !reviewingHistory, canSwitchVersion, !purging, !chat.noSelection,
@@ -1539,9 +1557,10 @@ struct ReviewWindow: View {
             else { return nil }
             return projects.first { $0.id == link.parent }
         }
-        guard !groups.isEmpty || back != nil ||
-              (link == nil && !state.evidence.mates.isEmpty) else { return nil }
         let titles = Set(chat.projects.filter { $0.link?.parent == owner }.map(\.title))
+        let continuing = groups.count == 1 && chat.history.subsystemIdeas?.isEmpty != true
+        guard groups.count >= 2 || continuing || back != nil || !chat.history.remainingIdeas(titles).isEmpty
+        else { return nil }
         return AssemblyChatContext(item:item,revision:revision,owner:owner,groups:groups,
             existingTitles:titles,focus:state.part,canReturn:back != nil,
             returnToParent:{

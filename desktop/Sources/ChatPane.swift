@@ -25,6 +25,7 @@ struct CADChatPane: View {
     var inspectSTEP:(()->Void)? = nil
     var tools: ChatWorkspace? = nil
     var assemblyChat: AssemblyChatContext? = nil
+    var planSubsystem: ((String) throws -> Void)? = nil
     @State private var settings = false
     @State private var attachment: CADChatMessage?
     @State private var copied = false
@@ -199,6 +200,10 @@ struct CADChatPane: View {
         guard let link = chat.history.designLink else { return chat.currentTopic.conversationHint }
         let parent = link.parentTitle ?? chat.projects.first(where:{ $0.id == link.parent })?.title ?? "the parent design"
         if link.kind == .final { return "Final candidate from " + parent + ". Check this version before making it." }
+        if link.kind == .subsystem, link.run == nil {
+            let job = link.purpose.map { $0 + "\n\n" } ?? ""
+            return job + "This chat starts with the main design brief. What would you like to try?"
+        }
         if link.run == nil { return "New " + link.kind.rawValue + " for " + parent + ". What should it do?" }
         return "Editable copy of " + parent + ". Changes stay here. What would you like to try?"
     }
@@ -262,9 +267,13 @@ struct CADChatPane: View {
                    (chat.topic == "checks" || option.canApply && chat.history.applied == nil || chat.history.needsExport == true) {
                     optionApproval(option)
                 }
-                if let assemblyChat, !chat.running, chat.currentTopic == .design,
+                if !chat.running, chat.currentTopic == .design,
                    chat.history.questions?.isEmpty != false, chat.history.queue.isEmpty {
-                    AssemblyChat(context:assemblyChat,chat:chat).id(assemblyChat.item.id)
+                    if let assemblyChat {
+                        AssemblyChat(context:assemblyChat,chat:chat).id(assemblyChat.item.id)
+                    } else if let planSubsystem {
+                        SubsystemPlanningChat(chat:chat,create:planSubsystem).id(chat.history.key)
+                    }
                 }
                 composer
             }

@@ -1,5 +1,89 @@
 import SwiftUI
 
+/// An agent can propose names. Only the user's explicit action creates a thread.
+private struct SubsystemQuestion: View {
+    let ideas: [SubsystemIdea]
+    let titles: Set<String>
+    let planning, busy: Bool
+    @Binding var name: String
+    let cancel: String
+    let dismiss, create: () -> Void
+    @FocusState private var naming: Bool
+
+    private var trimmed: String { name.trimmingCharacters(in:.whitespacesAndNewlines) }
+    private var duplicate: Bool { titles.contains { $0.lowercased() == trimmed.lowercased() } }
+
+    private func choice(_ idea:SubsystemIdea) -> some View {
+        let selected = trimmed == idea.name
+        return Button {
+            name = idea.name
+            naming = true
+        } label: {
+            HStack(spacing:6) {
+                Image(systemName:selected ? "checkmark.circle.fill" : "circle")
+                Text(idea.name).fontWeight(.medium).lineLimit(1)
+                Text(idea.purpose).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength:0)
+            }.padding(.horizontal,7).padding(.vertical,5)
+                .foregroundStyle(selected ? OutpacePalette.teal : Color.primary)
+                .background(selected ? OutpacePalette.teal.opacity(0.14) : Color.white.opacity(0.045),
+                            in:RoundedRectangle(cornerRadius:6))
+                .contentShape(Rectangle())
+        }.buttonStyle(.plain).help(idea.name + " — " + idea.purpose)
+            .accessibilityValue(selected ? "Selected" : "Not selected")
+    }
+
+    var body: some View {
+        VStack(alignment:.leading,spacing:6) {
+            Text(ideas.isEmpty ? "What should this subsystem be called?" :
+                 "Create a separate chat for a subsystem?").font(.headline)
+            Text(planning ? "Share the brief now, or wait for CAD to make an editable copy." :
+                 "Edit a copy of this assembly. Your main design stays unchanged.")
+                .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+            ForEach(ideas,id:\.name) { idea in choice(idea) }
+            TextField(ideas.isEmpty ? "Subsystem name" : "Choose above or type your own name",text:$name)
+                .textFieldStyle(.roundedBorder).focused($naming).accessibilityIdentifier("chat-subsystem-name")
+            if duplicate || trimmed.count > 75 {
+                Text(duplicate ? "That name is already in use." : "Use up to 75 characters.")
+                    .foregroundStyle(.orange)
+            }
+            HStack {
+                Button(cancel,action:dismiss).accessibilityIdentifier("chat-subsystem-dismiss")
+                Spacer()
+                if busy { ProgressView().controlSize(.small) }
+                Button(busy ? "Copying CAD…" : planning ? "Start planning chat" : "Create copy",action:create)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(trimmed.isEmpty || trimmed.count > 75 || duplicate || busy)
+                    .accessibilityIdentifier("chat-subsystem-create")
+            }
+        }.font(.callout).onAppear { if ideas.isEmpty { naming = true } }
+    }
+}
+
+struct SubsystemPlanningChat: View {
+    @ObservedObject var chat: CADChatState
+    let create: (String) throws -> Void
+    @State private var name = ""
+    @State private var problem: String?
+
+    var body: some View {
+        let titles = Set(chat.projects.filter { $0.link?.parent == chat.history.key }.map(\.title))
+        let ideas = chat.history.remainingIdeas(titles)
+        if !ideas.isEmpty {
+            VStack(alignment:.leading,spacing:6) {
+                SubsystemQuestion(ideas:ideas,titles:titles,planning:true,busy:false,name:$name,
+                    cancel:titles.isEmpty ? "Keep together" : "Done",dismiss:chat.dismissSubsystems) {
+                    do { try create(name.trimmingCharacters(in:.whitespacesAndNewlines)) }
+                    catch { problem = error.localizedDescription }
+                }
+                if let problem { Text(problem).foregroundStyle(.orange) }
+            }.padding(.horizontal,14).padding(.vertical,10)
+                .background(OutpacePalette.teal.opacity(0.045))
+                .overlay(alignment:.top) { Divider() }
+        }
+    }
+}
+
 struct AssemblyChatContext {
     let item: ReviewItem
     let revision: String
@@ -25,7 +109,6 @@ struct AssemblyChat: View {
     @State private var adding = false
     @State private var name = ""
     @State private var details = false
-    @FocusState private var naming: Bool
 
     private var plan: AssemblyPlan {
         AssemblyPlan(item:context.item,revision:context.revision,parent:context.owner,
@@ -47,7 +130,6 @@ struct AssemblyChat: View {
         reset()
         name = String((context.focus ?? "").prefix(75))
         adding = true
-        naming = true
     }
 
     private func choose(_ version:AssemblyVersion?, group:AssemblyGroup) -> some View {
@@ -139,22 +221,17 @@ struct AssemblyChat: View {
         HStack { ProgressView().controlSize(.small); Text(label).font(.callout) }
     }
 
+    private var ideas: [SubsystemIdea] { chat.history.remainingIdeas(context.existingTitles) }
+    private var inviting: Bool { !canPick && !context.canReturn && !ideas.isEmpty }
+
     private var addForm: some View {
-        VStack(alignment:.leading,spacing:8) {
-            Text("What should this subsystem be called?").font(.headline)
-            Text("You’ll get an editable copy in a separate chat. The original stays unchanged.")
-                .foregroundStyle(.secondary).font(.callout).fixedSize(horizontal:false,vertical:true)
-            TextField("Subsystem name",text:$name).textFieldStyle(.roundedBorder).focused($naming)
-                .accessibilityIdentifier("chat-subsystem-name")
-            HStack {
-                if busy { progress("Copying CAD…") }
-                else if context.existingTitles.contains(title) { Text("Name already in use").foregroundStyle(.orange) }
-                Spacer()
-                Button("Cancel") { adding = false; reset() }
-                Button("Create copy") { start() }.buttonStyle(.borderedProminent)
-                    .disabled(title.isEmpty || title.count > 75 || context.existingTitles.contains(title))
-            }
-        }
+        SubsystemQuestion(ideas:ideas,titles:context.existingTitles,planning:false,busy:busy,name:$name,
+            cancel:adding ? "Cancel" : context.existingTitles.isEmpty ? "Keep together" : "Done",dismiss:{
+                if !adding { chat.dismissSubsystems() }
+                adding = false
+                name = ""
+                reset()
+            },create:start)
     }
 
     private var guide: some View {
@@ -164,8 +241,7 @@ struct AssemblyChat: View {
                 Spacer()
                 Button("Main design",systemImage:"arrow.turn.up.left",action:context.returnToParent)
             } else {
-                Text(context.groups.isEmpty ? "Want to try changes separately?" :
-                     "Add a second subsystem to compare versions here.")
+                Text("Add a second subsystem to compare versions here.")
                     .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 Spacer(minLength:2)
                 Button("Subsystem",systemImage:"plus",action:beginAdding)
@@ -175,7 +251,7 @@ struct AssemblyChat: View {
 
     var body: some View {
         VStack(alignment:.leading,spacing:8) {
-            if adding { addForm }
+            if adding || inviting { addForm }
             else if canPick { picker }
             else { guide }
             if let problem {
@@ -194,7 +270,7 @@ struct AssemblyChat: View {
         reset()
         let ticket = UUID()
         pending = ticket
-        let input = plan, copyName = title, focus = context.focus, copy = adding
+        let input = plan, copyName = title, focus = adding ? context.focus : nil, copy = adding || inviting
         Task { @MainActor in
             defer { if pending == ticket { pending = nil } }
             do {

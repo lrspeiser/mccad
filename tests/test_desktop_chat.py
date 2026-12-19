@@ -69,6 +69,7 @@ CHAT_TOOL_NAMES = frozenset(
         "catalog_part_get",
         "catalog_search",
         "clarify_design",
+        "suggest_subsystems",
         "resolve_design_question",
         "swerve_draft",
         "estimate_viewed_parts",
@@ -206,6 +207,14 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
             await session.initialize()
             tools = {tool.name for tool in (await session.list_tools()).tools}
             assert tools == CHAT_TOOL_NAMES
+            ideas = [
+                {"name": "Feed", "purpose": "Meter the input"},
+                {"name": "Sort", "purpose": "Separate outputs"},
+            ]
+            offered = await session.call_tool("suggest_subsystems", {"suggestions": ideas})
+            assert offered.structuredContent == {"suggestions": ideas}
+            for bad in [ideas[:1], ideas * 3, [ideas[0], dict(ideas[0], name=" FEED ")]]:
+                assert (await session.call_tool("suggest_subsystems", {"suggestions": bad})).isError
             foreign = await session.call_tool(
                 "geometry_query",
                 {
@@ -422,3 +431,25 @@ def test_chat_progress_reports_worker_and_failed_preview(tmp_path, monkeypatch):
     assert events[-1][0] == "delta"
     assert "No CAD preview" in events[-1][1]["text"] and "History" in events[-1][1]["text"]
     assert "CAD ready" not in events[-1][1]["text"]
+
+
+def test_subsystem_invitation_is_scoped_and_nonblocking(tmp_path):
+    from mccad.chat_agent import report_tool
+    from mccad.chat_tools import profile
+
+    async def exercise():
+        for context in ({"offer_subsystems": False}, {"discussion_topic": "checks"}):
+            (tmp_path / "context.json").write_text(json.dumps({"project": "cell", **context}))
+            names = {tool.name for tool in await profile(tmp_path).list_tools()}
+            assert "suggest_subsystems" not in names
+
+    asyncio.run(exercise())
+    events = []
+    result = {
+        "suggestions": [
+            {"name": "Feed", "purpose": "Meter the input"},
+            {"name": "Sort", "purpose": "Separate outputs"},
+        ]
+    }
+    report_tool("suggest_subsystems", result, lambda event, **data: events.append((event, data)))
+    assert events == [("subsystem_suggestions", result)]

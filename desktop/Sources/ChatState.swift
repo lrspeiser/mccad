@@ -166,7 +166,33 @@ enum ConversationMode: String, Codable {
     case agent, guided
 }
 
+struct SubsystemIdea: Codable, Equatable {
+    let name, purpose: String
+
+    static func validated(_ value: Any?) -> [Self]? {
+        guard let rows = value as? [[String:String]], (2...4).contains(rows.count) else { return nil }
+        var seen = Set<String>(), ideas = [Self]()
+        for row in rows {
+            guard let name = row["name"]?.trimmingCharacters(in:.whitespacesAndNewlines),
+                  let purpose = row["purpose"]?.trimmingCharacters(in:.whitespacesAndNewlines),
+                  (1...60).contains(name.count), (1...100).contains(purpose.count),
+                  !(name + purpose).contains(where:{ $0.isNewline }),
+                  seen.insert(name.lowercased()).inserted else { return nil }
+            ideas.append(Self(name:name,purpose:purpose))
+        }
+        return ideas
+    }
+}
+
 struct CADChatHistory: Codable {
+    // nil allows a first offer. An empty list remembers “Keep together”.
+    var subsystemIdeas: [SubsystemIdea]?
+    var maySuggestSubsystems: Bool { designLink == nil && subsystemIdeas == nil }
+    func remainingIdeas(_ titles:Set<String>) -> [SubsystemIdea] {
+        guard designLink == nil else { return [] }
+        let taken = Set(titles.map { $0.lowercased() })
+        return (subsystemIdeas ?? []).filter { !taken.contains($0.name.lowercased()) }
+    }
     var designLink: DesignLink?
     var assemblyRecord: AssemblyRecord?
     var conversationMode: ConversationMode?
@@ -439,6 +465,12 @@ final class CADChatState: ObservableObject {
     }
 
     /// A check is a user-requested update. It never changes the CAD or answers an agent question.
+    func dismissSubsystems() {
+        guard !running, currentTopic == .design, let previous = history.subsystemIdeas else { return }
+        history.subsystemIdeas = []
+        if !persist() { history.subsystemIdeas = previous }
+    }
+
     func recordAssemblyCheck(_ plan: AssemblyPlan, report: AssemblyReport) throws {
         guard history.key == plan.owner, currentTopic == .design, !running, !noSelection else {
             throw ReviewError.invalid("Return to the design you checked.")
@@ -460,6 +492,9 @@ final class CADChatState: ObservableObject {
         }
         var child = CADChatHistory()
         child.designLink = DesignLink(kind:kind, project:history.project, branch:history.key.branch,run:run,focus:focus,parentTitle:history.displayName)
+        if kind == .subsystem {
+            child.designLink?.purpose = history.subsystemIdeas?.first { $0.name == title }?.purpose
+        }
         child.title = title
         child.conversationMode = history.mode
         child.isDraft = false
@@ -781,7 +816,10 @@ final class CADChatState: ObservableObject {
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         let origin = queuedTopic ?? topic
-        if placement == nil { context["discussion_topic"] = origin }
+        if placement == nil {
+            context["discussion_topic"] = origin
+            context["offer_subsystems"] = origin == "design" && history.maySuggestSubsystems
+        }
         if let goals=history.goalBrief, placement==nil {context["design_goals"]=goals.packet}
         // Dedicated review actions retain their scoped tools. Free chat is never
         // redirected into a questionnaire just because a brief was saved.
@@ -833,7 +871,8 @@ final class CADChatState: ObservableObject {
         }
         if let link = history.designLink {
             let focus = link.focus.map { " Focus on occurrence " + $0 + "." } ?? ""
-            let scope = link.kind.label + " · " + history.displayName + "." + focus
+            let purpose = link.purpose.map { " " + $0 } ?? ""
+            let scope = link.kind.label + " · " + history.displayName + "." + purpose + focus
             packet["brief"] = String((scope + " Work only in this independent design. Preserve interfaces with the parent. Parent context at creation:\n" + (history.brief ?? "")).prefix(3000))
         } else if let brief = history.brief { packet["brief"] = String(brief.prefix(3000)) }
         if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
@@ -1103,6 +1142,11 @@ final class CADChatState: ObservableObject {
 
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "subsystem_suggestions":
+            guard history.maySuggestSubsystems, turnTopic == "design",
+                  let ideas = SubsystemIdea.validated(message["suggestions"]) else { return }
+            history.subsystemIdeas = ideas
+            if !persist() { history.subsystemIdeas = nil }
         case "operating_choice_saved":
             guard let previous = message["previous"] as? Int,
                   let current = message["version"] as? Int,

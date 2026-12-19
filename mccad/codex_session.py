@@ -7,7 +7,7 @@ import os
 import signal
 from uuid import UUID
 
-from .chat_agent import LABELS, REVIEW_VIEWS, report_tool
+from .chat_agent import LABELS, REVIEW_VIEWS, SUBSYSTEM_GUIDANCE, report_tool
 from .chat_tools import turn_path
 from .packages import save
 
@@ -81,6 +81,7 @@ for an editable preview. Use a short metadata title. Link to a concept only when
 Only tool receipts establish CAD, checks and readiness. Be candid about limitations.
 """
     + REVIEW_VIEWS
+    + SUBSYSTEM_GUIDANCE
 )
 
 

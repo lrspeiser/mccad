@@ -128,7 +128,19 @@ class Canvas(Strict):
         return self
 
 
+class SubsystemSuggestion(Strict):
+    name: str = Field(min_length=1, max_length=60)
+    purpose: str = Field(min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def short_labels(self):
+        if any(not v.strip() or len(v.splitlines()) != 1 for v in (self.name, self.purpose)):
+            raise ValueError("Use one short line for each name and purpose")
+        return self
+
+
 class Context(Strict):
+    offer_subsystems: bool | None = Field(default=None, exclude_if=lambda value: value is None)
     discussion_topic: DiscussionTopic | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -783,6 +795,28 @@ def profile(path: Path):
         )
         write_pin(state)
         return {"remaining": [row["filename"] for row in state["attachments"]]}
+
+    if (
+        context.offer_subsystems is not False
+        and context.discussion_topic in {None, "design"}
+        and context.goal_task is None
+    ):
+
+        @server.tool()
+        def suggest_subsystems(
+            suggestions: Annotated[list[SubsystemSuggestion], Field(min_length=2, max_length=4)],
+        ) -> dict[str, object]:
+            """Offer optional subsystem chats for independent functions with distinct tests.
+            Give each a short name and a plain-language purpose. Creates no chats or CAD.
+            """
+            if len({idea.name.strip().casefold() for idea in suggestions}) != len(suggestions):
+                raise ValueError("Each subsystem needs a different name")
+            return {
+                "suggestions": [
+                    {"name": idea.name.strip(), "purpose": idea.purpose.strip()}
+                    for idea in suggestions
+                ]
+            }
 
     @server.tool()
     def clarify_design(
