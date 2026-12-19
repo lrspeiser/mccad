@@ -63,6 +63,11 @@ async def user_capture() -> Image:
 if text:
 
     @server.tool()
+    async def user_show() -> dict:
+        """Bring the pinned, idle Outpace design to the front when hidden by Stage Manager."""
+        return await controls("--show", expected)
+
+    @server.tool()
     async def user_send() -> dict:
         """Press Send once for the prompt and Design version fixed at startup."""
         global used

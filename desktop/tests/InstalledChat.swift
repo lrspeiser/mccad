@@ -60,6 +60,10 @@ if CommandLine.arguments.count == 1 {
     if let input = controls.inputs.first { report["empty"] = attribute(input,"AXNumberOfCharacters") as? Int == 0 }
     let data = try JSONSerialization.data(withJSONObject:report)
     FileHandle.standardOutput.write(data)
+} else if CommandLine.arguments[1] == "--show", CommandLine.arguments.count == 3 {
+    _ = controls.check("",CommandLine.arguments[2])
+    let raised = app.activate(options:[])
+    print(raised ? "{\"shown\":true}" : "{\"shown\":false}")
 } else {
     let expected = CommandLine.arguments[1]
     guard let text = String(data:FileHandle.standardInput.readDataToEndOfFile(),encoding:.utf8),

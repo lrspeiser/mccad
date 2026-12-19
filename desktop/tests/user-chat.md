@@ -127,7 +127,7 @@ For an explicitly requested test on the real installed app, compile
 and run as arguments. The test client has read-only `user_view` and
 `user_capture` tools. The latter requires screen recording access and captures
 the single Outpace window. To send one real chat, pass a UTF-8 file containing
-the intended message as the final argument and call `user_send`. This uses
+the intended message as the final argument and call `user_send`. With the same configuration, `user_show` brings the pinned idle design to the front. The helper uses
 Accessibility to type into an empty native composer and press the matching
 Design Send button. It can consume a model turn. A failure after typing can
 leave an unsent draft. Check the window and transcript before retrying. The

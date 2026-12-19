@@ -523,3 +523,62 @@ def test_all_topics_accept_native_canvas():
             }
         )
         assert context.canvas.panel == context.discussion_topic
+
+
+def test_explicit_checklist_recovery(tmp_path):
+    from mccad.desktop_chat import Prompt, route_checklist
+
+    turn = "e" * 32
+    path = tmp_path / turn
+    path.mkdir()
+    text = "Give me a test plan for fit without the clamp. Do I need any hardware?"
+    answer = (
+        "No hardware required. Test the fit.\n"
+        "1. Check the position of the sample.\n"
+        "2. Measure clearance at both ends.\n"
+        "3. Stop if the component rocks or slips."
+    )
+
+    def route(ask=text, reply=answer, topic="design", posted=False):
+        context = {"project": "fixture", "discussion_topic": topic, "viewed_run": "a" * 32}
+        (path / "context.json").write_text(json.dumps(context))
+        prompt = Prompt(action="prompt", turn=turn, text=ask, context=context)
+        events = []
+        asyncio.run(
+            route_checklist(
+                prompt, path, reply, posted, lambda kind, **kw: events.append((kind, kw))
+            )
+        )
+        return events
+
+    assert route() == [
+        (
+            "thread_post",
+            {
+                "project": "fixture",
+                "branch": "main",
+                "topic": "checks",
+                "turn": turn,
+                "text": answer,
+            },
+        )
+    ]
+    shopping = (
+        "Shopping list for a single fixture. Confirm the actual gauge first.\n"
+        "- 4 flat head screws, M5 x 20 mm\n- 4 locking nuts, M5\n- 4 washers, M5"
+    )
+    steps = (
+        "Assembly order for one fixture.\n1. Align the base with the mounting plate.\n"
+        "2. Insert the fasteners from above.\n3. Tighten in diagonal pairs."
+    )
+    assert route("Give me a shopping list", shopping)[0][1]["topic"] == "purchasing"
+    assert route("Give me assembly steps", steps)[0][1]["topic"] == "assembly"
+    assert not route("Give me a shopping list", "Nothing to buy. " + shopping)
+    assert not route("Give me assembly steps", "No assembly required. " + steps)
+    assert not route("No test plan yet")
+    assert not route("Give me a test plan inline")
+    assert not route("Do I need hardware?")
+    assert not route("Give me a test plan and assembly steps")
+    assert not route(reply="No test needed.")
+    assert not route(topic="checks")
+    assert not route(posted=True)
