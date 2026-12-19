@@ -176,7 +176,16 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
             path, request.turn, executable, workspace, model=request.model, session=True
         )
         emit("status", text=f"Starting {request.model or DEFAULT_MODEL} · Agent")
-        return await run_session(request, path, binary, env, config, workflow, emit)
+        from .quick_answer import eligible, first_answer
+
+        if not eligible(request):
+            return await run_session(request, path, binary, env, config, workflow, emit)
+        quick = asyncio.create_task(first_answer(request, path, binary, env.copy(), emit))
+        try:
+            return await run_session(request, path, binary, env, config, workflow, emit)
+        finally:
+            quick.cancel()
+            await asyncio.gather(quick, return_exceptions=True)
 
     history = json.dumps([message.model_dump() for message in request.history], ensure_ascii=False)
     prompt = (

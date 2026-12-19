@@ -22,12 +22,14 @@ struct Controls {
     var inputs = [AXUIElement]()
     var send = [AXUIElement]()
     var blocked = false
+    var queueing = false
     var topics = [String]()
     mutating func scan(_ node:AXUIElement, _ depth:Int) {
         guard depth < 40 else { return }
         let role = attribute(node,"AXRole") as? String ?? ""
         let id = attribute(node,"AXIdentifier") as? String ?? ""
-        if role == "AXSheet" || role == "AXDialog" || id == "cad-chat-queue" { blocked = true }
+        if role == "AXSheet" || role == "AXDialog" { blocked = true }
+        if id == "cad-chat-queue" { queueing = true }
         if id == "cad-chat-input", role == "AXTextArea" { inputs.append(node) }
         if role == "AXButton", id.hasPrefix("cad-chat-send/") { send.append(node) }
         if id.hasPrefix("panel-") || id.hasPrefix("open-thread-") { topics.append(id) }
@@ -37,7 +39,7 @@ struct Controls {
         for window in (attribute(root,"AXWindows") as? [AXUIElement]) ?? [] { scan(window,0) }
     }
     func check(_ value:String, _ expected:String) -> (AXUIElement,AXUIElement) {
-        guard !blocked, inputs.count == 1, send.count == 1,
+        guard !blocked, !queueing, inputs.count == 1, send.count == 1,
               attribute(send[0],"AXIdentifier") as? String == expected,
               attribute(inputs[0],"AXValue") as? String == value else {
             reject("The active design, composer or Send control changed. No message sent.")
@@ -49,7 +51,7 @@ struct Controls {
 let controls = Controls()
 if CommandLine.arguments.count == 1 {
     var report: [String:Any] = ["topics":controls.topics, "inputs":controls.inputs.count,
-                                "blocked":controls.blocked, "capture":CGPreflightScreenCaptureAccess()]
+                                "blocked":controls.blocked || controls.queueing, "queueing":controls.queueing, "capture":CGPreflightScreenCaptureAccess()]
     if CGPreflightScreenCaptureAccess(), controls.inputs.count == 1, !controls.blocked,
        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly,kCGNullWindowID) as? [[String:Any]] {
         let owned = windows.filter { ($0[kCGWindowOwnerPID as String] as? Int32) == app.processIdentifier &&
@@ -77,10 +79,11 @@ if CommandLine.arguments.count == 1 {
         Thread.sleep(forTimeInterval:0.15)
         let (_,send) = Controls().check(text,expected)
         if attribute(send,"AXEnabled") as? Bool == true {
+            let pressedAt = Date().timeIntervalSince1970
             guard AXUIElementPerformAction(send,"AXPress" as CFString) == .success else {
                 reject("Could not press Send. Inspect the composer.")
             }
-            print("{\"pressed\":true}")
+            print("{\"pressed\":true,\"pressedAt\":\(pressedAt)}")
             exit(0)
         }
     }

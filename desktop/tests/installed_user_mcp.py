@@ -24,6 +24,7 @@ text = Path(files[0]).read_text().strip() if files else ""
 # acknowledgement is invalid after the first submission or any other change.
 repeat_at = files[1] if len(files) == 2 else None
 used = False
+sent_window = None
 
 
 async def controls(*args, message=""):
@@ -54,6 +55,8 @@ async def user_capture() -> Image:
         raise ValueError(
             "Expected one visible Outpace window, an empty composer and capture access"
         )
+    if state.get("queueing") and state["window"] != sent_window:
+        raise ValueError("Only capture an in-progress turn started by this test client")
     with tempfile.TemporaryDirectory() as folder:
         png = Path(folder) / "view.png"
         proc = await asyncio.create_subprocess_exec(
@@ -74,7 +77,7 @@ if text:
     @server.tool()
     async def user_send() -> dict:
         """Press Send once for the prompt and Design version fixed at startup."""
-        global used
+        global used, sent_window
         if used:
             raise ValueError("This test prompt has already been attempted.")
         used = True
@@ -107,7 +110,10 @@ if text:
                 or view.get("viewport", {}).get("panel") not in (None, "design")
             ):
                 raise ValueError("Check the project, preview, active topic or previous prompt.")
-            return await controls(expected, message=text)
+            window = (await controls()).get("window")
+            receipt = await controls(expected, message=text)
+            sent_window = window
+            return receipt
 
 
 server.run(transport="stdio")

@@ -87,7 +87,7 @@ struct CADChatPane: View {
                         with:"Bambu Studio",options:.regularExpression)
                 }
                 var row = TranscriptEntry(id:entry.id,author:label + message.author + version,text:text,
-                                          mine:message.role == "user",update:message.isUpdate)
+                                          mine:message.role == "user",update:message.isUpdate && message.quickModel == nil)
                 if message.visual != nil { row.action = "Open illustration"; row.symbol = "photo" }
                 else if let receipt = message.manufacturing { row.export = receipt }
                 else if message.sketch != nil { row.action = "Open sketch"; row.symbol = "pencil.tip" }

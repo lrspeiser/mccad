@@ -4,6 +4,7 @@ import WebKit
 struct AgentControls: View {
     @ObservedObject var chat: CADChatState
     @AppStorage("outpaceAgentPersonalContext") private var personal = false
+    @AppStorage("outpaceQuickAnswers") private var quickAnswers = true
     @State private var settings = false
     private var agent:Bool {chat.history.mode == .agent}
     var body:some View {
@@ -30,6 +31,9 @@ struct AgentControls: View {
             Text("Agent continues a Codex thread for this design. It can research, calculate, draw interactive views and stage CAD through Outpace. You choose what to apply.")
             Text("Codex keeps its own history. Starting a new thread keeps your Outpace messages and design. Manage saved threads in Codex.")
             Text("Guided uses a fresh session for each request and walks through the design steps. You can switch back to Agent later.")
+            Toggle("Get quick answers with Luna", isOn: $quickAnswers)
+                .disabled(chat.running || !chat.history.queue.isEmpty)
+            Text("In Astra Agent chats, design questions can use an extra Codex request for an early suggestion. Luna sees a short text summary and has no tools.").foregroundStyle(.secondary)
             Toggle("Use my Codex memories and connections",isOn:$personal)
                 .disabled(chat.running || !chat.history.queue.isEmpty)
             Text("Applies on this Mac, subject to Codex settings. Connections may share information with other services. Changing this setting starts a new thread.").foregroundStyle(.secondary)

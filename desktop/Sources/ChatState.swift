@@ -18,14 +18,19 @@ struct CADChatMessage: Codable, Identifiable {
     var postedFrom: String?
     var postTurn: String?
     var progressUpdate: Bool?
+    var quickModel: String?
     var isUpdate: Bool { progressUpdate == true }
     // Progress belongs to the transcript, not the dialogue used to infer a decision.
     var isDialogue: Bool { !isUpdate && iteration == nil && intake == nil }
-    var author: String { role == "user" ? "You" : (isUpdate ? "Outpace · Update" : "Outpace") }
+    var author: String {
+        if role == "user" { return "You" }
+        if quickModel != nil { return "Luna · Quick take · Preliminary" }
+        return isUpdate ? "Outpace · Update" : "Outpace"
+    }
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -913,6 +918,11 @@ final class CADChatState: ObservableObject {
                                    "provider": provider.rawValue, "history": recent]
         if agent {
             packet["agent_mode"]=true
+            if newSketch == nil, UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {
+                let visible = history.options.first { $0.id == viewing }
+                let subject = [history.displayName, visible?.design_title, visible?.label].compactMap { $0 }
+                packet["quick_subject"] = String(subject.joined(separator: " · ").unicodeScalars.prefix(340))
+            }
             packet["continued_turn"]=history.agentLink != nil && history.agentLink == history.turn
             packet["agent_link"]=history.agentLink
             packet["personal_context"]=UserDefaults.standard.bool(forKey:"outpaceAgentPersonalContext")
@@ -1292,6 +1302,16 @@ final class CADChatState: ObservableObject {
                   let revision = message["revision"] as? String else { return }
             history.revision = revision
             history.isDraft = false
+            persist()
+        case "quick_answer":
+            guard running, !stopRequested, let turn = history.turn, message["turn"] as? String == turn,
+                  let model = message["model"] as? String, model == "gpt-6-luna",
+                  let text = message["text"] as? String, !text.isEmpty, text.count <= 360,
+                  let user = history.messages.lastIndex(where: { $0.role == "user" }),
+                  history.messages[user...].allSatisfy({ $0.role == "user" || ($0.isUpdate && $0.quickModel == nil) })
+            else { return }
+            history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun,
+                                                    topic: turnTopic, progressUpdate: true, quickModel: model))
             persist()
         case "agent_update":
             guard !stopRequested, let text = message["text"] as? String,

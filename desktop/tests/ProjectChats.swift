@@ -220,6 +220,13 @@ enum ProjectChatsCheck {
         precondition(restored.history.messages.filter(\.isDialogue).map(\.text) == ["Final answer"])
         precondition(restored.history.transcript ==
             "Outpace · Update\n\(first)\n\nOutpace · Update\n\(second)\n\nOutpace\nFinal answer")
+        let take = CADChatMessage(role:"assistant",text:"Try an unloaded fit first.",topic:"design",
+                                  progressUpdate:true,quickModel:"gpt-6-luna")
+        let recovered = try JSONDecoder().decode(CADChatMessage.self,from:JSONEncoder().encode(take))
+        precondition(recovered.quickModel == "gpt-6-luna" && !recovered.isDialogue)
+        precondition(recovered.author.contains("Preliminary"))
+        restored.receive(["event":"quick_answer", "text":take.text, "turn":"late", "model":"gpt-6-luna"])
+        precondition(restored.history.messages.last?.text == "Final answer")
         print("Verified full updates, separate reply, decisions, copied transcript and relaunch.")
         print("Project chats: legacy migration, separate drafts and branches, switch, and relaunch passed.")
     }

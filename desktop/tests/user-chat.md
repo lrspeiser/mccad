@@ -154,3 +154,22 @@ For an authorized rerun of an identical request, pass the SHA-256 hex digest
 of the current project_chat_read messages array after the prompt filename.
 Use json.dumps(messages, sort_keys=True) encoded in UTF-8. Any intervening
 change invalidates that rerun. The default still rejects duplicate prompts.
+
+### Timing the first useful reply
+
+Keep the installed test client connected from Send through capture. On an idle
+project with a preview open in Main design, ask a normal advice question using
+the default Astra Agent. Record the returned `pressedAt` time. While the draft
+is empty, use `user_capture` on that same window. Check the actual image for a
+recommendation. A spinner or a statement of intent does not count. Compare the
+image time with the new message's `recorded_at` via `project_chat_read`. The
+preliminary message has `quickModel` and `progressUpdate` and stays out of the
+decision history. Check the final reply and any topic post separately.
+
+Luna uses an additional, ephemeral Codex request for eligible questions. The
+conversation settings info popover has a switch to disable it. A slow, missing
+or inconclusive response leaves the normal Agent conversation in place. Stop
+should end both requests. Repeat with the switch off and check for no quick
+message. To intentionally repeat an existing question on an authorized project,
+pass the SHA-256 of Python's `json.dumps(messages, sort_keys=True).encode()` for
+the exact pre-test transcript after the message file argument.
