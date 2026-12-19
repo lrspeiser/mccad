@@ -10,6 +10,7 @@ struct TranscriptEntry: Equatable, Identifiable {
     var mine = false
     var update = false
     var literal = false
+    var export: ManufacturingReceipt?
     var action: String?
     var symbol = "arrow.up.right.square"
 
@@ -68,6 +69,15 @@ struct ChatTranscript: NSViewRepresentable {
 }
 
 private final class TranscriptScroll: NSScrollView {
+    override func reflectScrolledClipView(_ clipView:NSClipView) {
+        super.reflectScrolledClipView(clipView)
+        switch NSApp.currentEvent?.type {
+        case .scrollWheel, .leftMouseDragged, .keyDown:
+            (documentView as? TranscriptView)?.trackPosition()
+        default: break
+        }
+    }
+
     override func layout() {
         super.layout()
         (documentView as? TranscriptView)?.fit(to:contentSize)
@@ -82,6 +92,12 @@ private final class TranscriptScroll: NSScrollView {
     var openItem: ((String) -> Void)?
     var reuse: ((String) -> Void)?
     private var pendingScroll = false
+    private var followReplies = true
+    private var lastSize = CGSize.zero
+
+    func trackPosition() {
+        followReplies = visibleRect.maxY >= bounds.height - 40
+    }
 
     override func copy(_ sender: Any?) {
         let selection = selectedRange()
@@ -132,6 +148,39 @@ private final class TranscriptScroll: NSScrollView {
         openItem?(rows[sender.tag].id)
     }
 
+    @objc private func exportFile(_ sender:NSButton) {
+        guard rows.indices.contains(sender.tag), let receipt = rows[sender.tag].export,
+              let file = receipt.primary else { return }
+        let action: ManufacturingReceipt.Action = sender.identifier?.rawValue == "chat-open-bambu" ? .studio : .save
+        sender.isEnabled = false
+        Task { @MainActor in
+            defer { sender.isEnabled = true }
+            do {
+                _ = try await receipt.use(file,action:action)
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = "Couldn’t use " + file.filename
+                alert.informativeText = error.localizedDescription
+                if let window = sender.window { _ = await alert.beginSheetModal(for:window) }
+                else { alert.runModal() }
+            }
+        }
+    }
+
+    private func addFileControl(_ index:Int,_ title:String,_ id:String,more:Bool = false) {
+        let button = NSButton(title:title,target:self,action:more ? #selector(openRow(_:)) : #selector(exportFile(_:)))
+        button.tag = index
+        button.identifier = NSUserInterfaceItemIdentifier(id)
+        button.setAccessibilityIdentifier(id)
+        button.setAccessibilityLabel(title)
+        button.bezelStyle = .rounded
+        button.controlSize = .small
+        button.font = NSFont.systemFont(ofSize:12,weight:.medium)
+        if id == "chat-open-bambu" { button.bezelColor = NSColor(OutpacePalette.teal) }
+        controls.append(button)
+        addSubview(button)
+    }
+
     private func addControl(_ index:Int, title:String, symbol:String, action:Selector) {
         let button = NSButton(image:NSImage(systemSymbolName:symbol, accessibilityDescription:title) ?? NSImage(),
                               target:self,action:action)
@@ -151,7 +200,29 @@ private final class TranscriptScroll: NSScrollView {
         layoutManager.ensureLayout(for:textContainer)
         let height = max(size.height,ceil(layoutManager.usedRect(for:textContainer).maxY + 2 * textContainerInset.height + 18))
         if height != frame.height { setFrameSize(NSSize(width:size.width,height:height)) }
+        var fileX:CGFloat = 0
         for button in controls where offsets.indices.contains(button.tag) {
+            if rows[button.tag].export != nil && button.action != #selector(copyRow(_:)) {
+                let end = button.tag+1 < offsets.count ? offsets[button.tag+1] : textStorage?.length ?? 0
+                let last = layoutManager.glyphIndexForCharacter(at:end-1)
+                let line = layoutManager.lineFragmentRect(forGlyphAt:last,effectiveRange:nil)
+                if button.identifier?.rawValue == "chat-save-export" { fileX = textContainerOrigin.x }
+                let narrow = size.width < 372
+                if button.identifier?.rawValue == "chat-export-formats" {
+                    button.title = narrow ? "…" : "All files…"
+                    button.toolTip = "All files and formats"
+                }
+                let width: CGFloat
+                switch button.identifier?.rawValue {
+                case "chat-open-bambu": width = narrow ? 155 : 164
+                case "chat-save-export": width = narrow ? 88 : 97
+                default: width = narrow ? 32 : 86
+                }
+                if narrow && fileX == textContainerOrigin.x { fileX = 5 }
+                button.frame = NSRect(x:fileX,y:textContainerOrigin.y + line.midY - 13,width:width,height:26).integral
+                fileX += width + (narrow ? 0 : 3)
+                continue
+            }
             let glyph = layoutManager.glyphIndexForCharacter(at:offsets[button.tag])
             let line = layoutManager.lineFragmentRect(forGlyphAt:glyph, effectiveRange:nil)
             let baseline = line.minY + layoutManager.location(forGlyphAt:glyph).y
@@ -167,7 +238,11 @@ private final class TranscriptScroll: NSScrollView {
             }
             button.frame = CGRect(x:x,y:textContainerOrigin.y+top,width:24,height:24).integral
         }
-        if pendingScroll {
+        // A changing progress strip resizes the transcript even without a new
+        // message. Stay at the latest answer until the reader scrolls up.
+        let resize = lastSize != size
+        lastSize = size
+        if pendingScroll || (resize && followReplies && selectedRange().length == 0) {
             pendingScroll = false
             scroll(NSPoint(x:0,y:max(0,height-size.height)))
         }
@@ -177,7 +252,9 @@ private final class TranscriptScroll: NSScrollView {
         let switched = threadID != identity
         guard switched || rows != next, let storage = textStorage else { return }
         let selection = selectedRange()
-        let nearEnd = visibleRect.maxY >= bounds.height - 40
+        if switched || rows.last(where: { $0.mine })?.id != next.last(where: { $0.mine })?.id {
+            followReplies = true
+        }
         // Append or re-render just the streaming tail. Preserve existing selection
         // and the reader's position when replies arrive above an open composer.
         let prefix = switched ? 0 : zip(rows,next).prefix(while: { $0 == $1 }).count
@@ -207,14 +284,21 @@ private final class TranscriptScroll: NSScrollView {
             // The trailing separator belongs to this row, including on incremental updates.
             storage.append(NSAttributedString(string:"\n"))
             addControl(i,title:"Copy message",symbol:"doc.on.doc",action:#selector(copyRow(_:)))
-            if let title = row.action {
+            if let receipt = row.export, let primary = receipt.primary {
+                let bar = NSMutableParagraphStyle()
+                bar.minimumLineHeight = 34
+                storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
+                addFileControl(i,"Save " + primary.ext.uppercased() + "…","chat-save-export")
+                if receipt.printFile != nil { addFileControl(i,"Open in Bambu Studio","chat-open-bambu") }
+                addFileControl(i,"All files…","chat-export-formats",more:true)
+            } else if let title = row.action {
                 addControl(i,title:title,symbol:row.symbol,action:#selector(openRow(_:)))
             }
         }
         storage.endEditing()
         if !switched && NSMaxRange(selection) <= storage.length { setSelectedRange(selection) }
         else { setSelectedRange(NSRange(location:0,length:0)) }
-        pendingScroll = switched || (nearEnd && selection.length == 0)
+        pendingScroll = switched || (followReplies && selection.length == 0)
         enclosingScrollView?.needsLayout = true
     }
 
@@ -227,6 +311,16 @@ private final class TranscriptScroll: NSScrollView {
             .font:NSFont.systemFont(ofSize:14), .paragraphStyle:paragraph,
             .foregroundColor:row.update ? NSColor.secondaryLabelColor : NSColor.labelColor
         ]
+        if row.export != nil {
+            let file = NSMutableAttributedString(string:row.text,attributes:base)
+            let first = (row.text as NSString).range(of:"\n")
+            if first.location != NSNotFound {
+                file.addAttributes([.font:NSFont.systemFont(ofSize:14,weight:.semibold),
+                                    .foregroundColor:NSColor(OutpacePalette.teal)],
+                                   range:NSRange(location:0,length:first.location))
+            }
+            return file
+        }
         if row.mine || row.literal { return NSAttributedString(string:row.text,attributes:base) }
         for block in ChatMarkdown.blocks(row.text) {
             if result.length > 0 { result.append(NSAttributedString(string:"\n",attributes:base)) }

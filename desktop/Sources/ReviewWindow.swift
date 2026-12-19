@@ -79,13 +79,15 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published private(set) var panel: WorkspacePanel?
     @Published private(set) var details = false
     @Published var inspectingSTEP = false
-    @Published var allMessages = false
+    enum ChatView { case topic, all, files }
+    @Published var chatView: ChatView = .topic
+    var allMessages: Bool { chatView != .topic }
     @Published var versionOnly = false
     @Published var guideOpen = true
     func navigate(_ destination: WorkspacePanel?, details: Bool = false) {
         // Hide the drawing overlay, but keep its pad when returning to this run.
         if drawingMode { drawingMode = false }
-        allMessages = false
+        chatView = .topic
         if destination != panel { versionOnly = false }
         if destination == .make { guideOpen = true }
         if page == .design, let chat = sketchChat {
@@ -106,8 +108,14 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published var unread: [String: Int] = [:]
     @Published var visibleChanges: [String] = []
     private var inbox = PanelInbox()
+    @Published private(set) var topicUpdates: [TopicUpdate] = []
+    func updates(for key:CADProjectKey) -> [WorkflowActivityRow] {
+        guard inbox.scope == key.project + "/" + key.branch else { return [] }
+        return topicUpdates.map(\.activity)
+    }
     func receiveChanges(_ feed: PanelFeed) {
         inbox.receive(feed, root: AppPaths.workspace.appendingPathComponent("desktop/panel-activity"))
+        if topicUpdates != inbox.updates { topicUpdates = inbox.updates }
         if unread != inbox.counts { unread = inbox.counts }
         if visibleChanges != inbox.highlights { visibleChanges = inbox.highlights }
     }
@@ -255,7 +263,8 @@ struct ReviewWindow: View {
     }
 
     private var changeFeed: PanelFeed? {
-        var feed = PanelFeed(scope: selectedFile, panel: workspace.panel?.id ?? (chatWorkspace ? chat.topic : nil))
+        let reading = workspace.panel?.id ?? (chatWorkspace ? chat.topic : nil)
+        var feed = PanelFeed(scope:selectedFile,panel:workspace.chatView == .files ? nil : reading)
         if workspace.page == .assembly {
             guard workspace.openingTitle == nil, let info = workspace.inspection else { return nil }
             feed.assembly(info, workspace: workspace)
@@ -268,10 +277,10 @@ struct ReviewWindow: View {
                         checks: engineering.review?.run == run ? engineering.review : nil)
             if !chat.running, let turn = chat.history.turn, let message = chat.history.messages.last,
                message.role == "assistant", message.topic != nil {
-                feed.add(.topic(message.topic), "reply-" + turn, "New reply")
+                feed.add(.topic(message.topic), "reply-" + turn, "New reply", inChat:true)
             }
             if let run, state.motion != nil || state.structural != nil || state.thermal != nil {
-                feed.add(.simulate, run, "Simulation results available in Checks")
+                feed.add(.simulate, run, "Simulation results available in Test results", run:run)
             }
         }
         return feed
@@ -690,6 +699,11 @@ struct ReviewWindow: View {
         }
     }
 
+    private var conversationActivity: [WorkflowActivityRow] {
+        let events = workflow.key == chat.history.key ? (workflow.document.activity ?? []) : []
+        return events + workspace.updates(for:chat.history.key)
+    }
+
     private var designContent:some View {
         VStack(spacing:0) {
             HStack(spacing: 0) {
@@ -711,7 +725,7 @@ struct ReviewWindow: View {
                                     } else {openDesign(run)}
                                 },
                                 engineering: engineering, openProjectSection: openProjectSection,
-                                activity: workflow.document.activity ?? [],
+                                activity: conversationActivity,
                                 workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
@@ -1454,7 +1468,7 @@ struct ReviewWindow: View {
                 .help(currentTitle + "\n" + fileDetail).accessibilityIdentifier("active-file")
                 .padding(.horizontal,15).padding(.bottom,6)
             ScrollView {
-                WorkspaceRail(workspace:workspace,chat:chat,panels:panels,threaded:chatWorkspace,
+                WorkspaceRail(workspace:workspace,chat:chat,panels:panels,threaded:chatWorkspace,activity:conversationActivity,
                     canChange:canChangeDesign && chat.history.queue.isEmpty && !workspace.drawingMode &&
                         !state.delta.contains(where:{$0 != 0}),open:{ key in
                         if let project = projects.first(where:{ $0.id == key }) { select(project) }
@@ -1784,7 +1798,7 @@ struct ReviewWindow: View {
             case .files:
                 if let run = guideItem?.id {
                     ScrollView {
-                        SelectedPartFiles(project:chat.history.key,run:run,selection:key,blocked:guideBlock) { prompt in
+                        SelectedPartFiles(project:chat.history.key,run:run,selection:key,blocked:guideBlock,saveExport:chat.saveExport) { prompt in
                             if guideBlock == nil && state.active?.id == run { generate(.revise,prompt) }
                         }
                     }
@@ -1858,14 +1872,15 @@ struct ReviewWindow: View {
         let versions = chatVersions
         return ChatWorkspace(returnToCurrent:{ showChatProject(); workspace.navigate(.design) },
             versions:versions,current:Set(versions.filter(isCurrent).map(\.id)),canSwitch:canSwitchVersion,
-            switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly)
+            switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly,
+            filesOnly:workspace.chatView == .files)
     }
 
     @ViewBuilder private var guideContent: some View {
         if let item = guideItem {
             BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
                 version:workflow.document.version,busy:chat.running,blocked:guideBlock,selection:state.part,
-                adapt:{ prompt in
+                saveExport:chat.saveExport,adapt:{ prompt in
                     guard guideBlock == nil, state.active?.id == item.id else { return }
                     generate(.revise,prompt)
                 },start:startGuide,exports:{openProjectSection(.release)},displayStep:{ selection in

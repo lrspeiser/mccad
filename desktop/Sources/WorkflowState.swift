@@ -101,6 +101,11 @@ struct WorkflowActivityRow: Decodable, Identifiable {
     let run: String?
     var recorded_at: Double? = nil
 
+    var panel: String? = nil
+    var topic: WorkspacePanel {
+        if let panel { return .topic(panel) }
+        return WorkspacePanel.threads.first { $0.workflow != nil && $0.workflow == destination } ?? .design
+    }
     var destination: WorkflowTab? { section.flatMap(WorkflowTab.init(panel:)) }
 }
 

@@ -291,6 +291,11 @@ import CryptoKit
                     result["copyPoint"] = [p.x,host.isFlipped ? p.y : host.bounds.height-p.y]
                 }
                 result["transcriptCount"]=view.rows.count
+                result["transcriptEndGap"]=Int(view.bounds.maxY - view.visibleRect.maxY)
+                result["fileActions"]=view.subviews.compactMap { button -> String? in
+                    let id = button.accessibilityIdentifier()
+                    return id.hasPrefix("chat-") ? id : nil
+                }
                 result["copyCount"]=view.subviews.filter{$0.accessibilityIdentifier()=="copy-message"}.count
             }
             if let copied = OutpaceClipboard.board.string(forType:.string) {
@@ -298,6 +303,8 @@ import CryptoKit
                 result["clipboardBytes"]=copied.utf8.count
             }
             result["allMessages"]=workspace.allMessages
+            result["filesOnly"]=workspace.chatView == .files
+            result["exports"]=chat.history.messages.compactMap(\.manufacturing).count
             result["selectedPart"]=workspace.sketchReview?.part
             result["versions"]=ChatWorkspace.versions(workspace.sketchReview?.options ?? [], key:chat.history.key).count
             result["topic"]=chat.topic

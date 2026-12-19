@@ -2,8 +2,8 @@ import SwiftUI
 import CryptoKit
 import UniformTypeIdentifiers
 
-struct ManufacturingReceipt: Codable {
-    struct File: Codable, Identifiable {
+struct ManufacturingReceipt: Codable, Equatable {
+    struct File: Codable, Equatable, Identifiable {
         let filename, sha256: String
         let bytes: Int
         var id: String { filename }
@@ -32,6 +32,73 @@ struct ManufacturingReceipt: Codable {
         }
         return url
     }
+
+    var printFile: File? {
+        process == "print" ? files.first { $0.ext == "3mf" } : nil
+    }
+    var primary: File? { printFile ?? files.first { $0.ext == "zip" } ?? files.first }
+    var chatLabel: String {
+        guard let file = primary else { return label }
+        let detail = printFile == nil ? ManufacturingChooser.title(process) : "Unsliced 3MF"
+        return file.filename + "\n" + label + " · " + detail
+    }
+
+    enum Action { case save, studio, show, openWith }
+
+    @MainActor static func studioURL() throws -> URL {
+        let id = "com.bambulab.bambu-studio"
+        let standard = URL(fileURLWithPath:"/Applications/BambuStudio.app",isDirectory:true)
+        if Bundle(url:standard)?.bundleIdentifier == id { return standard }
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier:id),
+              Bundle(url:app)?.bundleIdentifier == id else {
+            throw ReviewError.invalid("Bambu Studio isn’t installed. Save the 3MF to open in a slicer.")
+        }
+        return app
+    }
+
+    /// Only a checked export from this receipt can be handed to another app.
+    @MainActor func use(_ file: File, action: Action) async throws -> URL? {
+        guard files.contains(file) else { throw ReviewError.invalid("Unknown export.") }
+        let url = try await Task.detached { try self.checkedURL(file) }.value
+        switch action {
+        case .show: NSWorkspace.shared.activateFileViewerSelecting([url])
+        case .studio:
+            guard file == printFile else { throw ReviewError.invalid("Choose a 3MF print file.") }
+            try await Self.openStudio(url)
+        case .openWith:
+            let panel = NSOpenPanel()
+            panel.allowedContentTypes = [.applicationBundle]
+            panel.directoryURL = URL(fileURLWithPath:"/Applications")
+            panel.prompt = "Open with"
+            panel.message = "Choose an app for " + file.filename
+            guard panel.runModal() == .OK, let app = panel.url else {return nil}
+            let verified = try await Task.detached { try self.checkedURL(file) }.value
+            _ = try await NSWorkspace.shared.open([verified],withApplicationAt:app,configuration:.init())
+        case .save:
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = file.filename
+            panel.directoryURL = FileManager.default.urls(for:.downloadsDirectory,in:.userDomainMask).first
+            panel.prompt = "Save"
+            guard panel.runModal() == .OK, let dest = panel.url else {return nil}
+            try await Task.detached {
+                let bytes = try Data(contentsOf:self.checkedURL(file))
+                guard SHA256.hash(data:bytes).map({String(format:"%02x",$0)}).joined() == file.sha256 else {
+                    throw ReviewError.invalid("The file changed. Generate it again.")
+                }
+                try bytes.write(to:dest,options:.atomic)
+            }.value
+            return dest
+        }
+        return nil
+    }
+
+    @MainActor static func openStudio(_ url:URL) async throws {
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        // Keep existing editing sessions and unsaved plates intact.
+        config.createsNewApplicationInstance = true
+        _ = try await NSWorkspace.shared.open([url],withApplicationAt:try studioURL(),configuration:config)
+    }
 }
 
 struct ManufacturingFiles: View {
@@ -40,59 +107,49 @@ struct ManufacturingFiles: View {
     @State private var saved: URL?
     @State private var checking = false
 
-    private func use(_ file: ManufacturingReceipt.File, action: String) {
+    private func use(_ file: ManufacturingReceipt.File, action: ManufacturingReceipt.Action) {
         checking = true
         error = nil
         Task { @MainActor in
             defer { checking = false }
             do {
-                let url = try await Task.detached { [receipt] in try receipt.checkedURL(file) }.value
-                if action == "show" {
-                    NSWorkspace.shared.activateFileViewerSelecting([url])
-                } else if action == "open" {
-                    let panel = NSOpenPanel()
-                    panel.allowedContentTypes = [.applicationBundle]
-                    panel.directoryURL = URL(fileURLWithPath:"/Applications")
-                    panel.prompt = "Open with"
-                    panel.message = "Choose an app for " + file.filename
-                    guard panel.runModal() == .OK, let app = panel.url else {return}
-                    _ = try await NSWorkspace.shared.open([try receipt.checkedURL(file)],withApplicationAt:app,configuration:.init())
-                } else {
-                    let panel = NSSavePanel()
-                    panel.nameFieldStringValue = file.filename
-                    panel.prompt = "Save"
-                    guard panel.runModal() == .OK, let dest = panel.url else {return}
-                    let bytes = try Data(contentsOf:url)
-                    guard SHA256.hash(data:bytes).map({String(format:"%02x",$0)}).joined() == file.sha256 else {
-                        throw ReviewError.invalid("The file changed. Generate it again.")
-                    }
-                    try bytes.write(to:dest,options:.atomic)
-                    saved = dest
-                }
+                if let destination = try await receipt.use(file,action:action) { saved = destination }
             } catch { self.error = error.localizedDescription }
         }
+    }
+
+    @ViewBuilder private func printActions(_ file:ManufacturingReceipt.File) -> some View {
+        Button("Open in Bambu Studio") { use(file,action:.studio) }.buttonStyle(.borderedProminent)
+        Button("Save 3MF…") { use(file,action:.save) }
     }
 
     var body: some View {
         VStack(alignment:.leading,spacing:7) {
             Text(receipt.label + " · " + ManufacturingChooser.title(receipt.process))
                 .font(.callout.bold()).fixedSize(horizontal:false,vertical:true)
+            if let printFile = receipt.printFile {
+                Text(printFile.filename).font(.callout).textSelection(.enabled)
+                ViewThatFits(in:.horizontal) {
+                    HStack { printActions(printFile) }
+                    VStack(alignment:.leading) { printActions(printFile) }
+                }.controlSize(.small).disabled(checking)
+            }
             HStack {
                 Menu {
-                    ForEach(receipt.files) { f in Button(f.title) { use(f,action:"save") } }
+                    ForEach(receipt.files) { f in Button(f.title) { use(f,action:.save) } }
                 } label: { Label("Save…",systemImage:"arrow.down.to.line") }
                 Menu {
-                    ForEach(receipt.files.filter{$0.ext != "zip"}) { f in Button(f.title) { use(f,action:"open") } }
+                    ForEach(receipt.files.filter{$0.ext != "zip"}) { f in Button(f.title) { use(f,action:.openWith) } }
                 } label: { Label("Open with…",systemImage:"arrow.up.right.square") }
                 if let first = receipt.files.first {
-                    Button { use(first,action:"show") } label: { Image(systemName:"folder") }.help("Show all files in Finder")
+                    Button { use(first,action:.show) } label: { Image(systemName:"folder") }.help("Show all files in Finder")
                 }
             }.disabled(checking).controlSize(.small)
             Text(receipt.files.map(\.title).joined(separator:"  ·  ")).font(.caption).foregroundStyle(OutpacePalette.teal)
             Text(receipt.warning).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             if let saved { Button("Show " + saved.lastPathComponent) { NSWorkspace.shared.activateFileViewerSelecting([saved]) }.buttonStyle(.link) }
             if let error { Text(error).font(.caption).foregroundStyle(.orange) }
-        }.padding(10).background(OutpacePalette.teal.opacity(0.07),in:RoundedRectangle(cornerRadius:9))
+        }.padding(10).background(OutpacePalette.surface,in:RoundedRectangle(cornerRadius:9))
     }
 }
 
@@ -102,6 +159,7 @@ struct ManufacturingChooser: View {
     let selection: String?
     let step: BuildGuideReport.Step?
     let blocked: String?
+    let saveExport: (ManufacturingReceipt, CADProjectKey) throws -> Void
     let adapt: (String) -> Void
     var lockSelection = false
     @State private var chosen: String?
@@ -174,6 +232,7 @@ struct ManufacturingChooser: View {
                 try Task.checkCancellation()
                 guard result.revision == report.revision else { throw ReviewError.invalid("Reload this version.") }
                 receipt = result
+                try saveExport(result,project)
             } catch { if !Task.isCancelled { failure = error.localizedDescription } }
         }
     }
@@ -240,6 +299,7 @@ struct SelectedPartFiles: View {
     let project: CADProjectKey
     let run, selection: String
     let blocked: String?
+    let saveExport: (ManufacturingReceipt, CADProjectKey) throws -> Void
     let adapt: (String) -> Void
     @State private var report: BuildGuideReport?
     @State private var error: String?
@@ -250,7 +310,7 @@ struct SelectedPartFiles: View {
                 let matches = report.items.filter { $0.id.hasPrefix("part:") && $0.occurrences.contains(selection) }
                 if matches.count == 1 {
                     ManufacturingChooser(project:project,report:report,selection:selection,step:nil,
-                                         blocked:blocked,adapt:adapt,lockSelection:true)
+                                         blocked:blocked,saveExport:saveExport,adapt:adapt,lockSelection:true)
                 } else { Text("No unique manufacturing part matches this selection.") }
             } else if let error { Text(error).foregroundStyle(.orange) }
             else { ProgressView("Looking up part…") }

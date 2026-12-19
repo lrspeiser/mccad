@@ -54,6 +54,20 @@ extension WorkspacePanel {
         threads.first { $0.id == id } ?? .design
     }
 
+    // Read status is deliberately independent of membership and recency.
+    static func recent(messages:[CADChatMessage],activity:[WorkflowActivityRow]) -> [WorkspacePanel] {
+        var latest = [WorkspacePanel:TimeInterval]()
+        for message in messages {
+            let panel = topic(message.topicID)
+            latest[panel] = max(latest[panel] ?? 0,message.recorded_at ?? 0)
+        }
+        for event in activity {
+            latest[event.topic] = max(latest[event.topic] ?? 0,event.recorded_at ?? 0)
+        }
+        return threads.dropFirst().filter { latest[$0] != nil }
+            .sorted { (latest[$0] ?? 0) > (latest[$1] ?? 0) }
+    }
+
     var threadTitle: String { self == .simulate ? "Simulation" : self == .checks ? "Test results" : rawValue }
 
     var toolTitle: String {
@@ -91,6 +105,7 @@ struct WorkspaceRail: View {
     @ObservedObject var chat: CADChatState
     let panels: [WorkspacePanel]
     let threaded: Bool
+    let activity: [WorkflowActivityRow]
 
     let canChange: Bool
     let open: (CADProjectKey) -> Void
@@ -142,21 +157,41 @@ struct WorkspaceRail: View {
         .onChange(of:chat.history.key) { _,_ in more = false }
     }
 
+    private var shownTopics: [WorkspacePanel] {
+        // The expanded directory has stable positions for finding unused tools.
+        if more { return Array(WorkspacePanel.threads.dropFirst()) }
+        let recent = WorkspacePanel.recent(messages:chat.history.messages,activity:activity)
+        let extra = WorkspacePanel.threads.dropFirst().filter { item in
+            !recent.contains(item) && (item == chat.currentTopic || chat.hasDraft(in:item) ||
+                (chat.running && chat.turnTopic == item.id) || (workspace.unread[item.id] ?? 0) > 0)
+        }
+        return recent + extra
+    }
+
+    private func filter(_ mode:OutpaceWorkspace.ChatView, _ title:String, _ icon:String, _ id:String) -> some View {
+        let selected = workspace.chatView == mode
+        return Button {
+            if workspace.panel == .files || workspace.details { workspace.navigate(chat.currentTopic) }
+            workspace.chatView = mode
+            workspace.versionOnly = false
+        } label: {
+            Label(title,systemImage:icon)
+                .font(.system(size:13,weight:selected ? .semibold : .regular))
+                .foregroundStyle(selected ? OutpacePalette.teal : Color.secondary)
+                .padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:34,alignment:.leading)
+                .background { highlight(selected) }.contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier(id)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     private var discussions: some View {
         VStack(alignment:.leading,spacing:3) {
-            Button {
-                if workspace.panel == .files { workspace.navigate(chat.currentTopic) }
-                workspace.allMessages = true
-                workspace.versionOnly = false
-            } label: {
-                Label("All messages",systemImage:"bubble.left.and.bubble.right")
-                    .font(.system(size:13,weight:workspace.allMessages ? .semibold : .regular))
-                    .foregroundStyle(workspace.allMessages ? OutpacePalette.teal : Color.secondary)
-                    .padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:34,alignment:.leading)
-                    .background { highlight(workspace.allMessages) }.contentShape(Rectangle())
-            }.buttonStyle(.plain).accessibilityIdentifier("all-messages")
+            filter(.all,"All messages","bubble.left.and.bubble.right","all-messages")
                 .help("Read or copy every topic in this design")
-                .accessibilityAddTraits(workspace.allMessages ? .isSelected : [])
+            if chat.history.messages.contains(where:{ $0.manufacturing != nil }) {
+                filter(.files,"Generated files","arrow.down.doc","generated-files")
+                    .help("Prints and manufacturing files from every version of this design")
+            }
             Button {
                 more.toggle()
             } label: {
@@ -164,12 +199,7 @@ struct WorkspaceRail: View {
                     .font(.callout).padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:28,alignment:.leading)
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityIdentifier("more-topics")
-            ForEach(WorkspacePanel.threads.dropFirst().filter { item in
-                more || item == chat.currentTopic || chat.hasDraft(in:item) ||
-                    (chat.running && chat.turnTopic == item.id) ||
-                    chat.history.messages.contains { $0.topicID == item.id } ||
-                    (workspace.unread[item.id] ?? 0) > 0
-            }) { item in row(item) }
+            ForEach(shownTopics) { item in row(item) }
         }
     }
 

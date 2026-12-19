@@ -465,6 +465,19 @@ final class CADChatState: ObservableObject {
     }
 
     /// A check is a user-requested update. It never changes the CAD or answers an agent question.
+    func saveExport(_ receipt: ManufacturingReceipt, for key:CADProjectKey) throws {
+        guard history.key == key, !noSelection, !receipt.files.isEmpty else {
+            throw ReviewError.invalid("Return to the original project to save these files.")
+        }
+        if history.messages.contains(where:{ $0.manufacturing?.folder == receipt.folder }) { return }
+        history.messages.append(CADChatMessage(role:"assistant",text:receipt.label + " · " + receipt.process + " files",
+            manufacturing:receipt,cadRun:receipt.run,topic:"make"))
+        if !persist() {
+            history.messages.removeLast()
+            throw ReviewError.invalid("Couldn’t save the files in chat. Save a copy here.")
+        }
+    }
+
     func dismissSubsystems() {
         guard !running, currentTopic == .design, let previous = history.subsystemIdeas else { return }
         history.subsystemIdeas = []

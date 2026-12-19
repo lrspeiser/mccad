@@ -29,6 +29,7 @@ struct CADChatPane: View {
     @State private var settings = false
     @State private var attachment: CADChatMessage?
     @State private var copied = false
+    private var filesOnly: Bool { tools?.filesOnly == true }
     private var fullThread: Bool { tools?.allMessages == true }
     private var here: Bool { placementMode || chat.turnTopic == chat.topic }
     private var showDecision: Bool { !reviewingHistory && chat.intakeTask == nil && (here || fullThread) }
@@ -40,13 +41,13 @@ struct CADChatPane: View {
     }
 
     private var thread: [ChatEntry] {
+        if filesOnly { return ChatEntry.thread(chat.history.messages.filter { $0.manufacturing != nil },[]) }
         if placementMode || fullThread { return ChatEntry.thread(chat.history.messages, activity) }
         let version = tools?.versionOnly == true ? scope : nil
         return ChatEntry.thread(chat.history.messages.filter {
             $0.topicID == chat.topic && (version == nil || $0.cadRun == version)
         }, activity.filter { row in
-            let destination = WorkspacePanel.threads.first { $0.workflow != nil && $0.workflow == row.destination }
-            return (destination ?? .design) == chat.currentTopic && (version == nil || row.run == version)
+            row.topic == chat.currentTopic && (version == nil || row.run == version)
         })
     }
 
@@ -73,29 +74,40 @@ struct CADChatPane: View {
                 let source = WorkspacePanel.topic(message.topicID)
                 let label = fullThread ? source.threadTitle + "  ·  " : ""
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
-                let text = message.text == CADChatHistory.previousGoalCommand && chat.history.goalBrief != nil
+                var text = message.text == CADChatHistory.previousGoalCommand && chat.history.goalBrief != nil
                     ? "Compare design options using the saved goals." : message.text
+                if let receipt = message.manufacturing { text = receipt.chatLabel }
+                else if message.role == "assistant", text.localizedCaseInsensitiveContains(".3mf"),
+                        chat.history.messages.contains(where:{ $0.cadRun == message.cadRun && $0.manufacturing?.printFile != nil }) {
+                    // A legacy download hint links to the slicer source code. Keep the
+                    // wording but leave the local file controls as the actionable target.
+                    text = text.replacingOccurrences(of:#"(?i)\[Bambu Studio\]\(https?://github\.com/bambulab/BambuStudio/?\)"#,
+                        with:"Bambu Studio",options:.regularExpression)
+                }
                 var row = TranscriptEntry(id:entry.id,author:label + message.author + version,text:text,
                                           mine:message.role == "user",update:message.isUpdate)
                 if message.visual != nil { row.action = "Open illustration"; row.symbol = "photo" }
-                else if message.manufacturing != nil { row.action = "Open files"; row.symbol = "folder" }
+                else if let receipt = message.manufacturing { row.export = receipt }
                 else if message.sketch != nil { row.action = "Open sketch"; row.symbol = "pencil.tip" }
                 else if message.iteration != nil { row.action = "View checkpoint"; row.symbol = "cube" }
                 return row
             case .activity(let event):
-                let owner = event.kind == "request" ? "External request" : "Outpace agent"
-                let label = fullThread ? (event.destination?.rawValue ?? "Design") + "  ·  " : ""
-                return TranscriptEntry(id:entry.id,author:label + owner,text:event.text,
-                                       action:event.run == nil ? nil : "Open result")
+                let update = event.kind == "update"
+                let owner = update ? "Outpace · Update" : event.kind == "request" ? "External request" : "Outpace agent"
+                let label = fullThread ? event.topic.threadTitle + "  ·  " : ""
+                let available = !update || tools?.versions.contains(where:{ $0.id == event.run }) == true
+                let version = update ? versionTag(event.run).map { "  ·  " + $0 } ?? "" : ""
+                return TranscriptEntry(id:entry.id,author:label + owner + version,text:event.text,update:update,literal:update,
+                                       action:event.run == nil || !available ? nil : "Open result")
             }
         }
-        if showDecision, let question = chat.history.questionText {
+        if !filesOnly, showDecision, let question = chat.history.questionText {
             result.append(TranscriptEntry(id:"decision",author:"Outpace",text:question))
         }
-        if (here || fullThread), chat.running, let run = chat.progress.activity, !run.steps.isEmpty {
+        if !filesOnly, (here || fullThread), chat.running, let run = chat.progress.activity, !run.steps.isEmpty {
             result.append(run.transcript)
         }
-        if here, let error = chat.error {
+        if !filesOnly, here, let error = chat.error {
             result.append(TranscriptEntry(id:"error",author:"Error",text:error))
         }
         return result
@@ -212,13 +224,13 @@ struct CADChatPane: View {
         let rows = transcript
         let messages = rows.filter { $0.id != "live-activity" }
         let designName = chat.history.designLink == nil ? "Main design" : chat.history.displayName
-        let title = fullThread ? "All messages" : placementMode ? "STEP chat" :
+        let title = filesOnly ? "Generated files" : fullThread ? "All messages" : placementMode ? "STEP chat" :
             chat.currentTopic == .design ? designName : chat.currentTopic.threadTitle
-        let scopeID = fullThread ? "all" : chat.topic + (tools?.versionOnly == true ? (scope ?? "") : "")
+        let scopeID = filesOnly ? "generated-files" : fullThread ? "all" : chat.topic + (tools?.versionOnly == true ? (scope ?? "") : "")
         let identity = chat.history.project + "/" + chat.history.key.branch + "/" + scopeID
         return VStack(alignment:.leading,spacing:0) {
             HStack(spacing:8) {
-                Image(systemName:fullThread ? "bubble.left.and.bubble.right" : chat.currentTopic.icon)
+                Image(systemName:filesOnly ? "arrow.down.doc" : fullThread ? "bubble.left.and.bubble.right" : chat.currentTopic.icon)
                     .foregroundStyle(OutpacePalette.teal)
                 Text(title).font(.headline).lineLimit(1).help(title)
                 Text("\(messages.count)").foregroundStyle(.secondary).font(.callout.monospacedDigit())

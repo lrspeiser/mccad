@@ -8,11 +8,15 @@ struct PanelFeed: Equatable {
     var events: [Event] = []
     struct Event: Equatable {
         let panel, id, label: String
+        let run: String?
+        let inChat: Bool
     }
 
-    mutating func add(_ destination: WorkspacePanel, _ identity: String, _ message: String) {
+    mutating func add(_ destination: WorkspacePanel, _ identity: String, _ message: String,
+                      run: String? = nil, inChat: Bool = false) {
         let id = destination.id + "/" + identity
-        events.append(Event(panel: destination.id, id: id, label: String(message.prefix(160))))
+        events.append(Event(panel: destination.id, id: id, label: String(message.prefix(160)),
+                            run:run,inChat:inChat))
     }
 
     mutating func native(_ key: CADProjectKey, history: CADChatHistory, document: WorkflowDocument,
@@ -23,10 +27,10 @@ struct PanelFeed: Equatable {
         for file in document.attachments { add(.environment, file.id, "Reference added · " + file.filename) }
         for row in document.activity ?? [] where row.kind == "agent" {
             if let tab = row.destination, let panel = WorkspacePanel.allCases.first(where: { $0.workflow == tab }) {
-                add(panel, row.id, row.text)
+                add(panel, row.id, row.text, inChat:true)
             }
         }
-        for option in history.options { add(.options, option.id, option.label) }
+        for option in history.options { add(.options, option.id, option.label, run:option.id) }
         for study in history.flowStudies ?? [] { add(.options, study.id, "New design study") }
         if let revision = history.revision {
             add(.history, revision, "Saved revision " + revision.prefix(8))
@@ -34,25 +38,27 @@ struct PanelFeed: Equatable {
         }
         for item in items where item.projectID == key.project && item.branch == key.branch && !item.iteration && !item.sample {
             if let tab = item.validationTab, let panel = WorkspacePanel.allCases.first(where: { $0.workflow == tab }) {
-                add(panel, item.id, item.subtitle)
+                add(panel, item.id, item.subtitle, run:item.id)
             }
             if item.step != nil || item.drawing != nil {
-                add(.make, item.id, (item.drawing == nil ? "STEP available · " : "Drawing available · ") + item.title)
+                add(.make, item.id, (item.drawing == nil ? "STEP available · " : "Drawing available · ") + item.title, run:item.id)
             }
         }
         if let report = checks {
             let failed = report.checks.filter { $0.status != "passed" }.count
-            add(.checks, report.run + "/\(report.issues.count)/\(failed)",
-                "\(report.checks.count) checks · \(report.issues.count) reported issues")
+            if !report.checks.isEmpty || !report.issues.isEmpty {
+                add(.checks, report.run + "/\(report.issues.count)/\(failed)",
+                    "\(report.checks.count) checks · \(report.issues.count) reported issues", run:report.run)
+            }
             if let circuit = report.electrical {
                 add(.electrical, report.run + "/\(circuit.links.count)/\(circuit.warnings.count)",
-                    "\(circuit.links.count) connections · \(circuit.warnings.count) warnings")
+                    "\(circuit.links.count) connections · \(circuit.warnings.count) warnings", run:report.run)
             }
         }
         if let bill = estimate {
             let fingerprint = bill.items.map { "\($0.id)/\($0.quantity)/\($0.total_minor ?? -1)/\($0.currency ?? "")" }.joined(separator: "|")
             let digest = SHA256.hash(data: Data(fingerprint.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
-            add(.parts, bill.run + "/" + digest, "Parts updated · \(bill.items.count) lines, \(bill.unassigned_lines) unassigned, \(bill.unpriced_purchase_lines) purchases unpriced")
+            add(.parts, bill.run + "/" + digest, "Parts updated · \(bill.items.count) lines, \(bill.unassigned_lines) unassigned, \(bill.unpriced_purchase_lines) purchases unpriced", run:bill.run)
         }
     }
 
@@ -81,14 +87,27 @@ struct PanelFeed: Equatable {
     }
 }
 
-/// The on-disk index retains only event identifiers and unread summaries. A new
-/// project starts with a baseline so that existing history doesn't light up every tab.
+/// A badge is transient. Keep the underlying update in that project's conversation
+/// even when the result is superseded or the badge has been read.
+struct TopicUpdate: Codable, Equatable {
+    let id, panel, text: String
+    let run: String?
+    let date: TimeInterval
+
+    var activity: WorkflowActivityRow {
+        WorkflowActivityRow(id:"panel-" + id,text:text,kind:"update",section:nil,run:run,
+                            recorded_at:date,panel:panel)
+    }
+}
+
 struct PanelInbox {
     struct Record: Codable {
         var seen: Set<String> = []
         var pending: [String: [String: String]] = [:]
+        var updates: [TopicUpdate]?
     }
-    private var scope = ""
+    private(set) var scope = ""
+    var updates: [TopicUpdate] { record.updates ?? [] }
     private var panel: String?
     private var record = Record()
     private(set) var highlights: [String] = []
@@ -119,9 +138,41 @@ struct PanelInbox {
                 if record.pending[key]?.count != prior.count { changed = true }
             }
         }
-        for event in feed.events where record.seen.insert(event.id).inserted {
-            record.pending[event.panel, default: [:]][event.id] = event.label
+        let native = !scope.hasPrefix("step/")
+        let migrating = native && record.updates == nil
+        if migrating {
+            // Older indexes stored only the unread labels. Backfill recoverable
+            // history without assigning today's date to old results.
+            record.updates = []
+            let present = Set(feed.events.map(\.id))
+            // Earlier versions counted empty engineering reports as results.
+            // Preserve the thread once without repeating a badge for each empty run.
+            let empty = "0 checks · 0 reported issues"
+            if let checks = record.pending["checks"], checks.values.contains(empty) {
+                record.pending["checks"] = checks.filter { $0.value != empty }
+                record.updates?.append(.init(id:"checks/previous",panel:"checks",
+                    text:"Earlier previews had no recorded checks.",run:nil,date:0))
+            }
+            for (topic,rows) in record.pending.sorted(by:{ $0.key < $1.key }) {
+                for (id,text) in rows.sorted(by:{ $0.key < $1.key })
+                    where !present.contains(id) && text != "New reply" {
+                    record.updates?.append(.init(id:id,panel:topic,text:text,run:nil,date:0))
+                }
+            }
             changed = true
+        }
+        let now = Date().timeIntervalSince1970
+        var restored = Set(updates.map(\.id))
+        for event in feed.events {
+            let fresh = record.seen.insert(event.id).inserted
+            if fresh {
+                record.pending[event.panel, default: [:]][event.id] = event.label
+                changed = true
+            }
+            guard native, !event.inChat, restored.insert(event.id).inserted else { continue }
+            changed = true
+            record.updates?.append(.init(id:event.id,panel:event.panel,text:event.label,
+                                         run:event.run,date:fresh ? now : 0))
         }
         if let panel, let rows = record.pending.removeValue(forKey: panel), !rows.isEmpty {
             highlights = rows.values.sorted() + highlights

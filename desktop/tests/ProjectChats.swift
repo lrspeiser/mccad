@@ -7,6 +7,7 @@ enum ProjectChatsCheck {
         let workspace = FileManager.default.temporaryDirectory
             .appendingPathComponent("mccad-project-chats-" + UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: workspace) }
+        try threadHistory(workspace.appendingPathComponent("threads"))
         let desktop = workspace.appendingPathComponent("desktop", isDirectory: true)
         try FileManager.default.createDirectory(at: desktop, withIntermediateDirectories: true)
         let question = CADDesignQuestion(prompt: "How wide?", suggestion: "80 mm", alternatives: ["60 mm"])
@@ -221,6 +222,66 @@ enum ProjectChatsCheck {
             "Outpace · Update\n\(first)\n\nOutpace · Update\n\(second)\n\nOutpace\nFinal answer")
         print("Verified full updates, separate reply, decisions, copied transcript and relaunch.")
         print("Project chats: legacy migration, separate drafts and branches, switch, and relaunch passed.")
+    }
+
+    private static func threadHistory(_ root:URL) throws {
+        var inbox = PanelInbox()
+        var feed = PanelFeed(scope:"wallplate/main",panel:"design")
+        inbox.receive(feed,root:root)
+        let first = "one"
+        feed.add(.checks,first,"First test",run:"cad-1")
+        feed.add(.options,"reply-2","New reply",inChat:true)
+        inbox.receive(feed,root:root)
+        precondition(inbox.counts == ["checks":1,"options":1])
+        precondition(inbox.updates.count == 1 && inbox.updates.first?.run == "cad-1")
+        feed = PanelFeed(scope:feed.scope,panel:"checks",events:feed.events)
+        inbox.receive(feed,root:root)
+        precondition(inbox.counts["checks"] == nil)
+        let prior = inbox.updates
+        feed = PanelFeed(scope:feed.scope,panel:"design",events:feed.events)
+        feed.events = []
+        inbox.receive(feed,root:root)
+        precondition(inbox.updates == prior)
+        var again = PanelInbox()
+        again.receive(feed,root:root)
+        precondition(again.updates == prior)
+        feed.add(.checks,first,"First test")
+        feed.add(.simulate,"new","New motion study")
+        again.receive(feed,root:root)
+        let rows = again.updates.map(\.activity)
+        precondition(rows.count == 2 && rows[0].text == "First test")
+        let reply = CADChatMessage(role:"assistant",text:"Earlier",topic:"parts",recorded_at:10)
+        let recent = WorkspacePanel.recent(messages:[reply],activity:rows)
+        precondition(recent == [.simulate,.checks,.parts])
+        feed = PanelFeed(scope:feed.scope,panel:"simulate",events:feed.events)
+        again.receive(feed,root:root)
+        precondition(again.counts["simulate"] == nil && again.updates.count == 2)
+        again.receive(PanelFeed(scope:"wallplate/alternate",panel:"design"),root:root)
+        precondition(again.updates.isEmpty && again.counts.isEmpty)
+        again.receive(feed,root:root)
+        precondition(again.updates.count == 2)
+
+        let chat = CADChatState(workspace:root)
+        chat.newChat()
+        let file = ManufacturingReceipt.File(filename:"shelf.3mf",sha256:"",bytes:0)
+        let archive = ManufacturingReceipt.File(filename:"packet.zip",sha256:"",bytes:0)
+        let receipt = ManufacturingReceipt(run:"model",revision:"version",folder:"invalid",label:"Shelf",
+            process:"print",warning:"Unsliced",part:"shelf",files:[archive,file])
+        precondition(receipt.primary == file && receipt.chatLabel.contains(file.filename))
+        precondition((try? receipt.checkedURL(file)) == nil)
+        let key = chat.history.key
+        chat.draft = "Preserve this"
+        try chat.saveExport(receipt,for:key)
+        try chat.saveExport(receipt,for:key)
+        let saved = CADChatState(workspace:root)
+        precondition(saved.history.messages.count == 1 && saved.history.messages.first?.topicID == "make")
+        precondition(saved.history.messages.first?.manufacturing == receipt && saved.draft == chat.draft)
+        chat.newChat()
+        do {
+            try chat.saveExport(receipt,for:key)
+            preconditionFailure("Cross-project file")
+        } catch { precondition(chat.history.messages.isEmpty) }
+        print("Verified thread history, read state, recency, export persistence and branch isolation.")
     }
 
     private static func versionFlow() throws {

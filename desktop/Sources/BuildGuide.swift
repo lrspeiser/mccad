@@ -121,6 +121,7 @@ struct BuildGuidePane: View {
     let busy: Bool
     let blocked: String?
     let selection: String?
+    let saveExport: (ManufacturingReceipt, CADProjectKey) throws -> Void
     let adapt: (String) -> Void
     let start: () -> Void
     let exports: () -> Void
@@ -163,16 +164,8 @@ struct BuildGuidePane: View {
                 let result = try await GoalMCP().printStep(project,run:run,guideID:guideID,step:index+1)
                 try Task.checkCancellation()
                 guard self.report?.guide_id == guideID, page == 1, step == index, !busy else {return}
-                let studio = URL(fileURLWithPath:"/Applications/BambuStudio.app",isDirectory:true)
-                guard Bundle(url:studio)?.bundleIdentifier == "com.bambulab.bambu-studio" else {
-                    throw ReviewError.invalid("Install Bambu Studio in Applications and try again.")
-                }
                 plate = result
-                let config = NSWorkspace.OpenConfiguration()
-                config.activates = true
-                // Keep an existing Bambu editing session (including any unsaved changes) intact.
-                config.createsNewApplicationInstance = true
-                _ = try await NSWorkspace.shared.open([result.url],withApplicationAt:studio,configuration:config)
+                try await ManufacturingReceipt.openStudio(result.url)
             } catch is CancellationError { return }
             catch { if !Task.isCancelled { plateError = error.localizedDescription } }
         }
@@ -245,7 +238,7 @@ struct BuildGuidePane: View {
     }
 
     private func partFiles(_ report: BuildGuideReport, _ row: BuildGuideReport.Step?) -> some View {
-        ManufacturingChooser(project:project,report:report,selection:selection,step:row,blocked:blocked,adapt:adapt)
+        ManufacturingChooser(project:project,report:report,selection:selection,step:row,blocked:blocked,saveExport:saveExport,adapt:adapt)
     }
 
     @ViewBuilder private func parts(_ report: BuildGuideReport, _ draft: BuildGuideReport.Draft) -> some View {

@@ -9,6 +9,7 @@ struct ChatWorkspace {
     let switchTo: (ReviewItem) -> Void
     let allMessages: Bool
     let versionOnly: Bool
+    var filesOnly = false
 
     static func versions(_ items: [ReviewItem], key: CADProjectKey) -> [ReviewItem] {
         items.filter {

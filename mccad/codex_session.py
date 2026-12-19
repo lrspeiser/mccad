@@ -38,7 +38,10 @@ draft for the exact visible design. Specify each step’s exact occurrence IDs. 
 and part names to pair hardware with its own subassembly. Split repeated operations by side.
 Mark print operations print_step=true. Describe orientation and fit, never assume a printer.
 In regular Agent chat use manufacturing_parts for exact part IDs of the viewed version.
-For a requested download use manufacturing_export. It creates clickable local file cards.
+For a requested download use manufacturing_export. After a successful receipt, name
+the generated file and point to Generated files in the design sidebar. For a 3MF, the
+chat actions are Save 3MF and Open in Bambu Studio. It is unsliced. Do not substitute
+an external link to a slicer, source repository or website for a local file.
 A print delivers unsliced 3MF, STL and STEP. Router uses STEP and verified flat DXF where
 possible, laser uses SVG/DXF, waterjet uses DXF, mill and lathe use PDF and STEP.
 Sheet includes bend data when modeled. Supplier is a single-part quote packet. BOM is

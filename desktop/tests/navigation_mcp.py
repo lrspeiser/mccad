@@ -139,14 +139,26 @@ async def check(app, root, clicks):
                 assert copied["clipboardHash"] == header["clipboardHash"]
                 print("Copy", mode, copied["clipboardBytes"], flush=True)
             await call("user_click", x=70, y=187)
-            await call("user_click", x=70, y=259)
+            dy = 37 if home["exports"] else 0
+            if dy:
+                await call("user_click", x=70, y=262)
+                files = await call("user_view", capture="generated-files")
+                assert files["filesOnly"] and files["transcriptCount"] == home["exports"]
+                assert files["fileActions"].count("chat-save-export") == home["exports"]
+                receipts = [m["manufacturing"] for m in chat["messages"] if m.get("manufacturing")]
+                if any(r["process"] == "print" for r in receipts):
+                    assert "chat-open-bambu" in files["fileActions"]
+                await call("user_click", x=70, y=187)
+            await call("user_click", x=70, y=259 + dy)
             # The thread rail never goes away, including when a thread is clicked twice.
             for index, panel in enumerate(rail):
                 y = [101, 187, 295, 334, 373, 412, 451, 490, 529, 568][index]
+                if index > 1:
+                    y += dy
                 await click("rail-" + panel, 70, y, panel)
                 await click("stay-" + panel, 70, y, panel)
                 if index:
-                    y_tools = 627
+                    y_tools = 627 + dy
                     await click("tools-" + panel, 52, y_tools, panel, True)
                     await click("hide-" + panel, 52, y_tools, panel)
         for name in targets:
