@@ -23,7 +23,17 @@ extension ChatActivity {
     // Public tool milestones only. The live row is a presentation of the
     // current turn and never becomes instructions for the model.
     var transcript: TranscriptEntry {
-        var lines = steps.map { step in
+        // Repeated searches should not push the decision off the screen.
+        // Keep every individual call in the activity details.
+        var shown = [(step: Step, repeats: Int)]()
+        for step in steps {
+            if step.label == "Researching sources", step.state == "done",
+               let last = shown.last, last.step.label == step.label, last.step.state == "done" {
+                shown[shown.count - 1].repeats += 1
+            } else { shown.append((step, 1)) }
+        }
+        var lines = shown.map { step, repeats in
+            if repeats > 1 { return "✓  Checked sources · " + String(repeats) + " searches" }
             let icon = switch step.state {
             case "done": "✓"
             case "running": "◷"

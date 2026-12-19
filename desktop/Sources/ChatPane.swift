@@ -88,7 +88,11 @@ struct CADChatPane: View {
                 }
                 var row = TranscriptEntry(id:entry.id,author:label + message.author + version,text:text,
                                           mine:message.role == "user",update:message.isUpdate && message.quickModel == nil)
-                if message.visual != nil { row.action = "Open illustration"; row.symbol = "photo" }
+                if let card = message.research {
+                    row.research = card
+                    row.canReply = !fullThread && !reviewingHistory && !workflow.busy && (canStartTurn || chat.running)
+                }
+                else if message.visual != nil { row.action = "Open illustration"; row.symbol = "photo" }
                 else if let receipt = message.manufacturing { row.export = receipt }
                 else if message.sketch != nil { row.action = "Open sketch"; row.symbol = "pencil.tip" }
                 else if message.iteration != nil { row.action = "View checkpoint"; row.symbol = "cube" }
@@ -275,7 +279,11 @@ struct CADChatPane: View {
                 Spacer()
             } else {
                 ChatTranscript(identity:identity, entries:rows, action:openAttachment,
-                    reuse:chat.draft.isEmpty && !fullThread ? { chat.draft = $0 } : nil)
+                    reuse:chat.draft.isEmpty && !fullThread ? { chat.draft = $0 } : nil,
+                    choose:{ key, label in
+                        chat.prefer(key,label:label,provider:provider,model:selectedModel,
+                                    viewing:sameProjectSelection ? visibleRun : nil)
+                    })
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
             }
             if fullThread {
@@ -494,7 +502,7 @@ struct CADChatPane: View {
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Message " + chat.currentTopic.threadTitle + "…")
+                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : chat.canSteer ? "Reply while Outpace works…" : queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Message " + chat.currentTopic.threadTitle + "…")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }
@@ -520,7 +528,7 @@ struct CADChatPane: View {
                 if chat.canStop {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }
                 }
-                Button(queueing ? "Queue" : "Send", systemImage: queueing ? "text.badge.plus" : "arrow.up", action: send)
+                Button(chat.canSteer ? "Reply now" : queueing ? "Queue" : "Send", systemImage: queueing && !chat.canSteer ? "text.badge.plus" : "arrow.up", action: send)
                     .accessibilityIdentifier(sendControlID)
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)

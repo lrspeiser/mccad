@@ -5,6 +5,7 @@ struct AgentControls: View {
     @ObservedObject var chat: CADChatState
     @AppStorage("outpaceAgentPersonalContext") private var personal = false
     @AppStorage("outpaceQuickAnswers") private var quickAnswers = true
+    @AppStorage("outpaceResearch") private var research = true
     @State private var settings = false
     private var agent:Bool {chat.history.mode == .agent}
     var body:some View {
@@ -41,6 +42,9 @@ struct AgentControls: View {
             Text("Agent continues a Codex thread for this design. It can research, calculate, draw interactive views and stage CAD through Outpace. You choose what to apply.")
             Text("Codex keeps its own history. Starting a new thread keeps your Outpace messages and design. Manage saved threads in Codex.")
             Text("Guided uses a fresh session for each request and walks through the design steps. You can switch back to Agent later.")
+            Toggle("Research new designs on the web", isOn: $research)
+                .disabled(chat.running || !chat.history.queue.isEmpty)
+            Text("Agent searches public sources and loads reference images from their sites. Reply to change direction while it works.").foregroundStyle(.secondary)
             Toggle("Get quick answers with Luna", isOn: $quickAnswers)
                 .disabled(chat.running || !chat.history.queue.isEmpty)
             Text("In Astra Agent chats, design questions can use an extra Codex request for an early suggestion. Luna sees a short text summary and has no tools.").foregroundStyle(.secondary)

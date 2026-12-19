@@ -20,6 +20,12 @@ Open a saved design and choose **Share** to create a private GitHub project. Inv
 
 [Watch the 38-second walkthrough](examples/milestones/99-grotto-sdk.mp4) · [Sharing, compute, MCP and API guide](docs/distribution-sharing.md#share-a-native-project-in-outpace-01935) · [Earlier conflict and recovery walkthrough](examples/milestones/98-project-sharing.mp4)
 
+## Research in CAD Chat in 0.19.71
+
+Start a new design with **⌘N** and describe what you want to build. In Agent mode, Outpace looks for the conditions that could change your design. It shares findings with source links, sketches and available reference images as it works. Select an initial direction or type a reply. **Reply now** sends it to the running Agent in this thread. If that turn closes, the message stays in the normal follow-up queue. A choice expresses a preference. It does not apply CAD.
+
+Click a reference to enlarge it. If the image cannot load, open its source. The sketches are provisional and may change when better information arrives. To skip this step, say so in your message. To disable public web research for Agent chats on this Mac, turn off **Research new designs on the web** in Conversation settings. Reference images load from the linked sites and small previews stay in the project transcript.
+
 ## CAD Chat and Goal Based Design in 0.19.60
 
 Use **Choose & build CAD** for a matched decision in Agent mode. The sketch stays visible during the build. Checkpoints show intermediate geometry. Select **+ Add** in the sidebar to start a subsystem, independent prototype or final candidate. Open **More topics** under a design to discuss tests. **Copy thread** copies that conversation. **All messages → Copy all** includes every topic in the current design. Select a part to open its controls beneath the CAD. **Versions** stays in the canvas. In **Make → Start assembly**, switch between assembled and exploded views or isolate a part. See [the walkthrough and MCP controls](docs/outpace-navigation.md).

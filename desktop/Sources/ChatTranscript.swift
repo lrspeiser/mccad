@@ -11,6 +11,8 @@ struct TranscriptEntry: Equatable, Identifiable {
     var update = false
     var literal = false
     var export: ManufacturingReceipt?
+    var research: ResearchFinding?
+    var canReply = false
     var action: String?
     var symbol = "arrow.up.right.square"
     var summary: String?
@@ -24,6 +26,7 @@ struct ChatTranscript: NSViewRepresentable {
     let entries: [TranscriptEntry]
     let action: (String) -> Void
     let reuse: ((String) -> Void)?
+    var choose: ((String,String) -> Void)? = nil
 
     func sizeThatFits(_ proposal:ProposedViewSize, nsView:NSScrollView, context:Context) -> CGSize? {
         guard let width = proposal.width, let height = proposal.height,
@@ -66,6 +69,7 @@ struct ChatTranscript: NSViewRepresentable {
         guard let view = scroll.documentView as? TranscriptView else { return }
         view.openItem = action
         view.reuse = reuse
+        view.choose = choose
         view.render(entries, identity: identity)
     }
 }
@@ -93,6 +97,8 @@ private final class TranscriptScroll: NSScrollView {
     private var controls = [NSButton]()
     var openItem: ((String) -> Void)?
     var reuse: ((String) -> Void)?
+    var choose: ((String,String) -> Void)?
+    private var panels = [Int:NSHostingView<ResearchPanel>]()
     private var pendingScroll = false
     private var followReplies = true
     private var lastSize = CGSize.zero
@@ -202,6 +208,14 @@ private final class TranscriptScroll: NSScrollView {
         layoutManager.ensureLayout(for:textContainer)
         let height = max(size.height,ceil(layoutManager.usedRect(for:textContainer).maxY + 2 * textContainerInset.height + 18))
         if height != frame.height { setFrameSize(NSSize(width:size.width,height:height)) }
+        for (index,panel) in panels where rows.indices.contains(index) {
+            guard let research = rows[index].research else { continue }
+            let end = index+1 < offsets.count ? offsets[index+1] : textStorage?.length ?? 0
+            let last = layoutManager.glyphIndexForCharacter(at:end-1)
+            let line = layoutManager.lineFragmentRect(forGlyphAt:last,effectiveRange:nil)
+            panel.frame = CGRect(x:textContainerOrigin.x + 4, y:textContainerOrigin.y + line.minY,
+                                 width:max(50,size.width - 2 * textContainerOrigin.x - 14),height:research.height).integral
+        }
         var fileX:CGFloat = 0
         for button in controls where offsets.indices.contains(button.tag) {
             let row = rows[button.tag]
@@ -268,6 +282,9 @@ private final class TranscriptScroll: NSScrollView {
             button.removeFromSuperview()
             return true
         }
+        for index in panels.keys.filter({ $0 >= prefix }) {
+            panels.removeValue(forKey:index)?.removeFromSuperview()
+        }
         offsets.removeLast(offsets.count-prefix)
         rows = next
         threadID = identity
@@ -288,7 +305,17 @@ private final class TranscriptScroll: NSScrollView {
             // The trailing separator belongs to this row, including on incremental updates.
             storage.append(NSAttributedString(string:"\n"))
             addControl(i,title:"Copy message",symbol:"doc.on.doc",action:#selector(copyRow(_:)))
-            if let receipt = row.export, let primary = receipt.primary {
+            if let card = row.research, let key = card.key {
+                let block = NSMutableParagraphStyle()
+                block.minimumLineHeight = card.height + 4
+                storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:block]))
+                let panel = NSHostingView(rootView:ResearchPanel(card:card, enabled:row.canReply) { [weak self] label in
+                    self?.choose?(key,label)
+                })
+                panel.sizingOptions = []
+                panels[i] = panel
+                addSubview(panel)
+            } else if let receipt = row.export, let primary = receipt.primary {
                 let bar = NSMutableParagraphStyle()
                 bar.minimumLineHeight = 34
                 storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
@@ -320,6 +347,14 @@ private final class TranscriptScroll: NSScrollView {
             .font:NSFont.systemFont(ofSize:14), .paragraphStyle:paragraph,
             .foregroundColor:row.update ? NSColor.secondaryLabelColor : NSColor.labelColor
         ]
+        if let card = row.research {
+            result.append(NSAttributedString(string:card.title+"\n",attributes:[
+                .font:NSFont.systemFont(ofSize:16,weight:.semibold),.paragraphStyle:paragraph,
+                .foregroundColor:NSColor.labelColor]))
+            result.append(NSAttributedString(string:card.finding, attributes:[
+                .font:NSFont.systemFont(ofSize:14),.paragraphStyle:paragraph,.foregroundColor:NSColor.labelColor]))
+            return result
+        }
         if row.export != nil {
             let file = NSMutableAttributedString(string:row.text,attributes:base)
             let first = (row.text as NSString).range(of:"\n")

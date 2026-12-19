@@ -76,6 +76,8 @@ class Prompt(Strict):
     candidate: Candidate | None = None
     workflow_review: bool = False
     agent_mode: bool = False
+    live_input: bool = False
+    research: bool = True
     parallel_design: bool = False
     quick_subject: str | None = Field(default=None, max_length=340)
     continued_turn: bool = False

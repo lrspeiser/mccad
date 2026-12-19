@@ -63,7 +63,7 @@ TOOL_GROUPS = {
         feature_plan geometry_measure geometry_query image_to_cad image_trace iteration_preview
         job_cancel job_events job_retry job_status placement_inspect plate_preview
         post_design_update profile_compose project_configure remove_project_reference
-        resolve_design_question robot_hybrid_preview show_interactive_view sketch_preview
+        resolve_design_question robot_hybrid_preview share_design_finding show_interactive_view sketch_preview
         sketch_solve study_materialize suggest_subsystems swerve_draft
     """,
 }

@@ -123,7 +123,7 @@ import CryptoKit
                 } else { result["rejected"] = "Focus the empty design name first" }
             }
             if let typing=input["typing"] as? String {
-                guard !chat.running, chat.draft.isEmpty, chat.history.queue.isEmpty,
+                guard (!chat.running || chat.canSteer), chat.draft.isEmpty, chat.history.queue.isEmpty,
                       let field=inputField(host), field.string.isEmpty else {
                     print("OUTPACE_REPLY {\"rejected\":\"No empty CAD Chat composer\"}")
                     fflush(stdout)
@@ -133,7 +133,7 @@ import CryptoKit
                 try await Task.sleep(nanoseconds:230_000_000)
             }
             if input["return"] as? Bool == true {
-                if let field=inputField(host),!chat.running,!chat.draft.isEmpty,field.string==chat.draft,
+                if let field=inputField(host),(!chat.running || chat.canSteer),!chat.draft.isEmpty,field.string==chat.draft,
                    let event=NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],
                     timestamp:ProcessInfo.processInfo.systemUptime,windowNumber:win.windowNumber,
                     context:nil,characters:"\r",charactersIgnoringModifiers:"\r",isARepeat:false,keyCode:36) {
@@ -316,6 +316,13 @@ import CryptoKit
             result["parallel_design"]=chat.history.permitsTeam
             result["visibleCAD"]=partView(host) != nil
             result["linked"]=chat.history.agentLink != nil
+            result["liveReply"]=chat.canSteer
+            result["pendingReplies"]=chat.history.queue.count
+            let research = chat.history.messages.compactMap(\.research)
+            result["findings"]=research.count
+            result["decisions"]=research.filter { !$0.choices.isEmpty }.count
+            result["referenceImages"]=research.filter { $0.jpeg != nil }.count
+            result["missingImages"]=research.filter { $0.unavailable == true }.count
             result["visuals"]=chat.history.messages.filter{$0.visual != nil}.count
             result["project"]=chat.history.project
             result["running"]=chat.running

@@ -5,9 +5,10 @@ import hashlib
 import json
 import os
 import signal
+import sys
 from uuid import UUID
 
-from . import design_team
+from . import design_research, design_team
 from .chat_agent import LABELS, REVIEW_VIEWS, SUBSYSTEM_GUIDANCE, THREAD_GUIDANCE, report_tool
 from .chat_routing import routing_hint
 from .chat_tools import turn_path
@@ -16,6 +17,7 @@ from .packages import save
 
 AGENT_TOOLS = {
     **design_team.TOOLS,
+    "share_design_finding": "Showing a research finding",
     "show_interactive_view": "Drawing an interactive illustration",
     "manufacturing_parts": "Finding parts in the visible version",
     "manufacturing_review": "Checking geometry and manufacturing tradeoffs",
@@ -194,6 +196,8 @@ def item_event(method, item, emit):
                 )
             elif tool == "manufacturing_export":
                 emit("manufacturing_files", receipt=value)
+            elif tool == "share_design_finding":
+                emit("research_finding", card=value, key=item["id"])
             elif tool == "show_interactive_view":
                 emit("agent_visual", title=value["title"], html=value["html"])
             else:
@@ -209,6 +213,10 @@ class Server:
         self.thread = None
         self.turn = None
         self.usage = TurnUsage()
+        self.steering = {}
+        self.covered = set()
+        self.images = []
+        self.cards = set()
 
     async def send(self, packet):
         self.child.stdin.write(json.dumps(packet).encode() + b"\n")
@@ -253,10 +261,85 @@ class Server:
                     raise ValueError(f"Codex {method}: {reason[:320]}")
                 return event["result"]
 
-    async def stream(self):
+    async def steer(self, command):
+        # One reader owns server stdout. Never call call() in the middle of streaming.
+        token = str(UUID(command["id"]))
+        text = command["text"].strip()
+        if not text or len(text.encode()) > 4000 or token in self.covered:
+            return
+        self.covered.add(token)
+        self.number += 1
+        self.steering[self.number] = token
+        await self.send(
+            {
+                "id": self.number,
+                "method": "turn/steer",
+                "params": {
+                    "threadId": self.thread,
+                    "expectedTurnId": self.turn,
+                    "clientUserMessageId": token,
+                    "input": [{"type": "text", "text": text}],
+                },
+            }
+        )
+
+    async def listen(self):
+        reader = asyncio.StreamReader(limit=32768)
+        transport, _ = await asyncio.get_running_loop().connect_read_pipe(
+            lambda: asyncio.StreamReaderProtocol(reader),
+            os.fdopen(os.dup(sys.stdin.fileno()), "rb", 0),
+        )
+        try:
+            self.emit("steer_ready")
+            while line := await reader.readline():
+                try:
+                    await self.steer(json.loads(line))
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    continue
+        finally:
+            transport.close()
+
+    async def load_image(self, key, url):
+        preview = await asyncio.to_thread(design_research.thumbnail, url)
+        self.emit("research_image", key=key, jpeg=preview)
+
+    def forward(self, event, **params):
+        if event == "research_finding":
+            key = params["key"]
+            if key in self.cards:
+                return
+            self.cards.add(key)
+            url = params["card"].get("image")
+            if url and len(self.images) < 5:
+                self.images.append(asyncio.create_task(self.load_image(key, url)))
+            elif url:
+                params["card"] = {**params["card"], "unavailable": True}
+        self.emit(event, **params)
+
+    async def stream(self, live=False):
+        listener = asyncio.create_task(self.listen()) if live else None
+        try:
+            await self.events()
+            if live:
+                self.emit("steer_closed")
+            if self.images:
+                await asyncio.gather(*self.images, return_exceptions=True)
+        finally:
+            tasks = self.images + ([listener] if listener else [])
+            for task in tasks:
+                task.cancel()
+            if tasks:
+                await asyncio.gather(*tasks, return_exceptions=True)
+
+    async def events(self):
         shown_updates = set()
         while True:
             event = await self.read()
+            if "method" not in event and event.get("id") in self.steering:
+                token = self.steering.pop(event["id"])
+                accepted = (event.get("result") or {}).get("turnId") == self.turn
+                self.emit("steer_reply", id=token, accepted=accepted)
+                continue
             method = event.get("method")
             data = event.get("params", {})
             if data.get("threadId") != self.thread:
@@ -289,7 +372,7 @@ class Server:
                     if key in shown_updates:
                         continue
                     shown_updates.add(key)
-                item_event(method, item, self.emit)
+                item_event(method, item, self.forward)
 
 
 async def run_session(request, path, binary, env, config, workflow, emit):
@@ -299,6 +382,7 @@ async def run_session(request, path, binary, env, config, workflow, emit):
     # Each process owns just one live turn. Codex stores the resumable transcript.
     # New tool bindings must always point to this turn, even after a restart.
     parallel = design_team.enabled(request)
+    research = request.research and request.context.goal_task is None
     save(path, "agent-mode.json", {"version": 1, "parallel_design": parallel})
     work = path / "scratch"
     work.mkdir(mode=0o700)
@@ -308,7 +392,7 @@ async def run_session(request, path, binary, env, config, workflow, emit):
         "permissions.outpace_scratch.filesystem": '{":minimal"="read",":workspace_roots"={"."="write"}}',
         "permissions.outpace_scratch.network.enabled": False,
         "shell_environment_policy.inherit": "core",
-        "web_search": "live",
+        "web_search": "live" if request.research else "disabled",
         "features.multi_agent": False,
     }
     if not request.personal_context:
@@ -354,7 +438,12 @@ async def run_session(request, path, binary, env, config, workflow, emit):
             mcp["env"] = {k.split(".env.", 1)[1]: v for k, v in config.items() if ".env." in k}
             mcp["enabled_tools"] = [
                 *LABELS,
-                *(name for name in AGENT_TOOLS if parallel or name not in design_team.TOOLS),
+                *(
+                    name
+                    for name in AGENT_TOOLS
+                    if (parallel or name not in design_team.TOOLS)
+                    and (research or name != "share_design_finding")
+                ),
             ]
             mcp["startup_timeout_sec"] = 100
             known = (await server.call("config/read", includeLayers=False)).get("config", {}).get(
@@ -370,7 +459,9 @@ async def run_session(request, path, binary, env, config, workflow, emit):
                 "cwd": str(work),
                 "model": model,
                 "approvalPolicy": "on-request",
-                "developerInstructions": SYSTEM + (design_team.GUIDANCE if parallel else ""),
+                "developerInstructions": SYSTEM
+                + (design_research.GUIDANCE if research else "")
+                + (design_team.GUIDANCE if parallel else ""),
                 "config": {"mcp_servers": servers},
             }
             if prior:
@@ -407,11 +498,11 @@ async def run_session(request, path, binary, env, config, workflow, emit):
                 )
             )["turn"]["id"]
             if not parallel:
-                await server.stream()
+                await server.stream(request.live_input)
             else:
                 supervisor = asyncio.create_task(design_team.supervise(path, binary, env, emit))
                 try:
-                    await server.stream()
+                    await server.stream(request.live_input)
                 finally:
                     supervisor.cancel()
                     await asyncio.gather(supervisor, return_exceptions=True)

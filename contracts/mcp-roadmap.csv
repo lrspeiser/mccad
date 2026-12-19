@@ -48,6 +48,7 @@ design_iteration_preview,available,Current,Revisions,preview,CAD-04 APP-03,Publi
 design_review_preview,available,Current,Revisions,preview,CAD-04 APP-03,Verify a final CAD option against a typed brief before it can be applied.
 design_preview_read,available,Current,Revisions,read,CAD-04 APP-03,Read native preview source and signed checkpoint evidence.
 project_chat_list,available,Current,Project,read,APP-03,List local workspace conversations including Mac drafts.
+project_chat_preview,desktop_only,Current,Project,read,APP-03,Inspect a saved local chat checkpoint or option without applying it.
 project_chat_progress,available,Current,Project,read,APP-03,Show timed public steps from the latest project chat.
 project_chat_read,available,Current,Project,read,APP-03,Read a local project transcript and its saved CAD checkpoints.
 change_preview,available,Current,Revisions,preview,CAD-04 CAD-07 CAD-09 APP-03,"Build exact STEP and GLB for a proposed feature, frame or assembly edit batch, returning issues and a signed preview."

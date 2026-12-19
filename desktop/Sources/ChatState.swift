@@ -10,6 +10,7 @@ struct CADChatMessage: Codable, Identifiable {
     var decision: CADDesignQuestion?
     var intake: String?
     var visual: String?
+    var research: ResearchFinding?
     var manufacturing: ManufacturingReceipt?
     var cadRun: String?
     var topic: String?
@@ -30,7 +31,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -419,6 +420,38 @@ final class CADChatState: ObservableObject {
     @Published private(set) var engineeringRefresh = ""
     @Published private(set) var progress = ChatTurnProgress()
     @Published private(set) var queuePaused = true
+    private var livePipe: FileHandle?
+    @Published private(set) var liveReady = false
+    @Published private(set) var steering: UUID?
+    var canSteer: Bool {
+        running && liveReady && turnTopic == topic && !stopRequested && history.queue.isEmpty
+    }
+
+    private func offerLiveReply(_ row: QueuedPrompt) {
+        guard liveReady, let pipe = livePipe, steering == nil,
+              let bytes = try? JSONSerialization.data(withJSONObject: ["id":row.id.uuidString,"text":row.text]) else { return }
+        steering = row.id
+        do { try pipe.write(contentsOf: bytes + Data([10])) }
+        catch { steering = nil; liveReady = false }
+    }
+
+    func prefer(_ key:String, label:String, provider:CADChatProvider, model:String, viewing:String?) {
+        guard let index = history.messages.firstIndex(where: { $0.research?.key == key && $0.topicID == topic }),
+              let card = history.messages[index].research, card.choices.contains(where: { $0.label == label }),
+              card.selected != label, !stopRequested || !running else { return }
+        let answer = "I prefer “" + label + "”."
+        let prior = history.messages.count + history.queue.count
+        if running || !history.queue.isEmpty {
+            queueReply(answer, provider:provider, model:model, clearDraft:false)
+        } else {
+            send(answer, provider:provider, model:model, clearDraft:false, viewing:viewing)
+        }
+        if history.messages.count + history.queue.count > prior {
+            history.messages[index].research?.selected = label
+            persist()
+        }
+    }
+
     private var stopRequested = false
     private var receivedDone = false
     private var leftOrigin = false
@@ -822,14 +855,21 @@ final class CADChatState: ObservableObject {
     func enqueue(provider: CADChatProvider, model: String) {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, text.utf8.count <= 4000 else { return }
+        queueReply(text, provider:provider, model:model, clearDraft:true)
+    }
+
+    private func queueReply(_ text:String, provider:CADChatProvider, model:String, clearDraft:Bool) {
+        let live = canSteer && provider == .codex
         if history.queue.isEmpty { queuePaused = !running || stopRequested }
-        history.pending = history.queue + [QueuedPrompt(text: text, provider: provider.rawValue, model: model, topic: topic)]
-        draft = ""
+        let row = QueuedPrompt(text: text, provider: provider.rawValue, model: model, topic: topic)
+        history.pending = history.queue + [row]
+        if clearDraft { draft = "" }
         if !persist() { queuePaused = true }
+        else if live { offerLiveReply(row) }
     }
 
     func removeQueued(_ id: UUID, edit: Bool = false) {
-        guard let row = history.queue.first(where: { $0.id == id }) else { return }
+        guard steering != id, let row = history.queue.first(where: { $0.id == id }) else { return }
         if edit {
             guard draft.isEmpty, row.topicID == topic else { return }
             draft = row.text
@@ -930,6 +970,8 @@ final class CADChatState: ObservableObject {
                                    "provider": provider.rawValue, "history": recent]
         if agent {
             packet["agent_mode"]=true
+            packet["research"] = UserDefaults.standard.object(forKey:"outpaceResearch") as? Bool != false
+            packet["live_input"] = goalTask == nil && !answering && newSketch == nil
             packet["parallel_design"] = history.permitsTeam
             if newSketch == nil, !answering, goalTask == nil, !discover,
                model.isEmpty || model == "gpt-6.3-astra",
@@ -1198,7 +1240,11 @@ final class CADChatState: ObservableObject {
             let bytes = try JSONSerialization.data(withJSONObject: request) + Data([10])
             try child.run()
             try input.fileHandleForWriting.write(contentsOf: bytes)
-            try input.fileHandleForWriting.close()
+            if request["live_input"] as? Bool == true {
+                let pipe = input.fileHandleForWriting
+                _ = fcntl(pipe.fileDescriptor, F_SETNOSIGPIPE, 1)
+                livePipe = pipe
+            } else { try input.fileHandleForWriting.close() }
         } catch {
             if child.isRunning { child.terminate() }
             self.error = error.localizedDescription
@@ -1233,7 +1279,17 @@ final class CADChatState: ObservableObject {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.cancelSuggestion()
+                for index in self.history.messages.indices where
+                    self.history.messages[index].research?.image.isEmpty == false &&
+                    self.history.messages[index].research?.jpeg == nil &&
+                    self.history.messages[index].research?.unavailable == nil {
+                    self.history.messages[index].research?.unavailable = true
+                }
                 self.process = nil
+                try? self.livePipe?.close()
+                self.livePipe = nil
+                self.liveReady = false
+                self.steering = nil
                 self.running = false
                 self.intakeTask = nil
                 self.buildingChoice = nil
@@ -1351,6 +1407,39 @@ final class CADChatState: ObservableObject {
                                                        manufacturing:receipt,cadRun:receipt.run,topic:turnTopic))
                 persist()
             }
+        case "steer_ready":
+            liveReady = livePipe != nil && running && !stopRequested
+            if history.queue.count == 1, !queuePaused, let row = history.queue.first,
+               row.topicID == turnTopic, row.provider == "codex" { offerLiveReply(row) }
+        case "steer_reply":
+            guard let value = message["id"] as? String, let id = UUID(uuidString:value), id == steering,
+                  let row = history.queue.first, row.id == id else { return }
+            steering = nil
+            guard message["accepted"] as? Bool == true else { liveReady = false; return }
+            history.pending = Array(history.queue.dropFirst())
+            history.messages.append(CADChatMessage(role:"user", text:row.text, cadRun:turnRun, topic:turnTopic))
+            if !persist() { queuePaused = true }
+            else if !queuePaused, !stopRequested, let next = history.queue.first,
+                    next.topicID == turnTopic, next.provider == "codex" { offerLiveReply(next) }
+        case "steer_closed":
+            liveReady = false
+        case "research_finding":
+            guard !stopRequested, let key = message["key"] as? String,
+                  !history.messages.contains(where:{ $0.research?.key == key }),
+                  let value = message["card"], let data = try? JSONSerialization.data(withJSONObject:value),
+                  var card = try? JSONDecoder().decode(ResearchFinding.self, from:data),
+                  ResearchFinding.link(card.source) != nil, card.choices.isEmpty || card.choices.count == 2 else { return }
+            card.key = key
+            history.messages.append(CADChatMessage(role:"assistant",text:card.transcript,research:card,cadRun:turnRun,
+                                                    topic:turnTopic,progressUpdate:true))
+            persist()
+        case "research_image":
+            guard let key = message["key"] as? String,
+                  let i = history.messages.lastIndex(where:{ $0.research?.key == key }) else { return }
+            if let jpeg = message["jpeg"] as? String, let bytes = Data(base64Encoded:jpeg), bytes.count <= 256000 {
+                history.messages[i].research?.jpeg = bytes
+            } else { history.messages[i].research?.unavailable = true }
+            persist()
         case "agent_visual":
             if let html=message["html"] as? String, html.utf8.count<=65536,
                let title=message["title"] as? String, !title.isEmpty {

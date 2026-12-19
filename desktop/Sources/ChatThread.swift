@@ -95,9 +95,9 @@ struct ChatQueueBar: View {
                                 Text(WorkspacePanel.topic(row.topic).threadTitle + " · " + row.text).lineLimit(2).help(row.text)
                                     .textSelection(.enabled)
                                 Spacer()
-                                Button("Edit") { chat.removeQueued(row.id, edit: true) }.disabled(!chat.draft.isEmpty || row.topicID != chat.topic)
+                                Button("Edit") { chat.removeQueued(row.id, edit: true) }.disabled(chat.steering == row.id || !chat.draft.isEmpty || row.topicID != chat.topic)
                                     .help("Edit in the " + WorkspacePanel.topic(row.topic).threadTitle + " thread")
-                                Button("Remove", systemImage: "xmark") { chat.removeQueued(row.id) }
+                                Button("Remove", systemImage: "xmark") { chat.removeQueued(row.id) }.disabled(chat.steering == row.id)
                                     .labelStyle(.iconOnly).help("Remove from queue")
                             }
                         }
