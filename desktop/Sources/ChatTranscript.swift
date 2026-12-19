@@ -10,6 +10,7 @@ struct TranscriptEntry: Equatable, Identifiable {
     var mine = false
     var update = false
     var literal = false
+    var itemized = false
     var export: ManufacturingReceipt?
     var research: ResearchFinding?
     var canReply = false
@@ -378,6 +379,22 @@ private final class TranscriptScroll: NSScrollView {
         }
         if row.mine || row.literal { return NSAttributedString(string:row.text,attributes:base) }
         let body = row.expanded ? row.text : row.summary ?? row.text
+        // Markdown treats a single newline as a space. Keep each saved option
+        // or planned check distinct without adding formatting to copied text.
+        if row.itemized {
+            for line in body.split(whereSeparator:\.isNewline) {
+                if result.length > 0 { result.append(NSAttributedString(string:"\n",attributes:base)) }
+                let item = NSMutableAttributedString(string:line.hasPrefix("• ") ? String(line) : "• " + line,
+                                                     attributes:base)
+                let dash = (item.string as NSString).range(of:" — ")
+                if dash.location != NSNotFound {
+                    item.addAttribute(.font,value:NSFont.systemFont(ofSize:14,weight:.semibold),
+                                      range:NSRange(location:0,length:dash.location))
+                }
+                result.append(item)
+            }
+            return result
+        }
         for block in ChatMarkdown.blocks(body) {
             if result.length > 0 { result.append(NSAttributedString(string:"\n",attributes:base)) }
             if !block.cells.isEmpty {

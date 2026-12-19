@@ -453,6 +453,9 @@ struct ReviewWindow: View {
                 workflow.refresh()
                 defer { discovering = false; comparing = false }
                 guard chat.turnTopic == chat.topic, chat.draft.isEmpty else { return }
+                // Keep the live discussion in view when a comparison is ready.
+                // The inline result opens Options when the reader chooses to.
+                if chatWorkspace, !discovering, !comparing, chat.turnHasInlineDesign { return }
                 // Follow a single answer only if the user is still in Main design.
                 // Multiple topics keep their shortcuts together in the original chat.
                 if chatWorkspace, workspace.chatView == .topic, !workspace.details, !reviewingHistory,

@@ -41,12 +41,20 @@ struct CADChatPane: View {
         return visibleRun
     }
 
+    private var currentComparison: String? {
+        guard tools != nil, !placementMode, !fullThread, !reviewingHistory,
+              workflow.key == chat.history.key, workflow.document.review != nil,
+              !workflow.document.reviewNeedsUpdate else { return nil }
+        return chat.history.messages.last(where:\.isComparison)?.id
+    }
+
     private var thread: [ChatEntry] {
         if filesOnly { return ChatEntry.thread(chat.history.messages.filter { $0.manufacturing != nil },[]) }
         if placementMode || fullThread { return ChatEntry.thread(chat.history.messages, activity) }
         let version = tools?.versionOnly == true ? scope : nil
+        let comparison = chat.currentTopic == .options ? currentComparison : nil
         return ChatEntry.thread(chat.history.messages.filter {
-            ($0.topicID == chat.topic || (tools != nil && $0.postedFrom == chat.topic)) &&
+            ($0.topicID == chat.topic || $0.id == comparison || (tools != nil && $0.postedFrom == chat.topic)) &&
                 (version == nil || $0.cadRun == version)
         }, activity.filter { row in
             row.topic == chat.currentTopic && (version == nil || row.run == version)
@@ -71,6 +79,7 @@ struct CADChatPane: View {
 
     private var transcript: [TranscriptEntry] {
         let replies = fullThread ? [:] : chat.history.postedReplies
+        let comparison = chat.currentTopic == .options ? nil : currentComparison
         var result = thread.map { entry -> TranscriptEntry in
             switch entry {
             case .local(let message):
@@ -81,7 +90,7 @@ struct CADChatPane: View {
                 // Its destination and All messages still contain just the original.
                 if !fullThread, !placementMode, tools != nil, message.postedFrom == chat.topic {
                     return TranscriptEntry(id:entry.id,author:"Outpace · " + source.threadTitle + version,
-                                           text:message.excerpt, update:true,
+                                           text:message.excerpt,
                                            button:"Open " + source.threadTitle, buttonID:"open-thread-" + source.id)
                 }
                 var text = message.text == CADChatHistory.previousGoalCommand && chat.history.goalBrief != nil
@@ -95,7 +104,9 @@ struct CADChatPane: View {
                         with:"Bambu Studio",options:.regularExpression)
                 }
                 var row = TranscriptEntry(id:entry.id,author:label + message.author + version,text:text,
-                                          mine:message.role == "user",update:message.isUpdate && message.quickModel == nil)
+                                          mine:message.role == "user",
+                                          update:message.isUpdate && message.quickModel == nil && message.resultTitle == nil)
+                row.itemized = message.isComparison || message.resultTitle == "Checks to run"
                 if let card = message.research {
                     row.research = card
                     row.canReply = !fullThread && !reviewingHistory && !workflow.busy && (canStartTurn || chat.running)
@@ -103,6 +114,11 @@ struct CADChatPane: View {
                 else if message.visual != nil {
                     row.button = "Open illustration"
                     row.buttonID = "chat-open-illustration"
+                }
+                else if message.id == comparison {
+                    if text.count > 280 { row.summary = message.excerpt }
+                    row.button = "Compare options"
+                    row.buttonID = "chat-compare-options"
                 }
                 else if message.resultTitle != nil, text.count > 280 {
                     row.summary = message.excerpt
@@ -144,6 +160,8 @@ struct CADChatPane: View {
         case .local(let message):
             if !fullThread, !placementMode, let tools, message.postedFrom == chat.topic {
                 tools.openTopic(.topic(message.topicID))
+            } else if message.id == currentComparison, chat.currentTopic != .options {
+                tools?.openTopic(.options)
             } else if message.resultTitle != nil || chat.history.postedReplies[message.id] != nil {
                 if !expandedReplies.insert(id).inserted { expandedReplies.remove(id) }
             } else if let html = message.visual {

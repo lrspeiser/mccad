@@ -21,6 +21,7 @@ struct CADChatMessage: Codable, Identifiable {
     var progressUpdate: Bool?
     var quickModel: String?
     var resultTitle: String?
+    var isComparison: Bool { resultTitle == "Design options" }
 
     var excerpt: String {
         let plain = text.replacingOccurrences(of:#"\[([^\]]+)\]\(https?://[^)]+\)"#,with:"$1",options:.regularExpression)
@@ -481,6 +482,11 @@ final class CADChatState: ObservableObject {
     @Published private(set) var buildingChoice: WorkflowConcept?
     private var turnRun: String?
     private var turnStart = 0
+    var turnHasInlineDesign: Bool {
+        history.messages.dropFirst(turnStart).contains {
+            $0.topicID == turnTopic && ($0.isComparison || $0.research != nil || $0.visual != nil)
+        }
+    }
     @Published private(set) var running = false
     @Published private(set) var canStop = false
     @Published private(set) var planAccount: CADChatPlanAccount?
