@@ -90,6 +90,7 @@ final class OutpaceWorkspace: StudioWorkspace {
         chatView = .topic
         if destination != panel { versionOnly = false }
         if destination == .make { guideOpen = true }
+        if destination == .assembly && destination != panel { guideOpen = false }
         if page == .design, let chat = sketchChat {
             let current = sketchReview?.active
             if current == nil || (current?.projectID == chat.history.project && current?.branch == chat.history.key.branch) {
@@ -215,7 +216,7 @@ struct ReviewWindow: View {
     @State private var reviewingHistory = false
     @State private var assemblyStep: GuideStepView?
     private var visibleAssemblyStep: GuideStepView? {
-        guard workspace.panel == .make, workspace.guideOpen, !workspace.details, !workspace.drawingMode,
+        guard (workspace.panel == .make || workspace.panel == .assembly), workspace.guideOpen, !workspace.details, !workspace.drawingMode,
               state.comparison == nil, state.active?.id == assemblyStep?.run else { return nil }
         return assemblyStep
     }
@@ -280,7 +281,7 @@ struct ReviewWindow: View {
                 feed.add(.topic(message.topic), "reply-" + turn, "New reply", inChat:true)
             }
             if let run, state.motion != nil || state.structural != nil || state.thermal != nil {
-                feed.add(.simulate, run, "Simulation results available in Test results", run:run)
+                feed.add(.simulate, run, "Simulation results available in Testing", run:run)
             }
         }
         return feed
@@ -923,7 +924,7 @@ struct ReviewWindow: View {
                                                 swatch: { state.model?.swatch($0) },
                                                 highlight: selectPartRow, askRefresh: {
                                                     prepareChat("Refresh vendor prices for the CAD in view.")
-                                                }),
+                                                }, sourcing: workspace.panel == .purchasing),
                          files: AnyView(projectFiles), history: historyPane,
                          engineering: EngineeringPanel(state: engineering, run: state.active?.id, electrical: workflowTab == .electrical,
                                                        ask: prepareChat, highlight: state.highlight, wires: { state.model?.showWires($0) }),
@@ -1598,9 +1599,9 @@ struct ReviewWindow: View {
                    systemImage:workspace.details ? "chevron.down" : "slider.horizontal.3") {
                 workspace.navigate(topic,details:!workspace.details)
             }.accessibilityIdentifier("thread-tools")
-            if topic == .make && guideItem != nil {
+            if (topic == .make || topic == .assembly) && guideItem != nil {
                 Button(workspace.guideOpen && !workspace.details ? "Hide guide" : "Build guide",systemImage:"hammer") {
-                    if workspace.details { workspace.navigate(.make) }
+                    if workspace.details { workspace.navigate(topic); workspace.guideOpen = true }
                     else { workspace.guideOpen.toggle(); partCardOpen = false }
                 }.accessibilityIdentifier("chat-make")
             }
@@ -1613,7 +1614,7 @@ struct ReviewWindow: View {
                     Button(chat.history.proposedGoals == nil ? "Rank goals" : "Review goals",systemImage:"target") { topicTool = .goals }
                 }
                 if topic == .design && !chatStart { toolButton(.pages) }
-                if topic == .simulate { toolButton(.test) }
+                if topic == .simulate || topic == .checks { toolButton(.test) }
                 if topic == .make { toolButton(.output) }
                 if topic == .design, let active = state.active, let project = active.editableProject,
                    let revision = active.revision, project != chat.history.project || active.branch != chat.history.key.branch || revision != chat.history.revision {
@@ -1690,7 +1691,7 @@ struct ReviewWindow: View {
                 .frame(minHeight:158,idealHeight:itemTab == .cost ? 315 : 212,maxHeight:itemTab == .overview ? 240 : 380)
         } else if chatWorkspace, workspace.details, let topic = workspace.panel, topic != .files {
             panelRegion(topic).frame(minHeight:175,idealHeight:290)
-        } else if workspace.panel == .make, workspace.guideOpen, guideItem != nil {
+        } else if (workspace.panel == .make || workspace.panel == .assembly), workspace.guideOpen, guideItem != nil {
             ScrollViewReader { reader in
                 ScrollView { guideContent.id("guide").padding(10) }
                     .onPreferenceChange(GuideFocus.self) { _ in reader.scrollTo("guide",anchor:.top) }
@@ -1873,7 +1874,7 @@ struct ReviewWindow: View {
         return ChatWorkspace(returnToCurrent:{ showChatProject(); workspace.navigate(.design) },
             versions:versions,current:Set(versions.filter(isCurrent).map(\.id)),canSwitch:canSwitchVersion,
             switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly,
-            filesOnly:workspace.chatView == .files)
+            openTopic:{ workspace.navigate($0) }, filesOnly:workspace.chatView == .files)
     }
 
     @ViewBuilder private var guideContent: some View {

@@ -13,6 +13,8 @@ struct TranscriptEntry: Equatable, Identifiable {
     var export: ManufacturingReceipt?
     var action: String?
     var symbol = "arrow.up.right.square"
+    var summary: String?
+    var expanded = false
 
     var source: String { author + "\n" + text }
 }
@@ -167,7 +169,7 @@ private final class TranscriptScroll: NSScrollView {
         }
     }
 
-    private func addFileControl(_ index:Int,_ title:String,_ id:String,more:Bool = false) {
+    private func addRowControl(_ index:Int,_ title:String,_ id:String,more:Bool = false) {
         let button = NSButton(title:title,target:self,action:more ? #selector(openRow(_:)) : #selector(exportFile(_:)))
         button.tag = index
         button.identifier = NSUserInterfaceItemIdentifier(id)
@@ -202,11 +204,12 @@ private final class TranscriptScroll: NSScrollView {
         if height != frame.height { setFrameSize(NSSize(width:size.width,height:height)) }
         var fileX:CGFloat = 0
         for button in controls where offsets.indices.contains(button.tag) {
-            if rows[button.tag].export != nil && button.action != #selector(copyRow(_:)) {
+            let row = rows[button.tag]
+            if (row.export != nil || row.summary != nil) && button.action != #selector(copyRow(_:)) {
                 let end = button.tag+1 < offsets.count ? offsets[button.tag+1] : textStorage?.length ?? 0
                 let last = layoutManager.glyphIndexForCharacter(at:end-1)
                 let line = layoutManager.lineFragmentRect(forGlyphAt:last,effectiveRange:nil)
-                if button.identifier?.rawValue == "chat-save-export" { fileX = textContainerOrigin.x }
+                if row.summary != nil || button.identifier?.rawValue == "chat-save-export" { fileX = textContainerOrigin.x }
                 let narrow = size.width < 372
                 if button.identifier?.rawValue == "chat-export-formats" {
                     button.title = narrow ? "…" : "All files…"
@@ -214,6 +217,7 @@ private final class TranscriptScroll: NSScrollView {
                 }
                 let width: CGFloat
                 switch button.identifier?.rawValue {
+                case "chat-expand-reply": width = 122
                 case "chat-open-bambu": width = narrow ? 155 : 164
                 case "chat-save-export": width = narrow ? 88 : 97
                 default: width = narrow ? 32 : 86
@@ -288,9 +292,14 @@ private final class TranscriptScroll: NSScrollView {
                 let bar = NSMutableParagraphStyle()
                 bar.minimumLineHeight = 34
                 storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
-                addFileControl(i,"Save " + primary.ext.uppercased() + "…","chat-save-export")
-                if receipt.printFile != nil { addFileControl(i,"Open in Bambu Studio","chat-open-bambu") }
-                addFileControl(i,"All files…","chat-export-formats",more:true)
+                addRowControl(i,"Save " + primary.ext.uppercased() + "…","chat-save-export")
+                if receipt.printFile != nil { addRowControl(i,"Open in Bambu Studio","chat-open-bambu") }
+                addRowControl(i,"All files…","chat-export-formats",more:true)
+            } else if row.summary != nil {
+                let bar = NSMutableParagraphStyle()
+                bar.minimumLineHeight = 34
+                storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
+                addRowControl(i,row.expanded ? "Show less" : "Show full reply","chat-expand-reply",more:true)
             } else if let title = row.action {
                 addControl(i,title:title,symbol:row.symbol,action:#selector(openRow(_:)))
             }
@@ -322,7 +331,8 @@ private final class TranscriptScroll: NSScrollView {
             return file
         }
         if row.mine || row.literal { return NSAttributedString(string:row.text,attributes:base) }
-        for block in ChatMarkdown.blocks(row.text) {
+        let body = row.expanded ? row.text : row.summary ?? row.text
+        for block in ChatMarkdown.blocks(body) {
             if result.length > 0 { result.append(NSAttributedString(string:"\n",attributes:base)) }
             if !block.cells.isEmpty {
                 let table = block.cells.map { $0.map { String($0.characters) }.joined(separator:"  ·  ") }.joined(separator:"\n")

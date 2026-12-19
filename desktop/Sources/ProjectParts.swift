@@ -111,6 +111,7 @@ struct ProjectPartsPane: View {
     let swatch: (String) -> NSColor?
     let highlight: ([String]) -> Void
     let askRefresh: () -> Void
+    var sourcing = false
     @State private var selectedItem: String?
     @State private var showPricing = false
 
@@ -204,6 +205,7 @@ struct ProjectPartsPane: View {
         }
         .font(.callout)
         .onChange(of: run) { _, _ in selectedItem = nil }
+        .onChange(of: sourcing, initial:true) { _, active in showPricing = active }
     }
 
     private func row(_ item: ProjectEstimate.Item) -> some View {

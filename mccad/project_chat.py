@@ -15,6 +15,8 @@ DiscussionTopic = Literal[
     "options",
     "simulate",
     "checks",
+    "purchasing",
+    "assembly",
     "electrical",
     "parts",
     "make",
@@ -33,7 +35,7 @@ class ProjectChatLocation(ProjectChatList):
 
 
 class ProjectChatRead(ProjectChatLocation):
-    topic: DiscussionTopic | None = None
+    topic: DiscussionTopic | Literal["testing"] | None = None
 
 
 def read_saved(path):
@@ -107,7 +109,9 @@ def read_project_chat(request: ProjectChatRead):
         }
     rows = chat.get("messages", [])
     if request.topic:
-        rows = [row for row in rows if (row.get("topic") or "design") == request.topic]
+        # Existing check reports and new test plans share one thread.
+        topic = "checks" if request.topic == "testing" else request.topic
+        rows = [row for row in rows if (row.get("topic") or "design") == topic]
     messages, next_offset = paged(rows, request)
     return {
         "found": True,

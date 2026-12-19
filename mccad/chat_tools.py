@@ -105,19 +105,7 @@ class Placement(Strict):
 class Canvas(Strict):
     """Informational snapshot only. Never used to resolve a file, tool scope or mutable target."""
 
-    panel: Literal[
-        "files",
-        "environment",
-        "design",
-        "options",
-        "simulate",
-        "checks",
-        "electrical",
-        "parts",
-        "make",
-        "history",
-        "collapsed",
-    ]
+    panel: DiscussionTopic | Literal["files", "collapsed"]
     editor: Literal["design", "assembly"]
     visible: dict[str, JsonValue]
 
@@ -795,6 +783,39 @@ def profile(path: Path):
         )
         write_pin(state)
         return {"remaining": [row["filename"] for row in state["attachments"]]}
+
+    if context.goal_task is None:
+        posted = set()
+
+        @server.tool()
+        def post_design_update(
+            topic: Literal["testing", "purchasing", "assembly"],
+            text: Annotated[str, Field(min_length=1, max_length=3000)],
+        ) -> dict[str, str]:
+            """Post a useful plan, result, buy list or sequence to its own project chat.
+            Use once per relevant topic. Supply the complete concise answer for that thread.
+            This only posts text. It never performs tests, places orders or changes the model.
+            """
+            target = "checks" if topic == "testing" else topic
+            if target == context.discussion_topic:
+                raise ValueError("Already in this thread. Answer directly here.")
+            if not text.strip():
+                raise ValueError("Include the actionable details for this thread")
+            if target in posted:
+                raise ValueError("Already posted to this thread in this turn")
+            posted.add(target)
+            return {
+                "turn": path.name,
+                "project": context.project,
+                "branch": context.branch,
+                "topic": target,
+                "text": text.strip(),
+                "next": (
+                    f"The full {topic} message is visible in its chat. Finish any other requested "
+                    "work, then give one short takeaway and name the updated chats. "
+                    "Omit the lists, steps and tables from your closing message."
+                ),
+            }
 
     if (
         context.offer_subsystems is not False

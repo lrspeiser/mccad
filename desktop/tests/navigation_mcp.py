@@ -79,8 +79,10 @@ async def check(app, root, clicks):
             "parts",
             "make",
             "history",
+            "purchasing",
+            "assembly",
         ]
-        assert set(targets) == set(rail) | {"brief", "exports", "library"}
+        assert set(targets) == set(rail) | {"brief", "exports", "library", "testing"}
         events = []
 
         async def capture(name, panel, details=False):
@@ -152,13 +154,13 @@ async def check(app, root, clicks):
             await call("user_click", x=70, y=259 + dy)
             # The thread rail never goes away, including when a thread is clicked twice.
             for index, panel in enumerate(rail):
-                y = [101, 187, 295, 334, 373, 412, 451, 490, 529, 568][index]
+                y = [101, 187, 295, 334, 373, 412, 451, 490, 529, 568, 607, 646][index]
                 if index > 1:
                     y += dy
                 await click("rail-" + panel, 70, y, panel)
                 await click("stay-" + panel, 70, y, panel)
                 if index:
-                    y_tools = 627 + dy
+                    y_tools = 705 + dy
                     await click("tools-" + panel, 52, y_tools, panel, True)
                     await click("hide-" + panel, 52, y_tools, panel)
         for name in targets:
@@ -170,9 +172,12 @@ async def check(app, root, clicks):
                     break
             assert v["receipt"]["status"] == "applied", v["receipt"]
             await asyncio.sleep(0.45)
-            expected = {"library": "files", "exports": "make", "brief": "environment"}.get(
-                name, name
-            )
+            expected = {
+                "library": "files",
+                "exports": "make",
+                "brief": "environment",
+                "testing": "checks",
+            }.get(name, name)
             await capture("mcp-" + name, expected, name == "exports")
             view = await call("viewer_context")
             assert view.get("run") == run and view["viewport"]["panel"] == expected

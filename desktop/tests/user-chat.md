@@ -107,3 +107,28 @@ Checks include the native mate solve, preserved connections, static interference
 In an isolated workspace, open a topic with an unread count, return to **Main design** and reopen that topic. Only its badge should clear. Verify the previous update after relaunch. Recent activity sorts the compact topic list. **More topics** shows the full directory in a fixed order.
 
 Ask for a printable file for one part of the current preview using **user_type** and **user_return**. Use **user_view** to confirm the reply followed the progress steps and the file appears with **Save 3MF…**, **Open in Bambu Studio** and **All files…**. In the sidebar open **Generated files** under **All messages**. Confirm the same file and version appear there. Verify the name and hash against the manufacturing receipt in **project_chat_read**. Check that a project without exports has no such row. **Files** remains the project library. The 3MF is unsliced. Opening it in the slicer never sends a job to the printer.
+
+### On-demand project conversations
+
+Use an isolated native user MCP session for regression tests. Ask for a specific
+test plan for a single piece. Check that a substantive plan appears in Testing and
+the agent skips empty procurement and assembly lists. In a separate multipart
+design ask for bought hardware and an assembly sequence. Follow the Purchasing
+and Assembly shortcuts from Main design, ask a follow-up in each, and reopen
+the project. Confirm that reading a badge leaves its chat available and that a
+long, collapsed summary still copies in full. Compare the visible run before
+and after. The scoped agent tool is `post_design_update`. It posts text only.
+`workflow_focus` and `project_chat_read` accept `testing`, `purchasing` and
+`assembly`. The stored Testing topic remains `checks` for backwards compatibility.
+
+For an explicitly requested test on the real installed app, compile
+`desktop/tests/InstalledChat.swift` with swiftc, then run the stdio MCP server
+`desktop/tests/installed_user_mcp.py` with the executable path, project, branch
+and run as arguments. The test client has read-only `user_view` and
+`user_capture` tools. The latter requires screen recording access and captures
+the single Outpace window. To send one real chat, pass a UTF-8 file containing
+the intended message as the final argument and call `user_send`. This uses
+Accessibility to type into an empty native composer and press the matching
+Design Send button. It can consume a model turn. A failure after typing can
+leave an unsent draft. Check the window and transcript before retrying. The
+helper is separate from the shipped agent and is never registered in its tools.

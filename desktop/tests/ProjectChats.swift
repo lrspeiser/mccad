@@ -250,6 +250,30 @@ enum ProjectChatsCheck {
         again.receive(feed,root:root)
         let rows = again.updates.map(\.activity)
         precondition(rows.count == 2 && rows[0].text == "First test")
+        var design = CADChatHistory(project:"bracket", branch:"proto", turn:"turn1")
+        let post: JSONObject = ["turn":"turn1", "project":"bracket", "branch":"proto",
+                                "text":"Measure the opening.", "topic":"checks"]
+        func posted(_ changes: JSONObject, _ origin: String = "design") -> CADChatMessage? {
+            CADChatState.threadPost(post.merging(changes) { _,new in new },history:design,origin:origin,run:"v3")
+        }
+        precondition(WorkspacePanel.recent(messages:[],activity:[]).isEmpty)
+        precondition(WorkspacePanel.destination("testing",placement:false) == .checks)
+        precondition(WorkspacePanel.destination("purchasing",placement:true) == nil)
+        precondition(posted(["turn":"old"]) == nil && posted(["project":"other"]) == nil)
+        precondition(posted(["branch":"main"]) == nil && posted(["text":"  "]) == nil)
+        precondition(posted(["topic":"make"]) == nil && posted([:],"checks") == nil)
+        for (i,topic) in ["checks","purchasing","assembly"].enumerated() {
+            var message = posted(["topic":topic])!
+            message.recorded_at = Double(10+i)
+            design.messages.append(message)
+            precondition(posted(["topic":topic]) == nil)
+        }
+        let decoded = try JSONDecoder().decode(CADChatHistory.self,from:JSONEncoder().encode(design))
+        precondition(decoded.messages.allSatisfy { $0.cadRun == "v3" && $0.postedFrom == "design" && $0.postTurn == "turn1" })
+        precondition(WorkspacePanel.recent(messages:decoded.messages,activity:[]) == [.assembly,.purchasing,.checks])
+        var badges = PanelFeed(scope:"design/bracket/proto",panel:"design")
+        badges.native(decoded.key,history:decoded,document:WorkflowDocument(),items:[],estimate:nil,checks:nil)
+        precondition(badges.events.count == 3 && badges.events.allSatisfy { $0.inChat })
         let reply = CADChatMessage(role:"assistant",text:"Earlier",topic:"parts",recorded_at:10)
         let recent = WorkspacePanel.recent(messages:[reply],activity:rows)
         precondition(recent == [.simulate,.checks,.parts])

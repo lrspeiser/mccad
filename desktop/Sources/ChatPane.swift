@@ -29,6 +29,7 @@ struct CADChatPane: View {
     @State private var settings = false
     @State private var attachment: CADChatMessage?
     @State private var copied = false
+    @State private var expandedReplies = Set<String>()
     private var filesOnly: Bool { tools?.filesOnly == true }
     private var fullThread: Bool { tools?.allMessages == true }
     private var here: Bool { placementMode || chat.turnTopic == chat.topic }
@@ -68,6 +69,7 @@ struct CADChatPane: View {
     private let docx = UTType(filenameExtension: "docx") ?? .data
 
     private var transcript: [TranscriptEntry] {
+        let replies = fullThread ? [:] : chat.history.postedReplies
         var result = thread.map { entry -> TranscriptEntry in
             switch entry {
             case .local(let message):
@@ -90,6 +92,13 @@ struct CADChatPane: View {
                 else if let receipt = message.manufacturing { row.export = receipt }
                 else if message.sketch != nil { row.action = "Open sketch"; row.symbol = "pencil.tip" }
                 else if message.iteration != nil { row.action = "View checkpoint"; row.symbol = "cube" }
+                else if let targets = replies[message.id] {
+                    row.expanded = expandedReplies.contains(entry.id)
+                    let names = targets.map(\.threadTitle).formatted(.list(type:.and))
+                    let first = text.components(separatedBy:"\n\n").first ?? ""
+                    let lead = first.count < 160 && !first.contains("\n") && first.last == "." ? first + "\n\n" : ""
+                    row.summary = lead + "Details in " + names + "."
+                }
                 return row
             case .activity(let event):
                 let update = event.kind == "update"
@@ -117,7 +126,9 @@ struct CADChatPane: View {
         guard let entry = thread.first(where: { $0.id == id }) else { return }
         switch entry {
         case .local(let message):
-            if let html = message.visual {
+            if chat.history.postedReplies[message.id] != nil {
+                if !expandedReplies.insert(id).inserted { expandedReplies.remove(id) }
+            } else if let html = message.visual {
                 DrawingWindow.open(id:message.id,title:message.text,html:html)
             } else if let iteration = message.iteration {
                 chat.viewChatPreview(iteration.id)
@@ -135,6 +146,12 @@ struct CADChatPane: View {
         !chat.running && (provider != .chatgpt ||
             (chat.planAccount?.connected == true &&
              chat.planAccount?.models.contains(where: { $0.id == selectedModel }) == true))
+    }
+
+    private var sendControlID: String {
+        if queueing { return "cad-chat-queue" }
+        let design = chat.history.key
+        return ["cad-chat-send",design.project,design.branch,chat.topic,visibleRun ?? "-"].joined(separator:"/")
     }
 
     private var canSend: Bool {
@@ -264,6 +281,21 @@ struct CADChatPane: View {
             if fullThread {
                 Text("Select a thread on the left to reply.").font(.callout).foregroundStyle(.secondary).padding(14)
             } else {
+                if let tools, let index = chat.history.messages.lastIndex(where:{ $0.role == "user" && $0.topicID == chat.topic }) {
+                    let posts = chat.history.messages[index...].filter { $0.postTurn != nil && $0.postedFrom == chat.topic &&
+                        (tools.versionOnly == false || scope == nil || $0.cadRun == scope) }
+                    if !posts.isEmpty {
+                        HStack(spacing:12) {
+                            ForEach(posts) { post in
+                                let panel = WorkspacePanel.topic(post.topicID)
+                                Button(panel.threadTitle,systemImage:panel.icon) { tools.openTopic(panel) }
+                                    .accessibilityIdentifier("open-thread-" + panel.id)
+                                    .help("Open the " + panel.threadTitle + " conversation")
+                            }
+                        }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
+                            .font(.callout).padding(.vertical,7)
+                    }
+                }
                 if showDecision, !chat.running, let question = chat.history.questions?.first {
                     ScrollView { questionCard(question) }.frame(maxHeight:190)
                         .fixedSize(horizontal:false,vertical:true)
@@ -489,6 +521,7 @@ struct CADChatPane: View {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }
                 }
                 Button(queueing ? "Queue" : "Send", systemImage: queueing ? "text.badge.plus" : "arrow.up", action: send)
+                    .accessibilityIdentifier(sendControlID)
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
                     .disabled(!canSend)

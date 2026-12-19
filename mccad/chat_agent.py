@@ -28,6 +28,7 @@ LABELS = {
     "drawing_inspect": "Reading driving dimensions",
     "drawing_preview": "Solving drawing constraints",
     "sketch_preview": "Building solids and checking the outline against your sketch",
+    "post_design_update": "Adding a project chat update",
     "suggest_subsystems": "Identifying independent functions",
     "clarify_design": "Preparing design questions",
     "restore_project_brief": "Restoring the earlier project brief",
@@ -92,6 +93,26 @@ MAX_CALLS_PER_ROUND = 8
 
 
 PLACEMENT_LABELS = {"placement_inspect": "Reading this STEP file and selection"}
+
+
+THREAD_GUIDANCE = """
+Use post_design_update when a request leads to substantive work worth returning to in
+another thread. It opens or continues that chat beside the current one. Use it only
+for relevant topics, once per topic, with short, actionable details for this version.
+Check the design and available evidence first. Respect requests to keep work inline.
+- testing (stored as checks): post a practical test plan or significant results.
+  Include what to do, what to observe, and what would count as success. Separate CAD
+  observations, proposed targets and physical tests still needed. Never invent results.
+- purchasing: post a buy list when specific bought components or sourcing decisions
+  are needed. Include quantities and specs. Distinguish estimates from checked prices.
+  No purchases. Skip generic tools or consumables already assumed available.
+- assembly: post ordered steps for joining separate parts, hardware per step and fit
+  checks. Skip this for a single part being placed in its environment.
+A passing mention, empty report, routine CAD generation, or 'nothing needed' is no
+reason to create a chat. Answer in the current thread directly for its own topic.
+After a successful post, give the key takeaway and name the updated threads in the
+original chat. Avoid duplicating the lists. Report missing information honestly.
+"""
 
 
 SUBSYSTEM_GUIDANCE = """
@@ -260,6 +281,7 @@ def instructions(request):
         )
     return (
         guidance
+        + THREAD_GUIDANCE
         + SUBSYSTEM_GUIDANCE
         + "Use search_project_pdf for document questions and design constraints from PDFs. "
         "The initial excerpt may be truncated. Use the attachment id in workspace sources or read_project_workflow. "
@@ -402,7 +424,11 @@ async def call_tool(session, name, arguments, emit):
 
 
 def report_tool(name, result, emit):
-    if name == "suggest_subsystems":
+    if name == "post_design_update":
+        emit(
+            "thread_post", **{k: result[k] for k in ("turn", "project", "branch", "topic", "text")}
+        )
+    elif name == "suggest_subsystems":
         emit("subsystem_suggestions", suggestions=result["suggestions"])
     elif name == "propose_design_goals":
         emit("goal_proposal", goals=result["proposal"])

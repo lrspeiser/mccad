@@ -69,6 +69,7 @@ CHAT_TOOL_NAMES = frozenset(
         "catalog_part_get",
         "catalog_search",
         "clarify_design",
+        "post_design_update",
         "suggest_subsystems",
         "resolve_design_question",
         "swerve_draft",
@@ -211,6 +212,18 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
                 {"name": "Feed", "purpose": "Meter the input"},
                 {"name": "Sort", "purpose": "Separate outputs"},
             ]
+            for topic in ("testing", "purchasing", "assembly"):
+                args = {"topic": topic, "text": "Check this version before building."}
+                result = await session.call_tool("post_design_update", args)
+                assert "closing message" in result.structuredContent.pop("next")
+                assert result.structuredContent == {
+                    **args,
+                    "topic": "checks" if topic == "testing" else topic,
+                    "turn": turn,
+                    "project": "optical-plate",
+                    "branch": "main",
+                }
+                assert (await session.call_tool("post_design_update", args)).isError
             offered = await session.call_tool("suggest_subsystems", {"suggestions": ideas})
             assert offered.structuredContent == {"suggestions": ideas}
             for bad in [ideas[:1], ideas * 3, [ideas[0], dict(ideas[0], name=" FEED ")]]:
@@ -453,3 +466,60 @@ def test_subsystem_invitation_is_scoped_and_nonblocking(tmp_path):
     }
     report_tool("suggest_subsystems", result, lambda event, **data: events.append((event, data)))
     assert events == [("subsystem_suggestions", result)]
+
+
+def test_thread_receipt_scope_and_topics(tmp_path, monkeypatch):
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    from mccad.chat_agent import report_tool
+    from mccad.chat_tools import profile
+    from mccad.project_chat import ProjectChatRead, read_project_chat
+
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    key = {"project": "plate", "branch": "preview"}
+    (tmp_path / "context.json").write_text(json.dumps(dict(key, discussion_topic="checks")))
+
+    async def exercise():
+        tools = profile(tmp_path)
+        for args in [
+            {"topic": "testing", "text": "Already here"},
+            {"topic": "assembly", "text": "   "},
+            {"topic": "unknown", "text": "Wrong topic"},
+        ]:
+            with pytest.raises(ToolError):
+                await tools.call_tool("post_design_update", args)
+
+    asyncio.run(exercise())
+    payload = dict(key, turn="d" * 32, topic="assembly", text="Seat the pin.")
+    events = []
+    report_tool("post_design_update", payload, lambda event, **data: events.append((event, data)))
+    assert events == [("thread_post", payload)]
+    folder = tmp_path / "desktop" / "conversations" / "plate"
+    folder.mkdir(parents=True)
+    rows = [
+        {"text": "Original"},
+        {"topic": "checks", "text": "Fit"},
+        {"topic": "purchasing", "text": "One pin"},
+        {"topic": "assembly", "text": "Seat the pin."},
+    ]
+    (folder / "preview.json").write_text(json.dumps(dict(key, messages=rows)))
+    for topic, row in zip(("design", "testing", "purchasing", "assembly"), rows, strict=True):
+        assert read_project_chat(ProjectChatRead(**key, topic=topic))["messages"] == [row]
+    assert not read_project_chat(ProjectChatRead(project="plate", topic="assembly"))["found"]
+
+
+def test_all_topics_accept_native_canvas():
+    from typing import get_args
+
+    from mccad.chat_tools import Context
+    from mccad.project_chat import DiscussionTopic
+
+    for topic in get_args(DiscussionTopic):
+        context = Context.model_validate(
+            {
+                "project": "bracket",
+                "discussion_topic": topic,
+                "canvas": {"editor": "design", "panel": topic, "visible": {}},
+            }
+        )
+        assert context.canvas.panel == context.discussion_topic

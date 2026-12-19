@@ -15,6 +15,8 @@ struct CADChatMessage: Codable, Identifiable {
     var topic: String?
     // Older builds recorded a single conversation. Keep it intact in Design.
     var topicID: String { topic ?? "design" }
+    var postedFrom: String?
+    var postTurn: String?
     var progressUpdate: Bool?
     var isUpdate: Bool { progressUpdate == true }
     // Progress belongs to the transcript, not the dialogue used to infer a decision.
@@ -23,7 +25,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, topic, progressUpdate, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -258,6 +260,23 @@ struct CADChatHistory: Codable {
     var composerText: String?
     var topicDrafts: [String:String]?
     var lastTopic: String?
+
+    // Keep the source answer for copying and All messages, even when the model
+    // repeats a long checklist it just placed in a side conversation.
+    var postedReplies: [String:[WorkspacePanel]] {
+        var result = [String:[WorkspacePanel]]()
+        var posts = [CADChatMessage]()
+        for message in messages {
+            if message.role == "user" { posts.removeAll() }
+            else if message.postTurn != nil { posts.append(message) }
+            else if !posts.isEmpty, message.isDialogue, message.visual == nil, message.manufacturing == nil,
+                    message.topicID == posts.first?.postedFrom {
+                if message.text.count > 450 { result[message.id] = posts.map { .topic($0.topicID) } }
+                posts.removeAll()
+            }
+        }
+        return result
+    }
 
     func draft(in topic: String) -> String {
         (topic == "design" ? composerText : topicDrafts?[topic]) ?? ""
@@ -1153,8 +1172,29 @@ final class CADChatState: ObservableObject {
         return true
     }
 
+    // Only the native turn owning the tool can post. Keep the composer, selection
+    // and normal assistant response in the conversation that started the work.
+    static func threadPost(_ event: JSONObject, history: CADChatHistory, origin: String,
+                           run: String?) -> CADChatMessage? {
+        guard let turn = history.turn, event["turn"] as? String == turn,
+              event["project"] as? String == history.project,
+              event["branch"] as? String == history.key.branch,
+              let topic = event["topic"] as? String, topic != origin,
+              ["checks","purchasing","assembly"].contains(topic),
+              let body = event["text"] as? String,
+              !body.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty, body.count <= 3000,
+              !history.messages.contains(where:{ $0.postTurn == turn && $0.topicID == topic })
+        else { return nil }
+        return CADChatMessage(role:"assistant",text:body,cadRun:run,topic:topic,postedFrom:origin,postTurn:turn)
+    }
+
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "thread_post":
+            guard running, placement == nil,
+                  let post = Self.threadPost(message,history:history,origin:turnTopic,run:turnRun) else { return }
+            history.messages.append(post)
+            if !persist() { history.messages.removeLast() }
         case "subsystem_suggestions":
             guard history.maySuggestSubsystems, turnTopic == "design",
                   let ideas = SubsystemIdea.validated(message["suggestions"]) else { return }

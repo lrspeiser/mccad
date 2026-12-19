@@ -4,6 +4,7 @@ import WebKit
 enum WorkspacePanel: String, CaseIterable, Identifiable {
     case files = "Files", environment = "Environment", options = "Options", design = "Design", simulate = "Simulate", checks = "Checks"
     case electrical = "Electrical", parts = "Parts", make = "Make", history = "History"
+    case purchasing = "Purchasing", assembly = "Assembly"
     var id: String { rawValue.lowercased() }
     var icon: String {
         switch self {
@@ -14,6 +15,8 @@ enum WorkspacePanel: String, CaseIterable, Identifiable {
         case .simulate: "waveform.path.ecg"
         case .checks: "checkmark.shield"
         case .electrical: "bolt"
+        case .purchasing: "cart"
+        case .assembly: "wrench.and.screwdriver"
         case .parts: "shippingbox"
         case .make: "hammer"
         case .history: "clock.arrow.circlepath"
@@ -28,8 +31,8 @@ enum WorkspacePanel: String, CaseIterable, Identifiable {
         case .options: .concepts
         case .checks: .cad
         case .electrical: .electrical
-        case .parts: .parts
-        case .make: .release
+        case .parts, .purchasing: .parts
+        case .make, .assembly: .release
         case .history: .history
         }
     }
@@ -37,18 +40,19 @@ enum WorkspacePanel: String, CaseIterable, Identifiable {
     // Legacy brief and library requests remain valid. Files always means the project list.
     static func destination(_ name:String, placement:Bool) -> Self? {
         switch name {
+        case "testing": return .checks
         case "library": return .files
         case "exports": return .make
         case "brief": return placement ? .design : .environment
-        default: return allCases.first { $0.id == name }
+        default: return (placement ? placementPanels : allCases).first { $0.id == name }
         }
     }
 
-    static let placementPanels: [Self] = allCases.filter { $0 != .environment }
+    static let placementPanels: [Self] = allCases.filter { ![.environment, .purchasing, .assembly].contains($0) }
 }
 
 extension WorkspacePanel {
-    static let threads: [Self] = [.design, .environment, .options, .simulate, .checks, .electrical, .parts, .make, .history]
+    static let threads: [Self] = [.design, .environment, .options, .simulate, .checks, .electrical, .parts, .make, .history, .purchasing, .assembly]
 
     static func topic(_ id: String?) -> Self {
         threads.first { $0.id == id } ?? .design
@@ -61,14 +65,14 @@ extension WorkspacePanel {
             let panel = topic(message.topicID)
             latest[panel] = max(latest[panel] ?? 0,message.recorded_at ?? 0)
         }
-        for event in activity {
+        for event in activity where event.id != "panel-checks/previous" {
             latest[event.topic] = max(latest[event.topic] ?? 0,event.recorded_at ?? 0)
         }
         return threads.dropFirst().filter { latest[$0] != nil }
             .sorted { (latest[$0] ?? 0) > (latest[$1] ?? 0) }
     }
 
-    var threadTitle: String { self == .simulate ? "Simulation" : self == .checks ? "Test results" : rawValue }
+    var threadTitle: String { self == .simulate ? "Simulation" : self == .checks ? "Testing" : rawValue }
 
     var toolTitle: String {
         switch self {
@@ -78,6 +82,8 @@ extension WorkspacePanel {
         case .simulate: "Simulation tools"
         case .checks: "Check results"
         case .electrical: "Wiring & checks"
+        case .purchasing: "Sourcing & prices"
+        case .assembly: "Build & export tools"
         case .parts: "Parts & costs"
         case .make: "Exports"
         case .history: "Revisions"
@@ -92,6 +98,8 @@ extension WorkspacePanel {
         case .simulate: "What should move or be tested? Describe the conditions and what success looks like."
         case .checks: "What could go wrong? Ask about clearances, loads or missing checks."
         case .electrical: "Describe what needs power or control. Ask about connections or routing."
+        case .purchasing: "What should we buy? Ask for quantities, part specifications or alternatives."
+        case .assembly: "Ask how to put this version together or describe a problem at a step."
         case .parts: "Pick a part or ask about materials, quantities and costs."
         case .make: "Ask how to make a part, prepare files or assemble this design."
         case .history: "Ask what changed between versions or what led to a decision."

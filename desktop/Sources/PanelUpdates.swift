@@ -21,6 +21,11 @@ struct PanelFeed: Equatable {
 
     mutating func native(_ key: CADProjectKey, history: CADChatHistory, document: WorkflowDocument,
                          items: [ReviewItem], estimate: ProjectEstimate?, checks: EngineeringReview?) {
+        for message in history.messages {
+            if let turn = message.postTurn {
+                add(.topic(message.topicID), "reply-" + turn, "New reply", run:message.cadRun, inChat:true)
+            }
+        }
         if document.brief_version > 0 {
             add(.environment, "brief-\(document.brief_version)", "Brief updated · version \(document.brief_version)")
         }
