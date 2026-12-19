@@ -205,6 +205,13 @@ actor GoalMCP {
     return result
   }
 
+  func checkAssembly(_ request: JSONObject) throws -> AssemblyReport {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("assembly_compose_preview",["request":request])
+    return try JSONDecoder().decode(AssemblyReport.self,from:JSONSerialization.data(withJSONObject:result))
+  }
+
   func call(_ tool: String, _ arguments: JSONObject) throws -> JSONObject {
     let res = try rpc("tools/call", ["name": tool, "arguments": arguments])
     let text = (res["content"] as? [JSONObject])?.first?["text"] as? String

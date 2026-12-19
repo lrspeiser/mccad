@@ -65,20 +65,34 @@ struct DesignSeed: Decodable {
     let project: String
     let turn: String
     let option: CADChatOption
+    var assembly: AssemblyRecord?
 }
 
 struct NewDesignThread: View {
     let parent: CADChatHistory
     let item: ReviewItem?
     let selection: String?
+    let groups: [AssemblyGroup]
+    let existingTitles: Set<String>
+    @State private var picks: [CADProjectKey:AssemblyVersion] = [:]
+    @State private var report: AssemblyReport?
+    private var assembling: Bool { kind == .final && canCopy && !groups.isEmpty }
+    private var ready: Bool { report?.seed != nil && report?.status == "checked" }
+    private var action: String {
+        guard assembling else { return "Create" }
+        return ready ? "Open final candidate" : "Check fit & motion"
+    }
     let create: (DesignLink.Kind,String,String?,String?,DesignSeed?) throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var kind: DesignLink.Kind
     init(parent:CADChatHistory,item:ReviewItem?,selection:String?,initialKind:DesignLink.Kind,
+         existingTitles:Set<String> = [],groups:[AssemblyGroup] = [],
          create:@escaping (DesignLink.Kind,String,String?,String?,DesignSeed?) throws -> Void) {
         self.parent = parent
         self.item = item
         self.selection = selection
+        self.groups = groups
+        self.existingTitles = existingTitles
         self.create = create
         _kind = State(initialValue:initialKind)
     }
@@ -92,7 +106,14 @@ struct NewDesignThread: View {
         switch kind {
         case .subsystem: return selection ?? ""
         case .prototype: return "Prototype " + (parent.designLink?.kind == .subsystem ? parent.displayName : name)
-        case .final: return "Final " + name
+        case .final:
+            var proposal = "Final " + String(name.prefix(69))
+            var number = 1
+            while existingTitles.contains(proposal) {
+                number += 1
+                proposal = "Final \(number) · " + String(name.prefix(55))
+            }
+            return proposal
         }
     }
     private var name: String {
@@ -115,32 +136,70 @@ struct NewDesignThread: View {
             TextField(defaultTitle.isEmpty ? "Subsystem name" : defaultTitle,text:$title)
                 .textFieldStyle(.roundedBorder).focused($typing)
                 .accessibilityIdentifier("thread-name")
-            if canCopy {
-                Toggle("Start with an editable copy of the CAD in view",isOn:$copyCAD).disabled(kind == .final)
-                if copyCAD, let selection {
-                    Text("Focus on \(selection). The full assembly is copied to preserve fit and connections.").font(.callout)
-                }
+            if assembling {
+                AssemblyPicker(groups:groups,picks:$picks,report:report)
+            } else {
+                copyOptions
             }
-            Text(kind == .final
-                 ? "A separate final candidate. It does not combine other prototypes or carry over their test results."
-                 : "This thread has its own CAD and chat. Changes stay here and leave the parent unchanged.")
-                .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             if let problem { Text(problem).foregroundStyle(.orange).textSelection(.enabled) }
             HStack {
-                if busy { ProgressView().controlSize(.small); Text("Rebuilding the copy…") }
+                if busy {
+                    ProgressView().controlSize(.small)
+                    Text(assembling ? "Checking fit and motion…" : "Rebuilding the copy…")
+                }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Create") { Task { await submit() } }.keyboardShortcut(.defaultAction)
+                Button(action) { Task { await submit() } }.keyboardShortcut(.defaultAction)
                     .disabled(name.isEmpty || name.count > 75 || (kind == .final && (!canCopy || !copyCAD)))
             }
-            if kind == .final && (!copyCAD || !canCopy) {
+            if kind == .final && !canCopy {
                 Text("Start a final version from a saved CAD preview.").font(.caption)
             }
-        }.padding(24).frame(width:440).disabled(busy).interactiveDismissDisabled(busy)
+        }.padding(24).frame(width:assembling ? 510 : 440)
+            .background(OutpacePalette.surface).preferredColorScheme(.dark)
+            .disabled(busy).interactiveDismissDisabled(busy)
+            .onChange(of:picks) { _,_ in report = nil; problem = nil }
+            .onChange(of:title) { _,_ in report = nil; problem = nil }
+            .onChange(of:kind) { _,_ in report = nil; problem = nil }
+            .onChange(of:item?.id) { _,_ in report = nil; picks.removeAll() }
+            .onChange(of:groups) { _,_ in report = nil; picks.removeAll() }
             .onAppear {
                 typing = true
                 copyCAD = canCopy && (selection != nil || kind != .subsystem)
             }
+    }
+
+    @ViewBuilder private var copyOptions: some View {
+        if canCopy {
+            Toggle("Start with an editable copy of the CAD in view",isOn:$copyCAD).disabled(kind == .final)
+            if copyCAD, kind != .final, let selection {
+                Text("Focus on \(selection). The full assembly is copied to preserve fit and connections.").font(.callout)
+            }
+        }
+        Text(kind == .final
+             ? "A separate final candidate. It does not combine other prototypes or carry over their test results."
+             : "This thread has its own CAD and chat. Changes stay here and leave the parent unchanged.")
+            .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+    }
+
+    @MainActor private func check(_ item:ReviewItem, _ revision:String) async throws {
+        let selected = groups.compactMap { picks[$0.id] }
+        let start = AssemblyVersion(project:parent.project,branch:parent.key.branch,run:item.id,
+                                    revision:revision,label:item.versionLabel ?? item.title)
+        var request = start.pin
+        request["title"] = name
+        request["selections"] = selected.map(\.pin)
+        report = nil
+        var result = try await GoalMCP().checkAssembly(request)
+        let chosen = groups.map { group in
+            guard let version = picks[group.id] else { return group.title + " · As shown" }
+            let suffix = " · " + group.title
+            let label = version.label.hasSuffix(suffix) ? String(version.label.dropLast(suffix.count)) : version.label
+            return group.title + " · " + label
+        }
+        result.seed?.assembly = AssemblyRecord(parent:start,selections:selected,choices:chosen,
+                                               summary:result.summary,details:result.details)
+        report = result
     }
 
     @MainActor private func submit() async {
@@ -150,7 +209,15 @@ struct NewDesignThread: View {
         defer { busy = false }
         do {
             var seed:DesignSeed?
-            if copyCAD, let item, let revision = item.revision {
+            if assembling, let item, let revision = item.revision {
+                if ready, let checked = report?.seed, checked.assembly?.parent.run == item.id,
+                   checked.assembly?.selections == groups.compactMap({ picks[$0.id] }) {
+                    seed = checked
+                } else {
+                    try await check(item,revision)
+                    return
+                }
+            } else if copyCAD, let item, let revision = item.revision {
                 let data = try await DesktopWorkflowCommand.run([
                     "action":"design_copy", "title":name, "project":parent.project,
                     "branch":parent.key.branch,"run":item.id,"revision":revision

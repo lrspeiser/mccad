@@ -90,6 +90,9 @@ struct CADChatPane: View {
         if showDecision, let question = chat.history.questionText {
             result.append(TranscriptEntry(id:"decision",author:"Outpace",text:question))
         }
+        if (here || fullThread), chat.running, let run = chat.progress.activity, !run.steps.isEmpty {
+            result.append(run.transcript)
+        }
         if here, let error = chat.error {
             result.append(TranscriptEntry(id:"error",author:"Error",text:error))
         }
@@ -201,6 +204,7 @@ struct CADChatPane: View {
 
     private var conversation: some View {
         let rows = transcript
+        let messages = rows.filter { $0.id != "live-activity" }
         let designName = chat.history.designLink == nil ? "Main design" : chat.history.displayName
         let title = fullThread ? "All messages" : placementMode ? "STEP chat" :
             chat.currentTopic == .design ? designName : chat.currentTopic.threadTitle
@@ -211,17 +215,17 @@ struct CADChatPane: View {
                 Image(systemName:fullThread ? "bubble.left.and.bubble.right" : chat.currentTopic.icon)
                     .foregroundStyle(OutpacePalette.teal)
                 Text(title).font(.headline).lineLimit(1).help(title)
-                Text("\(rows.count)").foregroundStyle(.secondary).font(.callout.monospacedDigit())
+                Text("\(messages.count)").foregroundStyle(.secondary).font(.callout.monospacedDigit())
                 Spacer()
                 Button {
-                    putOnClipboard(rows.map(\.source).joined(separator:"\n\n"))
+                    putOnClipboard(messages.map(\.source).joined(separator:"\n\n"))
                     copied = true
                     DispatchQueue.main.asyncAfter(deadline:.now()+1.4) { copied = false }
                 } label: {
                     Label(copied ? "Copied" : fullThread ? "Copy all" : "Copy thread",
                           systemImage:copied ? "checkmark" : "doc.on.doc")
                         .foregroundStyle(OutpacePalette.teal)
-                }.buttonStyle(.plain).font(.callout).disabled(rows.isEmpty)
+                }.buttonStyle(.plain).font(.callout).disabled(messages.isEmpty)
                     .help("Copy every message in this view, including the full text of long replies")
                     .accessibilityIdentifier("copy-thread")
             }.padding(.horizontal,16).frame(height:52)

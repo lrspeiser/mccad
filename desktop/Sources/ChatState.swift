@@ -168,6 +168,7 @@ enum ConversationMode: String, Codable {
 
 struct CADChatHistory: Codable {
     var designLink: DesignLink?
+    var assemblyRecord: AssemblyRecord?
     var conversationMode: ConversationMode?
     var agentLink: String?
     var mode: ConversationMode { conversationMode ?? .agent }
@@ -456,6 +457,16 @@ final class CADChatState: ObservableObject {
             child.options = [seed.option]
             child.optionsTurn = seed.turn
             child.viewedRun = seed.option.id
+            if let record = seed.assembly {
+                child.assemblyRecord = record
+                let summary = ([record.summary] + record.choices).joined(separator:"\n\n")
+                child.messages = [
+                    CADChatMessage(role:"assistant",text:"**Final candidate**\n\n" + summary,
+                        cadRun:seed.option.id,topic:"design",progressUpdate:true),
+                    CADChatMessage(role:"assistant",text:([summary] + record.details + [AssemblyRecord.scope]).joined(separator:"\n\n"),
+                        cadRun:seed.option.id,topic:"checks",progressUpdate:true)
+                ]
+            }
         }
         guard library.history(child.key) == nil else { throw ReviewError.invalid("Choose a new thread.") }
         try library.save(child)

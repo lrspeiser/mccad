@@ -98,6 +98,27 @@ enum ProjectChatsCheck {
         precondition(versions.map(\.id) == [preview.id,prototype.id])
         precondition(versions.last?.versionLabel == "Local prototype")
         print("Verified version labels, order, checkpoints and project isolation.")
+        func copy(_ name:String, _ parent:CADProjectKey, _ kind:DesignLink.Kind) -> CADChatHistory {
+            var child = CADChatHistory(project:name,title:name)
+            child.designLink = DesignLink(kind:kind,project:parent.project,branch:parent.branch,run:run,focus:nil,parentTitle:nil)
+            return child
+        }
+        let hinge = copy("hinge",legacy.key,.subsystem)
+        let clamp = copy("clamp",legacy.key,.subsystem)
+        let test = copy("test",hinge.key,.prototype)
+        let final = copy("final",hinge.key,.final)
+        let choices = try [("1",hinge),("2",clamp),("3",test),("4",final)].map {
+            try version($0.0,["project":$0.1.project,"label":$0.1.project])
+        }
+        func available(_ count:Int, _ hidden:Set<String> = []) -> [AssemblyGroup] {
+            AssemblyGroup.available(parent:legacy.key,solids:count,
+                projects:[legacy,hinge,clamp,test,final].map(CADChatProject.init),items:choices,hidden:hidden)
+        }
+        precondition(available(1).isEmpty)
+        precondition(available(2,[LibraryEntry.design(clamp.key)]).isEmpty)
+        precondition(available(2).map(\.title) == ["clamp","hinge"])
+        precondition(available(2).last?.versions.map(\.project) == ["hinge","test"])
+        print("Verified single-part bypass, hidden design filtering and prototype scoping.")
         let saved = CADChatState(workspace: workspace)
         precondition(saved.history.restoredPreview(in: [preview])?.id == run)
         precondition(saved.history.pendingOption(viewing: "accepted-run") == nil)

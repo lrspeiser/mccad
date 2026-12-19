@@ -15,13 +15,33 @@ struct ChatActivity: Decodable {
     let steps: [Step]
 }
 
+extension ChatActivity {
+    // Public tool milestones only. The live row is a presentation of the
+    // current turn and never becomes instructions for the model.
+    var transcript: TranscriptEntry {
+        var lines = steps.map { step in
+            let icon = switch step.state {
+            case "done": "✓"
+            case "running": "◷"
+            case "stopped": "–"
+            default: "!"
+            }
+            let seconds = step.finished.map { "   " + ChatActivityView.duration($0 - step.started) } ?? ""
+            return icon + "  " + step.label + seconds
+        }
+        if count > steps.count { lines.insert("Latest \(steps.count) of \(count) steps",at:0) }
+        return TranscriptEntry(id:"live-activity",author:"Outpace  ·  Working",
+                               text:lines.joined(separator:"\n"), literal:true)
+    }
+}
+
 struct ChatActivityView: View {
     let activity: ChatActivity
     let live: Bool
     var stopping = false
     @State private var details = false
 
-    private func duration(_ seconds: Double) -> String {
+    fileprivate static func duration(_ seconds: Double) -> String {
         let n = max(0, Int(seconds))
         if n >= 60 { return "\(n / 60)m \(n % 60)s" }
         return n == 0 ? "<1s" : "\(n)s"
@@ -48,12 +68,12 @@ struct ChatActivityView: View {
                 .accessibilityLabel(running ? "In progress" : step.state)
             Text(step.label).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 2)
-            Text(duration(end - step.started)).monospacedDigit().foregroundStyle(.secondary)
+            Text(Self.duration(end - step.started)).monospacedDigit().foregroundStyle(.secondary)
         }
     }
 
     private func summary(_ now: Double) -> some View {
-        let total = duration((activity.finished ?? now) - activity.started)
+        let total = Self.duration((activity.finished ?? now) - activity.started)
         let count = "\(activity.count) " + (activity.count == 1 ? "step" : "steps")
         return Button { details.toggle() } label: {
             VStack(alignment: .leading, spacing: 5) {
@@ -63,13 +83,6 @@ struct ChatActivityView: View {
                     Spacer(minLength: 2)
                     Text((live ? "" : count + " · ") + total).monospacedDigit().foregroundStyle(.secondary)
                     Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                }
-                if live {
-                    if let step = activity.steps.last(where: { $0.state != "running" }) {
-                        row(step, now: now).foregroundStyle(.secondary)
-                    }
-                    Text(count + (now - activity.updated >= 5 ? " · Last update \(duration(now - activity.updated)) ago" : "") + " · Show activity")
-                        .foregroundStyle(OutpacePalette.teal)
                 }
             }.font(.callout).padding(.horizontal, 12).padding(.vertical, 8)
                 .background(OutpacePalette.teal.opacity(live ? 0.08 : 0.035))
@@ -82,7 +95,7 @@ struct ChatActivityView: View {
                         Spacer()
                         Text(total).monospacedDigit()
                         CopyControl("Copy activity", text: activity.steps.map {
-                            "+\(duration($0.started - activity.started))  \($0.label) · \($0.state)"
+                            "+\(Self.duration($0.started - activity.started))  \($0.label) · \($0.state)"
                         }.joined(separator: "\n"))
                     }
                     if live { Text(title).foregroundStyle(OutpacePalette.teal) }
@@ -107,7 +120,15 @@ struct ChatActivityView: View {
     var body: some View {
         if live {
             TimelineView(.periodic(from: .now, by: 1)) { tick in
-                summary(tick.date.timeIntervalSince1970)
+                let now = tick.date.timeIntervalSince1970
+                HStack(spacing:8) {
+                    ProgressView().controlSize(.small)
+                    Text(title).lineLimit(2)
+                    Spacer(minLength:4)
+                    Text(Self.duration(now-activity.started)).monospacedDigit()
+                }.font(.callout).foregroundStyle(.secondary)
+                    .padding(.horizontal,14).padding(.vertical,5)
+                    .accessibilityIdentifier("cad-chat-activity")
             }
         } else {
             summary(activity.finished ?? activity.updated)

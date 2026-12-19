@@ -5,6 +5,7 @@ assembly_revision,available,Current,Assembly,read,CAD-09,Read an immutable impor
 assembly_match,available,Current,Exchange,preview,CAD-02 CAD-06,Propose occurrence identity mappings between imported revisions.
 assembly_layout,available,Current,Assembly,artifact,CAD-07,Capture explicit joints and keep-outs with sampled pose evidence.
 assembly_tree,available,Current,Assembly,read,CAD-07,Page native occurrences and frames with named connectors and solved poses.
+assembly_compose_preview,available,Current,Assembly,preview,CAD-07,Combine saved subsystem variations and check fit and sampled motion in an isolated preview.
 assembly_mate_plan,available,Current,Assembly,preview,CAD-07,Build a signed native assembly preview from explicit connector and mate edits.
 assembly_solve,available,Current,Assembly,preview,CAD-07 CAD-08,Solve draft native mates with joint coordinates and contradiction diagnostics.
 assembly_check_fit,available,Current,Assembly,artifact,CAD-08,Check exact distances and solid interference for named pairs at a pinned native pose.

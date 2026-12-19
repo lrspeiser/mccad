@@ -88,3 +88,13 @@ Guides apply to one product and one saved CAD result, including previews. Quanti
 ## Check versions in CAD Chat
 
 Use a project with two completed previews. Check the **Versions** menu beside the CAD chat. It excludes intermediate poses, other projects and other branches. Use **project_timeline** to identify a saved option, then **viewer_cad_version** with project, branch and run. Check its receipt and the visible run with **viewer_context**. Check that the earlier preview is view-only. Return to the current version and compare the messages, pending options and revision returned by **project_chat_read** before and after. Switching is for inspection within one conversation. It never commits a preview or creates a separate chat.
+
+### Final assembly from linked subsystems
+
+In a disposable workspace, use the native MCP test host to open a multi-part editable CAD preview. Use **Add → Subsystem** twice, giving each a name and selecting **Start with an editable copy**. Send an edit in each child using **user_type** and **user_return**. Confirm **user_view** reports new saved versions. Capture a frame during processing and check for inline steps in the active transcript without pressing any activity link.
+
+From the main design, choose **Add → Final version** and select the versions. **Keep as shown** preserves the visible parent's geometry. A pick contributes every CAD change made since that subsystem was copied, including edits outside its focus. Prototype versions are grouped with their subsystem. The parent supplies project metadata. There is no picker on a single solid, or without two visible subsystem groups with CAD.
+
+Use **Check fit & motion**. The desktop sends **assembly_compose_preview** the parent and selected project, branch, run and revision identifiers. Verify that incompatible variants block opening a final and that changing a pick invalidates the result. Choose compatible variants, check again and select **Open final candidate**. Read the new conversation with **project_chat_read**, including the **checks** topic. Verify original runs and versions are unchanged. Reload and confirm the selected versions and evidence remain attached to the final thread.
+
+Checks include the native mate solve, preserved connections, static interference and discrete joint travel on reopened STEP geometry. Each coordinate moves independently, using six intervals across finite limits or 45° steps on unrestricted rotations. Unbounded translations and excess travel samples are reported as incomplete. A passing preview cannot establish continuous or simultaneous motion, manufacturing tolerances, strength or real-world function. Applying a preview is a separate user action.

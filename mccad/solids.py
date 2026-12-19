@@ -130,11 +130,14 @@ def evaluate(features, order, sketch_points=None, evidence=None):
     return shapes
 
 
-def collisions(objects):
+def collisions(objects, *, moving=None):
     """Cull by bounds. Surface contact is permitted, positive common volume is not."""
     bounds = {k: shape.BoundingBox() for k, shape in objects.items()}
     conflicts = []
     for a, b in combinations(objects, 2):
+        # A single driven joint moves its entire subtree as one rigid body.
+        if moving is not None and ((a in moving) == (b in moving)):
+            continue
         left, right = bounds[a], bounds[b]
         if any(
             getattr(side, axis + "max") <= getattr(other, axis + "min") + 1e-7

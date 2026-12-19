@@ -13,18 +13,22 @@ from .revisions import Branch, Project, Read, Sha, load
 from .validation import Strict
 
 
-class DesignCopy(Strict):
+class DesignPin(Strict):
     project: Project
     branch: Branch
     run: Token
     revision: Sha
+
+
+class DesignCopy(DesignPin):
     title: str = Field(min_length=1, max_length=80)
 
 
-async def copy_design(request: DesignCopy):
+def load_design(request: DesignPin):
     root, manifest = stored_result(request.run)
     if (
-        manifest["run"] != request.run
+        manifest.get("iteration_phase")
+        or manifest["run"] != request.run
         or manifest.get("project") != request.project
         or manifest.get("branch", "main") != request.branch
         or manifest.get("revision") != request.revision
@@ -43,6 +47,14 @@ async def copy_design(request: DesignCopy):
     else:
         record = load(Read(project=request.project, revision=request.revision))
         metadata = record.get("metadata")
+    return source, metadata
+
+
+async def copy_design(request: DesignCopy):
+    return await stage_design(request.title, *load_design(request))
+
+
+async def stage_design(title, source, metadata):
     # A fresh project also isolates history, workflow, the model session and exports.
     # Never carry over another project's approval, tests or pending tool calls.
     project = "design-" + uuid4().hex[:12]
@@ -56,10 +68,10 @@ async def copy_design(request: DesignCopy):
             "request": {
                 "project": project,
                 "source": source,
-                "metadata": {**(metadata or {}), "title": request.title},
+                "metadata": {**(metadata or {}), "title": title},
                 "key": turn,
             },
-            "label": request.title,
+            "label": title,
         },
     )
     _, option = result

@@ -9,6 +9,7 @@ struct TranscriptEntry: Equatable, Identifiable {
     let text: String
     var mine = false
     var update = false
+    var literal = false
     var action: String?
     var symbol = "arrow.up.right.square"
 
@@ -87,7 +88,7 @@ private final class TranscriptScroll: NSScrollView {
         guard selection.length > 0 else { return }
         // A complete selection preserves the source Markdown including tables.
         let text = selection.length == (string as NSString).length
-            ? rows.map(\.source).joined(separator:"\n\n")
+            ? rows.filter { $0.id != "live-activity" }.map(\.source).joined(separator:"\n\n")
             : (string as NSString).substring(with: selection)
         putOnClipboard(text)
     }
@@ -226,7 +227,7 @@ private final class TranscriptScroll: NSScrollView {
             .font:NSFont.systemFont(ofSize:14), .paragraphStyle:paragraph,
             .foregroundColor:row.update ? NSColor.secondaryLabelColor : NSColor.labelColor
         ]
-        if row.mine { return NSAttributedString(string:row.text,attributes:base) }
+        if row.mine || row.literal { return NSAttributedString(string:row.text,attributes:base) }
         for block in ChatMarkdown.blocks(row.text) {
             if result.length > 0 { result.append(NSAttributedString(string:"\n",attributes:base)) }
             if !block.cells.isEmpty {

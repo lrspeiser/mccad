@@ -11,6 +11,7 @@ from .agent_sessions import agent_session_start as start_session
 from .agent_sessions import agent_session_tool as use_session
 from .api import Build, Request, build, catalog, explore
 from .articulation import robot_articulate, robot_motion_compare, robot_motion_pose
+from .assembly_choice import AssemblyChoice, compose
 from .assembly_edit import (
     AssemblyEdit,
     AssemblyRevision,
@@ -471,6 +472,12 @@ def assembly_tree(request: Tree) -> dict[str, object]:
 def assembly_solve(request: Write) -> dict[str, object]:
     """Solve a native source or mate edit without building solids. Return motion coordinates or diagnostics."""
     return solve_mates(request)
+
+
+@server.tool()
+async def assembly_compose_preview(request: AssemblyChoice) -> dict[str, object]:
+    """Combine pinned subsystem versions in a detached preview. Check fit and sampled joint motion."""
+    return await compose(request)
 
 
 @server.tool()

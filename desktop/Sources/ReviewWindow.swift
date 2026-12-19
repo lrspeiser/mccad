@@ -1501,9 +1501,12 @@ struct ReviewWindow: View {
             }.padding(12)
         }.frame(width:192).background(OutpacePalette.surface)
         .sheet(item:$addingDesign) { startingKind in
-            NewDesignThread(parent:chat.history,item:state.active,selection:state.part,initialKind:startingKind) { kind, name, run, focus, seed in
+            NewDesignThread(parent:chat.history,item:state.active,selection:state.part,initialKind:startingKind,
+                existingTitles:Set(chat.projects.filter { $0.link?.parent == chat.history.key }.map(\.title)),
+                groups:AssemblyGroup.available(parent:chat.history.key,solids:state.model?.names.count ?? 0,
+                    projects:chat.projects,items:state.options,hidden:Set(trash.entries.map(\.id)))) { kind, name, run, focus, seed in
                 if let run, state.active?.id != run { throw ReviewError.invalid("The visible CAD changed. Reopen the version to copy.") }
-                let target = focus ?? (run == nil ? nil : chat.history.designLink?.focus)
+                let target = kind == .final ? nil : focus ?? (run == nil ? nil : chat.history.designLink?.focus)
                 try chat.addDesign(kind,title:name,run:run,focus:target,seed:seed)
                 state.refresh(followResults:false)
                 showChatProject()
