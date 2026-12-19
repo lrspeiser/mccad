@@ -1088,6 +1088,12 @@ def profile(path: Path):
             raise ValueError("Review the existing CAD checkpoints before continuing")
         return stage(request, label, phase=phase)
 
+    marker = path / "agent-mode.json"
+    if marker.is_file() and json.loads(marker.read_bytes()).get("parallel_design") is True:
+        from .design_team import register as register_team
+
+        register_team(server, path, stage, iteration_preview)
+
     @server.tool()
     def swerve_draft(
         requirement: SwerveInputs,

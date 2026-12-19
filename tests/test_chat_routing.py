@@ -91,7 +91,9 @@ def test_policy_matches_actual_registered_profiles(tmp_path):
             folder.mkdir()
             (folder / "context.json").write_text(json.dumps({"project": "audit", **context}))
             if name in ("agent", "make"):
-                (folder / "agent-mode.json").write_text('{"version":1}')
+                (folder / "agent-mode.json").write_text(
+                    json.dumps({"version": 1, "parallel_design": name == "agent"})
+                )
             names.update(t.name for t in await profile(folder).list_tools())
         return names
 

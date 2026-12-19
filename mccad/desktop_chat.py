@@ -76,6 +76,7 @@ class Prompt(Strict):
     candidate: Candidate | None = None
     workflow_review: bool = False
     agent_mode: bool = False
+    parallel_design: bool = False
     quick_subject: str | None = Field(default=None, max_length=340)
     continued_turn: bool = False
     agent_link: Token | None = None
@@ -140,6 +141,8 @@ def emit(event, **payload):
             "error",
             "provider_error",
             "provider_result",
+            "model_usage",
+            "design_worker",
             "cancelled",
             "accepted",
             "published",

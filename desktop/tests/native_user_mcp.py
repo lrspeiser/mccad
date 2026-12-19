@@ -80,6 +80,12 @@ async def user_mode(mode: Literal["agent", "guided"]) -> dict:
 
 
 @server.tool()
+async def user_parallel_design(enabled: bool) -> dict:
+    """Choose whether the current Agent project permits parallel design."""
+    return await packet(parallel_design=enabled)
+
+
+@server.tool()
 async def user_message(text: str, answer: str | None = None) -> dict:
     """Type a user message in CAD Chat or answer the exact pending question."""
     return await packet(text=text, answer=answer)

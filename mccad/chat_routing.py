@@ -58,6 +58,7 @@ TOOL_GROUPS = {
     # Native edits, handoffs, questions and interactive controls are inline.
     # The user or the agent can still request a separate topical explanation.
     "inline": """
+        start_design_team design_team_results design_team_preview
         assembly_edit cad_import change_preview clarify_design design_schema drawing_preview
         feature_plan geometry_measure geometry_query image_to_cad image_trace iteration_preview
         job_cancel job_events job_retry job_status placement_inspect plate_preview

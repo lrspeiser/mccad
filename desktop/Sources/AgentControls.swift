@@ -19,6 +19,16 @@ struct AgentControls: View {
                     .buttonStyle(.plain).accessibilityLabel("Conversation settings")
                     .popover(isPresented:$settings) { details }
             }
+            if agent {
+                Toggle("Parallel design", isOn: Binding(get: { chat.history.permitsTeam },
+                                                       set: { chat.setParallelDesign($0) }))
+                    .accessibilityIdentifier("outpace-parallel-design")
+                    .disabled(chat.running || !chat.history.queue.isEmpty)
+                Text(chat.history.permitsTeam
+                     ? "Astra can use up to three extra Codex requests for independent parts."
+                     : "Astra will design this project on its own.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false, vertical:true)
+            }
             Text(agent ? (chat.history.agentLink == nil ? "Codex · New project thread" : "Codex · Continuing this project") :
                  "Step by step · Outpace tools only")
                 .font(.caption).foregroundStyle(agent ? OutpacePalette.teal : Color.secondary)

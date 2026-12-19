@@ -7,12 +7,15 @@ import os
 import signal
 from uuid import UUID
 
+from . import design_team
 from .chat_agent import LABELS, REVIEW_VIEWS, SUBSYSTEM_GUIDANCE, THREAD_GUIDANCE, report_tool
 from .chat_routing import routing_hint
 from .chat_tools import turn_path
+from .model_usage import TurnUsage
 from .packages import save
 
 AGENT_TOOLS = {
+    **design_team.TOOLS,
     "show_interactive_view": "Drawing an interactive illustration",
     "manufacturing_parts": "Finding parts in the visible version",
     "manufacturing_review": "Checking geometry and manufacturing tradeoffs",
@@ -185,7 +188,11 @@ def item_event(method, item, emit):
                     except ValueError:
                         continue
         if isinstance(value, dict):
-            if tool == "manufacturing_export":
+            if tool == "design_team_preview":
+                report_tool(
+                    "iteration_preview" if value.get("phase") else "change_preview", value, emit
+                )
+            elif tool == "manufacturing_export":
                 emit("manufacturing_files", receipt=value)
             elif tool == "show_interactive_view":
                 emit("agent_visual", title=value["title"], html=value["html"])
@@ -201,6 +208,7 @@ class Server:
         self.number = 0
         self.thread = None
         self.turn = None
+        self.usage = TurnUsage()
 
     async def send(self, packet):
         self.child.stdin.write(json.dumps(packet).encode() + b"\n")
@@ -253,6 +261,14 @@ class Server:
             data = event.get("params", {})
             if data.get("threadId") != self.thread:
                 continue
+            if method == "thread/tokenUsage/updated" and data.get("turnId") == self.turn:
+                try:
+                    values = self.usage.update(data["tokenUsage"])
+                except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+                    continue
+                if values:
+                    self.emit("model_usage", name="Lead", counts=values)
+                continue
             if method == "turn/completed" and data["turn"]["id"] == self.turn:
                 turn = data["turn"]
                 if turn["status"] != "completed":
@@ -282,7 +298,8 @@ async def run_session(request, path, binary, env, config, workflow, emit):
     model = request.model or DEFAULT_MODEL
     # Each process owns just one live turn. Codex stores the resumable transcript.
     # New tool bindings must always point to this turn, even after a restart.
-    save(path, "agent-mode.json", {"version": 1})
+    parallel = design_team.enabled(request)
+    save(path, "agent-mode.json", {"version": 1, "parallel_design": parallel})
     work = path / "scratch"
     work.mkdir(mode=0o700)
     flags = ["app-server", "--listen", "stdio://"]
@@ -328,13 +345,17 @@ async def run_session(request, path, binary, env, config, workflow, emit):
             await server.send({"method": "initialized"})
             account = identity(await server.call("account/read", refreshToken=False))
             prior = previous(request, account)
+            server.usage = TurnUsage(fresh=not prior)
             mcp = {
                 k.removeprefix("mcp_servers.mccad."): v
                 for k, v in config.items()
                 if k.startswith("mcp_servers.mccad.") and ".env." not in k
             }
             mcp["env"] = {k.split(".env.", 1)[1]: v for k, v in config.items() if ".env." in k}
-            mcp["enabled_tools"] = [*LABELS, *AGENT_TOOLS]
+            mcp["enabled_tools"] = [
+                *LABELS,
+                *(name for name in AGENT_TOOLS if parallel or name not in design_team.TOOLS),
+            ]
             mcp["startup_timeout_sec"] = 100
             known = (await server.call("config/read", includeLayers=False)).get("config", {}).get(
                 "mcp_servers"
@@ -349,7 +370,7 @@ async def run_session(request, path, binary, env, config, workflow, emit):
                 "cwd": str(work),
                 "model": model,
                 "approvalPolicy": "on-request",
-                "developerInstructions": SYSTEM,
+                "developerInstructions": SYSTEM + (design_team.GUIDANCE if parallel else ""),
                 "config": {"mcp_servers": servers},
             }
             if prior:
@@ -385,7 +406,15 @@ async def run_session(request, path, binary, env, config, workflow, emit):
                     effort=DEFAULT_EFFORT if model == DEFAULT_MODEL else "low",
                 )
             )["turn"]["id"]
-            await server.stream()
+            if not parallel:
+                await server.stream()
+            else:
+                supervisor = asyncio.create_task(design_team.supervise(path, binary, env, emit))
+                try:
+                    await server.stream()
+                finally:
+                    supervisor.cancel()
+                    await asyncio.gather(supervisor, return_exceptions=True)
     except TimeoutError as exc:
         raise ValueError("Codex timed out. The accepted design is unchanged.") from exc
     finally:

@@ -173,3 +173,19 @@ should end both requests. Repeat with the switch off and check for no quick
 message. To intentionally repeat an existing question on an authorized project,
 pass the SHA-256 of Python's `json.dumps(messages, sort_keys=True).encode()` for
 the exact pre-test transcript after the message file argument.
+
+## Compare single Astra and parallel design
+
+Use the same brief, model, effort and two new folders. These are real subscription turns. A parallel turn can use up to three additional Astra requests. For a complex assembly the lead can assign independent parts, build its own core and integrate proposals. Simple designs can stay with one agent even with parallel design enabled.
+
+    app=/Applications/Outpace.app
+    parent=$(mktemp -d)
+    brief='Build an editable articulated desk lamp from scratch with a weighted base, a pivoting arm and a removable shade. Assume dimensions, show the first CAD checkpoint early, check motion and fit, and finish with one preview. Do not apply or export.'
+    for mode in no-parallel-design parallel-design; do
+        bash desktop/prepare-user-mcp.sh "$app" "$parent/$mode"
+        python desktop/tests/compare_chat_mcp.py "$app" "$parent/$mode" agent "$brief" "--$mode"
+    done
+
+Compare **turn-1-first.png** and **turn-1.png**. **first_visible_cad_s** measures time from Send until a native CAD capture succeeds with 0.8 second polling on an initially empty canvas. Check the image yourself. **elapsed** ends at the first idle poll. Inspect **progress.activity.steps** for designer jobs and **progress.activity.usage** for the last token counts returned per participant. Cached tokens are part of input and reasoning is part of output. Missing usage is unknown. These counts do not report subscription charges. Compare the actual geometry, motion checks and remaining assumptions independently of chat claims.
+
+Use **project_chat_preview** in desktop MCP with the project, branch and the ID of a returned chat checkpoint or option as **run**. It reads the signed geometry and checks without applying a version or changing the window.

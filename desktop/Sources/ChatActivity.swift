@@ -13,6 +13,10 @@ struct ChatActivity: Decodable {
     let phase: String
     let count: Int
     let steps: [Step]
+    struct Usage: Decodable {
+        let input, cached, output: Int
+    }
+    var usage: [String:Usage]? = nil
 }
 
 extension ChatActivity {
@@ -101,6 +105,14 @@ struct ChatActivityView: View {
                     if live { Text(title).foregroundStyle(OutpacePalette.teal) }
                     if activity.count > activity.steps.count {
                         Text("Showing the latest \(activity.steps.count) of \(count)").font(.caption)
+                    }
+                    if let usage = activity.usage, !usage.isEmpty {
+                        ForEach(usage.keys.sorted(), id: \.self) { name in
+                            if let item = usage[name] {
+                                Text("\(name) · \(item.input) in (\(item.cached) cached) · \(item.output) out")
+                                    .font(.caption).monospacedDigit().textSelection(.enabled)
+                            }
+                        }
                     }
                     if activity.steps.isEmpty {
                         Text("No tools called yet.").foregroundStyle(.secondary)

@@ -203,6 +203,8 @@ struct CADChatHistory: Codable {
     var designLink: DesignLink?
     var assemblyRecord: AssemblyRecord?
     var conversationMode: ConversationMode?
+    var parallelDesign: Bool?
+    var permitsTeam: Bool { parallelDesign ?? false }
     var agentLink: String?
     var mode: ConversationMode { conversationMode ?? .agent }
 
@@ -675,6 +677,15 @@ final class CADChatState: ObservableObject {
         return true
     }
 
+    @discardableResult
+    func setParallelDesign(_ enabled: Bool) -> Bool {
+        guard !running, history.queue.isEmpty, placement == nil, history.mode == .agent else { return false }
+        let previous = history
+        history.parallelDesign = enabled
+        if !persist() { history = previous; return false }
+        return true
+    }
+
     func saveGoals(_ plan:GoalBrief?) -> Bool {
         guard !running,history.queue.isEmpty,plan?.valid != false else {return false}
         let original=history
@@ -919,6 +930,7 @@ final class CADChatState: ObservableObject {
                                    "provider": provider.rawValue, "history": recent]
         if agent {
             packet["agent_mode"]=true
+            packet["parallel_design"] = history.permitsTeam
             if newSketch == nil, !answering, goalTask == nil, !discover,
                model.isEmpty || model == "gpt-6.3-astra",
                UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {

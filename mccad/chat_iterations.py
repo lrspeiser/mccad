@@ -1,6 +1,7 @@
 """Published CAD checkpoints and the geometry evidence shown while a design runs."""
 
 import json
+import os
 from typing import Annotated, Literal
 
 from pydantic import Field
@@ -10,7 +11,7 @@ from .brief_checks import Contract, scope_for
 from .change import preview
 from .delivery import BundleRef, signed_bytes
 from .packages import verified_manifest
-from .revisions import Sha, Write
+from .revisions import Branch, Project, Sha, Write
 from .validation import Strict
 
 Phase = Literal["wireframe", "placement", "fit"]
@@ -111,3 +112,34 @@ def read_design_preview(request: BundleRef):
         "source": json.loads(signed_bytes(root, manifest, "source.json")),
         "metadata": command.get("metadata"),
     }
+
+
+class ChatPreview(Strict):
+    project: Project
+    branch: Branch = "main"
+    run: Token
+
+
+def project_chat_preview(request: ChatPreview) -> dict[str, object]:
+    """Inspect a local chat checkpoint or option by ID from project_chat_read. Returns its exact graph, metadata and checks without applying or switching versions."""
+    from .design_review import local_handle
+    from .project_chat import ProjectChatRead, saved_project_chat
+
+    if os.getenv("MCCAD_TEAM") == "1" or os.getenv("MCCAD_PROJECTS"):
+        raise ValueError("Chat preview inspection requires a local workspace")
+    chat = saved_project_chat(ProjectChatRead(project=request.project, branch=request.branch)) or {}
+    versions = [
+        *(chat.get("options") or []),
+        *(row.get("iteration") for row in chat.get("messages", [])),
+    ]
+    if not any(isinstance(item, dict) and item.get("id") == request.run for item in versions):
+        raise ValueError("Select a checkpoint or preview attached to this chat")
+    record = read_design_preview(BundleRef(handle=local_handle(request.run)))
+    manifest = record["preview"]
+    if (manifest.get("project"), manifest.get("branch", "main"), manifest.get("run")) != (
+        request.project,
+        request.branch,
+        request.run,
+    ):
+        raise ValueError("The preview does not belong to this chat")
+    return record

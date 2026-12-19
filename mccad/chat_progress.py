@@ -54,6 +54,39 @@ class Activity:
             }
         elif self.snapshot.get("state") != "running":
             return
+        elif event == "model_usage":
+            name = row.get("name")
+            if not isinstance(name, str) or not re.fullmatch(r"Lead|Designer [1-3]", name):
+                return
+            numbers = row.get("counts", {})
+            if not isinstance(numbers, dict) or not all(
+                type(numbers.get(k)) is int and 0 <= numbers[k] < 10**11
+                for k in ("input", "cached", "output", "write", "reasoning", "peak")
+            ):
+                return
+            self.snapshot.setdefault("usage", {})[name] = {
+                k: numbers[k] for k in ("input", "cached", "output", "write", "reasoning", "peak")
+            }
+        elif event == "design_worker":
+            name, component, state = row.get("name"), row.get("component"), row.get("state")
+            if not all(isinstance(x, str) for x in (name, component, state)):
+                return
+            if not re.fullmatch("Designer [1-3]", name) or not re.fullmatch(
+                "[a-z][a-z0-9_]{1,20}", component
+            ):
+                return
+            key = ("team", name)
+            if state == "running" and key not in self.pending:
+                label = name + " · " + component.replace("_", " ")
+                self.pending[key] = [self.step(label, now, "running")]
+            elif state in {"done", "stopped", "failed"} and key in self.pending:
+                self.pending.pop(key)[0].update(state=state, finished=now)
+            else:
+                return
+            self.snapshot["phase"] = next(
+                (s["label"] for s in reversed(self.steps) if s["state"] == "running"),
+                "Waiting for response",
+            )
         elif event in {"tool_start", "tool_finish"}:
             from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS
             from .codex_session import ACTIVITIES, AGENT_TOOLS

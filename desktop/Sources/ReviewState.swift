@@ -297,10 +297,21 @@ final class ReviewState: ObservableObject {
     func openRun(_ run: String, iteration: CADIteration? = nil, historical: Bool = false) {
         refresh(followResults: false)
         guard let item = options.first(where: { $0.id == run }) else { return }
-        let pose = active?.projectID == item.projectID && reviewingChatOption ? model?.pose : nil
+        // A checkpoint can grow from a detail into a whole assembly. Fit the new
+        // bounds in the same preset unless the user has moved the camera.
+        let continuing = active?.projectID == item.projectID && reviewingChatOption
+        let pose = continuing && manualCamera ? model?.pose : nil
+        let previousPreset = preset
+        let previousProjection = projection
         guard choose(item, accents: Set(iteration?.highlights ?? [])) else { return }
         reviewingChatOption = historical || item.editableProject == nil
-        if let pose { synchronizeCamera(pose) }
+        if let pose {
+            synchronizeCamera(pose)
+        } else if continuing {
+            preset = previousPreset
+            projection = previousProjection
+            resetCamera()
+        }
         if iteration?.phase == "wireframe" && display != .wireframe { setDisplay(.wireframe) }
         if let changes = iteration?.changes, let errors=model?.poseDiscrepancies(changes), !errors.isEmpty {
             problem = "The view differs from this checkpoint. Check these parts before relying on the pose: " + errors.prefix(5).joined(separator:", ")

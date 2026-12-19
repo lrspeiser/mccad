@@ -114,6 +114,25 @@ def test_visible_iteration_preserves_signed_checks_and_editable_candidate(monkey
     ]
     assert second["interference_count"] == 0
     assert final["ready"]
+    from mccad.chat_iterations import ChatPreview, project_chat_preview
+    from mccad.project_chat import conversation_folder
+
+    ref = ChatPreview(project=context.project, run=first["id"])
+    with pytest.raises(ValueError, match="attached"):
+        project_chat_preview(ref)
+    for project in (context.project, "another"):
+        dest = conversation_folder() / project
+        dest.mkdir(parents=True)
+        save(
+            dest,
+            "main.json",
+            {"project": project, "messages": [{"iteration": first}], "options": [final]},
+        )
+    assert project_chat_preview(ref)["preview"]["interference_count"] == 1
+    selected = project_chat_preview(ref.model_copy(update={"run": final["id"]}))
+    assert selected["source"]["graph"]["occurrences"]["carriage"]["origin"][0] == 12
+    with pytest.raises(ValueError, match="belong"):
+        project_chat_preview(ref.model_copy(update={"project": "another"}))
     for checkpoint in (first, second):
         manifest = json.loads(
             (Path(tmp_path) / "v2" / checkpoint["id"] / "manifest.json").read_text()

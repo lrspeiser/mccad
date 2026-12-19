@@ -190,6 +190,9 @@ import CryptoKit
                 if !chat.viewChatPreview(run) {result["rejected"]="No such chat preview in this project"}
                 else {try await Task.sleep(nanoseconds:1_300_000_000)}
             }
+            if let enabled = input["parallel_design"] as? Bool {
+                if !chat.setParallelDesign(enabled) { result["rejected"]="Unavailable in this conversation" }
+            }
             if let name=input["mode"] as? String, let mode=ConversationMode(rawValue:name) {
                 if !chat.setMode(mode) {result["rejected"]="Busy or paused chat"}
             } else if let x=input["pick_x"] as? Double, let y=input["pick_y"] as? Double {
@@ -310,6 +313,8 @@ import CryptoKit
             result["topic"]=chat.topic
             result["topicMessages"]=chat.history.messages.filter { $0.topicID == chat.topic }.count
             result["mode"]=chat.history.mode.rawValue
+            result["parallel_design"]=chat.history.permitsTeam
+            result["visibleCAD"]=partView(host) != nil
             result["linked"]=chat.history.agentLink != nil
             result["visuals"]=chat.history.messages.filter{$0.visual != nil}.count
             result["project"]=chat.history.project

@@ -258,6 +258,8 @@ enum ProjectChatsCheck {
         let rows = again.updates.map(\.activity)
         precondition(rows.count == 2 && rows[0].text == "First test")
         var design = CADChatHistory(project:"bracket", branch:"proto", turn:"turn1")
+        precondition(!design.permitsTeam)
+        design.parallelDesign = true
         let post: JSONObject = ["turn":"turn1", "project":"bracket", "branch":"proto",
                                 "text":"Measure the opening.", "topic":"checks"]
         func posted(_ changes: JSONObject, _ origin: String = "design") -> CADChatMessage? {
@@ -286,6 +288,7 @@ enum ProjectChatsCheck {
             precondition(posted(["topic":topic]) == nil)
         }
         let decoded = try JSONDecoder().decode(CADChatHistory.self,from:JSONEncoder().encode(design))
+        precondition(decoded.permitsTeam)
         precondition(decoded.singleDestination(run:"v3") == nil)
         precondition(decoded.messages.allSatisfy { $0.cadRun == "v3" && $0.postedFrom == "design" && $0.postTurn == "turn1" })
         precondition(WorkspacePanel.recent(messages:decoded.messages,activity:[]) == [.assembly,.purchasing,.checks])

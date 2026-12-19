@@ -1157,8 +1157,10 @@ server.tool()(grotto_project)
 server.tool()(project_share)
 
 if os.getenv("MCCAD_DESKTOP") == "1":
+    from .chat_iterations import project_chat_preview
     from .desktop_bridge import desktop_context, desktop_present, viewer_measure_selection
 
+    server.tool()(project_chat_preview)
     server.tool()(desktop_context)
     server.tool()(desktop_present)
     server.tool()(viewer_measure_selection)
