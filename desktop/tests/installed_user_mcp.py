@@ -5,6 +5,7 @@ containing the single approved prompt. Omit the file for read-only inspection.
 """
 
 import asyncio
+import hashlib
 import json
 import sys
 import tempfile
@@ -19,6 +20,9 @@ app = "/Applications/Outpace.app/Contents/MacOS/McCAD"
 helper, project, branch, run, *files = sys.argv[1:]
 expected = f"cad-chat-send/{project}/{branch}/design/{run}"
 text = Path(files[0]).read_text().strip() if files else ""
+# Reruns must be explicitly pinned to the exact pre-test transcript. This
+# acknowledgement is invalid after the first submission or any other change.
+repeat_at = files[1] if len(files) == 2 else None
 used = False
 
 
@@ -87,12 +91,16 @@ if text:
             chat = await read("project_chat_read", project=project, branch=branch, limit=100)
             files_view = await read("viewer_files")
             view = await read("viewer_context")
+            rows = chat.get("messages", [])
+            fingerprint = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+            duplicate = any(m.get("role") == "user" and m.get("text") == text for m in rows)
             if (
                 not chat.get("found")
                 or chat.get("queued_count")
                 or chat.get("questions")
                 or chat.get("next_offset") is not None
-                or any(m.get("role") == "user" and m.get("text") == text for m in chat["messages"])
+                or (duplicate and repeat_at is None)
+                or (repeat_at is not None and fingerprint != repeat_at)
                 or files_view["library"].get("active") != f"design/{project}/{branch}"
                 or view.get("run") != run
                 or not view.get("viewer_open")

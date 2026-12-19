@@ -132,3 +132,25 @@ Accessibility to type into an empty native composer and press the matching
 Design Send button. It can consume a model turn. A failure after typing can
 leave an unsent draft. Check the window and transcript before retrying. The
 helper is separate from the shipped agent and is never registered in its tools.
+
+### Choosing a destination
+
+Ask in ordinary language how to test the design, what to buy, or how to put
+it together. A substantial answer for one topic should open that conversation
+after the turn finishes. Check the selected tab before using workflow_focus.
+Try a short quantity follow-up in Main design. It should stay there. Repeat
+with a saved draft in Parts and ask for a detailed bill of materials. Check that
+the reply appears in Parts, Main stays open and the draft is intact. “Keep this
+inline” should disable the posting tool for that turn.
+
+The chat profiles share a routing table in mccad/chat_routing.py. Each registered
+tool has a default for substantial results. The agent can pick another relevant
+destination based on user intent. Native controls and progress stay attached
+to the action. Mixed requests get separate posts when the agent can separate
+them. A single combined answer stays together. Use tests/test_chat_routing.py
+to check registration, the natural-language examples and the routing policy.
+
+For an authorized rerun of an identical request, pass the SHA-256 hex digest
+of the current project_chat_read messages array after the prompt filename.
+Use json.dumps(messages, sort_keys=True) encoded in UTF-8. Any intervening
+change invalidates that rerun. The default still rejects duplicate prompts.

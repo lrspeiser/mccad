@@ -261,7 +261,17 @@ enum ProjectChatsCheck {
         precondition(WorkspacePanel.destination("purchasing",placement:true) == nil)
         precondition(posted(["turn":"old"]) == nil && posted(["project":"other"]) == nil)
         precondition(posted(["branch":"main"]) == nil && posted(["text":"  "]) == nil)
-        precondition(posted(["topic":"make"]) == nil && posted([:],"checks") == nil)
+        precondition(posted(["topic":"files"]) == nil && posted([:],"checks") == nil)
+        precondition(posted(["topic":"design"],"checks") == nil)
+        for panel in WorkspacePanel.threads.dropFirst() {
+            let notice = posted(["topic":panel.id])!
+            var copy = design
+            copy.messages = [notice]
+            precondition(copy.singleDestination(run:"v3") == panel)
+            precondition(copy.singleDestination(run:"v4") == nil)
+            copy.saveDraft("Leave this alone",in:panel.id)
+            precondition(copy.singleDestination(run:"v3") == nil)
+        }
         for (i,topic) in ["checks","purchasing","assembly"].enumerated() {
             var message = posted(["topic":topic])!
             message.recorded_at = Double(10+i)
@@ -269,6 +279,7 @@ enum ProjectChatsCheck {
             precondition(posted(["topic":topic]) == nil)
         }
         let decoded = try JSONDecoder().decode(CADChatHistory.self,from:JSONEncoder().encode(design))
+        precondition(decoded.singleDestination(run:"v3") == nil)
         precondition(decoded.messages.allSatisfy { $0.cadRun == "v3" && $0.postedFrom == "design" && $0.postTurn == "turn1" })
         precondition(WorkspacePanel.recent(messages:decoded.messages,activity:[]) == [.assembly,.purchasing,.checks])
         var badges = PanelFeed(scope:"design/bracket/proto",panel:"design")

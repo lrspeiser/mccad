@@ -1,6 +1,7 @@
 """The CAD capabilities and review rules shared by desktop chat adapters."""
 
 from .chat_extensions import EXTRA_LABELS
+from .chat_routing import routing_hint
 from .goal_chat import GUIDANCE
 from .goal_chat import LABELS as GOAL_LABELS
 from .operating_context import LABELS as DISCOVERY_LABELS
@@ -100,9 +101,16 @@ Use post_design_update when a request leads to substantive work worth returning 
 another thread. It opens or continues that chat beside the current one. Use it only
 for relevant topics, once per topic, with short, actionable details for this version.
 Check the design and available evidence first. Respect requests to keep work inline.
-When asked for a test plan, shopping list or assembly sequence, post it before your
-closing response, even for a small design. Leaving CAD or files untouched still allows
-a chat reply. Skip any topic that has no actionable work.
+Interpret everyday questions about how to test, what to buy or how pieces go together
+as requests for that work. Never wait for the user to request a list, guide or chat.
+Before the closing response put procedures, useful comparisons, decisions with several
+constraints or full reports in the relevant topic. A small design can need testing.
+Keep a quick fact, price, dimension, status, or single next step here. Tool count alone
+does not justify a post. Respect the user's scope. Use only the latest version's facts.
+Use environment for constraints and sources, options for tradeoffs, simulation for
+solver studies, electrical for circuits and wiring, parts for materials, quantities
+and costs, make for fabrication and exports, and history for revision comparisons.
+Leave native previews, file controls and approvals intact. Do not dump raw tool data.
 - testing (stored as checks): post a practical test plan or significant results.
   Include what to do, what to observe, and what would count as success. Separate CAD
   observations, proposed targets and physical tests still needed. Never invent results.
@@ -285,6 +293,7 @@ def instructions(request):
     return (
         guidance
         + THREAD_GUIDANCE
+        + routing_hint(request.text)
         + SUBSYSTEM_GUIDANCE
         + "Use search_project_pdf for document questions and design constraints from PDFs. "
         "The initial excerpt may be truncated. Use the attachment id in workspace sources or read_project_workflow. "

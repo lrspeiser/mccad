@@ -261,8 +261,17 @@ struct CADChatHistory: Codable {
     var topicDrafts: [String:String]?
     var lastTopic: String?
 
-    // Keep the source answer for copying and All messages, even when the model
-    // repeats a long checklist it just placed in a side conversation.
+    func singleDestination(run: String?) -> WorkspacePanel? {
+        guard let turn, queue.isEmpty, questions?.isEmpty != false else { return nil }
+        let updates = messages.filter { $0.postTurn == turn }
+        guard updates.count == 1, let post = updates.first, post.postedFrom == "design",
+              post.cadRun == run, draft(in:post.topicID).isEmpty,
+              let destination = WorkspacePanel.threads.dropFirst().first(where:{ $0.id == post.topicID })
+        else { return nil }
+        return destination
+    }
+
+    // Preserve the source for copying when a model repeats a long list in Main.
     var postedReplies: [String:[WorkspacePanel]] {
         var result = [String:[WorkspacePanel]]()
         var posts = [CADChatMessage]()
@@ -405,6 +414,12 @@ final class CADChatState: ObservableObject {
     @Published private(set) var queuePaused = true
     private var stopRequested = false
     private var receivedDone = false
+    private var leftOrigin = false
+    func pendingDestination(run:String?) -> WorkspacePanel? {
+        guard !running, !leftOrigin, !stopRequested, receivedDone, error == nil, draft.isEmpty,
+              turnTopic == "design", topic == turnTopic, !progress.hasPreview else { return nil }
+        return history.singleDestination(run:run)
+    }
     @Published private(set) var error: String?
     @Published private(set) var intakeTask: IntakeTask?
     @Published private(set) var buildingChoice: WorkflowConcept?
@@ -421,6 +436,7 @@ final class CADChatState: ObservableObject {
     // Files is a temporary project picker. It must not change the destination of a draft.
     func selectTopic(_ panel: WorkspacePanel?) {
         let next = panel ?? .design
+        if running && next.id != turnTopic { leftOrigin = true }
         guard next != .files, !noSelection, topic != next.id else { return }
         history.saveDraft(draft, in: topic)
         topic = next.id
@@ -1122,6 +1138,7 @@ final class CADChatState: ObservableObject {
         progress = ChatTurnProgress()
         receivedDone = false
         stopRequested = false
+        leftOrigin = false
         running = true
         canStop = stoppable
         error = nil
@@ -1180,9 +1197,9 @@ final class CADChatState: ObservableObject {
               event["project"] as? String == history.project,
               event["branch"] as? String == history.key.branch,
               let topic = event["topic"] as? String, topic != origin,
-              ["checks","purchasing","assembly"].contains(topic),
+              WorkspacePanel.threads.dropFirst().contains(where: { $0.id == topic }),
               let body = event["text"] as? String,
-              !body.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty, body.count <= 3000,
+              !body.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty, body.count <= 16000,
               !history.messages.contains(where:{ $0.postTurn == turn && $0.topicID == topic })
         else { return nil }
         return CADChatMessage(role:"assistant",text:body,cadRun:run,topic:topic,postedFrom:origin,postTurn:turn)

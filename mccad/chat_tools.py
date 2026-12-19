@@ -17,6 +17,7 @@ from .brief_checks import Contract, read_turn
 from .cad_evidence import NativeCADSource
 from .change import preview
 from .chat_iterations import Phase, describe_step
+from .chat_routing import TOPIC_IDS, Destination
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
 from .design_review import (
@@ -784,19 +785,19 @@ def profile(path: Path):
         write_pin(state)
         return {"remaining": [row["filename"] for row in state["attachments"]]}
 
-    if context.goal_task is None:
+    if context.goal_task is None and not (path / "inline-only.json").is_file():
         posted = set()
 
         @server.tool()
         def post_design_update(
-            topic: Literal["testing", "purchasing", "assembly"],
-            text: Annotated[str, Field(min_length=1, max_length=3000)],
+            topic: Destination,
+            text: Annotated[str, Field(min_length=1, max_length=16000)],
         ) -> dict[str, str]:
-            """Post a useful plan, result, buy list or sequence to its own project chat.
+            """Post a substantial answer in the relevant project conversation. Keep quick answers inline.
             Use once per relevant topic. Supply the complete concise answer for that thread.
             This only posts text. It never performs tests, places orders or changes the model.
             """
-            target = "checks" if topic == "testing" else topic
+            target = TOPIC_IDS.get(topic, topic)
             if target == context.discussion_topic:
                 raise ValueError("Already in this thread. Answer directly here.")
             if not text.strip():

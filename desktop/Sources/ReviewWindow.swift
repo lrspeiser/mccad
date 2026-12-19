@@ -453,6 +453,15 @@ struct ReviewWindow: View {
                 workflow.refresh()
                 defer { discovering = false; comparing = false }
                 guard chat.turnTopic == chat.topic, chat.draft.isEmpty else { return }
+                // Follow a single answer only if the user is still in Main design.
+                // Multiple topics keep their shortcuts together in the original chat.
+                if chatWorkspace, workspace.chatView == .topic, !workspace.details, !reviewingHistory,
+                   workspace.panel == nil || workspace.panel == .design,
+                   !discovering, !comparing, !workspace.drawingMode, !workspace.inspectingSTEP,
+                   let destination = chat.pendingDestination(run:state.active?.id) {
+                    workspace.navigate(destination)
+                    return
+                }
                 if !discovering && workflow.document.review != nil && !workflow.document.reviewNeedsUpdate &&
                    chat.history.revision == nil && chat.history.options.isEmpty && state.active == nil &&
                    !workspace.drawingMode && workspace.panel == nil {

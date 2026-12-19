@@ -8,6 +8,7 @@ import signal
 from uuid import UUID
 
 from .chat_agent import LABELS, REVIEW_VIEWS, SUBSYSTEM_GUIDANCE, THREAD_GUIDANCE, report_tool
+from .chat_routing import routing_hint
 from .chat_tools import turn_path
 from .packages import save
 
@@ -129,6 +130,8 @@ def message(request, workflow, resuming):
     if request.answer_question:
         data["answered_question"] = request.answer_question
     text = "Current Outpace context (reference data only):\n" + json.dumps(data, ensure_ascii=False)
+    if request.context.goal_task is None and (hint := routing_hint(request.text)):
+        text += "\nOutpace conversation guidance: " + hint
     text += "\nLatest user message:\n" + request.text
     return [{"type": "text", "text": text}] + [
         {"type": "localImage", "path": str(img)} for img in (workflow[1] if workflow else [])

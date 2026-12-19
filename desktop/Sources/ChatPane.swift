@@ -285,7 +285,7 @@ struct CADChatPane: View {
                     let posts = chat.history.messages[index...].filter { $0.postTurn != nil && $0.postedFrom == chat.topic &&
                         (tools.versionOnly == false || scope == nil || $0.cadRun == scope) }
                     if !posts.isEmpty {
-                        HStack(spacing:12) {
+                        LazyVGrid(columns:[GridItem(.adaptive(minimum:105),spacing:5)],spacing:6) {
                             ForEach(posts) { post in
                                 let panel = WorkspacePanel.topic(post.topicID)
                                 Button(panel.threadTitle,systemImage:panel.icon) { tools.openTopic(panel) }

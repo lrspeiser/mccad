@@ -20,6 +20,7 @@ from .brief_checks import scope_for
 from .change import Accept, accept
 from .chat_agent import PREVIEW_TOOLS
 from .chat_iterations import Candidate, read_candidate
+from .chat_routing import INLINE, destination
 from .chat_tools import Context, is_plate, turn_path
 from .chat_trace import ChatTrace
 from .chatgpt_account import AccountStore, manage_account, require_pilot
@@ -486,6 +487,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             text="Reading the marked CAD view" if ink["viewed_run"] else "Reading your sketch",
         )
     save(path, "context.json", request.context.model_dump())
+    if agent and INLINE.search(request.text):
+        save(path, "inline-only.json", {"inline": True})
     if agent:
         user_messages = [message.content for message in request.history if message.role == "user"]
         scope = scope_for([*user_messages, request.text])
@@ -602,6 +605,7 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     commentary = []
     posted = set()
+    completed_tools = set()
     attempted_cad = False
     last_failure = ""
     active = 0
@@ -630,6 +634,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         if event == "tool_start":
             active += 1
         elif event == "tool_finish":
+            if payload.get("outcome") == "completed" and payload.get("tool"):
+                completed_tools.add(payload["tool"])
             if (
                 payload.get("tool") in {"design_optimize", "decision_reconsider"}
                 and payload.get("outcome") == "completed"
@@ -787,62 +793,24 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         raise ValueError("No CAD preview was staged. Retry from Design or revise the brief.")
     elif commentary:
         answer = commentary[-1] if request.provider == "codex" else "".join(commentary)
-        await route_checklist(request, path, answer, posted, emit)
+        await route_checklist(request, path, answer, posted, emit, completed_tools)
         emit("delta", text=answer)
 
 
-async def route_checklist(request, path, answer, posted, notify):
-    """Recover a requested checklist when the agent answered inline instead.
+async def route_checklist(request, path, answer, posted, notify, completed_tools=()):
+    """Route one substantial answer if the model did not already post it.
 
-    Only a single explicit deliverable plus a substantive list on the same
-    subject qualifies. Never split a mixed answer or omit a caveat. The agent
-    tool handles implicit needs and free-form or multilingual requests.
+    Scoped actions, editable previews and interactive approvals use their own UI.
+    A user who replies in a topic stays there.
     """
     if (
         posted
         or request.context.goal_task is not None
         or request.context.discussion_topic != "design"
-        or not request.context.viewed_run
-        or not 120 <= len(answer) <= 3000
     ):
         return
-    ask = request.text.casefold()
-    if re.search(
-        r"\b(?:inline|here only|only here|in this chat|no (?:new |separate )?(?:threads?|chats?)|"
-        r"(?:don.t|do not) (?:make|create|post|add|open|give|include)|"
-        r"(?:skip|without|no) (?:a |the )?(?:test|shopping|assembly|checklist|thread|chat)|"
-        r"keep (?:it|this|everything) (?:here|together))\b",
-        ask,
-    ):
-        return
-    topics = {
-        "testing": (
-            r"\b(?:test(?:ing)?|pass[/ -]fail) (?:plan|protocol|checklist|procedure|steps)\b",
-            r"\b(?:test|check|pass|fail|verify|measure|observe)\b",
-        ),
-        "purchasing": (
-            r"\b(?:shopping|purchasing|purchase|buy|procurement) list\b",
-            r"\b(?:qty|quantity|buy|order|supplier|purchase|purchasing|shopping)\b",
-        ),
-        "assembly": (
-            r"\bassembly (?:order|steps|sequence|instructions|checklist)\b",
-            r"\b(?:assemble|assembly|attach|fasten|join|insert|tighten|install|align)\b",
-        ),
-    }
-    matches = [topic for topic, (pattern, _) in topics.items() if re.search(pattern, ask)]
-    if len(matches) != 1:
-        return
-    topic = matches[0]
-    lines = re.findall(r"(?m)^[ \t]*(?:[-*•]|\d+[.)]|\[ \]|[|])[ \t]+(.{8,})$", answer)
-    excluded = {
-        "testing": r"no (?:physical )?tests? (?:needed|required)",
-        "purchasing": r"nothing to buy|no (?:extra )?(?:purchases|hardware|parts) (?:needed|required|to buy)",
-        "assembly": r"no assembly|nothing to assemble|single[- ]piece",
-    }
-    if re.search(excluded[topic], answer, re.IGNORECASE):
-        return
-    lines = [line for line in lines if re.search(r"\w", line)]
-    if len(lines) < 3 or not re.search(topics[topic][1], answer, re.IGNORECASE):
+    topic = destination(request.text, answer, completed_tools)
+    if topic is None:
         return
     # Use the same scoped tool and receipt as a model call. The full answer
     # still reaches the originating chat even if the tool is unavailable.
