@@ -722,7 +722,7 @@ def profile(path: Path):
         title: Annotated[str, Field(min_length=1, max_length=80)],
         html: Annotated[str, Field(min_length=1, max_length=48000)],
     ) -> dict[str, str]:
-        """Draw a local, user-opened interactive illustration in chat. Supply self-contained HTML, inline SVG/CSS and optional inline JavaScript. Use a dark background with teal accents. No network, file, form, CAD or external dependencies. Label assumptions and units. Never request personal data or present an illustration as a verified result."""
+        """Draw an interactive illustration that appears immediately in chat and can expand on the right. Fit the main view and controls into 650 × 425 CSS pixels and adapt to wider windows. Supply self-contained HTML, inline SVG/CSS and optional inline JavaScript. Use a dark background with teal accents. No network, file, form, CAD or external dependencies. Label assumptions and units. Never request personal data or present an illustration as a verified result."""
         if len(html.encode()) > 65536:
             raise ValueError("Keep this illustration under 64 KiB.")
         return {"title": title, "html": html}

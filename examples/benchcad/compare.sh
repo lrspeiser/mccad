@@ -10,7 +10,7 @@ export PYTHONPATH="$REPO:$PWD/tools"
 PY="$PWD/tools/.venv/bin/python"
 cases=(T1-case00{1..5} T2-case00{1..5})
 case "${1:-help}" in
- prepare)
+ prepare|prepare-build|prepare-placement)
     if [[ ! -d tools ]]; then
         git clone --branch v2.1 --depth 1 https://github.com/BenchCAD-org/benchcad-2-main.git tools
     fi
@@ -18,8 +18,26 @@ case "${1:-help}" in
     (cd tools && uv sync --locked --python 3.12)
     uv pip install --python "$PY" 'mcp>=1.26,<2' 'pypdf>=6,<7' 'reportlab>=4,<5' 'opencv-python-headless>=4.10,<4.14' 'huggingface_hub>=1.0'
     npm install --prefix view_lib --ignore-scripts --no-fund --no-audit three@0.180.0 esbuild@0.25.12
-    "$PY" "$BENCH/fetch.py" public
-    "$PY" "$BENCH/stage.py" public staged
+    if [[ "$1" == prepare ]]; then
+        "$PY" "$BENCH/fetch.py" public
+        "$PY" "$BENCH/stage.py" public staged
+    else
+        "$PY" "$BENCH/holdout.py" "${1#prepare-}" prepare
+    fi
+    ;;
+ build|placement)
+    case "${2:-}" in
+      run)
+        codex login status 2>&1 | grep -q 'Logged in using ChatGPT' || { echo "ChatGPT sign-in required"; exit 1; }
+        "$PY" "$BENCH/holdout.py" "$1" run
+        ;;
+      grade) "$PY" "$BENCH/holdout.py" "$1" grade;;
+      report)
+        NODE_PATH="$PWD/view_lib/node_modules" view_lib/node_modules/.bin/esbuild "$BENCH/holdout-viewer.js" --bundle --minify --outfile=holdout.min.js
+        "$PY" "$BENCH/holdout_report.py" "$1"
+        ;;
+      *) echo "Specify run, grade or report"; exit 1;;
+    esac
     ;;
  run)
     codex login status 2>&1 | grep -q 'Logged in using ChatGPT' || { echo "ChatGPT sign-in required"; exit 1; }

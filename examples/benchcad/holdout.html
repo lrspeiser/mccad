@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outpace · Assembly holdout</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1490px;margin:auto;padding:22px 4%;font:15px/1.5 system-ui;color:#e6f1f2;background:#091417}
+h1{font-size:30px;letter-spacing:-1.2px;margin:12px 0 4px}
+header,nav,.tools,section,article>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,article>div{justify-content:space-between}
+header{border-bottom:1px solid #294349;padding-bottom:14px}
+strong,a,header b{color:#69e2c9}
+a{font-weight:500;text-underline-offset:3px}
+p,small,header,footer{color:#a7bbbf}p{margin:6px 0 13px}
+span{font-variant-numeric:tabular-nums}
+button,select{font:inherit;font-size:14px;color:inherit;background:#11272c;border:1px solid #325055;border-radius:8px;padding:7px 11px;cursor:pointer}
+button:hover,button[aria-pressed=true]{background:#173b3c;color:#77eed6;border-color:#53cbb6}
+nav{margin-top:14px}nav button{text-align:left;flex:1}nav b{font-size:17px;display:block}
+nav span{color:#b9cdcf}
+.tools{gap:8px;margin:16px 0 10px}.tools a{margin-left:auto}
+main{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+article{border:1px solid #284147;border-radius:12px;overflow:hidden;background:#112125;min-width:0}
+article>div{padding:10px 15px}
+article b{font-size:16px}
+.stage{padding:0;display:block;height:clamp(260px,43vh,525px);background:radial-gradient(ellipse at 52% 49%,#284046,#122329);touch-action:none;overflow:hidden;cursor:grab}
+canvas{display:block;width:100%;height:100%}
+section{margin:12px 0 6px;gap:8px}section b{margin-right:6px}
+#status{font-size:14px;color:#f7c684;margin:6px 0}
+footer{font-size:13px;border-top:1px solid #294349;margin-top:20px;padding-top:12px}
+footer small{display:block;overflow-wrap:anywhere;margin-top:7px}
+@media(max-width:700px){main{grid-template-columns:1fr}nav{display:grid}.stage{height:270px}body{font-size:14px}}
+</style>
+<header><b>OUTPACE &nbsp; / &nbsp; ENGINEERING REVIEW</b><small>Private evaluation &nbsp; · &nbsp; BenchCAD Public</small></header>
+<h1 id="title">Assembly holdout</h1>
+<p id="context"></p>
+<nav id="cases"></nav>
+<div class="tools"><select id="parts" aria-label="Inspect a part"></select>
+<button id="overlay" aria-pressed="false">Overlay reference</button>
+<button id="home">Reset view</button>
+<a id="drawing" target="_blank">View input drawing ↗</a></div>
+<main>
+<article><div><b>Reference CAD</b><a id="link0">STEP ↗</a></div><div class="stage" id="stage0"></div><div id="stats0"></div></article>
+<article><div><strong>Outpace via MCP</strong><a id="link1">STEP ↗</a></div><div class="stage" id="stage1"></div><div id="stats1"></div></article>
+</main>
+<div id="status" role="status"></div>
+<small>Drag either model to orbit both. Scroll to zoom. The overlay traces the reference in amber. Both views use the same scale.</small>
+<section id="pieces"></section>
+<p id="details"></p>
+<footer>GPT-6.3 Astra · Extra high · 24 tool calls and 15 minutes per assembly. Each attempt was saved before comparison. Scores measure geometry. Intersections over 0.01 mm³ can include intentional fits. No motion or physical testing. Keep the report and CAD private.
+<small>CANARY_HERE</small></footer>
+<script type="application/json" id="rows">ROWS_HERE</script>
+<script>BUNDLE_HERE</script>

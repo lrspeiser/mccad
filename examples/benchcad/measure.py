@@ -99,7 +99,12 @@ def assembly(folder, reference):
     else:
         path = folder / "submission/parts"
         items = read(folder / "submission/assembly/instances.json")
-    parts = {k: load(path / f"{k}.step") for k in {inst["part_id"] for inst in items}}
+    parts = {}
+    for k in {inst["part_id"] for inst in items}:
+        file = path / f"{k}.step"
+        if reference and not file.exists():
+            file = folder / "gt/parts" / f"{k}.step"
+        parts[k] = load(file)
     counts = {}
     ret = {}
     for inst in items:
@@ -150,9 +155,11 @@ def process(case, run):
                 info["by_type"] = [
                     (x["part_id"], x["score"]) for x in v["per_type"] if x["included"]
                 ]
+                supplied = case / "input/step_files"
                 info["same_files"] = all(
-                    (case / "input/step_files" / p.name).read_bytes() == p.read_bytes()
+                    (supplied / p.name).read_bytes() == p.read_bytes()
                     for p in (artifact / "submission/parts").glob("*.step")
+                    if (supplied / p.name).is_file()
                 )
             info["rot"] = R.tolist()
             info["aligned_dims"] = (np.abs(R) @ info["dims"]).round(4).tolist()

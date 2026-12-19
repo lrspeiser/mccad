@@ -357,13 +357,23 @@ enum ProjectChatsCheck {
 
     private static func versionFlow() throws {
         let option: (String,String) -> WorkflowConcept = {
-            WorkflowConcept(id:$0,name:$1,approach:"",load_path:"",benefits:[],tradeoffs:[],
+            WorkflowConcept(id:$0,name:$1,approach:$0 == "sliding" ? "compact" : "precise",load_path:"",benefits:[],tradeoffs:[],
                             manufacturing:[],failures:[],release_blockers:[])
         }
         var document = WorkflowDocument()
         document.review = WorkflowReviewData(summary:"",requirements:[],
             concepts:[option("sliding","Slide"), option("rotary","Turn")],questions:[])
         document.review_version = 4
+        let labels = ["Slide — compact","Turn — precise"]
+        let pair = ChatConcept.snapshot(document,version:4,lines:labels)
+        precondition(pair?.map(\.id) == ["sliding","rotary"])
+        precondition(ChatConcept.snapshot(document,version:5,lines:labels) == nil)
+        precondition(ChatConcept.snapshot(document,version:4,lines:["Slide — old","Turn — precise"]) == nil)
+        let message = CADChatMessage(role:"assistant",text:labels.joined(separator:"\n"),
+                                     resultTitle:"Design options",comparison:pair)
+        let saved = try JSONEncoder().encode(message)
+        let replay = try JSONDecoder().decode(CADChatMessage.self,from:saved)
+        precondition(replay.isComparison && replay.comparison == pair)
         document.review_brief_version = 0
         let question = CADDesignQuestion(prompt:"Which motion?",suggestion:"Turn — fewer parts",
             alternatives:["Slide — less effort"],concept_ids:["rotary","sliding"])

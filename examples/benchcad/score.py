@@ -10,19 +10,27 @@ from pathlib import Path
 
 
 def score_assembly(case, artifact, tmp):
-    """Call the pinned T2 headline with the exact same rebuilt instances as score_case.
+    """Call the pinned T2 and T5 headline metrics with the exact same rebuilt instances as score_case.
     Skip legacy metrics and scoring individual parts already supplied unchanged.
     """
     from envs.common import submission as sub
     from envs.common.asm_v1 import asm_v1
+    from envs.common.avg_part import avg_part
     from envs.common.score_asm import instances
     from envs.common.score_case import load_task
-    from envs.verifiers.assembly import headline_metric, orientation_is_pinned, scale_mode
+    from envs.verifiers.assembly import (
+        _zero_types,
+        avg_part_types,
+        headline_metric,
+        orientation_is_pinned,
+        scale_mode,
+    )
 
     refdir = Path(tmp) / "ref"
     refdir.mkdir()
     task = load_task(case)
-    assert headline_metric(task) == "asm_v1" and scale_mode(task) == "fixed"
+    metric = headline_metric(task)
+    assert metric in ("asm_v1", "part_x_asm_v1") and scale_mode(task) == "fixed"
     cand = sub.parse(artifact, case_dir=case)
     pred = sub.materialise(cand, Path(tmp))
     ref = sub.materialise(sub.parse(sub.reference_submission(case, refdir), case_dir=case), refdir)
@@ -38,13 +46,32 @@ def score_assembly(case, artifact, tmp):
     )
     if res.get("error"):
         raise ValueError(res["error"])
-    return {
+    result = {
         "asm_v1_detail": res,
-        "metric": "asm_v1",
+        "asm_v1": res["asm_v1"],
+        "metric": metric,
         "score": res["asm_v1"],
         "submission": cand.record(),
         "gt_sha256": hashlib.sha256(gt.read_bytes()).hexdigest(),
     }
+    if metric == "part_x_asm_v1":
+        parts = avg_part(
+            case,
+            pred,
+            orientation="pinned" if orientation_is_pinned(case, task) else "free",
+            pose_mode=task["verify"]["pose_mode"],
+            asm=res,
+            types=avg_part_types(task),
+            parts=cand.parts,
+        )
+        if parts.get("error") or parts.get("avg_part") is None:
+            raise ValueError(parts.get("error") or parts.get("unscorable_reason"))
+        if cand.zeroed_types:
+            parts = _zero_types(parts, cand.zeroed_types)
+        result["avg_part_detail"] = parts
+        result["avg_part"] = parts["avg_part"]
+        result["score"] = result[metric] = result["asm_v1"] * result["avg_part"]
+    return result
 
 
 def score(case, folder, output):
@@ -58,7 +85,11 @@ def score(case, folder, output):
         old = tempfile.tempdir
         tempfile.tempdir = str(Path(tmp).resolve())
         try:
-            r = score_assembly(case, artifact, tmp) if is_asm else score_case(case, artifact)
+            # T5 evaluates the missing parts as well as their placement.
+            if is_asm:
+                r = score_assembly(case, artifact, tmp)
+            else:
+                r = score_case(case, artifact)
         finally:
             tempfile.tempdir = old
     assert (

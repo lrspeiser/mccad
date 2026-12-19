@@ -1,4 +1,4 @@
-"""Fetch just ten evaluation cases at the benchmark's pinned Public revision."""
+"""Fetch selected evaluation cases at the benchmark's pinned Public revision."""
 
 import hashlib
 import json
@@ -13,7 +13,7 @@ revision = "1ef73a9bb7410977c40bebf182c6016127982b3c"
 prefixes = tuple(f"task{t}/cases/case{i:03d}/" for t in (1, 2) for i in range(1, 6))
 
 
-def main(dest):
+def main(dest, selection=prefixes, tasks=(1, 2)):
     api = HfApi()
     api.auth_check(repo, repo_type="dataset", token=True)
 
@@ -33,17 +33,18 @@ def main(dest):
         if line.strip():
             digest, name = line.split(None, 1)
             expected[name.lstrip("*").removeprefix("./")] = digest
-    for task in (1, 2):
+    for task in tasks:
         fetch(f"task{task}/CANARY.txt")
     names = [
         n
         for n in expected
-        if n.startswith(prefixes)
-        or n in ("dataset.json", "PACKAGE.md", "VERSION", "task1/TASK.md", "task2/TASK.md")
+        if n.startswith(selection)
+        or n in ("dataset.json", "PACKAGE.md", "VERSION")
+        or n in {f"task{i}/TASK.md" for i in tasks}
     ]
     with ThreadPoolExecutor(5) as pool:
         list(pool.map(fetch, names))
-    for prefix in prefixes:
+    for prefix in selection:
         folder = dest / prefix
         data = json.loads((folder / "case.json").read_text())
         for file in data["input"] + data["gt"]:

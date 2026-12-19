@@ -66,3 +66,24 @@ PYTHONPATH="$repo:$PWD/../tools" ../tools/.venv/bin/python "$repo/examples/bench
 ```
 
 Set `repo` to the absolute path of your Outpace source tree. Use either the regular grade command or the overlapping grader for a batch.
+
+## Three assembly holdouts
+
+For a separate Outpace-only evaluation, start in the repository root and use a fresh private folder. Each group makes three model calls through the example MCP chat endpoint, with one complete turn per case and the same budget as above.
+
+```sh
+trial="$PWD/examples/benchcad/compare.sh"
+mkdir -m 700 "$HOME/outpace-build-holdout"
+cd "$HOME/outpace-build-holdout"
+bash "$trial" prepare-build
+bash "$trial" build run
+bash "$trial" build grade
+bash "$trial" build report
+open Holdout.html
+```
+
+The **build** group uses the first three numbered T5 assemblies. The model sees the drawing set, BOM and supplied components. It must model the missing types and position all the parts. The grade multiplies the mean part score for those modeled types by the assembly score. The **placement** group uses T2 cases 006 through 008 with all components supplied. Use a different folder and replace `build` with `placement` in the four commands to measure that task separately. Both call the pinned headline functions directly and skip the legacy metrics.
+
+Run grade after the MCP turns close. Grading records hashes of the final exports, checks the reference hash, and refuses changes to frozen answers. Report verifies input hashes and drawing arguments. It expects an exported model from each turn. Keep the generated HTML in place for its local drawing and STEP links. Select an assembly, drag to rotate, then choose a part or show the reference outline. Center offsets use nearest matches within each part type after rigid alignment. A missing match is excluded from the maximum. The supplied CAD can itself contain intersecting solids.
+
+These public cases are held out of this workflow's inputs and tuning. Vendor pretraining exposure is unknown. A score measures geometric reconstruction. It cannot establish mechanical performance or ability to invent a design from an open brief. Keep the canary, all files and all derived artifacts local and private.

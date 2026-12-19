@@ -22,7 +22,7 @@ Open a saved design and choose **Share** to create a private GitHub project. Inv
 
 ## Results in CAD Chat in 0.19.72
 
-Follow the conversation as the design develops. Brief changes, findings, illustrations, options and planned checks appear as they arrive. Select **Open illustration** to try a sketch. When Outpace posts to another topic, a short preview stays in the original thread. Select the button below it to open that conversation. **All messages** includes the full post once. Select the status line during a run to inspect tool calls, retries and timings.
+Follow the conversation as the design develops. Brief changes, findings, illustrations, options and planned checks appear as they arrive. Try the illustration controls in chat. Select **Enlarge** to move the same live illustration to the right, then **Close** to bring it back. Click a concept picture for a closer look. This leaves the design choice and CAD untouched. When Outpace posts to another topic, a short preview stays in the original thread. Select the button below it to open that conversation. **All messages** includes the full post once. Select the status line during a run to inspect tool calls, retries and timings.
 
 ## Research in CAD Chat in 0.19.71
 

@@ -79,12 +79,16 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published private(set) var panel: WorkspacePanel?
     @Published private(set) var details = false
     @Published var inspectingSTEP = false
+    @Published var enlargedVisual: ExpandedVisual?
     enum ChatView { case topic, all, files }
-    @Published var chatView: ChatView = .topic
+    @Published var chatView: ChatView = .topic {
+        didSet { if chatView != oldValue { enlargedVisual = nil } }
+    }
     var allMessages: Bool { chatView != .topic }
     @Published var versionOnly = false
     @Published var guideOpen = true
     func navigate(_ destination: WorkspacePanel?, details: Bool = false) {
+        enlargedVisual = nil
         // Hide the drawing overlay, but keep its pad when returning to this run.
         if drawingMode { drawingMode = false }
         chatView = .topic
@@ -349,6 +353,7 @@ struct ReviewWindow: View {
                 if let item = state.options.first(where: { $0.id == id }) { openResult(item) }
             }
             .onChange(of:workspace.page) { _, _ in
+                workspace.enlargedVisual = nil
                 workspace.leaveDrawing()
                 if workspace.page == .assembly { workspace.navigate(.design) }
                 NSApp.keyWindow?.makeFirstResponder(nil)
@@ -478,6 +483,7 @@ struct ReviewWindow: View {
             }
         }
         .onChange(of: chat.history.key) { _, _ in
+            workspace.enlargedVisual = nil
             workspace.inspectingSTEP = false
             showInspector = false
             showSituation = nil
@@ -639,6 +645,7 @@ struct ReviewWindow: View {
 
     // Leave the conversation in the center until a requested panel or visual needs the canvas.
     private var wideChat:Bool {
+        if workspace.enlargedVisual != nil { return false }
         if chatStart {return true}
         if workspace.details { return false }
         if chatWorkspace, state.active == nil, !workspace.drawingMode, !discovering, !comparing,
@@ -747,7 +754,10 @@ struct ReviewWindow: View {
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)
                 }
-                if !wideChat {
+                if let visual = workspace.enlargedVisual {
+                    Divider()
+                    VisualCanvas(visual:visual,showOptions:showOptions,close:{workspace.enlargedVisual=nil})
+                } else if !wideChat {
                     Divider()
                     VStack(spacing:0) {
                         canvasBar
@@ -1886,7 +1896,8 @@ struct ReviewWindow: View {
         return ChatWorkspace(returnToCurrent:{ showChatProject(); workspace.navigate(.design) },
             versions:versions,current:Set(versions.filter(isCurrent).map(\.id)),canSwitch:canSwitchVersion,
             switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly,
-            openTopic:{ workspace.navigate($0) }, filesOnly:workspace.chatView == .files)
+            openTopic:{ workspace.navigate($0) }, filesOnly:workspace.chatView == .files,
+            expand:{ workspace.enlargedVisual = $0 })
     }
 
     @ViewBuilder private var guideContent: some View {

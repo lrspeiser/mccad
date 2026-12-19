@@ -59,7 +59,7 @@ struct AgentControls: View {
     }
 }
 
-/// Supplied code runs only on explicit open, inside a script-only, opaque sandbox.
+/// Isolate illustrations inside a script-only, opaque sandbox.
 /// No message handler, file base, credentials, popups or navigation into Outpace.
 struct InteractiveDrawing:View {
     let title:String
@@ -130,9 +130,13 @@ struct InteractiveDrawing:View {
     }
     func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,
                  decisionHandler:@escaping (WKNavigationActionPolicy)->Void) {
+        decisionHandler(Self.policy(action))
+    }
+
+    static func policy(_ action:WKNavigationAction) -> WKNavigationActionPolicy {
         let url=action.request.url?.absoluteString ?? ""
-        decisionHandler(!action.shouldPerformDownload && action.targetFrame != nil &&
-            (url=="about:blank" || url=="about:srcdoc") ? .allow:.cancel)
+        return !action.shouldPerformDownload && action.targetFrame != nil &&
+            (url=="about:blank" || url=="about:srcdoc") ? .allow:.cancel
     }
 
     static func page(_ html:String)->String {
@@ -142,7 +146,14 @@ struct InteractiveDrawing:View {
         return """
         <!doctype html><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src about:; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'; connect-src 'none'">
-        <style>body{background:#0c171c;margin:0}iframe{display:block;border:0;width:100%;height:100vh}</style>
+        <style>
+        body{background:#0c171c;margin:0;overflow:hidden}
+        /* Resolve the scale during layout, including the first frame after reparenting.
+           tan(atan2(a,b)) is a unitless ratio in WebKit on macOS 14. */
+        iframe{--fit:min(1,tan(atan2(100vw,650px)),tan(atan2(100vh,425px)));
+          display:block;border:0;transform-origin:0 0;transform:scale(var(--fit));
+          width:calc(100vw / var(--fit));height:calc(100vh / var(--fit))}
+        </style>
         <iframe sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="&lt;style&gt;body{font:15px system-ui;color:#edf7f6;background:#0c171c;accent-color:#40e0c4}&lt;/style&gt;\(src)"></iframe>
         """
     }

@@ -11,6 +11,8 @@ struct TranscriptEntry: Equatable, Identifiable {
     var update = false
     var literal = false
     var itemized = false
+    var visual:ChatVisual?
+    var current = false
     var export: ManufacturingReceipt?
     var research: ResearchFinding?
     var canReply = false
@@ -28,6 +30,7 @@ struct ChatTranscript: NSViewRepresentable {
     let identity: String
     let entries: [TranscriptEntry]
     let action: (String) -> Void
+    var expand: ((ExpandedVisual)->Void)? = nil
     let reuse: ((String) -> Void)?
     var choose: ((String,String) -> Void)? = nil
 
@@ -71,6 +74,7 @@ struct ChatTranscript: NSViewRepresentable {
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let view = scroll.documentView as? TranscriptView else { return }
         view.openItem = action
+        view.expand = expand
         view.reuse = reuse
         view.choose = choose
         view.render(entries, identity: identity)
@@ -101,12 +105,26 @@ private final class TranscriptScroll: NSScrollView {
     var openItem: ((String) -> Void)?
     var reuse: ((String) -> Void)?
     var choose: ((String,String) -> Void)?
-    private var panels = [Int:NSHostingView<ResearchPanel>]()
+    var expand: ((ExpandedVisual)->Void)?
+    private var panels = [Int:NSView]()
     private var pendingScroll = false
     private var followReplies = true
     private var lastSize = CGSize.zero
 
+    private var visualAnchor:(id:String,inset:CGFloat)?
+
+    private func show(_ visual:ExpandedVisual, in id:String) {
+        // Remember the position before AppKit reflows the text at the new width.
+        if let index = rows.firstIndex(where: { $0.id == id }), let panel = panels[index] {
+            visualAnchor = (id,panel.frame.minY - visibleRect.minY)
+            followReplies = false
+            pendingScroll = false
+        }
+        expand?(visual)
+    }
+
     func trackPosition() {
+        visualAnchor = nil
         followReplies = visibleRect.maxY >= bounds.height - 40
     }
 
@@ -216,12 +234,12 @@ private final class TranscriptScroll: NSScrollView {
         let height = max(size.height,ceil(endY + 2 * textContainerInset.height + 18))
         if height != frame.height { setFrameSize(NSSize(width:size.width,height:height)) }
         for (index,panel) in panels where rows.indices.contains(index) {
-            guard let research = rows[index].research else { continue }
+            guard let panelHeight = rows[index].research?.height ?? rows[index].visual?.height else { continue }
             let end = index+1 < offsets.count ? offsets[index+1] : textStorage?.length ?? 0
             let last = layoutManager.glyphIndexForCharacter(at:end-1)
             let line = layoutManager.lineFragmentRect(forGlyphAt:last,effectiveRange:nil)
             panel.frame = CGRect(x:textContainerOrigin.x + 4, y:textContainerOrigin.y + line.minY,
-                                 width:max(50,size.width - 2 * textContainerOrigin.x - 14),height:research.height).integral
+                                 width:max(50,size.width - 2 * textContainerOrigin.x - 14),height:panelHeight).integral
         }
         var fileX:CGFloat = 0
         for button in controls where offsets.indices.contains(button.tag) {
@@ -268,7 +286,11 @@ private final class TranscriptScroll: NSScrollView {
         // message. Stay at the latest answer until the reader scrolls up.
         let resize = lastSize != size
         lastSize = size
-        if pendingScroll || (resize && followReplies && selectedRange().length == 0) {
+        if let anchor = visualAnchor, let index = rows.firstIndex(where: { $0.id == anchor.id }),
+           let panel = panels[index] {
+            let y = max(0,min(height-size.height,panel.frame.minY-anchor.inset))
+            if abs(visibleRect.minY-y) > 0.5 { scroll(NSPoint(x:0,y:y)) }
+        } else if pendingScroll || (resize && followReplies && selectedRange().length == 0) {
             pendingScroll = false
             scroll(NSPoint(x:0,y:max(0,height-size.height)))
         }
@@ -280,6 +302,7 @@ private final class TranscriptScroll: NSScrollView {
         let selection = selectedRange()
         if switched || rows.last(where: { $0.mine })?.id != next.last(where: { $0.mine })?.id {
             followReplies = true
+            visualAnchor = nil
         }
         // Append or re-render just the streaming tail. Preserve existing selection
         // and the reader's position when replies arrive above an open composer.
@@ -290,9 +313,16 @@ private final class TranscriptScroll: NSScrollView {
             button.removeFromSuperview()
             return true
         }
+        // A research choice or an earlier comparison can change above a live
+        // illustration. Reuse the page when its message is still in this thread.
+        var retained = [String:(TranscriptEntry, NSView)]()
         for index in panels.keys.filter({ $0 >= prefix }) {
-            panels.removeValue(forKey:index)?.removeFromSuperview()
+            guard let panel = panels.removeValue(forKey:index) else { continue }
+            if !switched, case .drawing = rows[index].visual {
+                retained[rows[index].id] = (rows[index], panel)
+            } else { panel.removeFromSuperview() }
         }
+        defer { for (_,panel) in retained.values { panel.removeFromSuperview() } }
         offsets.removeLast(offsets.count-prefix)
         rows = next
         threadID = identity
@@ -321,6 +351,22 @@ private final class TranscriptScroll: NSScrollView {
                     self?.choose?(key,label)
                 })
                 panel.sizingOptions = []
+                panels[i] = panel
+                addSubview(panel)
+            } else if let visual = row.visual {
+                let block = NSMutableParagraphStyle()
+                block.minimumLineHeight = visual.height + 4
+                storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:block]))
+                if let (old, panel) = retained[row.id], old == row {
+                    panels[i] = panel
+                    retained[row.id] = nil
+                    continue
+                }
+                let panel = NSHostingView(rootView:InlineVisual(visual:visual,title:row.text,current:row.current) {
+                    [weak self] value in self?.show(value,in:row.id)
+                })
+                panel.sizingOptions = []
+                panel.identifier = NSUserInterfaceItemIdentifier(visual.identifier)
                 panels[i] = panel
                 addSubview(panel)
             } else if let receipt = row.export, let primary = receipt.primary {
@@ -367,6 +413,7 @@ private final class TranscriptScroll: NSScrollView {
                 .font:NSFont.systemFont(ofSize:14),.paragraphStyle:paragraph,.foregroundColor:NSColor.labelColor]))
             return result
         }
+        if case .comparison = row.visual { return result }
         if row.export != nil {
             let file = NSMutableAttributedString(string:row.text,attributes:base)
             let first = (row.text as NSString).range(of:"\n")

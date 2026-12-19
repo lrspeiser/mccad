@@ -45,6 +45,12 @@ import CryptoKit
         return nil
     }
 
+    static func drawings(_ root:NSView) -> [WKWebView] {
+        if root.isHiddenOrHasHiddenAncestor {return []}
+        if let web = root as? WKWebView {return web.navigationDelegate is LiveIllustration && !web.visibleRect.isEmpty ? [web] : []}
+        return root.subviews.flatMap(drawings)
+    }
+
     static func transcript(_ root:NSView) -> TranscriptView? {
         guard !root.isHiddenOrHasHiddenAncestor else { return nil }
         if let view = root as? TranscriptView { return view }
@@ -157,6 +163,15 @@ import CryptoKit
                 NSApp.activate(ignoringOtherApps:true)
                 result["visible"]=win.isVisible
             }
+            if let kind = input["reveal_visual"] as? String {
+                if let view = transcript(host),
+                   let panel = view.subviews.last(where: { $0.identifier?.rawValue == "chat-inline-" + kind }) {
+                    let top = max(0,min(view.bounds.height-view.visibleRect.height,panel.frame.minY-65))
+                    view.scroll(NSPoint(x:0,y:top))
+                    view.trackPosition()
+                    try await Task.sleep(nanoseconds:600_000_000)
+                } else { result["rejected"] = "No matching visual in this conversation" }
+            }
             if let name=input["visual"] as? String,
                name.range(of:"^[a-z0-9_-]{1,48}$",options:.regularExpression) != nil {
                 if let message=chat.history.messages.last(where:{$0.visual != nil}),let html=message.visual {
@@ -253,6 +268,28 @@ import CryptoKit
                 host.layoutSubtreeIfNeeded()
                 if let bmp=host.bitmapImageRepForCachingDisplay(in:host.bounds) {
                     host.cacheDisplay(in:host.bounds,to:bmp)
+                    // WebKit renders out of process. Capture only the clipped, visible page.
+                    for web in drawings(host) {
+                        let clip = web.visibleRect
+                        var rect = web.convert(web.bounds,to:host)
+                        var visible = web.convert(clip,to:host)
+                        if host.isFlipped {
+                            rect.origin.y = host.bounds.height - rect.maxY
+                            visible.origin.y = host.bounds.height - visible.maxY
+                        }
+                        if let snapshot = try? await web.takeSnapshot(configuration:nil),
+                           let image=snapshot.cgImage(forProposedRect:nil,context:nil,hints:nil),
+                           let cg=NSGraphicsContext(bitmapImageRep:bmp)?.cgContext {
+                            cg.saveGState()
+                            cg.concatenate(cg.ctm.inverted())
+                            cg.scaleBy(x:CGFloat(bmp.pixelsWide)/host.bounds.width,
+                                       y:CGFloat(bmp.pixelsHigh)/host.bounds.height)
+                            cg.clip(to:visible)
+                            cg.draw(image,in:rect)
+                            cg.restoreGState()
+                            cg.flush()
+                        }
+                    }
                     // AppKit's cache omits the native SceneKit Metal layer.
                     if let view=partView(host), let context=NSGraphicsContext(bitmapImageRep:bmp),
                        let image=view.snapshot().cgImage(forProposedRect:nil,context:nil,hints:nil) {
@@ -295,6 +332,14 @@ import CryptoKit
                 }
                 result["outputActions"]=view.rows.compactMap { $0.button == nil ? nil : $0.buttonID }
                 result["transcriptAuthors"]=view.rows.map(\.author)
+                result["inlineVisuals"]=view.rows.compactMap { $0.visual?.identifier }
+                result["visualRects"]=view.subviews.compactMap { panel -> [String:Any]? in
+                    guard let id = panel.identifier?.rawValue, id.hasPrefix("chat-inline-") else { return nil }
+                    let rect = panel.convert(panel.bounds,to:host)
+                    return ["id":id,"x":rect.minX,"y":host.isFlipped ? rect.minY : host.bounds.height-rect.maxY,
+                            "w":rect.width,"h":rect.height]
+                }
+                result["expandedVisual"]=workspace.enlargedVisual != nil
                 result["transcriptCount"]=view.rows.count
                 result["transcriptEndGap"]=Int(view.bounds.maxY - view.visibleRect.maxY)
                 result["fileActions"]=view.subviews.compactMap { button -> String? in

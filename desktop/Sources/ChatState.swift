@@ -21,6 +21,7 @@ struct CADChatMessage: Codable, Identifiable {
     var progressUpdate: Bool?
     var quickModel: String?
     var resultTitle: String?
+    var comparison: [ChatConcept]?
     var isComparison: Bool { resultTitle == "Design options" }
 
     var excerpt: String {
@@ -48,7 +49,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -1155,11 +1156,11 @@ final class CADChatState: ObservableObject {
 
     // Keep concrete outputs beside the discussion. Activity telemetry is separate,
     // and progress messages never become dialogue or answer a design question.
-    private func appendResult(_ title:String, lines:[String]) {
+    private func appendResult(_ title:String, lines:[String], comparison:[ChatConcept]? = nil) {
         let text = lines.joined(separator:"\n").trimmingCharacters(in:.whitespacesAndNewlines)
         guard !history.messages.isEmpty, !text.isEmpty, text.count <= 16_000 else { return }
         history.messages.append(CADChatMessage(role:"assistant", text:text, cadRun:turnRun, topic:turnTopic,
-                                               progressUpdate:true, resultTitle:title))
+                                               progressUpdate:true, resultTitle:title, comparison:comparison))
     }
 
     private func updateBrief(_ markdown: String) {
@@ -1564,7 +1565,9 @@ final class CADChatState: ObservableObject {
             }
         case "workflow_review":
             guard let options = message["directions"] as? [String], !options.isEmpty else { return }
-            appendResult("Design options", lines:options)
+            let snapshot = ChatConcept.snapshot(WorkflowState.currentDocument(history.key),
+                                                version:message["version"] as? Int,lines:options)
+            appendResult("Design options", lines:options, comparison:snapshot)
             persist()
         case "brief_checks":
             guard let checks = message["labels"] as? [String], !checks.isEmpty else { return }

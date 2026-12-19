@@ -35,7 +35,7 @@ def stage(case, dest):
         instruction += "\nBill of materials: " + json.dumps(bom, separators=(",", ":"))
     (dest / "brief.txt").write_text(instruction)
     meta = {
-        "images": [p.name for p in episode._seed_images(staged)],
+        "images": [str(p.relative_to(staged)) for p in episode._seed_images(staged)],
         "sha256": {
             str(p.relative_to(staged)): hashlib.sha256(p.read_bytes()).hexdigest()
             for p in staged.rglob("*")

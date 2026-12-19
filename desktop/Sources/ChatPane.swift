@@ -79,7 +79,11 @@ struct CADChatPane: View {
 
     private var transcript: [TranscriptEntry] {
         let replies = fullThread ? [:] : chat.history.postedReplies
-        let comparison = chat.currentTopic == .options ? nil : currentComparison
+        let comparison = currentComparison
+        // Existing transcripts did not retain the scene. Match the saved text
+        // before using the current workflow, never substitute a newer design.
+        let latest = chat.history.messages.last(where:\.isComparison)?.id
+        let document = workflow.key == chat.history.key ? workflow.document : nil
         var result = thread.map { entry -> TranscriptEntry in
             switch entry {
             case .local(let message):
@@ -111,12 +115,22 @@ struct CADChatPane: View {
                     row.research = card
                     row.canReply = !fullThread && !reviewingHistory && !workflow.busy && (canStartTurn || chat.running)
                 }
+                else if let html = message.visual, tools?.expand != nil {
+                    row.visual = .drawing(html)
+                }
                 else if message.visual != nil {
                     row.button = "Open illustration"
                     row.buttonID = "chat-open-illustration"
                 }
-                else if message.id == comparison {
-                    if text.count > 280 { row.summary = message.excerpt }
+                else if message.isComparison, tools?.expand != nil,
+                        let items = message.comparison ?? (message.id == latest ?
+                            ChatConcept.snapshot(document,version:document?.review_version,
+                                                 lines:text.components(separatedBy:"\n")) : nil),
+                        (1...6).contains(items.count) {
+                    row.visual = .comparison(items)
+                    row.current = message.id == comparison
+                }
+                else if message.id == comparison, chat.currentTopic != .options {
                     row.button = "Compare options"
                     row.buttonID = "chat-compare-options"
                 }
@@ -205,9 +219,10 @@ struct CADChatPane: View {
         Group {
             if firstMessage && !fullThread {
                 opening.id(chat.history.key)
-            } else if wide {
-                conversation.frame(maxWidth:740).frame(maxWidth:.infinity)
-            } else { conversation }
+            } else {
+                // Keep the same transcript (and live pages) when the canvas opens.
+                conversation.frame(maxWidth:wide ? 740 : .infinity).frame(maxWidth:.infinity)
+            }
         }
         .sheet(item:$goalArea) { area in
             ChatToolSheet(chat:chat,workflow:workflow,provider:provider,model:selectedModel,
@@ -309,7 +324,7 @@ struct CADChatPane: View {
                     .padding(16).foregroundStyle(.secondary).textSelection(.enabled)
                 Spacer()
             } else {
-                ChatTranscript(identity:identity, entries:rows, action:openAttachment,
+                ChatTranscript(identity:identity, entries:rows, action:openAttachment, expand:tools?.expand,
                     reuse:chat.draft.isEmpty && !fullThread ? { chat.draft = $0 } : nil,
                     choose:{ key, label in
                         chat.prefer(key,label:label,provider:provider,model:selectedModel,

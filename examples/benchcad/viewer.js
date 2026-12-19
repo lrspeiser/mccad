@@ -1,3 +1,4 @@
+import {unpack} from './mesh.js';
 import * as THREE from 'three';
 const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent),rows=data.rows;
 const names=['reference','stock','outpace'], labels=['Reference','Stock CadQuery','Outpace MCP'];
@@ -59,14 +60,6 @@ function toggle(){
   }
  }
  $('spots').classList.toggle('active',spots);$('ghost').classList.toggle('active',ghost);$('edges').classList.toggle('active',edges);draw()
-}
-async function unpack(obj){
- const bytes=Uint8Array.from(atob(obj.mesh),x=>x.charCodeAt(0));
- const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
- const [n,m]=new Uint32Array(buf,0,2),g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(buf,8,n*3),3));
- g.setIndex(new THREE.BufferAttribute(new Uint32Array(buf,8+n*12,m),1));g.computeBoundingSphere();
- return {name:obj.name,g};
 }
 function init(i){
  const card=document.createElement("div");card.className="card";

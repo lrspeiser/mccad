@@ -68,6 +68,12 @@ async def user_preview(run: str, capture: str) -> dict:
 
 
 @server.tool()
+async def user_reveal_visual(kind: Literal["drawing", "comparison"]) -> dict:
+    """Scroll the current chat to its latest matching inline illustration or comparison."""
+    return await packet(reveal_visual=kind)
+
+
+@server.tool()
 async def user_visual(capture: str, x: float | None = None, y: float | None = None) -> dict:
     """Open and capture the latest interactive illustration in its own Outpace window."""
     return await packet(visual=capture, visual_x=x, visual_y=y)
