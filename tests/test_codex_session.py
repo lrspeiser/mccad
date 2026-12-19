@@ -164,6 +164,33 @@ def test_only_completed_public_updates_are_forwarded_in_full():
     assert events == [("agent_update", {"text": text})]
 
 
+def test_only_successful_outputs_reach_the_conversation():
+    events = []
+
+    def emit(event, **kw):
+        if event in {"workflow_review", "brief_checks", "brief"}:
+            events.append((event, kw))
+
+    item = {
+        "id": "public",
+        "type": "mcpToolCall",
+        "server": "mccad",
+        "tool": "set_workflow_review",
+        "result": {"structuredContent": {"version": 2, "directions": ["Fold", "Slide"]}},
+    }
+    agent.item_event("item/started", item, emit)
+    agent.item_event("item/completed", {**item, "status": "failed"}, emit)
+    agent.item_event("item/completed", {**item, "tool": "read_project_workflow"}, emit)
+    assert not events
+    agent.item_event("item/completed", item, emit)
+    item.update(tool="set_brief_checks", result={"structuredContent": {"labels": ["Travel"]}})
+    agent.item_event("item/completed", item, emit)
+    assert events == [
+        ("workflow_review", {"version": 2, "directions": ["Fold", "Slide"]}),
+        ("brief_checks", {"labels": ["Travel"]}),
+    ]
+
+
 def test_project_and_identity_boundaries(monkeypatch, tmp_path):
     monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
     with pytest.raises(ValueError, match="Sign in"):

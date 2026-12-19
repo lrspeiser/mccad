@@ -451,7 +451,9 @@ def report_tool(name, result, emit):
     elif name == "engineering_review":
         emit("engineering", run=result["run"], recorded=result["recorded"])
     elif name == "set_workflow_review":
-        emit("workflow_review", version=result["version"])
+        emit("workflow_review", version=result["version"], directions=result.get("directions", []))
+    elif name == "set_brief_checks" and result.get("labels"):
+        emit("brief_checks", labels=result["labels"])
     elif name == "iteration_preview" or (
         "phase" in result and (name == "swerve_draft" or result.get("rejected"))
     ):

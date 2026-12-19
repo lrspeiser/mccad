@@ -228,6 +228,30 @@ enum ProjectChatsCheck {
         restored.receive(["event":"quick_answer", "text":take.text, "turn":"late", "model":"gpt-6-luna"])
         precondition(restored.history.messages.last?.text == "Final answer")
         print("Verified full updates, separate reply, decisions, copied transcript and relaunch.")
+        let brief = "# Fixture\nKeep the mount.\nAllow 2 mm."
+        restored.receive(["event":"brief","text":brief])
+        restored.receive(["event":"tool_finish","tool":"read_project_workflow","outcome":"completed"])
+        restored.receive(["event":"brief","text":brief])
+        restored.receive(["event":"brief","text":"# Fixture\nKeep the mount.\nAllow 3 mm."])
+        restored.receive(["event":"brief","text":"# Fixture\nKeep the mount."])
+        restored.receive(["event":"tool_finish","tool":"set_workflow_review","outcome":"failed"])
+        restored.receive(["event":"workflow_review","directions":[]])
+        restored.receive(["event":"workflow_review","directions":["Fold — compact", "Slide — smooth"]])
+        restored.receive(["event":"brief_checks","labels":["Travel"]])
+        restored.receive(["event":"delta","text":"Ready"])
+        precondition(restored.saveDraft())
+        let reloaded = CADChatState(workspace:workspace).history
+        precondition(reloaded.messages.dropFirst(3).map(\.text) == [
+            "Keep the mount.\nAllow 2 mm.", "Allow 3 mm.", "Allow 3 mm.",
+            "Fold — compact\nSlide — smooth", "• Travel", "Ready"])
+        precondition(reloaded.messages.filter(\.isDialogue).map(\.text) == ["Final answer","Ready"])
+        precondition(reloaded.transcript.contains("Outpace · Removed from brief\nAllow 3 mm."))
+        precondition(reloaded.transcript.contains("Outpace · Design options\nFold — compact\nSlide — smooth"))
+        let post = CADChatMessage(role:"assistant",text:"# Load test\nTry [this](https://example.org).\nMore",
+                                  topic:"checks",postedFrom:"design",postTurn:"abc")
+        precondition(post.excerpt == "Load test\nTry this.")
+        precondition(post.text.contains("More"))
+        print("Verified inline brief changes, options, checks, post excerpts and separate replies after relaunch.")
         print("Project chats: legacy migration, separate drafts and branches, switch, and relaunch passed.")
     }
 

@@ -46,7 +46,8 @@ struct CADChatPane: View {
         if placementMode || fullThread { return ChatEntry.thread(chat.history.messages, activity) }
         let version = tools?.versionOnly == true ? scope : nil
         return ChatEntry.thread(chat.history.messages.filter {
-            $0.topicID == chat.topic && (version == nil || $0.cadRun == version)
+            ($0.topicID == chat.topic || (tools != nil && $0.postedFrom == chat.topic)) &&
+                (version == nil || $0.cadRun == version)
         }, activity.filter { row in
             row.topic == chat.currentTopic && (version == nil || row.run == version)
         })
@@ -76,6 +77,13 @@ struct CADChatPane: View {
                 let source = WorkspacePanel.topic(message.topicID)
                 let label = fullThread ? source.threadTitle + "  ·  " : ""
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
+                // Project a post into its originating conversation at the same timestamp.
+                // Its destination and All messages still contain just the original.
+                if !fullThread, !placementMode, tools != nil, message.postedFrom == chat.topic {
+                    return TranscriptEntry(id:entry.id,author:"Outpace · " + source.threadTitle + version,
+                                           text:message.excerpt, update:true,
+                                           button:"Open " + source.threadTitle, buttonID:"open-thread-" + source.id)
+                }
                 var text = message.text == CADChatHistory.previousGoalCommand && chat.history.goalBrief != nil
                     ? "Compare design options using the saved goals." : message.text
                 if let receipt = message.manufacturing { text = receipt.chatLabel }
@@ -92,7 +100,14 @@ struct CADChatPane: View {
                     row.research = card
                     row.canReply = !fullThread && !reviewingHistory && !workflow.busy && (canStartTurn || chat.running)
                 }
-                else if message.visual != nil { row.action = "Open illustration"; row.symbol = "photo" }
+                else if message.visual != nil {
+                    row.button = "Open illustration"
+                    row.buttonID = "chat-open-illustration"
+                }
+                else if message.resultTitle != nil, text.count > 280 {
+                    row.summary = message.excerpt
+                    row.expanded = expandedReplies.contains(entry.id)
+                }
                 else if let receipt = message.manufacturing { row.export = receipt }
                 else if message.sketch != nil { row.action = "Open sketch"; row.symbol = "pencil.tip" }
                 else if message.iteration != nil { row.action = "View checkpoint"; row.symbol = "cube" }
@@ -117,9 +132,6 @@ struct CADChatPane: View {
         if !filesOnly, showDecision, let question = chat.history.questionText {
             result.append(TranscriptEntry(id:"decision",author:"Outpace",text:question))
         }
-        if !filesOnly, (here || fullThread), chat.running, let run = chat.progress.activity, !run.steps.isEmpty {
-            result.append(run.transcript)
-        }
         if !filesOnly, here, let error = chat.error {
             result.append(TranscriptEntry(id:"error",author:"Error",text:error))
         }
@@ -130,7 +142,9 @@ struct CADChatPane: View {
         guard let entry = thread.first(where: { $0.id == id }) else { return }
         switch entry {
         case .local(let message):
-            if chat.history.postedReplies[message.id] != nil {
+            if !fullThread, !placementMode, let tools, message.postedFrom == chat.topic {
+                tools.openTopic(.topic(message.topicID))
+            } else if message.resultTitle != nil || chat.history.postedReplies[message.id] != nil {
                 if !expandedReplies.insert(id).inserted { expandedReplies.remove(id) }
             } else if let html = message.visual {
                 DrawingWindow.open(id:message.id,title:message.text,html:html)
@@ -243,7 +257,6 @@ struct CADChatPane: View {
 
     private var conversation: some View {
         let rows = transcript
-        let messages = rows.filter { $0.id != "live-activity" }
         let designName = chat.history.designLink == nil ? "Main design" : chat.history.displayName
         let title = filesOnly ? "Generated files" : fullThread ? "All messages" : placementMode ? "STEP chat" :
             chat.currentTopic == .design ? designName : chat.currentTopic.threadTitle
@@ -254,17 +267,17 @@ struct CADChatPane: View {
                 Image(systemName:filesOnly ? "arrow.down.doc" : fullThread ? "bubble.left.and.bubble.right" : chat.currentTopic.icon)
                     .foregroundStyle(OutpacePalette.teal)
                 Text(title).font(.headline).lineLimit(1).help(title)
-                Text("\(messages.count)").foregroundStyle(.secondary).font(.callout.monospacedDigit())
+                Text("\(rows.count)").foregroundStyle(.secondary).font(.callout.monospacedDigit())
                 Spacer()
                 Button {
-                    putOnClipboard(messages.map(\.source).joined(separator:"\n\n"))
+                    putOnClipboard(rows.map(\.source).joined(separator:"\n\n"))
                     copied = true
                     DispatchQueue.main.asyncAfter(deadline:.now()+1.4) { copied = false }
                 } label: {
                     Label(copied ? "Copied" : fullThread ? "Copy all" : "Copy thread",
                           systemImage:copied ? "checkmark" : "doc.on.doc")
                         .foregroundStyle(OutpacePalette.teal)
-                }.buttonStyle(.plain).font(.callout).disabled(messages.isEmpty)
+                }.buttonStyle(.plain).font(.callout).disabled(rows.isEmpty)
                     .help("Copy every message in this view, including the full text of long replies")
                     .accessibilityIdentifier("copy-thread")
             }.padding(.horizontal,16).frame(height:52)
@@ -289,21 +302,6 @@ struct CADChatPane: View {
             if fullThread {
                 Text("Select a thread on the left to reply.").font(.callout).foregroundStyle(.secondary).padding(14)
             } else {
-                if let tools, let index = chat.history.messages.lastIndex(where:{ $0.role == "user" && $0.topicID == chat.topic }) {
-                    let posts = chat.history.messages[index...].filter { $0.postTurn != nil && $0.postedFrom == chat.topic &&
-                        (tools.versionOnly == false || scope == nil || $0.cadRun == scope) }
-                    if !posts.isEmpty {
-                        LazyVGrid(columns:[GridItem(.adaptive(minimum:105),spacing:5)],spacing:6) {
-                            ForEach(posts) { post in
-                                let panel = WorkspacePanel.topic(post.topicID)
-                                Button(panel.threadTitle,systemImage:panel.icon) { tools.openTopic(panel) }
-                                    .accessibilityIdentifier("open-thread-" + panel.id)
-                                    .help("Open the " + panel.threadTitle + " conversation")
-                            }
-                        }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
-                            .font(.callout).padding(.vertical,7)
-                    }
-                }
                 if showDecision, !chat.running, let question = chat.history.questions?.first {
                     ScrollView { questionCard(question) }.frame(maxHeight:190)
                         .fixedSize(horizontal:false,vertical:true)

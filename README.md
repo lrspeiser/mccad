@@ -20,6 +20,10 @@ Open a saved design and choose **Share** to create a private GitHub project. Inv
 
 [Watch the 38-second walkthrough](examples/milestones/99-grotto-sdk.mp4) · [Sharing, compute, MCP and API guide](docs/distribution-sharing.md#share-a-native-project-in-outpace-01935) · [Earlier conflict and recovery walkthrough](examples/milestones/98-project-sharing.mp4)
 
+## Results in CAD Chat in 0.19.72
+
+Follow the conversation as the design develops. Brief changes, findings, illustrations, options and planned checks appear as they arrive. Select **Open illustration** to try a sketch. When Outpace posts to another topic, a short preview stays in the original thread. Select the button below it to open that conversation. **All messages** includes the full post once. Select the status line during a run to inspect tool calls, retries and timings.
+
 ## Research in CAD Chat in 0.19.71
 
 Start a new design with **⌘N** and describe what you want to build. In Agent mode, Outpace looks for the conditions that could change your design. It shares findings with source links, sketches and available reference images as it works. Select an initial direction or type a reply. **Reply now** sends it to the running Agent in this thread. If that turn closes, the message stays in the normal follow-up queue. A choice expresses a preference. It does not apply CAD.

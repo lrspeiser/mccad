@@ -705,6 +705,11 @@ def profile(path: Path):
         result = {"version": state["version"], "concept_count": len(review.concepts)}
         if context.goal_task == "concepts":
             save(path, "concepts.json", result)
+        else:
+            result["directions"] = [
+                f"{concept.name} — {concept.diagram.action if concept.diagram else concept.approach}"
+                for concept in review.concepts
+            ]
         return result
 
     if context.goal_task == "concepts":
@@ -931,7 +936,11 @@ def profile(path: Path):
             "brief-contract-version.json",
             {"version": workflow_read(project)["brief_version"]},
         )
-        return {"checks": len(contract.checks), "status": "recorded"}
+        return {
+            "checks": len(contract.checks),
+            "status": "recorded",
+            "labels": [check.label for check in contract.checks],
+        }
 
     def stage(request, label, tradeoffs=None, *, phase=None, picture_reference=None):
         if (request.project, request.branch, request.base) != (

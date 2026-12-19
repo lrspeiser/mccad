@@ -17,6 +17,8 @@ struct TranscriptEntry: Equatable, Identifiable {
     var symbol = "arrow.up.right.square"
     var summary: String?
     var expanded = false
+    var button: String?
+    var buttonID = ""
 
     var source: String { author + "\n" + text }
 }
@@ -112,7 +114,7 @@ private final class TranscriptScroll: NSScrollView {
         guard selection.length > 0 else { return }
         // A complete selection preserves the source Markdown including tables.
         let text = selection.length == (string as NSString).length
-            ? rows.filter { $0.id != "live-activity" }.map(\.source).joined(separator:"\n\n")
+            ? rows.map(\.source).joined(separator:"\n\n")
             : (string as NSString).substring(with: selection)
         putOnClipboard(text)
     }
@@ -206,7 +208,11 @@ private final class TranscriptScroll: NSScrollView {
         guard size.width > 80, size.height > 0, let layoutManager, let textContainer else { return }
         if frame.width != size.width { setFrameSize(NSSize(width:size.width,height:frame.height)) }
         layoutManager.ensureLayout(for:textContainer)
-        let height = max(size.height,ceil(layoutManager.usedRect(for:textContainer).maxY + 2 * textContainerInset.height + 18))
+        // The trailing newline's extra insertion line inherits a research panel's
+        // height. Stop at the last real line so it doesn't push the finding away.
+        let count = layoutManager.numberOfGlyphs
+        let endY = count > 0 ? layoutManager.lineFragmentRect(forGlyphAt:count-1,effectiveRange:nil).maxY : 0
+        let height = max(size.height,ceil(endY + 2 * textContainerInset.height + 18))
         if height != frame.height { setFrameSize(NSSize(width:size.width,height:height)) }
         for (index,panel) in panels where rows.indices.contains(index) {
             guard let research = rows[index].research else { continue }
@@ -219,11 +225,11 @@ private final class TranscriptScroll: NSScrollView {
         var fileX:CGFloat = 0
         for button in controls where offsets.indices.contains(button.tag) {
             let row = rows[button.tag]
-            if (row.export != nil || row.summary != nil) && button.action != #selector(copyRow(_:)) {
+            if (row.export != nil || row.summary != nil || row.button != nil) && button.action != #selector(copyRow(_:)) {
                 let end = button.tag+1 < offsets.count ? offsets[button.tag+1] : textStorage?.length ?? 0
                 let last = layoutManager.glyphIndexForCharacter(at:end-1)
                 let line = layoutManager.lineFragmentRect(forGlyphAt:last,effectiveRange:nil)
-                if row.summary != nil || button.identifier?.rawValue == "chat-save-export" { fileX = textContainerOrigin.x }
+                if row.button != nil || row.summary != nil || button.identifier?.rawValue == "chat-save-export" { fileX = textContainerOrigin.x }
                 let narrow = size.width < 372
                 if button.identifier?.rawValue == "chat-export-formats" {
                     button.title = narrow ? "…" : "All files…"
@@ -231,6 +237,7 @@ private final class TranscriptScroll: NSScrollView {
                 }
                 let width: CGFloat
                 switch button.identifier?.rawValue {
+                case _ where row.button != nil: width = min(size.width-35, max(120,button.intrinsicContentSize.width+10))
                 case "chat-expand-reply": width = 122
                 case "chat-open-bambu": width = narrow ? 155 : 164
                 case "chat-save-export": width = narrow ? 88 : 97
@@ -322,11 +329,15 @@ private final class TranscriptScroll: NSScrollView {
                 addRowControl(i,"Save " + primary.ext.uppercased() + "…","chat-save-export")
                 if receipt.printFile != nil { addRowControl(i,"Open in Bambu Studio","chat-open-bambu") }
                 addRowControl(i,"All files…","chat-export-formats",more:true)
-            } else if row.summary != nil {
+            } else if row.summary != nil || row.button != nil {
                 let bar = NSMutableParagraphStyle()
                 bar.minimumLineHeight = 34
                 storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
-                addRowControl(i,row.expanded ? "Show less" : "Show full reply","chat-expand-reply",more:true)
+                if let title = row.button {
+                    addRowControl(i,title,row.buttonID,more:true)
+                } else {
+                    addRowControl(i,row.expanded ? "Show less" : "Show details","chat-expand-reply",more:true)
+                }
             } else if let title = row.action {
                 addControl(i,title:title,symbol:row.symbol,action:#selector(openRow(_:)))
             }

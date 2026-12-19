@@ -34,6 +34,9 @@ def stage(tmp_path, scope, contract, plate=None):
                 arguments = {"contract": {"checks": contract}}
                 recorded = await session.call_tool("set_brief_checks", arguments)
                 assert not recorded.isError, recorded.content
+                assert recorded.structuredContent["labels"] == [
+                    check["label"] for check in contract
+                ]
                 duplicate = await session.call_tool("set_brief_checks", arguments)
                 assert duplicate.isError
             if plate is None:

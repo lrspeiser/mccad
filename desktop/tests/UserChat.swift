@@ -293,6 +293,8 @@ import CryptoKit
                     let p = button.convert(NSPoint(x:button.bounds.midX,y:button.bounds.midY),to:host)
                     result["copyPoint"] = [p.x,host.isFlipped ? p.y : host.bounds.height-p.y]
                 }
+                result["outputActions"]=view.rows.compactMap { $0.button == nil ? nil : $0.buttonID }
+                result["transcriptAuthors"]=view.rows.map(\.author)
                 result["transcriptCount"]=view.rows.count
                 result["transcriptEndGap"]=Int(view.bounds.maxY - view.visibleRect.maxY)
                 result["fileActions"]=view.subviews.compactMap { button -> String? in

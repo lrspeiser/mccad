@@ -20,18 +20,34 @@ struct CADChatMessage: Codable, Identifiable {
     var postTurn: String?
     var progressUpdate: Bool?
     var quickModel: String?
+    var resultTitle: String?
+
+    var excerpt: String {
+        let plain = text.replacingOccurrences(of:#"\[([^\]]+)\]\(https?://[^)]+\)"#,with:"$1",options:.regularExpression)
+            .replacingOccurrences(of:#"(?m)^#{1,6} +"#,with:"",options:.regularExpression)
+            .trimmingCharacters(in:.whitespacesAndNewlines)
+        let lines = plain.split(whereSeparator:\.isNewline)
+        // Leave room for both alternatives even when the first one is long.
+        let limit = lines.count > 1 ? 135 : 210
+        return lines.prefix(2).map { line in
+            guard line.count > limit else { return String(line) }
+            let piece = line.prefix(limit)
+            return String(piece[..<(piece.lastIndex(of:" ") ?? piece.endIndex)]) + "…"
+        }.joined(separator:"\n")
+    }
     var isUpdate: Bool { progressUpdate == true }
     // Progress belongs to the transcript, not the dialogue used to infer a decision.
     var isDialogue: Bool { !isUpdate && iteration == nil && intake == nil }
     var author: String {
         if role == "user" { return "You" }
+        if let resultTitle { return "Outpace · " + resultTitle }
         if quickModel != nil { return "Luna · Quick take · Preliminary" }
         return isUpdate ? "Outpace · Update" : "Outpace"
     }
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -1131,9 +1147,31 @@ final class CADChatState: ObservableObject {
         process.terminate()
     }
 
+    // Keep concrete outputs beside the discussion. Activity telemetry is separate,
+    // and progress messages never become dialogue or answer a design question.
+    private func appendResult(_ title:String, lines:[String]) {
+        let text = lines.joined(separator:"\n").trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !history.messages.isEmpty, !text.isEmpty, text.count <= 16_000 else { return }
+        history.messages.append(CADChatMessage(role:"assistant", text:text, cadRun:turnRun, topic:turnTopic,
+                                               progressUpdate:true, resultTitle:title))
+    }
+
     private func updateBrief(_ markdown: String) {
-        guard markdown.count <= 16_000 else { return }
+        guard markdown.count <= 16_000, history.brief != markdown else { return }
+        func lines(_ text:String) -> [String] {
+            text.split(whereSeparator:\.isNewline).map { $0.trimmingCharacters(in:.whitespaces) }
+                .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+        }
+        let old = lines(history.brief ?? ""), new = lines(markdown)
+        let previous = Set(old), current = Set(new)
+        let added = new.filter { !previous.contains($0) }
+        let removed = old.filter { !current.contains($0) }
         history.brief = markdown
+        if !added.isEmpty {
+            appendResult("Brief updated", lines:added)
+        } else if !removed.isEmpty {
+            appendResult("Removed from brief", lines:removed)
+        }
         persist()
     }
 
@@ -1518,6 +1556,14 @@ final class CADChatState: ObservableObject {
             if let value = message["estimate"], let bytes = try? JSONSerialization.data(withJSONObject: value) {
                 reviewedEstimate = try? JSONDecoder().decode(ProjectEstimate.self, from: bytes)
             }
+        case "workflow_review":
+            guard let options = message["directions"] as? [String], !options.isEmpty else { return }
+            appendResult("Design options", lines:options)
+            persist()
+        case "brief_checks":
+            guard let checks = message["labels"] as? [String], !checks.isEmpty else { return }
+            appendResult("Checks to run", lines:checks.map { "• " + $0 })
+            persist()
         case "brief":
             if let markdown = message["text"] as? String {
                 progress.savedBrief = true
