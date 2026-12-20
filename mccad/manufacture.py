@@ -366,7 +366,10 @@ def cutting_scenario(measured, count, rates):
 
 
 def register(server, context):
+    from .material_review import register as register_materials
+
     request = target(context)
+    register_materials(server, request)
 
     @server.tool()
     def manufacturing_parts() -> dict[str, object]:
@@ -374,8 +377,12 @@ def register(server, context):
         data = snapshot(request, read_printer=False)
         from .workshop import inventory
 
-        return {k: data[k] for k in ("revision", "run", "items", "overlaps")} | {
-            "equipment": inventory().model_dump()
+        return {
+            k: data[k]
+            for k in ("revision", "run", "items", "overlaps", "material_key", "materials")
+        } | {
+            "equipment": inventory().model_dump(),
+            "instructions": (data["guide"] or {}).get("instructions", []),
         }
 
     @server.tool()

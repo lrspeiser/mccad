@@ -99,7 +99,7 @@ def snapshot(request, *, read_printer=True):
             ),
             None,
         )
-        return {
+        data = {
             "run": request.run,
             **pin,
             "status": manifest["status"],
@@ -122,6 +122,15 @@ def snapshot(request, *, read_printer=True):
             if linked
             else None,
         }
+
+        from .material_review import basis
+
+        review = state.get("material_reviews", {}).get(request.run)
+        key = basis(data)
+        data["material_key"] = key
+        data["materials"] = review["groups"] if review and review["key"] == key else None
+        data["materials_stale"] = bool(review and not data["materials"])
+        return data
 
 
 def make_guide_read(request: GuideTarget) -> dict[str, object]:

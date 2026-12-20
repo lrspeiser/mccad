@@ -729,7 +729,9 @@ def profile(path: Path):
 
     if (path / "agent-mode.json").is_file():
         from .design_research import share_design_finding
+        from .workshop import propose_equipment
 
+        server.tool()(propose_equipment)
         server.tool()(share_design_finding)
         server.tool()(show_interactive_view)
         if context.viewed_run and not context.placement:

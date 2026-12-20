@@ -3,7 +3,7 @@
 import os
 import tempfile
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
 from pydantic import Field, model_validator
@@ -18,12 +18,24 @@ from .project_parts import stored_result
 from .validation import Strict
 
 
-class Machine(Strict):
-    id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,48}$")
+class EquipmentSuggestion(Strict):
     name: Detail
     process: Literal[
         "print", "mill", "router", "laser", "lathe", "sheet", "waterjet", "mold", "supplier"
     ]
+    width: float | None = Field(None, ge=1, le=20000)
+    depth: float | None = Field(None, ge=1, le=20000)
+
+
+def propose_equipment(
+    machines: Annotated[list[EquipmentSuggestion], Field(min_length=1, max_length=16)],
+) -> dict[str, object]:
+    """Offer machines or suppliers explicitly reported by the user for review in chat. Only include stated printer bed width and depth in mm. Leave unknown sizes empty. Never saves or changes settings."""
+    return {"machines": [m.model_dump() for m in machines]}
+
+
+class Machine(EquipmentSuggestion):
+    id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,48}$")
     width: float = Field(ge=1, le=20000)
     depth: float = Field(ge=1, le=20000)
 

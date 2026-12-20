@@ -235,6 +235,7 @@ struct ReviewWindow: View {
     @State private var addingDesign: DesignLink.Kind?
     @State private var topicTool: GoalArea?
     @State private var partCardOpen = true
+    @State private var materialFocus = 0
     @State private var chosenPlan: MakePlan?
     @State private var explodedSteps = false
     private var chatWorkspace: Bool {
@@ -329,7 +330,7 @@ struct ReviewWindow: View {
             .onChange(of: workspace.panel) { _, panel in
                 if workspace.page == .design {
                     partCardOpen = panel != .make && panel != .assembly && !workspace.details
-                    if panel != .make { chosenPlan = nil }
+                    if panel != .make { chosenPlan = nil; materialFocus = 0 }
                     if panel != .assembly { explodedSteps = false }
                     itemTab = panel == .parts ? .cost : .overview
                     showSituation = panel == .environment
@@ -1911,7 +1912,8 @@ struct ReviewWindow: View {
             versions:versions,current:Set(versions.filter(isCurrent).map(\.id)),canSwitch:canSwitchVersion,
             switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly,
             openTopic:{ workspace.navigate($0) }, filesOnly:workspace.chatView == .files,
-            makeModel:state.model,openMake:{ plan in chosenPlan = plan; workspace.navigate(.make) },
+            makeModel:state.model,viewMaterials:{ materialFocus += 1; workspace.navigate(.make) },
+            openMake:{ plan in materialFocus = 0; chosenPlan = plan; workspace.navigate(.make) },
             expand:{ workspace.enlargedVisual = $0 })
     }
 
@@ -1920,7 +1922,13 @@ struct ReviewWindow: View {
         let plan = chosenPlan?.run == item.id ? chosenPlan : latest
         let identity = [item.id,plan?.process ?? ""] + (plan?.copies ?? [])
         let board = MakeBoard(project:chat.history.key,run:item.id,model:state.model,plan:plan,blocked:guideBlock,
-            busy:chat.running, save:chat.saveExport, adapt:{ prompt in
+            busy:chat.running, materialFocus:materialFocus,
+            reviewID:chat.history.messages.last(where:{$0.materialReview == true && $0.cadRun == item.id})?.id,
+            review:{
+                guard guideBlock == nil, !chat.running, state.active?.id == item.id else { return }
+                chat.draft = "Review materials for this version in Make. What must each part do, what should I print, reuse, buy or fabricate, and what do I need to check? Keep the current CAD and assembly unchanged."
+                chat.send(provider:.codex,model:sketchModel,viewing:item.id)
+            }, save:chat.saveExport, adapt:{ prompt in
                 guard guideBlock == nil, state.active?.id == item.id else { return }
                 generate(.revise,prompt)
             },assemble:{ workspace.navigate(.assembly) },start:startGuide,showFiles:{ workspace.chatView = .files })

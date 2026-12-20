@@ -2,7 +2,36 @@ import Foundation
 
 @main
 enum ProjectChatsCheck {
+    static func manufacturingChoices() throws {
+        let first = ShopMachine(name:"Existing")
+        var inventory = ShopInventory(machines:[first])
+        let next = SuggestedMachine(name:"Desktop",process:"print",width:nil,depth:nil)
+        let added = inventory.add([next,next])
+        precondition(added.count == 1 && inventory.active?.id == first.id)
+        precondition(inventory.machines.first?.width == 0 && inventory.machines.first?.depth == 0)
+        precondition(inventory.add([next]).isEmpty)
+        let entry = CADChatMessage(role:"assistant",text:"Review",suggestedMachines:[next])
+        let restored = try JSONDecoder().decode(CADChatMessage.self,from:JSONEncoder().encode(entry))
+        precondition(restored.suggestedMachines == [next])
+
+        let review = """
+        {"run":"a","revision":"b","status":"preview","stale":false,"items":[
+        {"id":"part:a","item":"Shell","method":"unassigned","quantity":2,"occurrences":["a1","a2"]},
+        {"id":"part:b","item":"Contact","method":"unassigned","quantity":1,"occurrences":["b"]}],
+        "materials":[
+        {"items":["part:a"],"job":"Protect","needs":[{"property":"impact","reason":"Handle drops"}],
+         "material":"Polymer","route":"print","print_use":"candidate","check":"Drop test"},
+        {"items":["part:b"],"job":"Conduct","needs":[{"property":"electrical","reason":"Carry current"}],
+         "material":"Copper","route":"buy","print_use":"avoid","check":"Verify rating"}]}
+        """
+        let report = try JSONDecoder().decode(BuildGuideReport.self,from:Data(review.utf8))
+        precondition(report.routesSummary.map(\.title) == ["Print 2","Buy 1"])
+        precondition(report.priority?.item == "Contact")
+        precondition(report.modeled.filter(report.offBed).flatMap(\.occurrences) == ["b"])
+    }
+
     static func main() throws {
+        try manufacturingChoices()
         try versionFlow()
         let workspace = FileManager.default.temporaryDirectory
             .appendingPathComponent("mccad-project-chats-" + UUID().uuidString, isDirectory: true)

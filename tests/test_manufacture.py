@@ -283,3 +283,79 @@ def test_equipment_and_centered_export(assembly, tmp_path):
         center({"too_large": [181, 200, 1]}, 180, 160)
     with pytest.raises(ValueError):
         center({"corner": [175, 175, 6]}, 180, 180, [[0, 0], [20, 0], [20, 20], [0, 20]])
+
+
+def test_reviewable_equipment_without_cad(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    path = tmp_path / "turn"
+    path.mkdir()
+    save(path, "context.json", Context(project="desk").model_dump())
+    save(path, "agent-mode.json", {"version": 1})
+    server = profile(path)
+    assert "save_material_review" not in {t.name for t in asyncio.run(server.list_tools())}
+    result = asyncio.run(
+        server.call_tool(
+            "propose_equipment",
+            {
+                "machines": [
+                    {"name": "Prototype mill", "process": "mill"},
+                    {"name": "My printer", "process": "print", "depth": 220},
+                ]
+            },
+        )
+    )[1]
+    assert result["machines"][1]["width"] is None
+    assert not (tmp_path / "desktop" / "equipment.json").exists()
+    for bad in [
+        [],
+        [{"name": "a", "process": "unsupported"}],
+        [{"name": "b", "process": "print", "width": -1}],
+    ]:
+        with pytest.raises(Exception, match="validation error"):
+            asyncio.run(server.call_tool("propose_equipment", {"machines": bad}))
+
+
+def test_material_review_pinned_to_exact_bom(assembly, tmp_path):
+    from mccad.design_workflow import store
+
+    _, run = assembly
+    ctx = Context(project="desk", viewed_run=run)
+    path = tmp_path / "turn"
+    path.mkdir()
+    save(path, "context.json", ctx.model_dump())
+    save(path, "agent-mode.json", {"version": 1})
+    server = profile(path)
+
+    def call(name, **args):
+        return asyncio.run(server.call_tool(name, args))[1]
+
+    data = call("manufacturing_parts")
+    key = data["material_key"]
+    ids = [row["id"] for row in data["items"] if row["id"].startswith("part:")]
+    first = {
+        "items": ids[:1],
+        "job": "Locate",
+        "material": "Polymer",
+        "needs": [{"property": "fit", "reason": "Index the post"}],
+        "route": "print",
+        "print_use": "candidate",
+        "check": "Measure post diameter",
+    }
+    rest = first | {"items": ids[1:], "route": "machine", "print_use": "fit_only"}
+    for groups in [
+        [first],
+        [first, first, rest],
+        [first, rest | {"items": ["part:other"]}],
+        [first, rest | {"route": "print"}],
+    ]:
+        with pytest.raises(Exception, match="exactly once|candidate"):
+            call("save_material_review", material_key=key, groups=groups)
+    report = call("save_material_review", material_key=key, groups=[first, rest])
+    assert report == {"run": run, "count": len(ids)}
+    assert call("manufacturing_parts")["materials"] == [first, rest]
+    assert call("manufacturing_parts")["items"] == data["items"]
+    with store(make.target(ctx), write=True) as state:
+        state["brief_version"] += 1
+    assert call("manufacturing_parts")["materials"] is None
+    with pytest.raises(Exception, match="changed"):
+        call("save_material_review", material_key=key, groups=[first, rest])

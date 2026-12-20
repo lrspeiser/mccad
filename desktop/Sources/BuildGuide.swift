@@ -42,6 +42,8 @@ struct BuildGuideReport: Decodable {
     let run, revision, status: String
     let stale: Bool
     let stale_reason: String?
+    let materials: [PartMaterial]?
+    let materials_stale: Bool?
     let printer_profile: Printer?
     var prints: Bool { guide?.steps.contains { $0.print_step == true } == true }
     var printerNote: String {

@@ -13,6 +13,8 @@ struct CADChatMessage: Codable, Identifiable {
     var research: ResearchFinding?
     var manufacturing: ManufacturingReceipt?
     var makePlan: MakePlan?
+    var suggestedMachines: [SuggestedMachine]?
+    var materialReview: Bool?
     var guideReady: Bool?
     var cadRun: String?
     var topic: String?
@@ -51,7 +53,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, guideReady, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -1451,6 +1453,19 @@ final class CADChatState: ObservableObject {
                 history.agentLink=token
                 persist()
             }
+        case "equipment_proposal":
+            if let value = message["machines"], let data = try? JSONSerialization.data(withJSONObject:value),
+               let rows = try? JSONDecoder().decode([SuggestedMachine].self,from:data), !rows.isEmpty {
+                history.messages.append(CADChatMessage(role:"assistant",text:rows.map(\.label).joined(separator:"   •   "),
+                    suggestedMachines:rows,cadRun:turnRun,topic:turnTopic))
+                persist()
+            }
+        case "material_review":
+            if let run = message["run"] as? String, run == turnRun, let count = message["count"] as? Int {
+                history.messages.append(CADChatMessage(role:"assistant",text:"Material suggestions for \(count) part types · See why and what to check.",
+                    materialReview:true,cadRun:run,topic:"make",postedFrom:turnTopic == "make" ? nil : turnTopic))
+                persist()
+            }
         case "make_plan":
             if let value = message["plan"], let data = try? JSONSerialization.data(withJSONObject:value),
                let plan = try? JSONDecoder().decode(MakePlan.self, from:data), plan.run == turnRun,
@@ -1557,7 +1572,7 @@ final class CADChatState: ObservableObject {
         case "delta":
             guard let text = message["text"] as? String else { return }
             if let last = history.messages.indices.last, history.messages[last].role == "assistant",
-               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil, history.messages[last].makePlan == nil, history.messages[last].guideReady != true {
+               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil, history.messages[last].makePlan == nil, history.messages[last].suggestedMachines == nil, history.messages[last].materialReview != true, history.messages[last].guideReady != true {
                 history.messages[last].text += text
             } else {
                 history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, topic: turnTopic))

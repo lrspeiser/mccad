@@ -58,13 +58,16 @@ struct MakeBoard: View {
     let plan: MakePlan?
     let blocked: String?
     let busy: Bool
+    let materialFocus: Int
+    let reviewID: String?
+    let review: () -> Void
     let save: (ManufacturingReceipt,CADProjectKey) throws -> Void
     let adapt: (String) -> Void
     let assemble: () -> Void
     let start: () -> Void
     let showFiles: () -> Void
     enum Route: String, CaseIterable {
-        case bambu = "3D print", local = "Other equipment", supplier = "Order parts"
+        case bambu = "3D print", local = "CNC & fabrication", supplier = "Get quote files"
         var icon: String { self == .bambu ? "printer" : self == .local ? "wrench.and.screwdriver" : "shippingbox" }
     }
     @State private var report: BuildGuideReport?
@@ -85,6 +88,22 @@ struct MakeBoard: View {
     @State private var centered: ManufacturingReceipt?
     @State private var layoutError: String?
     @State private var updating = false
+    @State private var focus: String?
+    @State private var expanded = false
+    @State private var process = "mill"
+    @State private var fitOnly = false
+    private var methods: [(String,String,String)] {
+        ManufacturingChooser.methods.filter{ !["print","supplier"].contains($0.0) }
+    }
+    private var onBed: [BuildGuideReport.Item] {
+        guard let report else { return [] }
+        return report.modeled.filter { !selected.isDisjoint(with:$0.occurrences) && report.offBed($0) }
+    }
+    private func inspect(_ row:BuildGuideReport.Item) {
+        part = row.occurrences.first
+        focus = row.id
+        expanded = true
+    }
 
     private func pickMachine(_ value: ShopMachine?) {
         machine = value
@@ -94,6 +113,7 @@ struct MakeBoard: View {
         layoutError = nil
         error = nil
         if let value {
+            if methods.contains(where:{$0.0 == value.process}) { process = value.process }
             route = value.process == "print" ? .bambu : value.process == "supplier" ? .supplier : .local
         }
     }
@@ -148,6 +168,27 @@ struct MakeBoard: View {
         }
     }
 
+    private func showReview() async {
+        guard report != nil else { return }
+        do {
+            let data = try await GoalMCP().buildGuide(project,run:run)
+            try Task.checkCancellation()
+            guard data.run == run, data.revision == report?.revision else { return }
+            report = data
+            if selected.isEmpty && initial.isEmpty {
+                let printRows = data.modeled.filter{ data.advice($0)?.route == "print" && !data.offBed($0) }
+                selected = Set(printRows.flatMap(\.occurrences))
+                initial = selected
+                all = selected.isEmpty
+            }
+            expanded = true
+            fitOnly = false
+            if route != .bambu, let row = data.modeled.first(where:{$0.occurrences.contains(part ?? "")}) {
+                focus = row.id
+            }
+        } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
+    }
+
     private func load() async {
         error = nil
         report = nil
@@ -161,19 +202,32 @@ struct MakeBoard: View {
             if let plan {
                 guard plan.revision == data.revision, plan.run == run, Set(plan.copies).isSubset(of:valid)
                 else { throw ReviewError.invalid("The proposed parts changed. Ask chat to update the selection.") }
+            }
+            part = plan?.copies.first
+            if let plan, plan.process == "print" {
                 selected = Set(plan.copies)
-                part = plan.copies.first
             } else {
                 let suggested = data.guide?.steps.filter{$0.print_step == true}.flatMap{$0.occurrences ?? []} ?? []
                 let make = Set(data.guide?.instructions.filter{$0.route == "make"}.flatMap(\.items) ?? [])
                 selected = Set(suggested).intersection(data.items.filter{make.contains($0.id)}.flatMap(\.occurrences)).intersection(valid)
-                part = nil
             }
             inventory=shop
             let method = plan?.process ?? shop.active?.process ?? "print"
             route = method == "print" ? .bambu : ["supplier","bom"].contains(method) ? .supplier : .local
+            if methods.contains(where:{$0.0 == method}) { process = method }
             let suggested = shop.active.flatMap { preferred in devices.first(where:{$0.id == preferred.id}) }
-            pickMachine(suggested ?? devices.first(where:{$0.process == method}) ?? devices.first)
+            if route == .local {
+                pickMachine(devices.first(where:{$0.id == shop.selected && $0.process == method}) ?? devices.first(where:{$0.process == method}))
+            } else { pickMachine(suggested ?? devices.first(where:{$0.process == method}) ?? devices.first) }
+            // Always seed the print bed separately, even when a quote or CNC plan opens first.
+            let hidden = data.modeled.filter(data.offBed).flatMap(\.occurrences)
+            selected.subtract(hidden)
+            if selected.isEmpty, plan?.process != "print", data.materials != nil {
+                let printRows = data.modeled.filter{ data.advice($0)?.route == "print" && !data.offBed($0) }
+                selected = Set(printRows.flatMap(\.occurrences))
+            }
+            if part == nil { part = data.modeled.first?.occurrences.first }
+            fitOnly = false
             initial = selected
             all = selected.isEmpty
             plate = nil
@@ -201,8 +255,24 @@ struct MakeBoard: View {
             ForEach(Route.allCases,id:\.self) { choice in
                 Button {
                     route = choice
+                    if choice != .bambu {
+                        if let row = data.modeled.first(where:{$0.id == focus}) ?? (expanded ? data.priority : nil) {
+                            inspect(row)
+                        } else { focus = data.modeled.first(where:{$0.occurrences.contains(part ?? "")})?.id }
+                    }
                     let match = devices.first(where:{$0.id == inventory.selected}) ?? devices.first
-                    pickMachine(match)
+                    if choice == .local, let row = data.modeled.first(where:{$0.id == focus}),
+                       let target = data.advice(row)?.route,
+                       let device = devices.first(where:{ option in
+                           switch target {
+                           case "cut": return ["laser","waterjet"].contains(option.process)
+                           case "machine": return ["mill","router","lathe"].contains(option.process)
+                           case "form": return ["sheet","mold"].contains(option.process)
+                           default: return false
+                           }
+                       }) {
+                        pickMachine(device)
+                    } else { pickMachine(match) }
                 } label: {
                     Label(choice.rawValue,systemImage:choice.icon).fontWeight(.medium)
                         .frame(maxWidth:.infinity,minHeight:38)
@@ -211,7 +281,26 @@ struct MakeBoard: View {
                 }.buttonStyle(.plain).disabled(working || updating)
             }
         }
-        if !devices.isEmpty {
+        if route == .local {
+            if !devices.isEmpty {
+                ScrollView(.horizontal,showsIndicators:true) {
+                    HStack {
+                        ForEach(devices) { option in
+                            Button { pickMachine(option) } label: {
+                                Label(option.title, systemImage:option.id == machine?.id ? "checkmark.circle.fill" : "circle")
+                            }.disabled(working || updating)
+                        }
+                    }
+                }
+            }
+            Menu {
+                ForEach(methods,id:\.0) { method in
+                    Button(method.1 + " · " + method.2) { pickMachine(nil); process = method.0 }
+                }
+            } label: {
+                Text("File format · " + ManufacturingChooser.title(process) + " · " + (methods.first(where:{$0.0 == process})?.2 ?? ""))
+            }.disabled(working || updating).accessibilityIdentifier("make-process")
+        } else if !devices.isEmpty {
             Menu {
                 ForEach(devices) { option in
                     Button(option.title + (option.id == "studio" ? " · Bambu Studio" : "")) { remember(option) }
@@ -228,7 +317,7 @@ struct MakeBoard: View {
         } else if route == .supplier {
             Text("Choose a part for a quote or save the whole parts list. Nothing is sent.").foregroundStyle(.secondary)
         } else if route == .local {
-            Text("Choose a part for a standard 3MF, CNC, sheet metal or cutting files.").foregroundStyle(.secondary)
+            Text("Pick a part and prepare its files. Review in CAM. No machine code.").foregroundStyle(.secondary)
         }
     }
 
@@ -240,19 +329,25 @@ struct MakeBoard: View {
         error = nil
     }
 
-    private func tile(_ row:BuildGuideReport.Item) -> some View {
+    private func tile(_ row:BuildGuideReport.Item, data:BuildGuideReport) -> some View {
         let keys = row.occurrences
         let count = selected.intersection(keys).count
         let batch = route == nil || route == .bambu
         let active = batch ? count > 0 : part.map(keys.contains) == true
         return VStack(spacing:5) {
             Button {
-                if batch { toggle(keys) } else { part = keys.first }
+                if batch {
+                    focus = row.id
+                    toggle(keys)
+                } else {
+                    part = keys.first
+                    focus = row.id
+                }
             } label: {
                 VStack(spacing:5) {
                     if let key = keys.first { PartThumbnail(model:model,key:key) }
                     Text(row.item).font(.callout.weight(.medium)).lineLimit(2)
-                    Text(batch ? "\(count) of \(keys.count)" : "×\(keys.count)").font(.caption).foregroundStyle(.secondary)
+                    Text(batch ? "\(count) of \(keys.count)" : "×\(keys.count) · " + data.method(row)).font(.caption).foregroundStyle(.secondary)
                 }.padding(8).frame(maxWidth:.infinity)
                     .background(active ? OutpacePalette.teal.opacity(0.09) : Color.white.opacity(0.035),in:RoundedRectangle(cornerRadius:10))
                     .overlay(RoundedRectangle(cornerRadius:10).stroke(active ? OutpacePalette.teal : .clear))
@@ -260,6 +355,10 @@ struct MakeBoard: View {
                         Image(systemName:active ? "checkmark.circle.fill" : "circle").foregroundStyle(active ? OutpacePalette.teal : Color.secondary).padding(8)
                     }
             }.buttonStyle(.plain)
+            if batch {
+                Button(data.offBed(row) ? data.method(row) + " · Why?" : "Material & use") { inspect(row) }
+                    .buttonStyle(.link).controlSize(.small)
+            }
             if batch && keys.count > 1 {
                 Menu("Choose copies") {
                     ForEach(keys,id:\.self) { key in
@@ -277,14 +376,42 @@ struct MakeBoard: View {
         HStack {
             Text(route == .local || route == .supplier ? "Choose one part" : "\(selected.count) selected").font(.headline)
             Spacer()
-            if !subset.isEmpty && subset.count < rows.count {
+            if route == .bambu && !subset.isEmpty && subset.count < rows.count {
                 Button(all ? "Show selection" : "All parts (\(rows.count))") { all.toggle() }
             }
         }
+        if route == .bambu, let first = onBed.first {
+            let names = onBed.map(\.item).joined(separator:", ")
+            VStack(alignment:.leading,spacing:6) {
+                Label("Outside the print plan · " + names,systemImage:"exclamationmark.triangle").foregroundStyle(.orange)
+                if let reason = data.advice(first) {
+                    Text(reason.printLabel + " · " + reason.material).font(.callout)
+                }
+                HStack {
+                    Button("Remove from plate") { toggle(onBed.flatMap(\.occurrences).filter(selected.contains)) }
+                    Toggle("Nonworking fit model only",isOn:$fitOnly)
+                }.disabled(working)
+            }
+        }
         HStack(alignment:.top,spacing:12) {
-            LazyVGrid(columns:[GridItem(.adaptive(minimum:132,maximum:180),alignment:.top)],alignment:.leading,spacing:12) {
-                ForEach(all || subset.isEmpty ? rows : subset,id:\.id) { row in tile(row) }
-            }.disabled(working)
+            if route == .bambu {
+                LazyVGrid(columns:[GridItem(.adaptive(minimum:132,maximum:180),alignment:.top)],alignment:.leading,spacing:12) {
+                    ForEach(all || subset.isEmpty ? rows : subset,id:\.id) { row in tile(row,data:data) }
+                }.disabled(working)
+            } else {
+                ScrollViewReader { reader in
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment:.top,spacing:10) {
+                            ForEach(rows,id:\.id) { row in tile(row,data:data).frame(width:133).id(row.id) }
+                        }.padding(.bottom,10)
+                    }.scrollIndicators(.visible)
+                        .onChange(of:part,initial:true) { _, key in
+                            if let row = rows.first(where:{$0.occurrences.contains(key ?? "")}) {
+                                reader.scrollTo(row.id)
+                            }
+                        }
+                }
+            }
             if route == .bambu, machine != nil, !selected.isEmpty {
                 VStack(alignment:.leading,spacing:5) {
                     if let plate, let info=plate.receipt.plate {
@@ -314,12 +441,21 @@ struct MakeBoard: View {
                             .disabled(data.printer_profile == nil).accessibilityIdentifier("make-shared-plate")
                     }
                     Button("Create centered 3MF") { exportLayout(data,machine) }.disabled(layout == nil)
-                }.disabled(selected.isEmpty || selected.count > 32 || busy || updating)
+                }.disabled(selected.isEmpty || selected.count > 32 || busy || updating || (!onBed.isEmpty && !fitOnly))
                 Text("One plate · Nothing goes to the printer.").font(.caption).foregroundStyle(.secondary)
             }
         } else if route != nil {
+            if let row = rows.first(where:{$0.occurrences.contains(part ?? "")}) {
+                HStack {
+                    Text(row.label).fontWeight(.medium)
+                    Text(data.method(row)).foregroundStyle(OutpacePalette.teal)
+                    Spacer()
+                    if !expanded { Button("Material & use") { inspect(row) } }
+                }
+            }
             ManufacturingChooser(project:project,report:data,selection:part,step:nil,blocked:blocked,
-                saveExport:save,adapt:adapt,sourcing:route == .supplier,equipment:machine).id(machine?.id ?? route?.rawValue)
+                saveExport:save,adapt:adapt,lockSelection:true,sourcing:route == .supplier,equipment:machine,
+                processChoice:route == .local ? process : nil).id([machine?.id,route?.rawValue,process,part])
         }
     }
 
@@ -349,7 +485,12 @@ struct MakeBoard: View {
                         Text(blocked).font(.caption).foregroundStyle(.secondary)
                     }
                     Divider()
-                    Text("How will you make it?").font(.headline)
+                    PartMaterials(data:report,model:model,focus:$focus,expanded:$expanded,blocked:blocked,busy:busy,review:review)
+                    Divider()
+                    VStack(alignment:.leading,spacing:4) {
+                        Text("How will you make it?").font(.headline)
+                        Text("Tell chat what you own or add it in My equipment.").font(.callout).foregroundStyle(.secondary)
+                    }
                     routes(report)
                     choices(report).task(id:layoutKey) { await updateLayout(report) }
                 } else if error == nil { ProgressView("Reading parts…") }
@@ -357,6 +498,22 @@ struct MakeBoard: View {
             }.padding(20).frame(maxWidth:.infinity,alignment:.leading)
         }.background(Color(red:0.075,green:0.113,blue:0.137))
             .task(id:refresh) { await load() }
+            .onAppear { expanded = materialFocus > 0 }
+            .onChange(of:materialFocus) { _, next in expanded = next > 0 }
+            .onChange(of:selected) { _,_ in fitOnly = false }
+            .onChange(of:focus) { _, id in
+                if route != .bambu, let row = report?.modeled.first(where:{$0.id == id}) { part = row.occurrences.first }
+            }
+            .onChange(of:expanded) { _, visible in
+                if visible, route != .bambu, focus == nil, let row = report?.modeled.first(where:{$0.occurrences.contains(part ?? "")}) { focus = row.id }
+            }
+            .task(id:reviewID) { if reviewID != nil { await showReview() } }
+            .onReceive(NotificationCenter.default.publisher(for:ShopInventory.changed)) { note in
+                if let shop = note.object as? ShopInventory {
+                    inventory = shop
+                    pickMachine(shop.active ?? shop.printers.first)
+                }
+            }
             .sheet(isPresented:$editing) {
                 EquipmentEditor(draft:inventory) { shop in
                     inventory=shop

@@ -172,6 +172,7 @@ struct ManufacturingChooser: View {
     var lockSelection = false
     var sourcing = false
     var equipment: ShopMachine?
+    var processChoice: String?
     @State private var chosen: String?
     @State private var method: String?
     @State private var receipt: ManufacturingReceipt?
@@ -249,9 +250,9 @@ struct ManufacturingChooser: View {
     var body: some View {
         VStack(alignment:.leading,spacing:7) {
             HStack {
-                Label(sourcing ? "Order through a supplier" : "Part files",systemImage:"cube").fontWeight(.semibold)
+                Label(sourcing ? "Supplier files" : "Part files",systemImage:"cube").fontWeight(.semibold)
                 Spacer()
-                if step == nil && !lockSelection {
+                if step == nil && (!lockSelection || sourcing) {
                     Button("Assembly BOM ↓") { generate("bom") }.buttonStyle(.link).disabled(working)
                         .accessibilityIdentifier("make-bom")
                 }
@@ -265,10 +266,10 @@ struct ManufacturingChooser: View {
                 }
                 if let selected {
                     HStack {
-                        if let equipment, !sourcing {
-                            Button("Generate " + Self.title(equipment.process) + " files") { generate(equipment.process) }
-                        }
-                        if sourcing {
+                        if let process = processChoice ?? equipment?.process, !sourcing {
+                            Button("Prepare " + Self.title(process) + " files") { generate(process) }
+                                .buttonStyle(.borderedProminent).accessibilityIdentifier("make-machine-files")
+                        } else if sourcing {
                             Button("Prepare quote files") { generate("supplier") }.buttonStyle(.borderedProminent)
                         } else {
                         Menu {

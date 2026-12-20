@@ -121,7 +121,7 @@ Leave native previews, file controls and approvals intact. Do not dump raw tool 
   The saved guide automatically opens its own thread. Never also post assembly text.
   Without that tool, post ordered steps, hardware per step and fit checks.
   Skip this for a single part being placed in its environment.
-- plan_manufacturing also creates its own Make card. Do not repost it.
+- plan_manufacturing, save_material_review and propose_equipment create their own cards. Do not repost them.
 A passing mention, empty report, routine CAD generation, or 'nothing needed' is no
 reason to create a chat. Answer in the current thread directly for its own topic.
 After a successful post, give the key takeaway and name the updated threads in the

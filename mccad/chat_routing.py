@@ -52,13 +52,13 @@ TOOL_GROUPS = {
     """,
     "make": """
         cad_export cam_sequence cam_setup_plan cam_simulate drawing_generate drawing_inspect
-        drawing_plan fabrication_packet manufacturing_export plan_manufacturing
+        drawing_plan fabrication_packet manufacturing_export plan_manufacturing save_material_review
     """,
     "history": "review_history revision_read restore_project_brief restore_revision",
     # Native edits, handoffs, questions and interactive controls are inline.
     # The user or the agent can still request a separate topical explanation.
     "inline": """
-        start_design_team design_team_results design_team_preview
+        propose_equipment start_design_team design_team_results design_team_preview
         assembly_edit cad_import change_preview clarify_design design_schema drawing_preview
         feature_plan geometry_measure geometry_query image_to_cad image_trace iteration_preview
         job_cancel job_events job_retry job_status placement_inspect plate_preview
@@ -115,7 +115,11 @@ INLINE = re.compile(
 
 
 def intents(ask: str) -> set[str]:
-    return {name for name, pattern in INTENT.items() if re.search(rf"\b(?:{pattern})\b", ask, re.IGNORECASE)}
+    return {
+        name
+        for name, pattern in INTENT.items()
+        if re.search(rf"\b(?:{pattern})\b", ask, re.IGNORECASE)
+    }
 
 
 def routing_hint(ask: str) -> str:

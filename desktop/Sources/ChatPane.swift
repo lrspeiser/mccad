@@ -27,6 +27,7 @@ struct CADChatPane: View {
     var assemblyChat: AssemblyChatContext? = nil
     var planSubsystem: ((String) throws -> Void)? = nil
     @State private var settings = false
+    @State private var equipmentReview: CADChatMessage?
     @State private var attachment: CADChatMessage?
     @State private var copied = false
     @State private var expandedReplies = Set<String>()
@@ -95,6 +96,14 @@ struct CADChatPane: View {
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
                 // Project a post into its originating conversation at the same timestamp.
                 // Its destination and All messages still contain just the original.
+                if message.suggestedMachines != nil {
+                    return TranscriptEntry(id:entry.id,author:"Outpace · My equipment",text:message.text,literal:true,
+                        button:"Review equipment",buttonID:"review-equipment")
+                }
+                if message.materialReview == true {
+                    return TranscriptEntry(id:entry.id,author:"Outpace · Make" + version,text:message.text,
+                        button:"View materials",buttonID:"review-materials")
+                }
                 if let plan = message.makePlan, let tools {
                     var row = TranscriptEntry(id:entry.id,author:"Outpace · Make" + version,text:plan.summary)
                     if plan.run == visibleRun, let model = tools.makeModel, active?.revision == plan.revision {
@@ -192,13 +201,15 @@ struct CADChatPane: View {
         guard let entry = thread.first(where: { $0.id == id }) else { return }
         switch entry {
         case .local(let message):
-            if message.makePlan != nil || message.guideReady == true {
+            if message.suggestedMachines != nil { equipmentReview = message; return }
+            if message.makePlan != nil || message.guideReady == true || message.materialReview == true {
                 guard let tools, let run = message.cadRun else { return }
                 if run != visibleRun {
                     guard tools.canSwitch, let item = tools.versions.first(where:{$0.id == run}) else { return }
                     tools.switchTo(item)
                 }
                 if let plan = message.makePlan { tools.openMake?(plan) }
+                else if message.materialReview == true { tools.viewMaterials?() }
                 else { tools.openTopic(.assembly) }
             } else if !fullThread, !placementMode, let tools, message.postedFrom == chat.topic {
                 tools.openTopic(.topic(message.topicID))
@@ -258,6 +269,9 @@ struct CADChatPane: View {
                 section:openProjectSection,sketch:startMarkup,environment:environment)
         }
         .task(id: chat.history.traceID) { await chat.restoreActivity() }
+        .sheet(item:$equipmentReview) { message in
+            EquipmentReview(suggestions:message.suggestedMachines ?? [])
+        }
         .sheet(item:$attachment) { message in
             VStack(alignment:.leading) {
                 if let receipt = message.manufacturing {

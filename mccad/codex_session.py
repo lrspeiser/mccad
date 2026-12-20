@@ -19,6 +19,8 @@ AGENT_TOOLS = {
     **design_team.TOOLS,
     "share_design_finding": "Showing a research finding",
     "show_interactive_view": "Drawing an interactive illustration",
+    "propose_equipment": "Preparing equipment for your review",
+    "save_material_review": "Showing part requirements in Make",
     "plan_manufacturing": "Showing parts in Make",
     "manufacturing_parts": "Finding parts in the visible version",
     "manufacturing_review": "Checking geometry and manufacturing tradeoffs",
@@ -49,6 +51,16 @@ guide for visible CAD, call read_make_parts and save_make_guide to stage a compl
 draft for the exact visible design. Specify each step’s exact occurrence IDs. Use placement
 and part names to pair hardware with its own subassembly. Split repeated operations by side.
 Mark print operations print_step=true. Describe orientation and fit, never assume a printer.
+When the user tells you what machines or suppliers they have or want to add, call
+propose_equipment once if available. Only use stated equipment and dimensions. Tell
+them to review and Save equipment in chat. Do not assume ownership from a question.
+For material, suitability or make/buy questions about visible CAD, use manufacturing_parts
+then save_material_review. Read the actual design intent, environment and guide instructions.
+Explain which properties govern each job, what material could deliver them, and how to check.
+Distinguish functional use from shape or fit trials. Keep stock mechanisms and purchased
+hardware off the print bed. Identify missing loads, temperatures or specs as unknowns.
+Never imply verified performance or write a suggestion into a specification.
+For general fabrication requests show the plan first, then save this review when missing.
 In regular Agent chat use manufacturing_parts for exact part IDs of the viewed version.
 Always save the actual guide for assembly requests. The right side walks through the steps.
 Do not duplicate instructions or the plan with post_design_update or a long chat message.
@@ -211,6 +223,10 @@ def item_event(method, item, emit):
                 report_tool(
                     "iteration_preview" if value.get("phase") else "change_preview", value, emit
                 )
+            elif tool == "propose_equipment":
+                emit("equipment_proposal", machines=value["machines"])
+            elif tool == "save_material_review":
+                emit("material_review", run=value["run"], count=value["count"])
             elif tool == "plan_manufacturing":
                 emit("make_plan", plan=value)
             elif tool == "manufacturing_export":
