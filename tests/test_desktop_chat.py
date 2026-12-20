@@ -28,6 +28,7 @@ CHAT_TOOL_NAMES = frozenset(
         "robot_inputs",
         "robot_hybrid_preview",
         "harness_assembly",
+        "wire_assembly",
         "four_bar_travel",
         "profile_compose",
         "review_history",
