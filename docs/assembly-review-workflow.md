@@ -30,3 +30,11 @@ Default clearance applies to each pair unless a named contact can be established
 Read the pinned parts list before writing a guide. For long guides, use `read_make_parts` sizing suggestions. Submit a section of operations with `more=true`. Continue with `append=true`. Set `more=false` on the last section so the whole sequence is checked before publication. Distinguish the parts being installed from those shown only for context. Validate purchasing, hardware, access and safety independently.
 
 Read an original artifact with `project_chat_artifact`, a run and a filename. For a local archive use `project_review_export` with explicit reference hashes and the motion run IDs associated with that preview. Use `include_chat=false` to omit the conversation. Check for private information and source excerpts before sharing. Retrieve the ZIP through `artifact_read`, extract it, open `index.html` and verify files against `sha256.json`. This offline review and a native editable project serve separate purposes.
+
+## Transfer an unpublished local preview with its chat
+
+For a trusted, local preview that has no committed history, a maintainer can launch the scoped stdio MCP server with `python -m desktop.transfer_preview PLAN.json` from the checkout. The plan fixes the absolute source and destination workspace paths, project, branch, selected preview run and new title. Optional studies include a motion run ID, title and note. An optional summary adds a labeled review message. The server accepts no workspace paths from the MCP client.
+
+Keep the source idle. Run `check_transfer` and inspect its counts before installing. Close the destination app and call `transfer_preview` with confirmation, then reopen the app. Check Files, the saved conversation, the STEP digest, Simulation and the illustrated guide. The original workspace and any existing projects stay in place. On first visit the guide starts on page one. Provider session credentials and the source workspace's signing key stay behind. The next turn starts a fresh agent session with the saved chat.
+
+Use only with workspaces you own and trust. This tool copies local conversation content, source documents, inline illustrations and project-scoped activity. It rejects conflicts and does not replace installed designs or merge branches. Use native project history export for committed projects.
