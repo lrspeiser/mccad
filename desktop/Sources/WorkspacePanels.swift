@@ -218,21 +218,18 @@ struct WorkspaceRail: View {
     // Keep design workers discoverable without creating another project or
     // duplicating the transcript. Earlier runs remain in the parent conversation.
     @ViewBuilder private func children(_ panel:WorkspacePanel) -> some View {
-        let jobs = chat.history.messages.filter { message in
-            guard message.topicID == panel.id, let work = message.work else { return false }
-            return work.component || (chat.currentTopic == panel && work.fields.count > 4)
-        }
-        ForEach(jobs.suffix(3).reversed()) { job in
+        let jobs = WorkResult.shortcuts(chat.history.messages,panel:panel,active:chat.currentTopic == panel)
+        let versions = ChatWorkspace.versions(workspace.sketchReview?.options ?? [],key:chat.history.key)
+        ForEach(jobs) { job in
             let link = ResultLink(job)
             let selected = workspace.result?.id == link.id
-            let version = job.cadRun.flatMap { run in
-                workspace.sketchReview?.options.first(where: { $0.id == run })?.versionLabel
-            }
+            let index = versions.firstIndex(where: { $0.id == job.cadRun })
+            let version = index.map { "V\($0 + 1)" }
             Button {
                 workspace.navigate(panel)
                 workspace.show(link)
             } label: {
-                Label(link.result.title,systemImage:"arrow.turn.down.right")
+                Label(link.result.title + (version.map { " · " + $0 } ?? ""),systemImage:"arrow.turn.down.right")
                     .font(.callout).lineLimit(2).multilineTextAlignment(.leading)
                     .padding(.leading,22).padding(.trailing,8)
                     .frame(maxWidth:.infinity,minHeight:30,alignment:.leading)

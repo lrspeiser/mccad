@@ -36,6 +36,20 @@ struct WorkResult: Codable, Equatable {
                               cadRun:run,topic:topic,postedFrom:origin == topic ? nil : origin,work:work,workTurn:turn)
     }
 
+    /// A repeated check keeps every receipt but gets only one recent shortcut
+    /// for the same named piece of work on the same version.
+    static func shortcuts(_ messages:[CADChatMessage], panel:WorkspacePanel, active:Bool) -> [CADChatMessage] {
+        var seen = Set<[String]>()
+        var jobs = [CADChatMessage]()
+        for message in messages.reversed() where message.topicID == panel.id {
+            guard let work = message.work, work.component || (active && work.fields.count > 4),
+                  seen.insert([work.tool,work.title,message.cadRun ?? ""]).inserted else { continue }
+            jobs.append(message)
+            if jobs.count == 3 { break }
+        }
+        return jobs
+    }
+
     static func posted(_ message:CADChatMessage) -> Self {
         Self(title:message.resultTitle ?? WorkspacePanel.topic(message.topicID).threadTitle,summary:message.text)
     }

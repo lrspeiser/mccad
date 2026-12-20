@@ -102,7 +102,8 @@ struct CADChatPane: View {
                 // Its destination and All messages still contain just the original.
                 if let work = message.work {
                     let link = ResultLink(message)
-                    return TranscriptEntry(id:entry.id,author:"Outpace · " + work.title + version,text:work.summary,
+                    let stamp = message.recorded_at.map { "  ·  " + ManufacturingReceipt.timeLabel($0) } ?? ""
+                    return TranscriptEntry(id:entry.id,author:"Outpace · " + work.title + version + stamp,text:work.summary,
                                            literal:true,button:link.button(versionTag(link.run)),buttonID:"chat-return-result")
                 }
                 if let receipt = message.manufacturing {

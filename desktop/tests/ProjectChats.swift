@@ -28,6 +28,11 @@ enum ProjectChatsCheck {
         precondition(link.run == "v2" && link.panel == .simulate && link.result.fields[0].value == "unresolved")
         precondition(restored.messages[1].work?.component == true && restored.messages[1].postedFrom == nil)
         precondition(WorkspacePanel.recent(messages:restored.messages,activity:[]) == [.simulate])
+        let worker = restored.messages[1]
+        let later = CADChatMessage(role:"assistant",text:"Revised",cadRun:"v2",topic:"design",work:worker.work)
+        let other = CADChatMessage(role:"assistant",text:"Another",cadRun:"v3",topic:"design",work:worker.work)
+        let recent = WorkResult.shortcuts([worker, later, other],panel:.design,active:false)
+        precondition(recent.map(\.id) == [other.id,later.id])
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:root) }
         var initial = PanelFeed(scope:"fixture/prototype",panel:"design")
