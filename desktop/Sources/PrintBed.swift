@@ -5,8 +5,8 @@ enum BedMode: String, Decodable, CaseIterable {
     var name: String { self == .home ? "Home prototyping" : "Commercial manufacturing" }
 }
 
-struct BedResult: Decodable, Equatable {
-    struct Cost: Decodable, Equatable {
+struct BedResult: Codable, Equatable {
+    struct Cost: Codable, Equatable {
         let home_minor, commercial_minor, material_minor, filament_per_kg_minor: Int
         let setup_minor, labor_minor, operator_minutes, operator_hourly_minor: Int
         let machine_minor, machine_hourly_minor: Int
@@ -40,6 +40,7 @@ extension ProjectPartsState {
     }
     func updateBed(_ keys: Set<String>) {
         bedTicket = UUID()
+        savedBedID = nil
         bedItems = keys
         bedResult = nil
         bedError = nil

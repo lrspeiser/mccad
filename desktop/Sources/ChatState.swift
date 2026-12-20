@@ -24,6 +24,8 @@ struct CADChatMessage: Codable, Identifiable {
     var topicID: String { topic ?? "design" }
     var postedFrom: String?
     var postTurn: String?
+    var work: WorkResult?
+    var workTurn: String?
     var progressUpdate: Bool?
     var quickModel: String?
     var resultTitle: String?
@@ -45,7 +47,7 @@ struct CADChatMessage: Codable, Identifiable {
     }
     var isUpdate: Bool { progressUpdate == true }
     // Progress belongs to the transcript, not the dialogue used to infer a decision.
-    var isDialogue: Bool { !isUpdate && iteration == nil && intake == nil && equipmentSaved != true && manufacturing == nil }
+    var isDialogue: Bool { !isUpdate && iteration == nil && intake == nil && equipmentSaved != true && manufacturing == nil && work == nil }
     static func export(_ receipt:ManufacturingReceipt, from source:String) -> Self {
         Self(role:"assistant",text:receipt.summary,manufacturing:receipt,cadRun:receipt.run,
              topic:"make",postedFrom:source == "make" ? nil : source)
@@ -59,7 +61,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, guidePosition, equipmentSaved, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, guidePosition, equipmentSaved, cadRun, topic, postedFrom, postTurn, work, workTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -1431,6 +1433,11 @@ final class CADChatState: ObservableObject {
 
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
+        case "work_result":
+            guard running, placement == nil,
+                  let post = WorkResult.receive(message,history:history,origin:turnTopic,run:turnRun) else { return }
+            history.messages.append(post)
+            if !persist() { history.messages.removeLast() }
         case "thread_post":
             guard running, placement == nil,
                   let post = Self.threadPost(message,history:history,origin:turnTopic,run:turnRun) else { return }
@@ -1615,7 +1622,7 @@ final class CADChatState: ObservableObject {
         case "delta":
             guard let text = message["text"] as? String else { return }
             if let last = history.messages.indices.last, history.messages[last].role == "assistant",
-               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil, history.messages[last].makePlan == nil, history.messages[last].suggestedMachines == nil, history.messages[last].materialReview != true, history.messages[last].equipmentSaved != true, history.messages[last].guideReady != true {
+               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil, history.messages[last].makePlan == nil, history.messages[last].suggestedMachines == nil, history.messages[last].materialReview != true, history.messages[last].equipmentSaved != true, history.messages[last].guideReady != true, history.messages[last].work == nil {
                 history.messages[last].text += text
             } else {
                 history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, topic: turnTopic))
@@ -1694,7 +1701,9 @@ final class CADChatState: ObservableObject {
             // Pin messages from this turn, including drawings sent before the preview.
             // Later options in the same turn get their own subsequent updates.
             if !progress.hasPreview, turnStart < history.messages.count {
-                for i in turnStart..<history.messages.count { history.messages[i].cadRun = option.id }
+                for i in turnStart..<history.messages.count where history.messages[i].work == nil && history.messages[i].manufacturing == nil {
+                    history.messages[i].cadRun = option.id
+                }
             }
             turnRun = option.id
             progress.hasPreview = true

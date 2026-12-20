@@ -439,6 +439,10 @@ async def call_tool(session, name, arguments, emit):
 
 
 def report_tool(name, result, emit):
+    from .chat_results import receipts
+
+    for receipt in receipts(name, result):
+        emit("work_result", result=receipt)
     if name == "post_design_update":
         emit(
             "thread_post", **{k: result[k] for k in ("turn", "project", "branch", "topic", "text")}

@@ -42,6 +42,7 @@ final class ProjectPartsState: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var error: String?
     @Published private(set) var plan: ProductionPlan?
+    @Published var comparisonResult: (run:String,id:String,work:WorkResult)?
     @Published var quantity = 1
     @Published var quotes: [Int:[String:[String:Int]]] = [:]
     @Published var overrides: [Int:[String:String]] = [:]
@@ -52,6 +53,7 @@ final class ProjectPartsState: ObservableObject {
     @Published var bedError: String?
     @Published var slicing = false
     var bedTicket = UUID()
+    var savedBedID:String?
     private var requestID = UUID()
 
     func show(_ answer: ProjectEstimate) {
@@ -68,7 +70,7 @@ final class ProjectPartsState: ObservableObject {
         let ticket = UUID()
         requestID = ticket
         let changed = estimate?.run != run
-        if changed { resetBed(); estimate = nil; plan = nil; quantity = 1; overrides.removeAll(); quotes.removeAll() }
+        if changed { comparisonResult = nil; resetBed(); estimate = nil; plan = nil; quantity = 1; overrides.removeAll(); quotes.removeAll() }
         error = nil
         guard let run, let executable = Bundle.main.executableURL else {
             loading = false

@@ -93,7 +93,7 @@ struct ViewerStyleCommand: Decodable {
     let hidden: [String]?
 }
 
-struct ViewerAsset: Decodable {
+struct ViewerAsset: Codable, Equatable {
     let run: String
     let manifest_sha256: String
     let viewer_file: String
@@ -108,8 +108,8 @@ struct ViewerAsset: Decodable {
     }
 }
 
-struct ViewerIssue: Decodable, Identifiable {
-    struct Detail: Decodable {
+struct ViewerIssue: Codable, Equatable, Identifiable {
+    struct Detail: Codable, Equatable {
         let volume_mm3: Double?
     }
 
@@ -121,7 +121,7 @@ struct ViewerIssue: Decodable, Identifiable {
     let detail: Detail
 }
 
-struct ViewerSide: Decodable {
+struct ViewerSide: Codable, Equatable {
     let asset: ViewerAsset
     let revision: String?
     let status: String?
@@ -130,6 +130,18 @@ struct ViewerSide: Decodable {
     let interference_count: Int?
     let issue_count: Int
     let issues: [ViewerIssue]
+
+    func encode(to encoder: Encoder) throws {
+        try asset.encode(to:encoder)
+        var values = encoder.container(keyedBy:CodingKeys.self)
+        try values.encodeIfPresent(revision,forKey:.revision)
+        try values.encodeIfPresent(status,forKey:.status)
+        try values.encodeIfPresent(mass_g,forKey:.mass_g)
+        try values.encodeIfPresent(solids,forKey:.solids)
+        try values.encodeIfPresent(interference_count,forKey:.interference_count)
+        try values.encode(issue_count,forKey:.issue_count)
+        try values.encode(issues,forKey:.issues)
+    }
 
     init(from decoder: Decoder) throws {
         asset = try ViewerAsset(from: decoder)
@@ -150,9 +162,9 @@ struct ViewerSide: Decodable {
     var shortID: String { String((revision ?? asset.run).prefix(8)) }
 }
 
-struct ViewerComparisonReport: Decodable {
-    struct Difference: Decodable {
-        struct Change: Decodable, Identifiable {
+struct ViewerComparisonReport: Codable, Equatable {
+    struct Difference: Codable, Equatable {
+        struct Change: Codable, Equatable, Identifiable {
             let occurrence: String
             let changes: [String]
             var id: String { occurrence }

@@ -2,6 +2,60 @@ import Foundation
 
 @main
 enum ProjectChatsCheck {
+    static func savedWorkResults() throws {
+        var history = CADChatHistory(project:"fixture",branch:"prototype",turn:"current")
+        let report:JSONObject = ["tool":"motion_run","topic":"simulate","title":"Motion results",
+            "summary":"Status · unresolved","component":false,"limited":false,
+            "fields":[["label":"Status","value":"unresolved"]]]
+        let packet:JSONObject = ["turn":"current","project":"fixture","branch":"prototype","result":report]
+        func parse(_ changes:JSONObject = [:]) -> CADChatMessage? {
+            WorkResult.receive(packet.merging(changes){_,new in new},history:history,origin:"design",run:"v2")
+        }
+        precondition(parse(["turn":"stale"]) == nil && parse(["branch":"main"]) == nil)
+        precondition(parse(["project":"other"]) == nil && parse(["result":[:]]) == nil)
+        let card = parse()!
+        precondition(!card.isDialogue && card.postedFrom == "design" && card.topicID == "simulate")
+        history.messages.append(card)
+        precondition(parse() == nil && history.singleDestination(run:"v2") == nil)
+        var component = report
+        component["component"] = true
+        component["title"] = "Cover"
+        component["topic"] = "inline"
+        component["tool"] = "design_team_results"
+        history.messages.append(parse(["result":component])!)
+        let restored = try JSONDecoder().decode(CADChatHistory.self,from:JSONEncoder().encode(history))
+        let link = ResultLink(restored.messages[0])
+        precondition(link.run == "v2" && link.panel == .simulate && link.result.fields[0].value == "unresolved")
+        precondition(restored.messages[1].work?.component == true && restored.messages[1].postedFrom == nil)
+        precondition(WorkspacePanel.recent(messages:restored.messages,activity:[]) == [.simulate])
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at:root) }
+        var initial = PanelFeed(scope:"fixture/prototype",panel:"design")
+        var inbox = PanelInbox()
+        inbox.receive(initial,root:root)
+        let cost = WorkResult(tool:"cost",title:"Make or buy",summary:"Batch",quantity:100)
+        initial.add(.parts,"v2/100","100 parts",run:"v2",work:cost,revision:"first")
+        inbox.receive(initial,root:root)
+        var relaunched = PanelInbox()
+        relaunched.receive(PanelFeed(scope:"fixture/prototype",panel:"parts"),root:root)
+        let event = relaunched.updates[0].activity
+        let back = ResultLink(event)
+        precondition(back.run == "v2" && event.origin == "design" && back.revision == "first")
+        precondition(back.result.quantity == 100 && back.panel == .parts && relaunched.counts.isEmpty)
+        relaunched.receive(PanelFeed(scope:"fixture/main",panel:"parts"),root:root)
+        precondition(relaunched.updates.isEmpty)
+        var placement = PanelFeed(scope:"step/separate",panel:nil)
+        placement.add(.simulate,"contact","One possible contact")
+        relaunched.receive(placement,root:root)
+        precondition(relaunched.updates.first?.panel == "simulate")
+        let side = #"{"run":"v1","manifest_sha256":"hash","viewer_file":"assembly.glb","issues":[],"issue_count":0}"#
+        let value = #"{"baseline":\#(side),"candidate":\#(side),"difference":{"status":"same","changes":[]}}"#
+        let comparison = try JSONDecoder().decode(ViewerComparisonReport.self,from:Data(value.utf8))
+        let roundTrip = try JSONDecoder().decode(ViewerComparisonReport.self,from:JSONEncoder().encode(comparison))
+        precondition(roundTrip == comparison)
+        print("Verified saved result links, worker cards, report isolation, STEP activity and signed comparison references.")
+    }
+
     static func manufacturingChoices() throws {
         let first = ShopMachine(name:"Existing")
         var inventory = ShopInventory(machines:[first])
@@ -32,6 +86,7 @@ enum ProjectChatsCheck {
 
     static func main() throws {
         try manufacturingChoices()
+        try savedWorkResults()
         try versionFlow()
         let workspace = FileManager.default.temporaryDirectory
             .appendingPathComponent("mccad-project-chats-" + UUID().uuidString, isDirectory: true)

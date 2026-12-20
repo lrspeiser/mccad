@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import SQLite3
+import CryptoKit
 
 struct WorkflowFile: Decodable, Identifiable {
     let id: String
@@ -102,6 +103,11 @@ struct WorkflowActivityRow: Decodable, Identifiable {
     var recorded_at: Double? = nil
 
     var panel: String? = nil
+    var work: WorkResult? = nil
+    var revision: String? = nil
+    var origin: String? = nil
+    var layout: PlateLayout? = nil
+    var manufacturing: ManufacturingReceipt? = nil
     var topic: WorkspacePanel {
         if let panel { return .topic(panel) }
         return WorkspacePanel.threads.first { $0.workflow != nil && $0.workflow == destination } ?? .design
@@ -176,11 +182,34 @@ final class WorkflowState: ObservableObject {
 
     private(set) var key: CADProjectKey?
     private var lastData: Data?
+    @Published private(set) var externalResults: [WorkflowActivityRow] = []
+    private var resultStamp: Date?
+    private func refreshResults(_ key: CADProjectKey) {
+        let hash = SHA256.hash(data:Data((key.project + "/" + key.branch).utf8))
+            .map { String(format:"%02x",$0) }.joined()
+        let folder = AppPaths.workspace.appendingPathComponent("desktop/panel-activity/" + hash + ".results")
+        let stamp = try? folder.resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate
+        guard stamp != resultStamp else { return }
+        let files = (try? FileManager.default.contentsOfDirectory(at:folder,includingPropertiesForKeys:nil)) ?? []
+        let known = Dictionary(externalResults.map { ($0.id,$0) },uniquingKeysWith:{ first,_ in first })
+        externalResults = files.compactMap { file -> WorkflowActivityRow? in
+            guard file.pathExtension == "json" else { return nil }
+            let id = "mcp-" + file.deletingPathExtension().lastPathComponent
+            if let existing = known[id] { return existing }
+            guard let data = try? Data(contentsOf:file), data.count < 512_000,
+                  let event = try? JSONDecoder().decode(WorkflowActivityRow.self,from:data),
+                  event.id == id, event.kind == "update",event.work != nil else { return nil }
+            return event
+        }.sorted { ($0.recorded_at ?? 0) < ($1.recorded_at ?? 0) }
+        resultStamp = stamp
+    }
 
     func open(_ project: CADProjectKey) {
         if key != project {
             key = project
             lastData = nil
+            resultStamp = nil
+            externalResults = []
             document = WorkflowDocument()
             pictureDraft = nil
             error = nil
@@ -189,7 +218,9 @@ final class WorkflowState: ObservableObject {
     }
 
     func refresh() {
-        guard let key, let data = Self.read(key), data != lastData,
+        guard let key else { return }
+        refreshResults(key)
+        guard let data = Self.read(key), data != lastData,
               let update = try? JSONDecoder().decode(WorkflowDocument.self, from: data)
         else { return }
         lastData = data

@@ -74,6 +74,32 @@ extension ProjectPartsState {
             }
         }
         quantity = volume
+        compareCost(part)
+    }
+    func compareCost(_ part:ProductionPlan.Part?) {
+        guard let plan else {return}
+        let volume = quantity
+        let total = subtotal(volume)
+        let title = part?.name ?? "Assembly"
+        let selected = part.flatMap { route($0,at:volume) }
+        let cost = part.flatMap { item in selected.flatMap { batch(item,$0,volume) } } ?? (part == nil ? total.batch : nil)
+        let summary = "\(title) · \(volume.formatted()) × · " + (cost.map { dollars($0) + " batch" } ?? "Unpriced")
+        var fields:[WorkResult.Field] = []
+        if let selected { fields.append(.init("Selected",selected.title + " · " + selected.change)) }
+        if let part {
+            for method in part.routes {
+                let price = batch(part,method,volume)
+                fields.append(.init(method.title,(price.map { dollars($0) } ?? "Unpriced") + " · " + method.basis))
+            }
+        }
+        for row in plan.totals {
+            let amount = subtotal(row.volume)
+            fields.append(.init("Assembly × \(row.volume.formatted())",dollars(amount.batch) + " batch · \(amount.missing) unpriced"))
+        }
+        fields.append(.init("Assumptions",plan.assumptions))
+        let work = WorkResult(tool:"cost",title:"Make or buy",summary:summary,fields:fields,
+                              occurrence:part?.occurrences.first,quantity:volume)
+        if comparisonResult?.work != work { comparisonResult = (plan.run,UUID().uuidString,work) }
     }
     func snapshot(_ run: String, _ occurrence: String?) -> JSONObject? {
         if showBed, plan?.run == run { return bedSnapshot }
@@ -154,7 +180,7 @@ struct ProductionView: View {
                     let n = total.volume
                     let amount = state.subtotal(n)
                     let active = n == volume
-                    Button { state.quantity = n } label: {
+                    Button { state.quantity = n; state.compareCost(part) } label: {
                         VStack(alignment:.leading,spacing:2) {
                             Text(n.formatted()+" ×").font(.caption.bold()).foregroundStyle(active ? OutpacePalette.teal : .secondary)
                             if let part, let choice = state.route(part,at:n), let line = choice.lot(n) {

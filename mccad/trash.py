@@ -205,7 +205,8 @@ def local_files(workspace, keys, steps, runs, protected, threads, paths):
         + ["step/" + t for t in threads]
         + ["result/" + r for r in runs]
     )
-    paths.update(desktop / "panel-activity" / (digest(key) + ".json") for key in panels)
+    for suffix in (".json", ".results"):
+        paths.update(desktop / "panel-activity" / (digest(key) + suffix) for key in panels)
 
 
 def commit(db, index, previous, updated, paths):

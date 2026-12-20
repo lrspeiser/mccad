@@ -244,7 +244,12 @@ from .travel import Travel, analyze
 from .video import video_inspect, video_replay, video_track
 from .wiring import harness_assembly
 
-server = FastMCP("mccad")
+if os.getenv("MCCAD_DESKTOP") == "1":
+    from .desktop_results import DesktopServer
+
+    server = DesktopServer("mccad")
+else:
+    server = FastMCP("mccad")
 server.tool()(workflow_pdf_search)
 server.tool()(drawing_inspect)
 server.tool()(drawing_preview)
@@ -1099,7 +1104,7 @@ def project_chat_list(request: ProjectChatList) -> dict[str, object]:
 
 @server.tool()
 def project_chat_read(request: ProjectChatRead) -> dict[str, object]:
-    """Read saved messages, optionally filtered by topic, with the shared brief and CAD checkpoints."""
+    """Read saved messages and CAD checkpoints. Set include_activity for desktop result links and cross-posts in chat order. Optionally filter by topic."""
     return read_project_chat(request)
 
 

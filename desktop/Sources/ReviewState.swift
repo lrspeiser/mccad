@@ -775,6 +775,13 @@ final class ReviewState: ObservableObject {
     }
 
     private func visibleContext() -> JSONObject? {
+        if let workspace, let link = workspace.result {
+            let viewport:JSONObject = ["editor":workspace.page.rawValue,"canvas":"result","topic":link.panel.id,
+                "title":link.result.title,"result_run":link.run ?? "","source":link.result.tool]
+            let key = workspace.page == .assembly ? workspace.placementChat.history.key : workspace.sketchChat?.history.key
+            return ["updated":Date().timeIntervalSince1970,"viewport":viewport,"title":link.result.title,
+                    "project":key?.project ?? "", "branch":key?.branch ?? "main"]
+        }
         if let workspace, workspace.page != .design {
             var viewport: JSONObject = ["editor": workspace.page.rawValue, "canvas": workspace.drawingMode ? "drawing" : "cad"]
             var context: JSONObject = ["updated": Date().timeIntervalSince1970]
@@ -1030,6 +1037,23 @@ extension ReviewState {
         }
     }
 
+    func showComparison(_ report: ViewerComparisonReport, earlier:ReviewItem, later:ReviewItem) throws {
+        try report.baseline.asset.verify(earlier)
+        try report.candidate.asset.verify(later)
+        let baseline = try ReviewScene(data: earlier.checkedViewer())
+        guard choose(later) else { throw ReviewError.invalid("Could not display the comparison candidate.") }
+        workspace?.navigate(.design)
+        comparison = ViewerComparison(report: report, baseline: baseline)
+        model?.setAssemblyColors(nil)
+        projection = .parallel
+        baselineHighlights = Set(report.difference.changes
+            .filter { !$0.changes.contains("added") }.map(\.occurrence))
+        requested = Set(report.difference.changes
+            .filter { !$0.changes.contains("removed") }.map(\.occurrence))
+        resetCamera()
+        redraw()
+    }
+
     private func perform(_ command: ViewerCommand, live: [ReviewItem]) throws {
         if let workspace, command.action == .workflow, let target = command.panel {
             guard !workspace.inspectingSTEP else { throw ReviewError.invalid("Close the STEP inspection before switching panels.") }
@@ -1072,18 +1096,7 @@ extension ReviewState {
             guard let report = command.report else { throw ReviewError.invalid("Comparison has no two models.") }
             let earlier = try resolved(report.baseline.asset)
             let later = try resolved(report.candidate.asset)
-            let baseline = try ReviewScene(data: earlier.checkedViewer())
-            guard choose(later) else { throw ReviewError.invalid("Could not display the comparison candidate.") }
-            workspace?.navigate(.design)
-            comparison = ViewerComparison(report: report, baseline: baseline)
-            model?.setAssemblyColors(nil)
-            projection = .parallel
-            baselineHighlights = Set(report.difference.changes
-                .filter { !$0.changes.contains("added") }.map(\.occurrence))
-            requested = Set(report.difference.changes
-                .filter { !$0.changes.contains("removed") }.map(\.occurrence))
-            resetCamera()
-            redraw()
+            try showComparison(report,earlier:earlier,later:later)
         case .highlight, .style:
             let left = comparison != nil && comparison?.report.baseline.asset.run == command.run
             guard let run = command.run, left || run == active?.id,

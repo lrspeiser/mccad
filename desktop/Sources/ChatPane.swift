@@ -17,6 +17,7 @@ struct CADChatPane: View {
     @ObservedObject var workflow: WorkflowState
     let reviewingHistory: Bool
     var placementMode = false
+    var showResult: ((ResultLink) -> Void)? = nil
     var startMarkup:(()->Void)? = nil
     var openAssembly: (() -> Void)? = nil
     var environment: (() -> Void)? = nil
@@ -50,7 +51,10 @@ struct CADChatPane: View {
     }
 
     private var thread: [ChatEntry] {
-        if filesOnly { return ChatEntry.thread(chat.history.messages.filter { $0.manufacturing != nil },[]) }
+        if filesOnly {
+            return ChatEntry.thread(chat.history.messages.filter { $0.manufacturing != nil },
+                                    activity.filter { $0.manufacturing != nil })
+        }
         // One work result is shared by the original topic, Make and the file library.
         let messages = chat.history.messages
         if placementMode || fullThread { return ChatEntry.thread(messages, activity) }
@@ -61,7 +65,7 @@ struct CADChatPane: View {
              || (chat.currentTopic == .make && $0.manufacturing != nil)) &&
                 (version == nil || $0.cadRun == version)
         }, activity.filter { row in
-            row.topic == chat.currentTopic && (version == nil || row.run == version)
+            (row.topic == chat.currentTopic || row.origin == chat.topic) && (version == nil || row.run == version)
         })
     }
 
@@ -96,6 +100,11 @@ struct CADChatPane: View {
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
                 // Project a post into its originating conversation at the same timestamp.
                 // Its destination and All messages still contain just the original.
+                if let work = message.work {
+                    let link = ResultLink(message)
+                    return TranscriptEntry(id:entry.id,author:"Outpace · " + work.title + version,text:work.summary,
+                                           literal:true,button:link.button(versionTag(link.run)),buttonID:"chat-return-result")
+                }
                 if let receipt = message.manufacturing {
                     let stamp = message.recorded_at.map { "  ·  " + ManufacturingReceipt.timeLabel($0) } ?? ""
                     var row = TranscriptEntry(id:entry.id,author:"Outpace · Make" + version + stamp,
@@ -134,10 +143,10 @@ struct CADChatPane: View {
                     return TranscriptEntry(id:entry.id,author:"Outpace · Assembly" + version,text:text,
                         button:step.map { "Resume step \($0.step+1)" } ?? "Open assembly steps",buttonID:"open-assembly-steps")
                 }
-                if !fullThread, !placementMode, tools != nil, message.postedFrom == chat.topic {
+                if showResult != nil, message.postTurn != nil {
                     return TranscriptEntry(id:entry.id,author:"Outpace · " + source.threadTitle + version,
-                                           text:message.excerpt,
-                                           button:"Open " + source.threadTitle, buttonID:"open-thread-" + source.id)
+                                           text:message.text,summary:message.excerpt,
+                                           button:"Open in " + source.threadTitle, buttonID:"open-thread-" + source.id)
                 }
                 var text = message.text == CADChatHistory.previousGoalCommand && chat.history.goalBrief != nil
                     ? "Compare design options using the saved goals." : message.text
@@ -188,11 +197,38 @@ struct CADChatPane: View {
                     let lead = first.count < 160 && !first.contains("\n") && first.last == "." ? first + "\n\n" : ""
                     row.summary = lead + "Details in " + names + "."
                 }
+                if showResult != nil, message.resultTitle != nil, row.visual == nil, row.button == nil,
+                   !message.isComparison {
+                    row.button = "Open in " + source.threadTitle
+                    row.buttonID = "chat-return-answer"
+                }
+                if message.role == "assistant", message.isDialogue, message.cadRun != nil,
+                   row.summary == nil, row.visual == nil, row.button == nil, row.action == nil,
+                   message.research == nil, showResult != nil {
+                    row.action = "Return to this CAD version"
+                    row.symbol = "cube"
+                }
                 return row
             case .activity(let event):
                 let update = event.kind == "update"
                 let owner = update ? "Outpace · Update" : event.kind == "request" ? "External request" : "Outpace agent"
                 let label = fullThread ? event.topic.threadTitle + "  ·  " : ""
+                if let receipt = event.manufacturing {
+                    let version = versionTag(event.run).map { "  ·  " + $0 } ?? ""
+                    let stamp = event.recorded_at.map { "  ·  " + ManufacturingReceipt.timeLabel($0) } ?? ""
+                    var row = TranscriptEntry(id:entry.id,author:"Outpace · Make" + version + stamp,
+                                              text:filesOnly ? receipt.chatLabel : receipt.summary)
+                    row.export = receipt
+                    row.returnToMake = tools?.openExport != nil
+                    row.fileLibrary = filesOnly
+                    return row
+                }
+                if showResult != nil, event.kind != "request", event.id != "panel-checks/previous" {
+                    let link = ResultLink(event)
+                    let version = versionTag(event.run).map { "  ·  " + $0 } ?? ""
+                    return TranscriptEntry(id:entry.id,author:label + owner + version,text:event.text,update:update,literal:true,
+                                           button:link.button(versionTag(link.run)),buttonID:"chat-return-activity")
+                }
                 let available = !update || tools?.versions.contains(where:{ $0.id == event.run }) == true
                 let version = update ? versionTag(event.run).map { "  ·  " + $0 } ?? "" : ""
                 return TranscriptEntry(id:entry.id,author:label + owner + version,text:event.text,update:update,literal:update,
@@ -212,6 +248,11 @@ struct CADChatPane: View {
         guard let entry = thread.first(where: { $0.id == id }) else { return }
         switch entry {
         case .local(let message):
+            if let showResult, message.work != nil || message.postTurn != nil ||
+                (message.resultTitle != nil && !message.isComparison) {
+                showResult(ResultLink(message))
+                return
+            }
             if let receipt = message.manufacturing {
                 if tools?.openExport?(receipt) != true { attachment = message }
                 return
@@ -236,9 +277,17 @@ struct CADChatPane: View {
                 DrawingWindow.open(id:message.id,title:message.text,html:html)
             } else if let iteration = message.iteration {
                 chat.viewChatPreview(iteration.id)
+            } else if let showResult, message.role == "assistant",message.isDialogue,
+                      message.cadRun != nil, message.sketch == nil {
+                var link = ResultLink(message)
+                link.result.tool = "cad"
+                showResult(link)
             } else { attachment = message }
         case .activity(let event):
-            if let run = event.run { select(run,nil) }
+            if let receipt = event.manufacturing {
+                if tools?.openExport?(receipt) != true { attachment = .export(receipt,from:chat.topic) }
+            } else if let showResult, event.kind != "request" { showResult(ResultLink(event)) }
+            else if let run = event.run { select(run,nil) }
         }
     }
 

@@ -1,6 +1,7 @@
 """Read local Mac project conversations without driving the window."""
 
 import json
+from hashlib import sha256
 from typing import Literal
 
 from pydantic import Field
@@ -35,6 +36,7 @@ class ProjectChatLocation(ProjectChatList):
 
 
 class ProjectChatRead(ProjectChatLocation):
+    include_activity: bool = False
     topic: DiscussionTopic | Literal["testing"] | None = None
 
 
@@ -108,10 +110,50 @@ def read_project_chat(request: ProjectChatRead):
             "messages": [],
         }
     rows = chat.get("messages", [])
+    if request.include_activity:
+        scope = f"{request.project}/{request.branch}".encode()
+        path = outputs() / "desktop" / "panel-activity" / (sha256(scope).hexdigest() + ".json")
+        saved = (read_saved(path) or {}).get("updates") or []
+        # Preserve legacy pagination by opting in. Provide result titles and
+        # destination keys, not printer paths or large modeling payloads.
+        extra = [
+            {
+                "role": "assistant",
+                "topic": entry["panel"],
+                "text": entry["text"],
+                "recorded_at": entry.get("date", 0),
+                "result_id": entry["id"],
+                **({"cadRun": entry["run"]} if entry.get("run") else {}),
+                **({"postedFrom": entry["origin"]} if entry.get("origin") else {}),
+            }
+            for entry in saved
+            if isinstance(entry, dict) and {"panel", "id", "text"} <= entry.keys()
+        ]
+        folder = path.with_suffix(".results")
+        for file in folder.glob("*.json"):
+            row = read_saved(file)
+            if row and row.get("id") == "mcp-" + file.stem:
+                extra.append(
+                    {
+                        "role": "assistant",
+                        "text": row["text"],
+                        "topic": row["panel"],
+                        "recorded_at": row["recorded_at"],
+                        "result_id": row["id"],
+                        "postedFrom": "design",
+                        **({"cadRun": row["run"]} if row.get("run") else {}),
+                    }
+                )
+        rows = sorted([*extra, *rows], key=lambda row: row.get("recorded_at") or 0)
     if request.topic:
         # Existing check reports and new test plans share one thread.
         topic = "checks" if request.topic == "testing" else request.topic
-        rows = [row for row in rows if (row.get("topic") or "design") == topic]
+        rows = [
+            row
+            for row in rows
+            if (row.get("topic") or "design") == topic
+            or (request.include_activity and row.get("postedFrom") == topic)
+        ]
     messages, next_offset = paged(rows, request)
     return {
         "found": True,

@@ -79,16 +79,24 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published private(set) var panel: WorkspacePanel?
     @Published private(set) var details = false
     @Published var inspectingSTEP = false
-    @Published var enlargedVisual: ExpandedVisual?
+    @Published var enlargedVisual: ExpandedVisual? {
+        didSet { if enlargedVisual != nil { result = nil } }
+    }
+    @Published var result: ResultLink?
+    func show(_ link:ResultLink) {
+        enlargedVisual = nil
+        result = link
+    }
     enum ChatView { case topic, all, files }
     @Published var chatView: ChatView = .topic {
-        didSet { if chatView != oldValue { enlargedVisual = nil } }
+        didSet { if chatView != oldValue { enlargedVisual = nil; result = nil } }
     }
     var allMessages: Bool { chatView != .topic }
     @Published var versionOnly = false
     @Published var guideOpen = true
     func navigate(_ destination: WorkspacePanel?, details: Bool = false) {
         enlargedVisual = nil
+        result = nil
         // Hide the drawing overlay, but keep its pad when returning to this run.
         if drawingMode { drawingMode = false }
         chatView = .topic
@@ -115,6 +123,10 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published private(set) var topicUpdates: [TopicUpdate] = []
     func updates(for key:CADProjectKey) -> [WorkflowActivityRow] {
         guard inbox.scope == key.project + "/" + key.branch else { return [] }
+        return topicUpdates.map(\.activity)
+    }
+    func placementUpdates(_ id:String) -> [WorkflowActivityRow] {
+        guard inbox.scope == "step/" + id else { return [] }
         return topicUpdates.map(\.activity)
     }
     func receiveChanges(_ feed: PanelFeed) {
@@ -149,6 +161,7 @@ final class OutpaceWorkspace: StudioWorkspace {
     }
 
     override func openConversation(_ thread: String, title: String) {
+        result = nil
         placementParts = []
         inspection = nil
         study = nil
@@ -285,12 +298,16 @@ struct ReviewWindow: View {
             feed.native(chat.history.key, history: chat.history, document: workflow.document, items: state.options,
                         estimate: parts.estimate?.run == run ? parts.estimate : nil,
                         checks: engineering.review?.run == run ? engineering.review : nil)
+            for row in workflow.externalResults {
+                feed.add(row.topic,row.id,row.text,run:row.run,inChat:true)
+            }
             if !chat.running, let turn = chat.history.turn, let message = chat.history.messages.last,
                message.role == "assistant", message.topic != nil {
                 feed.add(.topic(message.topic), "reply-" + turn, "New reply", inChat:true)
             }
-            if let run, state.motion != nil || state.structural != nil || state.thermal != nil {
-                feed.add(.simulate, run, "Simulation results available in Testing", run:run)
+            if let run, state.active?.iteration == false {
+                feed.inspections(state,run:run)
+                feed.production(parts,run:run)
             }
         }
         return feed
@@ -316,6 +333,7 @@ struct ReviewWindow: View {
                 }
                 editorRegion()
             }
+            .onChange(of: workspace.result?.id) { _,_ in state.publishContext() }
             .onChange(of: changeFeed, initial: true) { _, feed in
                 if let feed { workspace.receiveChanges(feed) }
                 else { workspace.unread = [:]; workspace.visibleChanges = [] }
@@ -361,6 +379,7 @@ struct ReviewWindow: View {
             }
             .onChange(of:workspace.page) { _, _ in
                 workspace.enlargedVisual = nil
+                workspace.result = nil
                 workspace.leaveDrawing()
                 if workspace.page == .assembly { workspace.navigate(.design) }
                 NSApp.keyWindow?.makeFirstResponder(nil)
@@ -464,7 +483,7 @@ struct ReviewWindow: View {
             if !running {
                 workflow.refresh()
                 defer { discovering = false; comparing = false }
-                guard chat.turnTopic == chat.topic, chat.draft.isEmpty else { return }
+                guard chat.turnTopic == chat.topic, chat.draft.isEmpty, workspace.result == nil else { return }
                 if chatWorkspace, workspace.chatView == .topic, !workspace.details, !workspace.drawingMode,
                    workspace.enlargedVisual == nil, !workspace.inspectingSTEP, !reviewingHistory,
                    chat.finishedGuide(for:guideItem?.id) {
@@ -498,6 +517,7 @@ struct ReviewWindow: View {
         }
         .onChange(of: chat.history.key) { _, _ in
             workspace.enlargedVisual = nil
+            workspace.result = nil
             workspace.inspectingSTEP = false
             showInspector = false
             showSituation = nil
@@ -659,7 +679,7 @@ struct ReviewWindow: View {
 
     // Leave the conversation in the center until a requested panel or visual needs the canvas.
     private var wideChat:Bool {
-        if workspace.enlargedVisual != nil { return false }
+        if workspace.enlargedVisual != nil || workspace.result != nil { return false }
         if chatStart {return true}
         if workspace.details { return false }
         if chatWorkspace, state.active == nil, !workspace.drawingMode, !discovering, !comparing,
@@ -695,8 +715,8 @@ struct ReviewWindow: View {
                    workspace.placementChat.history.key == workspace.placementKey(id) {
                     CADChatPane(chat: workspace.placementChat, active: nil, part: workspace.selectedPart,
                                 edge: nil, visibleRun: nil, select: { _, _ in },
-                                engineering: engineering, openProjectSection: { _ in }, activity: [],
-                                workflow: placementWorkflow, reviewingHistory: false, placementMode: true)
+                                engineering: engineering, openProjectSection: { _ in }, activity:workspace.placementUpdates(id),
+                                workflow: placementWorkflow, reviewingHistory: false, placementMode: true,showResult:workspace.show)
                         .id(id).frame(width:340).background(WorkspaceRail.chatBackground)
                     Divider()
                 }
@@ -705,6 +725,11 @@ struct ReviewWindow: View {
                     DesignStudio(measures: measures, workspace: workspace, assembly: true)
                         .id(workspace.storageRevision)
                         .overlay { if workspace.page == .assembly { drawingCanvas } }
+                        .overlay {
+                            if workspace.page == .assembly, let link = workspace.result {
+                                resultPage(link)
+                            }
+                        }
                 }
             }
             .overlay {
@@ -734,7 +759,7 @@ struct ReviewWindow: View {
     }
 
     private var conversationActivity: [WorkflowActivityRow] {
-        let events = workflow.key == chat.history.key ? (workflow.document.activity ?? []) : []
+        let events = workflow.key == chat.history.key ? (workflow.document.activity ?? []) + workflow.externalResults : []
         return events + workspace.updates(for:chat.history.key)
     }
 
@@ -760,7 +785,7 @@ struct ReviewWindow: View {
                                 },
                                 engineering: engineering, openProjectSection: openProjectSection,
                                 activity: conversationActivity,
-                                workflow: workflow, reviewingHistory: reviewingHistory, startMarkup:{workspace.startSketch(chat)},
+                                workflow: workflow, reviewingHistory: reviewingHistory, showResult:openWork, startMarkup:{workspace.startSketch(chat)},
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
                                 firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
@@ -768,7 +793,10 @@ struct ReviewWindow: View {
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)
                 }
-                if let visual = workspace.enlargedVisual {
+                if let link = workspace.result {
+                    Divider()
+                    resultPage(link)
+                } else if let visual = workspace.enlargedVisual {
                     Divider()
                     VisualCanvas(visual:visual,showOptions:showOptions,close:{workspace.enlargedVisual=nil})
                 } else if !wideChat, workspace.panel == .make, workspace.guideOpen, !workspace.details,
@@ -1909,6 +1937,95 @@ struct ReviewWindow: View {
                 item.versionLabel != nil && !item.iteration ? item : nil
         }
     }
+    private func originalItem(_ link:ResultLink) -> ReviewItem? {
+        state.options.first { item in
+            guard item.projectID == chat.history.project, item.branch == chat.history.key.branch,
+                  !item.sample, !item.iteration,
+                  !trash.entries.contains(where:{ $0.id == LibraryEntry.review(item.id) }) else { return false }
+            if let revision = link.revision, item.revision != revision { return false }
+            if let run = link.run { return item.id == run }
+            return link.revision != nil && item.versionLabel != nil
+        }
+    }
+
+    private func openWork(_ link:ResultLink) {
+        if let report = link.result.comparison {
+            guard canSwitchVersion,let later = originalItem(link),
+                let earlier = state.options.first(where: { $0.id == report.baseline.asset.run &&
+                    $0.projectID == chat.history.project && $0.branch == chat.history.key.branch && !$0.sample &&
+                    !trash.entries.map(\.id).contains(LibraryEntry.review($0.id)) }) else { workspace.show(link); return }
+            do {
+                try state.showComparison(report,earlier:earlier,later:later)
+                reviewingHistory = !isCurrent(later)
+            } catch { workspace.show(link) }
+            return
+        }
+        if ["cad","exports","simulation","validation","inspector"].contains(link.result.tool),
+           originalItem(link) != nil { visitWork(link) }
+        else { workspace.show(link) }
+    }
+
+    private func resultPage(_ link:ResultLink) -> some View {
+        let original = originalItem(link)
+        let index = chatVersions.firstIndex { $0.id == original?.id }
+        return ResultPage(link:link,version:index.map { "V\($0+1)" },
+            unavailable:(link.run != nil || link.revision != nil) && original == nil,
+            visit:{visitWork(link)},close:{ workspace.result = nil }).id(link.id)
+    }
+
+    private func visitWork(_ link:ResultLink) {
+        if workspace.page == .assembly { workspace.navigate(link.panel,details:true); return }
+        guard workspace.page == .design else { return }
+        if link.run != nil || link.revision != nil {
+            guard let target = originalItem(link) else { workspace.show(link); return }
+            if target.id != state.active?.id {
+                guard canSwitchVersion else {
+                    state.problem = "Finish the active edit or chat before changing versions."
+                    return
+                }
+                if chatVersions.contains(where:{$0.id == target.id}) { switchVersion(target) }
+                else {
+                    state.openRun(target.id,historical:true)
+                    reviewingHistory = true
+                }
+                guard state.active?.id == target.id else { workspace.show(link); return }
+            }
+        }
+        showInspector = false
+        partCardOpen = false
+        workspace.versionOnly = false
+        if link.cad {
+            workspace.navigate(.design)
+            showSituation = false
+            blockView = nil
+            requestedStudy = nil
+        } else {
+            workspace.navigate(link.panel,details:true)
+            if link.result.inspector != nil || link.result.tool == "simulation" {
+                DispatchQueue.main.async {
+                    guard workspace.panel == link.panel, state.active?.id == link.run else { return }
+                    if let tab = link.result.inspector.flatMap(Inspector.init(rawValue:)) { inspector = tab }
+                    showInspector = true
+                }
+            } else if link.panel == .parts, let plan = parts.plan, plan.run == link.run {
+                if let bed = link.result.bed, bed.run == plan.run, Set(bed.parts).isSubset(of:plan.printableKeys) {
+                    parts.updateBed(Set(bed.parts))
+                    parts.savedBedID = link.id.split(separator:"/").last.map(String.init)
+                    parts.openBed(link.result.bedMode.flatMap(BedMode.init(rawValue:)) ?? .home,keys:Set(bed.parts))
+                    parts.bedResult = bed
+                } else if let volume = link.result.quantity, plan.totals.contains(where:{$0.volume == volume}) {
+                    workspace.navigate(.parts)
+                    parts.showBed = false
+                    parts.quantity = volume
+                    if let key = link.result.occurrence, plan.part(key) != nil {
+                        selectPartRow([key])
+                        itemTab = .cost
+                    } else { state.select(nil) }
+                }
+            }
+        }
+    }
+
     private func openExport(_ file:ManufacturingReceipt) -> Bool {
         guard workspace.page == .design, !workspace.drawingMode, state.operation == nil,
               state.comparison == nil, !state.delta.contains(where:{$0 != 0}) else {return false}

@@ -636,6 +636,10 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     def respond(event, **payload):
         nonlocal attempted_cad, last_failure, active, worker_message, assembly_post
+        if event == "work_result":
+            payload.update(
+                turn=request.turn, project=request.context.project, branch=request.context.branch
+            )
         if event == "thread_post":
             posted.add(payload["topic"])
             # A structured guide owns the step numbering. Keep text as a fallback

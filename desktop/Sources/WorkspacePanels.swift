@@ -196,7 +196,7 @@ struct WorkspaceRail: View {
         VStack(alignment:.leading,spacing:3) {
             filter(.all,"All messages","bubble.left.and.bubble.right","all-messages")
                 .help("Read or copy every topic in this design")
-            if chat.history.messages.contains(where:{ $0.manufacturing != nil }) {
+            if chat.history.messages.contains(where:{ $0.manufacturing != nil }) || activity.contains(where:{ $0.manufacturing != nil }) {
                 filter(.files,"Generated files","arrow.down.doc","generated-files")
                     .help("Prints and manufacturing files from every version of this design")
             }
@@ -207,7 +207,39 @@ struct WorkspaceRail: View {
                     .font(.callout).padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:28,alignment:.leading)
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityIdentifier("more-topics")
-            ForEach(shownTopics) { item in row(item) }
+            children(.design)
+            ForEach(shownTopics) { item in
+                row(item)
+                children(item)
+            }
+        }
+    }
+
+    // Keep design workers discoverable without creating another project or
+    // duplicating the transcript. Earlier runs remain in the parent conversation.
+    @ViewBuilder private func children(_ panel:WorkspacePanel) -> some View {
+        let jobs = chat.history.messages.filter { message in
+            guard message.topicID == panel.id, let work = message.work else { return false }
+            return work.component || (chat.currentTopic == panel && work.fields.count > 4)
+        }
+        ForEach(jobs.suffix(3).reversed()) { job in
+            let link = ResultLink(job)
+            let selected = workspace.result?.id == link.id
+            let version = job.cadRun.flatMap { run in
+                workspace.sketchReview?.options.first(where: { $0.id == run })?.versionLabel
+            }
+            Button {
+                workspace.navigate(panel)
+                workspace.show(link)
+            } label: {
+                Label(link.result.title,systemImage:"arrow.turn.down.right")
+                    .font(.callout).lineLimit(2).multilineTextAlignment(.leading)
+                    .padding(.leading,22).padding(.trailing,8)
+                    .frame(maxWidth:.infinity,minHeight:30,alignment:.leading)
+                    .background { highlight(selected) }.contentShape(Rectangle())
+            }.buttonStyle(.plain).foregroundStyle(selected ? OutpacePalette.teal : Color.secondary)
+                .help(link.result.title + (version.map { " · " + $0 } ?? ""))
+                .accessibilityIdentifier("work-component-" + job.id)
         }
     }
 
@@ -229,7 +261,7 @@ struct WorkspaceRail: View {
         let count = workspace.unread[item.id] ?? 0
         return Button {
             // Clicking a destination twice is idempotent, including while a tool is open.
-            if !active { workspace.navigate(item) }
+            if !active || workspace.result != nil { workspace.navigate(item) }
         } label: {
             Group {
                 if threaded {
