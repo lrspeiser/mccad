@@ -1,3 +1,21 @@
+# Select the same store for setup, validation, submission, polling and logs.
+# Existing explicitly named profiles keep Apple's default store.
+configure_notary() {
+    notary_profile=${MCCAD_MAC_NOTARY_PROFILE:-Outpace-Notary}
+    notary_keychain=${MCCAD_MAC_NOTARY_KEYCHAIN:-}
+    if [[ $notary_profile == Outpace-Notary && -z $notary_keychain ]]; then
+        notary_keychain="$HOME/Library/Keychains/login.keychain-db"
+    fi
+    notary_credentials=(--keychain-profile "$notary_profile")
+    if [[ -n $notary_keychain ]]; then
+        if [[ $notary_keychain != /* || ! -f $notary_keychain ]]; then
+            printf 'Expected an absolute path to an existing notarization keychain.\n' >&2
+            return 2
+        fi
+        notary_credentials+=(--keychain "$notary_keychain")
+    fi
+}
+
 # Sourced by notarize-mac.sh. Match the account running the release, even
 # when more than one Mac user is logged in. Unknown status means don't wait.
 notary_session_locked() {
@@ -31,10 +49,19 @@ run_notary() {
         fi
         if [[ $status != 69 || -s $reply ]] ||
            ! /usr/bin/grep -q '^Error: No Keychain password item found for profile:' "$error" ||
-           /usr/bin/grep -Evq "^($|Error: No Keychain password item found for profile:.*|Run 'notarytool store-credentials'.*)$" "$error" ||
-           ! notary_session_locked; then
+           /usr/bin/grep -Evq "^($|Error: No Keychain password item found for profile:.*|Run 'notarytool store-credentials'.*)$" "$error"; then
             cat "$error" >&2
             cat "$reply"
+            return "$status"
+        fi
+        # A screen unlock may help Apple's default data protection store.
+        # A file keychain has its own lock state. Never switch accounts.
+        if [[ -n ${notary_keychain:-} ]]; then
+            printf 'Cannot read profile %s in the selected file keychain. Check setup and Keychain access.\n' "$notary_profile" >&2
+            return "$status"
+        fi
+        if ! notary_session_locked; then
+            cat "$error" >&2
             return "$status"
         fi
         printf 'Mac is locked. Unlock it to resume notarization (%s) with the saved Keychain profile.\n' "$op" >&2

@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-if [[ -z "${MCCAD_MAC_NOTARY_PROFILE:-}" || ( $# != 2 && "${1:-}" != --check ) ]]; then
-    printf 'Set MCCAD_MAC_NOTARY_PROFILE and pass --check or the signed Outpace.app and its release directory.\n' >&2
+if [[ $# != 2 && "${1:-}" != --check ]]; then
+    printf 'Pass --check or the signed Outpace.app and its release directory.\n' >&2
     exit 2
 fi
 unlock_timeout=${MCCAD_MAC_NOTARY_UNLOCK_TIMEOUT:-43200}
@@ -12,7 +12,8 @@ if ! [[ $unlock_timeout =~ ^(0|[1-9][0-9]{0,5})$ ]]; then
 fi
 source "$(dirname "$0")/notary-keychain.sh"
 notary=(/usr/bin/xcrun notarytool)
-auth=(--keychain-profile "$MCCAD_MAC_NOTARY_PROFILE" --output-format json)
+configure_notary
+auth=("${notary_credentials[@]}" --output-format json)
 if [[ $1 == --check ]]; then
     [[ $# == 1 ]] || exit 2
     staging=$(mktemp -d)
@@ -59,7 +60,7 @@ run_notary wait "$submission" "${auth[@]}" --timeout 20m > "$staging/decision.js
 mv "$staging/decision.json" "$out/decision.json"
 decision=$(/usr/bin/plutil -extract status raw -o - "$out/decision.json")
 if [[ "$decision" != Accepted ]]; then
-    run_notary log "$submission" "$out/apple-report.json" --keychain-profile "$MCCAD_MAC_NOTARY_PROFILE"
+    run_notary log "$submission" "$out/apple-report.json" "${notary_credentials[@]}"
     printf 'Apple status %s. See %s/apple-report.json.\n' "$decision" "$out" >&2
     exit 1
 fi

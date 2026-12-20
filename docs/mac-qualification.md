@@ -22,24 +22,30 @@ The rendered models come from the checked viewer outputs for the original, clash
 
 ## Repeat the checks
 
-### Check the saved Apple profile
+### Set up unattended notarization
 
-Run this from the Mac account that owns the profile. It checks access using Apple's read-only history command without displaying the history, uploading an app or changing any credentials.
+Outpace uses the `Outpace-Notary` profile in the current user's file-based login Keychain. A logged-in Mac can keep that Keychain open while its screen is locked. This depends on local Keychain policy. Setup leaves Mac security settings and other profiles unchanged.
 
-```sh
-MCCAD_MAC_NOTARY_PROFILE='profile-name' /bin/bash desktop/notarize-mac.sh --check
-```
+1. With the signed app in Applications, open [setup-notary.command](../desktop/setup-notary.command) on the unlocked release Mac. It reads the developer team from the signed app.
+2. For first use, [create an app-specific password](https://support.apple.com/en-us/102654) named **Outpace Notarization** for the team's developer account. Enter the account email, then paste the new password into Apple's hidden prompt. Keep it out of shell arguments, environment variables, logs and chat.
+3. At the prompt, press **Control-Command-Q**. Leave the screen locked for 20 seconds. Unlock it and check Terminal or `~/Library/Application Support/Outpace/Release/locked-check.txt`. Success means Apple authenticated a read-only history request while the Mac was locked. No app was submitted.
 
-The default [notarytool credential store](https://developer.apple.com/documentation/technotes/tn3147-migrating-to-the-latest-notarization-tool) is the data protection Keychain. A locked Mac can make an existing profile look missing. For that specific lookup error while the current session is locked, both the check and the release wait up to 12 hours for unlock and then retry the interrupted command. Set `MCCAD_MAC_NOTARY_UNLOCK_TIMEOUT=0` to fail immediately on a noninteractive runner.
+Run `/bin/bash desktop/notarize-mac.sh --check` to check the saved profile. Repeat the lock test with `/bin/bash desktop/setup-notary.command --check-locked`. A restart still requires login. If the Keychain locks separately, unlock it locally. A sleeping Mac needs to wake to work. Approval by Apple, app signing and installation are separate steps.
 
-If the wait expires, unlock the Mac and rerun the same command. Check the account and profile spelling while unlocked before replacing any credentials. If Apple returned a submission ID, keep the same release directory so the script can resume it. For an uncertain upload, check Apple's history before submitting again. The wrapper does not retry ambiguous uploads or authentication rejections.
+The app-specific password is separately revocable at [Apple Account](https://account.apple.com). The label does not restrict its use to an app bundle. To replace a revoked password, use Apple's [store-credentials command](https://developer.apple.com/documentation/technotes/tn3147-migrating-to-the-latest-notarization-tool) with profile `Outpace-Notary`, `--apple-id`, `--team-id` and `--keychain "$HOME/Library/Keychains/login.keychain-db"`. Omit the password option to receive a secure prompt. Repeat the lock test after replacement.
+
+### Other release profiles
+
+To deliberately select another profile, set `MCCAD_MAC_NOTARY_PROFILE`. Other named profiles retain Apple's data protection Keychain unless `MCCAD_MAC_NOTARY_KEYCHAIN` specifies an absolute path to a file keychain. All notarization operations use the same selection. No automatic fallback to a different account occurs.
+
+When a screen lock masks a data protection Keychain lookup, the release waits up to 12 hours for unlock. Set `MCCAD_MAC_NOTARY_UNLOCK_TIMEOUT=0` to fail immediately. File keychains have independent lock settings. If Apple returned a submission ID, keep the same release directory to resume. Check Apple's history before resubmitting any uncertain upload.
 
 ### Qualify the build
 
 Build the current candidate with a Developer ID Application signature. Use separate, previously built app bundles and fresh output directories. The recipe uses the named credentials already stored by `notarytool` in the Mac Keychain. Rerunning notarization with the same app signature and output directory waits on the recorded submission.
 
 ```sh
-MCCAD_MAC_NOTARY_PROFILE='profile-name' /bin/bash desktop/notarize-mac.sh /path/to/current/Outpace.app /path/to/release
+/bin/bash desktop/notarize-mac.sh /path/to/current/Outpace.app /path/to/release
 uv run --locked python -m desktop.qualify /path/to/previous/McCAD.app /path/to/current/Outpace.app /path/to/offline-check
 uv run --locked python -m examples.team_review --app /path/to/current/Outpace.app/Contents/MacOS/McCAD --output /path/to/team-check
 .tools/film/bin/python -m examples.film.mac_pilot /path/to/offline-check /path/to/mac-pilot.mp4
