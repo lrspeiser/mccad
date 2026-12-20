@@ -39,7 +39,16 @@ final class ReviewState: ObservableObject {
     @Published private(set) var openedFileID: String?
     @Published private(set) var options: [ReviewItem] = []
     @Published private(set) var active: ReviewItem?
-    @Published private(set) var model: ReviewScene?
+    private var beforeGroupFocus: Set<String>?
+    @Published private(set) var contents = SceneContents()
+    @Published private(set) var proximity: ProximityPreview?
+    @Published private(set) var model: ReviewScene? {
+        didSet {
+            proximity = nil
+            beforeGroupFocus = nil
+            contents = SceneContents()
+        }
+    }
     @Published private(set) var draftProject: String?
     @Published private(set) var comparison: ViewerComparison?
     @Published private(set) var display: ModelDisplay = .solid
@@ -236,6 +245,7 @@ final class ReviewState: ObservableObject {
             section = nil
             manualCamera = false
             model = scene
+            contents = SceneContents.load(item,names:scene.names)
             searchTrial = trial
             geometry = exact
             tolerances = stackReview
@@ -609,6 +619,60 @@ final class ReviewState: ObservableObject {
         redraw()
     }
 
+    var canArrange:Bool {
+        model != nil && motion == nil && comparison == nil && alternateScene == nil &&
+            section == nil && display != .wireframe && !delta.contains(where:{ $0 != 0 }) &&
+            !contents.product.isEmpty
+    }
+
+    func showMembers(_ members:Set<String>, visible:Bool) {
+        guard canArrange, proximity == nil else { return }
+        if !members.isDisjoint(with:contents.external) { beforeGroupFocus = nil }
+        if visible { hidden.subtract(members) } else { hidden.formUnion(members) }
+        requested.subtract(hidden)
+        if let part, hidden.contains(part) { select(nil) } else { redraw() }
+    }
+
+    func focusProduct(_ group:SceneContents.Group?) {
+        guard canArrange, proximity == nil, let model else { return }
+        let members = group?.members ?? contents.product
+        guard members.isSubset(of:contents.product), let box = model.combinedBounds(members) else { return }
+        if group != nil {
+            if beforeGroupFocus == nil { beforeGroupFocus = hidden.intersection(contents.external) }
+            hidden = contents.product.subtracting(members).union(contents.external)
+        } else {
+            hidden = beforeGroupFocus ?? hidden.intersection(contents.external)
+            beforeGroupFocus = nil
+        }
+        requested.removeAll()
+        model.resetCamera(preset:preset,projection:projection,framing:box)
+        manualCamera = false
+        cameraReset += 1
+        select(nil)
+    }
+
+    func placeNear(_ target:SceneContents.Group, side:ProximityPreview.Side = .nearest, gap:Double = 0) {
+        guard canArrange, let active, contents.references.contains(target) else { return }
+        do {
+            let scene:ReviewScene
+            if let current = proximity { scene = current.scene }
+            else {
+                scene = try ReviewScene(data:active.checkedViewer())
+                scene.setAssemblyColors(nil,muted:true,references:contents.external)
+                select(nil)
+            }
+            proximity = try scene.placeProduct(contents.product,near:target,side:side,gapMM:gap)
+            cameraReset += 1
+            publishContext()
+        } catch { problem = error.localizedDescription }
+    }
+
+    func endPlacement() {
+        guard proximity != nil else { return }
+        proximity = nil
+        publishContext()
+    }
+
     func toggleHide() {
         guard let part else { return }
         if !hidden.insert(part).inserted { hidden.remove(part) }
@@ -625,6 +689,7 @@ final class ReviewState: ObservableObject {
         redraw()
     }
     func showAll() {
+        beforeGroupFocus = nil
         hidden.removeAll()
         resetCamera()
         redraw()
@@ -669,7 +734,8 @@ final class ReviewState: ObservableObject {
     private func applyAssemblyColors() {
         guard let model else { return }
         switch assemblyColors {
-        case .contrast: model.setAssemblyColors(nil,muted:alternateScene == nil && comparison == nil)
+        case .contrast: model.setAssemblyColors(nil,muted:alternateScene == nil && comparison == nil,
+                                              references:contents.external)
         case .materials: model.setAssemblyColors(nil)
         case .occurrences:
             model.setAssemblyColors(Dictionary(uniqueKeysWithValues: model.names.enumerated().map { ($0.element, $0.offset) }))
@@ -840,6 +906,17 @@ final class ReviewState: ObservableObject {
                 "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
+            if canArrange, workspace?.drawingMode != true, workspace?.enlargedVisual == nil,
+               workspace?.panel == .environment || workspace?.panel == .design || workspace?.panel == nil {
+                viewport["scene_contents"] = contents.context(hidden:proximity?.hidden ?? hidden)
+                if let preview = proximity, workspace?.panel == .environment {
+                    viewport["placement_preview"] = preview.context
+                    viewport["hidden"] = preview.hidden.sorted()
+                    viewport["highlighted"] = [String]()
+                    viewport["camera"] = preview.scene.pose.context
+                    viewport["preset"] = "preview"
+                }
+            }
             if let guideStep, guideStep.run == active.id, (workspace?.panel == .make || workspace?.panel == .assembly),
                workspace?.details == false, workspace?.drawingMode == false {
                 viewport["assembly_step"] = guideStep.index + 1

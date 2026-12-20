@@ -661,13 +661,17 @@ final class CADChatState: ObservableObject {
         }
     }
 
-    func addDesign(_ kind: DesignLink.Kind, title:String, run:String?, focus:String?, seed:DesignSeed?) throws {
+    func addDesign(_ kind: DesignLink.Kind, title:String, run:String?, focus:String?, seed:DesignSeed?,
+                   productFrame:String? = nil) throws {
         guard !running, !noSelection, history.queue.isEmpty, persist() else {
             throw ReviewError.invalid("Finish pending work before creating another design.")
         }
         var child = CADChatHistory()
         child.designLink = DesignLink(kind:kind, project:history.project, branch:history.key.branch,run:run,focus:focus,parentTitle:history.displayName)
-        if kind == .subsystem {
+        if let productFrame, kind != .final {
+            child.designLink?.purpose = "Develop the product group " + productFrame +
+                " and its child frames. Preserve its interfaces and the other groups."
+        } else if kind == .subsystem {
             child.designLink?.purpose = history.subsystemIdeas?.first { $0.name == title }?.purpose
         }
         child.title = title

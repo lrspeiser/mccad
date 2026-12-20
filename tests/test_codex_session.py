@@ -252,6 +252,33 @@ def test_illustrations_are_agent_only(monkeypatch, tmp_path):
     assert [a for e, a in events if e == "agent_visual"] == [view]
 
 
+def test_environment_across_agent_guided_and_resumed_turns():
+    from mccad.chat_agent import ENVIRONMENT_GUIDANCE, instructions
+    from mccad.chat_tools import Canvas
+
+    assert ENVIRONMENT_GUIDANCE in agent.SYSTEM
+    request = prompt(continued_turn=True)
+    for task in (None, "discover", "concepts", "draft"):
+        request.context = request.context.model_copy(update={"goal_task": task})
+        assert ENVIRONMENT_GUIDANCE in instructions(request)
+    viewport = {
+        "scene_contents": {
+            "product_count": 3,
+            "elements": [{"name": "rack", "visible_count": 0, "hidden": ["post"]}],
+        },
+        "placement_preview": {"visual_only": True, "verified": False},
+    }
+    request.context = request.context.model_copy(
+        update={
+            "goal_task": None,
+            "discussion_topic": "environment",
+            "canvas": Canvas(editor="design", panel="environment", visible={"viewport": viewport}),
+        }
+    )
+    text = agent.message(request, None, resuming=True)[0]["text"]
+    assert '"hidden": ["post"]' in text and '"verified": false' in text
+
+
 def test_resumed_project_prioritizes_active_discussion():
     request = prompt(continued_turn=True)
     request.context = request.context.model_copy(update={"discussion_topic": "simulate"})

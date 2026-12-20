@@ -60,6 +60,37 @@ final class ReviewScene {
 
     var names: [String] { indexed.keys.sorted() }
     var modelBounds: Bounds { total }
+    func combinedBounds(_ keys:Set<String>) -> Bounds? {
+        guard !keys.isEmpty else { return nil }
+        var combined = Bounds()
+        for key in keys {
+            guard let box = bounds[key] else { return nil }
+            combined.include(box.lo)
+            combined.include(box.hi)
+        }
+        return combined
+    }
+
+    /// Only called on a disposable preview scene. Compute every pose from home.
+    func placeProduct(_ product:Set<String>, near target:SceneContents.Group,
+                      side:ProximityPreview.Side, gapMM:Double) throws -> ProximityPreview {
+        guard product.isDisjoint(with:target.members), gapMM.isFinite, (0...100000).contains(gapMM),
+              let a = combinedBounds(product), let b = combinedBounds(target.members) else {
+            throw ReviewError.invalid("Choose a reference and a valid gap for this model.")
+        }
+        let move = ProximityPreview.translation(product:a,target:b,side:side,gapMM:gapMM)
+        let hidden = Set(names).subtracting(product).subtracting(target.members)
+        for (key,node) in indexed {
+            node.isHidden = hidden.contains(key)
+            if let home = homes[key] { node.simdWorldPosition = product.contains(key) ? home + move : home }
+        }
+        var combined = a.translated(move)
+        combined.include(b.lo)
+        combined.include(b.hi)
+        resetCamera(framing:combined)
+        return ProximityPreview(scene:self,target:target,hidden:hidden,offset:move,gapMM:gapMM,side:side)
+    }
+
     func boundsForPair(_ pair:[String]) -> Bounds? {
         let boxes = pair.compactMap { bounds[$0] }
         guard boxes.count == 2 else { return nil }
@@ -531,11 +562,15 @@ final class ReviewScene {
         }
     }
 
-    func setAssemblyColors(_ groups: [String: Int]?, muted: Bool = false) {
+    static let referenceTint = 0xF3A649
+    func setAssemblyColors(_ groups: [String: Int]?, muted: Bool = false, references:Set<String> = []) {
         if muted, contrastShades == nil {
             contrastShades = PartContrast.assign(bounds,meshes:meshIDs)
         }
         partShades = muted ? (contrastShades ?? [:]) : [:]
+        if muted {
+            for key in references where indexed[key] != nil { partShades[key] = Self.referenceTint }
+        }
         emphasized = nil
         for name in names {
             guard let node = indexed[name], let original = node.geometry else { continue }

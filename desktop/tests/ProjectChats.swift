@@ -89,7 +89,39 @@ enum ProjectChatsCheck {
         precondition(report.modeled.filter(report.offBed).flatMap(\.occurrences) == ["b"])
     }
 
+    static func sceneRoles() {
+        let data = Data("""
+        {"graph":{"frames":{"feed":{},"slide":{"parent":"feed"},"line":{}},
+        "occurrences":{"guide":{"frame":"feed"},"jaw":{"frame":"slide"},
+        "base":{"role":"product"},"sample":{"frame":"slide","role":"payload"},
+        "post":{"frame":"line","role":"surroundings"},"rail":{"frame":"line","role":"surroundings"},
+        "die":{"role":"tooling"},"clear":{"role":"keep_out"}}}}
+        """.utf8)
+        let keys:Set<String> = ["base","guide","jaw","sample","post","rail","die","clear"]
+        let scene = SceneContents.decode(data,names:keys)
+        precondition(scene.product == ["base","guide","jaw"])
+        precondition(scene.external == keys.subtracting(scene.product))
+        precondition(scene.groups.first { $0.key == "feed" }?.members == ["jaw","guide"])
+        precondition(scene.references.map(\.key) == ["line","clear","die","sample"])
+        precondition(scene.references.first?.members == ["post","rail"])
+        let snapshot = scene.context(hidden:["rail","sample"])
+        let rows = snapshot["elements"] as? [JSONObject]
+        precondition(rows?.first?["visible"] as? [String] == ["post"])
+        precondition(rows?.last?["visible_count"] as? Int == 0)
+        precondition(SceneContents.decode(data,names:["base"]).references.isEmpty)
+        let simple = SceneContents.decode(Data(#"{"graph":{"occurrences":{"clip":{}}}}"#.utf8),names:["clip"])
+        precondition(simple.references.isEmpty && !simple.canGroup)
+        let box = Bounds(lo:[-1,0,-1],hi:[1,2,1])
+        let target = Bounds(lo:[4,4,2],hi:[6,6,4])
+        let automatic = ProximityPreview.translation(product:box,target:target,side:.nearest,gapMM:500)
+        precondition(automatic == [2.5,0,3])
+        precondition(ProximityPreview.translation(product:box,target:target,side:.front,gapMM:0) == [5,0,5])
+        precondition(ProximityPreview.translation(product:box,target:target,side:.above,gapMM:0) == [5,6,3])
+        print("Verified product and reference roles, nested frames, visibility, placement and single-part fallback.")
+    }
+
     static func main() throws {
+        sceneRoles()
         try manufacturingChoices()
         try savedWorkResults()
         try versionFlow()

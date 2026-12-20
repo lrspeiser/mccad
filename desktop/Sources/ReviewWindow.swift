@@ -245,6 +245,7 @@ struct ReviewWindow: View {
     @State private var showInspector = false
     @State private var itemTab: PartTab = .overview
     @State private var addingDesign: DesignLink.Kind?
+    @State private var copyingGroup: SceneContents.Group?
     @State private var topicTool: GoalArea?
     @State private var partCardOpen = true
     @State private var materialFocus = 0
@@ -347,6 +348,7 @@ struct ReviewWindow: View {
                 itemTab = workspace.panel == .parts ? .cost : .overview
             }
             .onChange(of: workspace.panel) { _, panel in
+                if panel != .environment { state.endPlacement() }
                 if workspace.page == .design {
                     partCardOpen = panel != .make && panel != .assembly && !workspace.details
                     if panel != .make { chosenPlan = nil; materialFocus = 0; returningFile = nil }
@@ -451,7 +453,10 @@ struct ReviewWindow: View {
             _ = chat.saveDraft()
             if !workspace.placementChat.draft.isEmpty { _ = workspace.placementChat.saveDraft() }
         }
-        .onChange(of: workspace.drawingMode) { _, _ in state.publishContext() }
+        .onChange(of: workspace.drawingMode) { _, active in
+            if active { state.endPlacement() }
+            state.publishContext()
+        }
         .task(id: routeStudy?.run) {
             routePair = nil
             guard let study = routeStudy else {return}
@@ -760,6 +765,27 @@ struct ReviewWindow: View {
         return events + workspace.updates(for:chat.history.key)
     }
 
+    private var hasElements: Bool {
+        guard chatWorkspace, let item = state.active, item.projectID == chat.history.project,
+              item.branch == chat.history.key.branch else { return false }
+        return !state.contents.references.isEmpty
+    }
+
+    private var sceneControls:SceneControls? {
+        guard chatWorkspace, state.canArrange, !workspace.drawingMode,
+              workspace.result == nil, workspace.enlargedVisual == nil,
+              let item = state.active, item.projectID == chat.history.project,
+              item.branch == chat.history.key.branch else { return nil }
+        let environment = workspace.panel == .environment
+        guard environment ? hasElements :
+                ((workspace.panel == .design || workspace.panel == nil) && (hasElements || state.contents.canGroup))
+        else { return nil }
+        let canCopy = canChangeDesign && chat.history.queue.isEmpty && !reviewingHistory &&
+            item.revision != nil && !item.iteration && !item.sample
+        return SceneControls(state:state,environment:environment,openEnvironment:showEnvironment,
+                             develop:canCopy ? { copyingGroup = $0 } : nil)
+    }
+
     private var designContent:some View {
         VStack(spacing:0) {
             HStack(spacing: 0) {
@@ -786,7 +812,7 @@ struct ReviewWindow: View {
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
                                 firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
-                                tools:chatTools,assemblyChat:assemblyChatContext,planSubsystem:planSubsystem)
+                                tools:chatTools,assemblyChat:assemblyChatContext,sceneControls:sceneControls,planSubsystem:planSubsystem)
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)
                 }
@@ -802,25 +828,45 @@ struct ReviewWindow: View {
                     makeContent(item).frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
                 } else if !wideChat {
                     Divider()
-                    VStack(spacing:0) {
-                        canvasBar
-                        Divider()
-                        if showsAssemblyBook {
-                            guideContent
-                        } else {
-                            VSplitView {
-                                viewportRegion().frame(minHeight:240,idealHeight:520,maxHeight:.infinity)
-                                    .overlay { if workspace.page == .design { drawingCanvas } }
-                                lowerPane
-                            }
-                            if showsModelTools && (state.part == nil || !partCardOpen) { selectionStrip }
-                        }
-                    }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
+                    if let preview = state.proximity, workspace.panel == .environment, !workspace.drawingMode {
+                        VStack(spacing:0) {
+                            HStack {
+                                Label("Placement preview · " + preview.target.title,systemImage:"move.3d")
+                                    .font(.headline)
+                                Spacer()
+                                Button("Back to CAD",action:state.endPlacement)
+                            }.padding(12)
+                            CanvasView(model:preview.scene,reset:state.cameraReset,select:{ _,_ in },
+                                       cameraChanged:{ _ in state.publishContext() })
+                                .accessibilityLabel("Placement preview")
+                            Text("Visual only · Saved CAD and checks are unchanged").foregroundStyle(.secondary)
+                                .padding(10)
+                        }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
+                    } else {
+                        standardCanvas
+                    }
                 }
             }
             Divider()
             footer
         }
+    }
+
+    private var standardCanvas: some View {
+        VStack(spacing:0) {
+            canvasBar
+            Divider()
+            if showsAssemblyBook {
+                guideContent
+            } else {
+                VSplitView {
+                    viewportRegion().frame(minHeight:240,idealHeight:520,maxHeight:.infinity)
+                        .overlay { if workspace.page == .design { drawingCanvas } }
+                    lowerPane
+                }
+                if showsModelTools && (state.part == nil || !partCardOpen) { selectionStrip }
+            }
+        }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
     }
 
     private func chooseCAD() {
@@ -1540,6 +1586,7 @@ struct ReviewWindow: View {
                 .padding(.horizontal,15).padding(.bottom,6)
             ScrollView {
                 WorkspaceRail(workspace:workspace,chat:chat,panels:panels,threaded:chatWorkspace,activity:conversationActivity,
+                    pinEnvironment:hasElements,
                     canChange:canChangeDesign && chat.history.queue.isEmpty && !workspace.drawingMode &&
                         !state.delta.contains(where:{$0 != 0}),open:{ key in
                         if let project = projects.first(where:{ $0.id == key }) { select(project) }
@@ -1585,11 +1632,26 @@ struct ReviewWindow: View {
                 }.fixedSize()
             }.padding(12)
         }.frame(width:192).background(OutpacePalette.surface)
+        .sheet(item:$copyingGroup) { group in
+            NewDesignThread(parent:chat.history,item:state.active,selection:group.title,initialKind:.subsystem,
+                existingTitles:Set(chat.projects.filter { $0.link?.parent == chat.history.key }.map(\.title)),
+                groups:linkedSubsystems.count >= 2 ? linkedSubsystems : []) { kind,title,run,_,seed in
+                    guard state.contents.groups.contains(group) else {
+                        throw ReviewError.invalid("The group changed. Reopen the design before copying.")
+                    }
+                    try finishDesign(kind,title,run,nil,seed,productFrame:group.key)
+                }
+        }
         .sheet(item:$addingDesign) { startingKind in
-            NewDesignThread(parent:chat.history,item:state.active,selection:state.part,initialKind:startingKind,
+            NewDesignThread(parent:chat.history,item:state.active,selection:productSelection,initialKind:startingKind,
                 existingTitles:Set(chat.projects.filter { $0.link?.parent == chat.history.key }.map(\.title)),
                 groups:linkedSubsystems.count >= 2 ? linkedSubsystems : [],create:createDesign)
         }
+    }
+
+    private var productSelection: String? {
+        guard let key = state.part, !state.contents.external.contains(key) else { return nil }
+        return key
     }
 
     private var linkedSubsystems: [AssemblyGroup] {
@@ -1599,12 +1661,17 @@ struct ReviewWindow: View {
 
     private func createDesign(_ kind:DesignLink.Kind, _ name:String, _ run:String?,
                               _ focus:String?, _ seed:DesignSeed?) throws {
+        try finishDesign(kind,name,run,focus,seed,productFrame:nil)
+    }
+
+    private func finishDesign(_ kind:DesignLink.Kind, _ name:String, _ run:String?,
+                              _ focus:String?, _ seed:DesignSeed?, productFrame:String?) throws {
         if let run, state.active?.id != run || state.active?.projectID != chat.history.project ||
             state.active?.branch != chat.history.key.branch {
             throw ReviewError.invalid("The visible CAD changed. Reopen the version to copy.")
         }
-        let target = kind == .final ? nil : focus ?? (run == nil ? nil : chat.history.designLink?.focus)
-        try chat.addDesign(kind,title:name,run:run,focus:target,seed:seed)
+        let target = kind == .final || productFrame != nil ? nil : focus ?? (run == nil ? nil : chat.history.designLink?.focus)
+        try chat.addDesign(kind,title:name,run:run,focus:target,seed:seed,productFrame:productFrame)
         state.refresh(followResults:false)
         showChatProject()
         workspace.navigate(.design)
@@ -1644,10 +1711,11 @@ struct ReviewWindow: View {
         }
         let titles = Set(chat.projects.filter { $0.link?.parent == owner }.map(\.title))
         let continuing = groups.count == 1 && chat.history.subsystemIdeas?.isEmpty != true
-        guard groups.count >= 2 || continuing || back != nil || !chat.history.remainingIdeas(titles).isEmpty
+        guard groups.count >= 2 || continuing || back != nil ||
+                (!state.contents.canGroup && !chat.history.remainingIdeas(titles).isEmpty)
         else { return nil }
         return AssemblyChatContext(item:item,revision:revision,owner:owner,groups:groups,
-            existingTitles:titles,focus:state.part,canReturn:back != nil,
+            existingTitles:titles,focus:productSelection,canReturn:back != nil,
             returnToParent:{
                 guard let back else { return }
                 select(back)
@@ -1756,6 +1824,21 @@ struct ReviewWindow: View {
                 if let comparison = state.comparison { compareInspector(comparison.report) }
                 else { details }
             }.frame(minHeight:170,idealHeight:245)
+        } else if partCardOpen, let key = state.part,
+                  let reference = state.contents.references.first(where:{ $0.members.contains(key) }),
+                  state.comparison == nil, !workspace.drawingMode, (showsModelTools || workspace.panel == .environment) {
+            VStack(alignment:.leading,spacing:8) {
+                Label(reference.title + " · " + SceneContents.label(key),systemImage:"map").font(.headline)
+                Text(reference.kind + " · External reference. Excluded from the product parts list.")
+                HStack {
+                    Button("Hide reference") { state.showMembers([key],visible:false) }
+                    Button("Place near " + reference.title) {
+                        workspace.navigate(.environment)
+                        state.placeNear(reference)
+                    }
+                    Button("Close") { state.select(nil) }
+                }.disabled(!state.canArrange)
+            }.padding(14).frame(maxWidth:.infinity,minHeight:105,idealHeight:120,maxHeight:150,alignment:.leading)
         } else if partCardOpen, showsModelTools, let key = state.part, state.comparison == nil {
             itemDetails(key).id((state.active?.id ?? "") + "/" + key)
                 .frame(minHeight:158,idealHeight:itemTab == .cost ? 315 : 212,maxHeight:itemTab == .overview ? 240 : 380)
@@ -1878,9 +1961,17 @@ struct ReviewWindow: View {
         Menu {
             if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() } }
             TextField("Filter parts", text:$filter)
-            ForEach((state.model?.names ?? []).filter {
-                filter.isEmpty || $0.localizedStandardContains(filter)
-            }, id: \.self) { name in
+            let names = (state.model?.names ?? []).filter { filter.isEmpty || $0.localizedStandardContains(filter) }
+            let external = state.contents.external
+            if !external.isEmpty {
+                Menu("Environmental elements") {
+                    ForEach(names.filter { external.contains($0) }, id:\.self) { name in
+                        Button(SceneContents.label(name)) { selectPartRow([name]) }
+                    }
+                }
+                Divider()
+            }
+            ForEach(names.filter { !external.contains($0) }, id:\.self) { name in
                 Button(name) { selectPartRow([name]) }
             }
         } label: {
@@ -2489,7 +2580,9 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var viewport: some View {
-        if workspace.panel == .simulate, !motionOptions.isEmpty {
+        if workspace.panel == .environment, hasElements, !workspace.drawingMode {
+            geometryViewport
+        } else if workspace.panel == .simulate, !motionOptions.isEmpty {
             MotionPlayer(concepts:motionOptions)
                 .id(chat.history.project + "/" + chat.history.key.branch + "/" + String(workflow.document.review_version ?? 0))
         } else if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,
@@ -3744,11 +3837,17 @@ struct ReviewWindow: View {
                 Text("Local workspace")
             }
             Spacer()
-            if let solids = vendorFit?.step_verified_solids ?? state.evidence.solids { Text("\(solids) STEP solids") }
+            if hasElements {
+                Text("\(state.contents.product.count) product solids · \(state.contents.external.count) references")
+            } else if let solids = vendorFit?.step_verified_solids ?? state.evidence.solids {
+                Text("\(solids) STEP solids")
+            }
             if state.active?.isFlowLayout == true { Text("Blocking diagram · reserved space only") }
             else if state.pcb == nil, let mass = state.evidence.mass { Text(measures.mass(mass / 1000) + (vendorFit == nil ? " modeled" : " modeled · modules excluded")) }
             if let sag = state.evidence.sag { Text(measures.length(sag) + " predicted sag") }
-            if !state.hidden.isEmpty { Button("Show all parts") { state.showAll() }.buttonStyle(.link) }
+            if !state.hidden.isEmpty && state.proximity == nil {
+                Button(hasElements ? "Show everything" : "Show all parts") { state.showAll() }.buttonStyle(.link)
+            }
         }.font(.caption).foregroundStyle(.secondary)
             .padding(.horizontal, 15).padding(.vertical, 8)
     }

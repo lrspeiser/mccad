@@ -115,6 +115,7 @@ struct WorkspaceRail: View {
     let threaded: Bool
     let activity: [WorkflowActivityRow]
 
+    var pinEnvironment = false
     let canChange: Bool
     let open: (CADProjectKey) -> Void
     let add: () -> Void
@@ -172,6 +173,9 @@ struct WorkspaceRail: View {
         let extra = WorkspacePanel.threads.dropFirst().filter { item in
             !recent.contains(item) && ((item == .make && (chat.history.revision != nil || !chat.history.options.isEmpty)) || item == chat.currentTopic || chat.hasDraft(in:item) ||
                 (chat.running && chat.turnTopic == item.id) || (workspace.unread[item.id] ?? 0) > 0)
+        }
+        if pinEnvironment {
+            return [.environment] + (recent + extra).filter { $0 != .environment }
         }
         return recent + extra
     }

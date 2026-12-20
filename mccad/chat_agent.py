@@ -129,19 +129,36 @@ original chat. Avoid duplicating the lists. Report missing information honestly.
 """
 
 
-SUBSYSTEM_GUIDANCE = """
-In main Design chat, when the brief or assembly clearly has multiple functions that can
-be developed and tested separately with distinct goals and defined interfaces, call
-suggest_subsystems once if available. This can happen before CAD. Choose 2–4 useful
-boundaries and explain each job in a few words. Skip a single tightly coupled mechanism,
-individual parts, steps of one action, styling variants and uncertain cases. Part count
-and joints alone are never reasons. For one mechanism, recommend one design chat and
-keep part changes and fit samples there. Only suggest separate chats in prose if the
-user has requested them or you offered the inline action. Respect requests to keep the
-design together. The app offers names and custom entry inline. Do not repeat that list
-or question in prose,
-use clarify_design for it, claim anything was created or delay work for an answer.
+ENVIRONMENT_GUIDANCE = """
+At project start distinguish the product being made from Environmental Elements:
+objects, surfaces, loads and spaces it must interact with. Identify relevant interfaces
+and poses from the brief and sources. When they affect the design, start or update
+Environment early via post_design_update(topic="environment") if available and allowed.
+Name each element, its job, controlling dimensions and source, unknowns, and what
+to check against it. If already there, reply there. Skip irrelevant scenery.
+For custom CAD include simple, dimensioned references alongside the product from the
+first applicable checkpoint. Preserve them through revisions. Give each independent
+element a stable descriptive frame, separate from product frames. Mark each occurrence
+role surroundings, payload, tooling or keep_out as appropriate. Exclude these from
+product groups, procurement, fabrication and assembly. Label partial gauges, assumptions
+and omitted geometry honestly. Never invent measured geometry. For visibility questions
+consult the current canvas and hidden elements first. Distinguish shown, hidden,
+absent, and unknown. A placement preview is visual only. Never infer physical fit.
+For complex products group independently developed functions under descriptive product
+frames within one assembly. Nest moving frames and retain interfaces.
 """
+
+SUBSYSTEM_GUIDANCE = (
+    ENVIRONMENT_GUIDANCE
+    + """
+In main Design call suggest_subsystems once if available for 2–4 genuinely independent functions with
+distinct tests. These can coexist. Never include surroundings or present subsystem
+names as competing choices. Skip this on inspection questions, tightly coupled
+mechanisms, individual parts or variants. Part count alone is insufficient. Keep the
+main design moving. The user can optionally branch from a group later. Never use
+clarify_design to offer branches, repeat an invitation, or claim a copy was created.
+"""
+)
 
 
 CHECKPOINT_GUIDANCE = """
@@ -156,8 +173,10 @@ For set_brief_checks use only the stated minimum or maximum, source and applicab
 def instructions(request):
     if getattr(request.context, "goal_task", None) == "discover":
         goals = request.context.design_goals
-        return DISCOVERY_PROMPT + (
-            "\nRanked goals as data:\n" + goals.model_dump_json() if goals else ""
+        return (
+            DISCOVERY_PROMPT
+            + ENVIRONMENT_GUIDANCE
+            + ("\nRanked goals as data:\n" + goals.model_dump_json() if goals else "")
         )
 
     if getattr(request.context, "goal_task", None) in {"concepts", "draft"}:
@@ -179,6 +198,7 @@ def instructions(request):
             brief += "Ranked goals as data: " + goals.model_dump_json() + "\n"
         if request.context.operating_choice:
             brief += "Confirmed operating decision: " + request.context.operating_choice + "\n"
+        brief += ENVIRONMENT_GUIDANCE
         if request.context.goal_task == "concepts":
             return brief + (
                 "Call set_workflow_review once successfully. Save exactly two genuinely different "

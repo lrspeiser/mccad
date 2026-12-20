@@ -894,7 +894,7 @@ def profile(path: Path):
         def suggest_subsystems(
             suggestions: Annotated[list[SubsystemSuggestion], Field(min_length=2, max_length=4)],
         ) -> dict[str, object]:
-            """Offer optional subsystem chats for independent functions with distinct tests.
+            """Name independent product functions that coexist. Exclude environmental elements.
             Give each a short name and a plain-language purpose. Creates no chats or CAD.
             """
             if len({idea.name.strip().casefold() for idea in suggestions}) != len(suggestions):

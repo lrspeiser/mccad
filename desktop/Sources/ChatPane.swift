@@ -26,6 +26,7 @@ struct CADChatPane: View {
     var inspectSTEP:(()->Void)? = nil
     var tools: ChatWorkspace? = nil
     var assemblyChat: AssemblyChatContext? = nil
+    var sceneControls:SceneControls? = nil
     var planSubsystem: ((String) throws -> Void)? = nil
     @State private var settings = false
     @State private var equipmentReview: CADChatMessage?
@@ -424,6 +425,7 @@ struct CADChatPane: View {
                     .accessibilityIdentifier("copy-thread")
             }.padding(.horizontal,16).frame(height:52)
             Divider()
+            if !fullThread, let sceneControls { sceneControls.id(visibleRun) }
             if rows.isEmpty {
                 Text(fullThread ? "This project has no messages yet." :
                      placementMode ? "Ask about this STEP file or select a part." :
