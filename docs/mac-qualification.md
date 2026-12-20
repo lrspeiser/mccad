@@ -22,6 +22,20 @@ The rendered models come from the checked viewer outputs for the original, clash
 
 ## Repeat the checks
 
+### Check the saved Apple profile
+
+Run this from the Mac account that owns the profile. It checks access using Apple's read-only history command without displaying the history, uploading an app or changing any credentials.
+
+```sh
+MCCAD_MAC_NOTARY_PROFILE='profile-name' /bin/bash desktop/notarize-mac.sh --check
+```
+
+The default [notarytool credential store](https://developer.apple.com/documentation/technotes/tn3147-migrating-to-the-latest-notarization-tool) is the data protection Keychain. A locked Mac can make an existing profile look missing. For that specific lookup error while the current session is locked, both the check and the release wait up to 12 hours for unlock and then retry the interrupted command. Set `MCCAD_MAC_NOTARY_UNLOCK_TIMEOUT=0` to fail immediately on a noninteractive runner.
+
+If the wait expires, unlock the Mac and rerun the same command. Check the account and profile spelling while unlocked before replacing any credentials. If Apple returned a submission ID, keep the same release directory so the script can resume it. For an uncertain upload, check Apple's history before submitting again. The wrapper does not retry ambiguous uploads or authentication rejections.
+
+### Qualify the build
+
 Build the current candidate with a Developer ID Application signature. Use separate, previously built app bundles and fresh output directories. The recipe uses the named credentials already stored by `notarytool` in the Mac Keychain. Rerunning notarization with the same app signature and output directory waits on the recorded submission.
 
 ```sh
