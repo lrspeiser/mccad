@@ -90,7 +90,7 @@ struct ReviewItem: Identifiable, Equatable {
         if !sample && run.range(of: "^[a-f0-9]{32}$", options: .regularExpression) == nil {
             return nil
         }
-        let title = demo["title"] as? String ?? provenance["title"] as? String ?? ((provenance["project"] ?? manifest["project"]) as? String)?
+        let title = (files["wire-review.json"] != nil ? "Electrical · routed CAD" : nil) ?? demo["title"] as? String ?? provenance["title"] as? String ?? ((provenance["project"] ?? manifest["project"]) as? String)?
             .replacingOccurrences(of: "-", with: " ")
             .capitalized ?? "CAD assembly"
         let isPreview = (manifest["status"] as? String) == "preview"
@@ -198,7 +198,7 @@ struct ReviewItem: Identifiable, Equatable {
                  (name.hasPrefix("candidate-") && (name.hasSuffix(".step") || name.hasSuffix(".csv") || name.hasSuffix(".cir"))))) ||
             name.hasPrefix("part-") && name.hasSuffix(".step") || name.hasSuffix(".dxf")
                 || ["trial-wire-cut.csv", "wire-cut.csv", "inspection-plan.csv", "design-checks.json",
-                    "trial-wiring.json", "wiring.json", "cam-sequence.json", "machining-review.json", "finished.step", "make.csv", "buy.csv", "family-buy.csv", "drill.csv", "shop-release.zip"].contains(name)
+                    "trial-wiring.json", "wire-review.json", "wiring.json", "cam-sequence.json", "machining-review.json", "finished.step", "make.csv", "buy.csv", "family-buy.csv", "drill.csv", "shop-release.zip"].contains(name)
         }.sorted()
     }
 

@@ -50,6 +50,7 @@ from .drawing import drawing_inspect as inspect_drawing
 from .drawings import Drawings, generate_drawing, plan_drawing
 from .eda import CheckFit
 from .eda import mcad_ecad_check as check_ecad
+from .electrical import LayoutOptions
 from .electromechanical import ElectromechanicalPlan
 from .electromechanical import electromechanical_plan as plan_electromechanical
 from .goal_design import DesignGoals
@@ -256,6 +257,13 @@ def profile(path: Path):
         def placement_inspect(cursor: int = 0, search: str = "") -> dict[str, object]:
             """Read this STEP's saved placement bounds, current selection and 20 matching parts."""
             return inspect_placement(pin, cursor, search)
+
+        @server.tool()
+        def placement_wiring(request: LayoutOptions) -> dict[str, object]:
+            """Survey the pinned STEP and check public connector references. Build creates separate review CAD with suggested cable envelopes and pads. The input is unchanged."""
+            from .electrical import wire_placement
+
+            return wire_placement(pin, request)
 
         return server
 

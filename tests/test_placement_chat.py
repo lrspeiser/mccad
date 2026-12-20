@@ -48,7 +48,7 @@ def test_scoped_placement_chat(tmp_path, monkeypatch):
     path.mkdir(parents=True)
     board.save(path / "context.json", context.model_dump())
     args = cli_arguments(path, turn, None, tmp_path, placement=True)
-    assert 'mcp_servers.mccad.enabled_tools=["placement_inspect"]' in args
+    assert 'mcp_servers.mccad.enabled_tools=["placement_inspect", "placement_wiring"]' in args
 
     async def exercise():
         command = StdioServerParameters(
@@ -58,13 +58,20 @@ def test_scoped_placement_chat(tmp_path, monkeypatch):
         )
         async with stdio_client(command) as channel, ClientSession(*channel) as session:
             await session.initialize()
-            assert [t.name for t in (await session.list_tools()).tools] == ["placement_inspect"]
+            assert [t.name for t in (await session.list_tools()).tools] == [
+                "placement_inspect",
+                "placement_wiring",
+            ]
             result = await session.call_tool("placement_inspect", {"search": "panel"})
             assert not result.isError
             report = result.structuredContent or json.loads(result.content[0].text)
             assert report["selection"]["bounds_mm"] == [4, 0, 0, 24, 40, 2]
             assert report["bounds_mm"] == [0, 0, -5, 24, 40, 4]
             assert report["matches"] == 1
+            blocked = await session.call_tool("placement_wiring", {"request": {"action": "build"}})
+            assert blocked.isError and "offset" in blocked.content[0].text
+            other = await session.call_tool("placement_wiring", {"request": {"source": "c" * 64}})
+            assert other.isError
             board.save(file, {**state, "revision": 4})
             result = await session.call_tool("placement_inspect", {})
             assert result.isError and "changed" in result.content[0].text

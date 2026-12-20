@@ -39,6 +39,8 @@ from .eda import (
     eda_plan,
     eda_validate,
 )
+from .electrical import AssemblyWiring
+from .electrical import wire_assembly as wire_import
 from .fastener_options import CompareFasteners
 from .fastener_options import joint_compare as compare_fasteners
 from .harness_tree import harness_tree_solve
@@ -97,6 +99,7 @@ EXTRA_LABELS = {
     "cad_export": "Checking STEP export",
     "cad_validate_exchange": "Verifying reopened solids",
     "assembly_edit": "Checking an imported assembly edit",
+    "wire_assembly": "Looking up connectors and routing the imported assembly",
     "assembly_review": "Inspecting imported occurrences",
     "assembly_revision": "Reading the saved assembly revision",
     "eda_import": "Opening the registered KiCad files",
@@ -326,6 +329,11 @@ def register(server, context, check_native, stage):
     def assembly_review(request: AssemblyReview) -> dict[str, object]:
         """Page the occurrences and transforms of an installed STEP, BREP or IGES asset."""
         return review(request)
+
+    @server.tool()
+    def wire_assembly(request: AssemblyWiring) -> dict[str, object]:
+        """Use an imported digest or saved assembly handle. Survey first, then build a separate cable layout on request. No pin verification."""
+        return wire_import(request)
 
     @server.tool()
     def assembly_edit(request: AssemblyEdit) -> dict[str, object]:

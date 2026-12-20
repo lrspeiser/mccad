@@ -468,16 +468,23 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         raise ValueError("Use a connected chat and the current brief to start a new design")
     if pin := request.context.placement:
         if not agent or request.workflow_review or request.candidate or request.answer_question:
-            raise ValueError("A STEP file supports inspection questions only")
+            raise ValueError("Use a connected STEP chat for inspection and cable layouts")
         from .studio.board import inspect_placement
 
         inspect_placement(pin)
         save(path, "context.json", request.context.model_dump())
+        def step_event(event, **payload):
+            if event == "work_result":
+                payload.update(
+                    turn=request.turn, project=request.context.project, branch=request.context.branch
+                )
+            emit(event, **payload)
+
         if request.provider == "codex":
-            await codex_turn(request, path.resolve(), executable, emit)
+            await codex_turn(request, path.resolve(), executable, step_event)
         else:
             args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
-            await chat_turn(request, executable or sys.executable, [*args, request.turn])
+            await chat_turn(request, executable or sys.executable, [*args, request.turn], step_event)
         return
     if agent:
         request = attach_current(request)

@@ -123,6 +123,8 @@ fabrication_packet Fabrication packet
 review_history Design history
 revision_read Revision details
 design_team_results Component design
+wire_assembly Electrical layout
+placement_wiring STEP wiring study
 assembly_edit Assembly changes
 cad_import Imported CAD
 feature_plan Feature plan
@@ -285,6 +287,10 @@ def _estimate(value):
 
 def receipts(tool, value, *, destination=None, title=None):
     if (tool not in TITLES and not title) or not isinstance(value, dict):
+        return
+    if tool in ("wire_assembly","placement_wiring") and "counts" in value:
+        from .electrical import receipt
+        yield receipt(tool,value)
         return
     if tool == "job_status" and value.get("state") != "complete":
         return

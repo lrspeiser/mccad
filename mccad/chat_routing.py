@@ -43,7 +43,7 @@ TOOL_GROUPS = {
     """,
     "electrical": """
         circuit_power_budget eda_design_read eda_export eda_import eda_plan eda_route
-        eda_validate electromechanical_plan harness_assembly harness_plan harness_tree_solve
+        eda_validate electromechanical_plan wire_assembly placement_wiring harness_assembly harness_plan harness_tree_solve
         mcad_ecad_check
     """,
     "parts": """

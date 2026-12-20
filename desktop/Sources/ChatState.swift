@@ -1448,8 +1448,9 @@ final class CADChatState: ObservableObject {
     func receive(_ message: JSONObject) {
         switch message["event"] as? String {
         case "work_result":
-            guard running, placement == nil,
-                  let post = WorkResult.receive(message,history:history,origin:turnTopic,run:turnRun) else { return }
+            guard running,
+                  let post = WorkResult.receive(message,history:history,origin:turnTopic,run:turnRun),
+                  placement == nil || post.work?.tool == "placement_wiring" else { return }
             history.messages.append(post)
             if !persist() { history.messages.removeLast() }
         case "thread_post":

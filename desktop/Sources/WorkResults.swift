@@ -18,6 +18,8 @@ struct WorkResult: Codable, Equatable {
     var bedMode: String?
     var inspector: String?
     var comparison: ViewerComparisonReport?
+    var wiringRun: String?
+    var wiringSource: String?
 
     static func receive(_ event: JSONObject, history: CADChatHistory, origin: String,
                         run: String?) -> CADChatMessage? {
@@ -152,7 +154,11 @@ struct ResultPage: View {
             }
             Divider()
             HStack {
-                if !unavailable {
+                if data.wiringRun != nil {
+                    Button("Open routed CAD", action:visit)
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("open-routed-cad")
+                } else if !unavailable {
                     Button("Show " + link.panel.threadTitle + " tools",action:visit)
                         .accessibilityIdentifier("result-tools")
                 }

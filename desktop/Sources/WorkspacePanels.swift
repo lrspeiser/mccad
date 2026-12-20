@@ -590,7 +590,11 @@ struct PlacementPanel: View {
     }
 
     @ViewBuilder private var electrical: some View {
-        Text("Plan a wire").font(.subheadline.bold())
+        Text("Automatic cable layout").font(.subheadline.bold())
+        Text("Ask in chat to find connectors or route this assembly. Outpace can create a separate STEP with cable paths and tie mounts. Verify terminal locations before cutting wire.")
+            .font(.callout).foregroundStyle(.secondary)
+        Divider()
+        Text("Sketch a wire").font(.subheadline.bold())
         Text("Choose two parts in the viewer. Lines connect centers and follow moves. Lengths exclude slack, bends and connector offsets.")
             .font(.callout).foregroundStyle(.secondary)
         let selected = workspace.placementParts.first { $0.id == workspace.selectedID }

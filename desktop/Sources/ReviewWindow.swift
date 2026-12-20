@@ -2062,6 +2062,25 @@ struct ReviewWindow: View {
     }
 
     private func visitWork(_ link:ResultLink) {
+        if let run = link.result.wiringRun {
+            guard canChangeDesign else {
+                state.problem = "Wait for chat and the current edit to finish, then open the cable layout."
+                return
+            }
+            state.refresh(followResults:false)
+            guard ["placement_wiring","wire_assembly"].contains(link.result.tool),
+                  let source = link.result.wiringSource,
+                  let item = state.options.first(where:{$0.id == run && !$0.sample && $0.revision == source}),
+                  let report = try? item.checkedFile(item.folder.appendingPathComponent("wire-review.json")),
+                  let content = try? JSONSerialization.jsonObject(with:report) as? JSONObject,
+                  content["source"] as? String == source else {
+                state.problem = "The saved wiring review is unavailable. Reopen the original STEP to rerun it."
+                return
+            }
+            workspace.result = nil
+            openResult(item)
+            return
+        }
         if workspace.page == .assembly { workspace.navigate(link.panel,details:true); return }
         guard workspace.page == .design else { return }
         if link.run != nil || link.revision != nil {

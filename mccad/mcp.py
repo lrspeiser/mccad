@@ -99,6 +99,7 @@ from .eda import eda_import as import_board
 from .eda import eda_plan as plan_board
 from .eda import eda_validate as validate_board
 from .eda import mcad_ecad_check as check_ecad
+from .electrical import wire_assembly
 from .electromechanical import ElectromechanicalPlan
 from .electromechanical import electromechanical_commit as accept_electromechanical
 from .electromechanical import electromechanical_plan as plan_electromechanical
@@ -278,6 +279,7 @@ server.tool()(mechanism_recognize)
 server.tool()(mechanism_review)
 server.tool()(mechanism_video)
 server.tool()(robot_subsystems)
+server.tool()(wire_assembly)
 server.tool()(robot_field)
 server.tool()(robot_mount_check)
 server.tool()(robot_articulate)

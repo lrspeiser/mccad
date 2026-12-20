@@ -176,6 +176,7 @@ agent_session_start,available,Current,Design,variant,APP-03,"Open the native cha
 agent_session_tool,available,Current,Design,variant,APP-03,"Discover a chat action schema or invoke it in a pinned external session."
 four_bar_solve,available,Current,Assembly,read,CAD-07,"Solve sampled planar four-bar poses and return editable link geometry."
 harness_tree_solve,available,Current,Electrical,read,ECAD-01,"Evaluate shared supply and return conductors in a DC distribution tree."
+wire_assembly,available,Current,Electronics,artifact,ECAD-01,"Survey installed device families and build separate static cable routes and tie pads on imported STEP CAD."
 harness_assembly,available,Current,Electronics,artifact,ECAD-01,Check a paired DC tree on a revision including local terminal pins and equipment travel.
 agent_session_handoff,available,Current,Design,variant,APP-03,"Stage checked session options in a new Mac project conversation without overwriting existing chat."
 four_bar_travel,available,Current,Assembly,read,CAD-07,"Checking continuous linkage travel and pivot interference."

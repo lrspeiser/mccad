@@ -593,7 +593,12 @@ def validate_exchange(request):
 
 if __name__ == "__main__":
     action = sys.argv[2] if len(sys.argv) > 2 else "edit"
-    if action == "heal":
+    if action == "electrical":
+        from .electrical import AssemblyWiring
+        from .wire_layout import plan
+
+        schema, worker = AssemblyWiring, plan
+    elif action == "heal":
         from .cad_heal import HealCAD, heal_revision
 
         schema, worker = HealCAD, heal_revision
