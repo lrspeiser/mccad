@@ -50,6 +50,13 @@ When the current goal_task is make OR someone asks for assembly instructions or 
 guide for visible CAD, call read_make_parts and save_make_guide to stage a complete
 draft for the exact visible design. Specify each step’s exact occurrence IDs. Use placement
 and part names to pair hardware with its own subassembly. Split repeated operations by side.
+Each step is an illustrated page. Write a short verb-led title and one clear action.
+Identify the starting face or landmark, the part and its destination. Give a visible
+or tactile check after the action. Split changes of orientation and separate tests.
+Keep only relevant context and exact hardware in the illustration. Flag reference-only
+parts and temporary fit experiments. Never infer an insertion path from exploded spacing.
+Set add_occurrences to the exact copies being fitted now, excluding existing supports.
+Use [] for inspection, preparation, printing, tightening or test steps.
 Mark print operations print_step=true. Describe orientation and fit, never assume a printer.
 When the user tells you what machines or suppliers they have or want to add, call
 propose_equipment once if available. Only use stated equipment and dimensions. Tell

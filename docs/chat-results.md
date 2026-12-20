@@ -15,6 +15,14 @@ Open the conversation where you asked for the work, or choose **All messages**. 
 
 If the source CAD has been removed, a saved report can still be read. Older entries with no saved detail may only have a label. The original viewport camera, scroll offset, unsaved edits and temporary selections are outside the saved result. Use the copy icon on a result for its text.
 
+## Read an assembly guide
+
+In **Assembly**, select a numbered picture to jump to that step. The strip sits under the illustration on narrower windows. Drag the large view to rotate it. Use **Detail** to see small hardware, or select a pictured part to isolate one copy. **All parts** brings the step back. The quantity on each picture is for this step.
+
+**In place** uses saved CAD positions. **Exploded** adds spacing for visibility. Gold arrows show alignment with the model. They don't establish a safe insertion path, tool clearance or a successful fit. Teal highlights pieces to fit when the guide identifies them. On older guides **New in view** is inferred from which copies appear together. Read the action and check before proceeding.
+
+Use **Parts** for the full inventory. Select a part to see its 3D view, sourcing notes and the illustrated steps that use it. Choose a step to jump back. Open **Checks** for limitations. Step selection is remembered for that version and guide.
+
 ## Adding a tool
 
 The tool registration tests check the chat profiles and desktop inventory separately. Some tools appear in both.

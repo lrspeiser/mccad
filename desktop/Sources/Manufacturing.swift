@@ -174,19 +174,27 @@ struct ManufacturingFiles: View {
                     VStack(alignment:.leading) { printActions(printFile) }
                 }.controlSize(.small).disabled(checking)
             }
-            if receipt.files.count > 1 || receipt.printFile == nil {
-              HStack {
-                Menu {
-                    ForEach(receipt.files) { f in Button(f.title) { use(f,action:.save) } }
-                } label: { Label("Save…",systemImage:"arrow.down.to.line") }
-                Menu {
-                    ForEach(receipt.files.filter{$0.ext != "zip"}) { f in Button(f.title) { use(f,action:.openWith) } }
-                } label: { Label("Open with…",systemImage:"arrow.up.right.square") }
-                if let first = receipt.files.first {
-                    Button { use(first,action:.show) } label: { Image(systemName:"folder") }.help("Show all files in Finder")
-                }
-            }.disabled(checking).controlSize(.small)
-            Text(receipt.files.map(\.title).joined(separator:"  ·  ")).font(.caption).foregroundStyle(OutpacePalette.teal)
+            ForEach(receipt.files.filter{$0.id != receipt.printFile?.id}) { file in
+                HStack(spacing:9) {
+                    MiniCanvas(model:nil,keys:[],symbol:file.ext == "zip" ? "archivebox" : "doc",
+                               format:file.ext).frame(width:48,height:48)
+                    VStack(alignment:.leading,spacing:3) {
+                        Text(file.filename).font(.callout.weight(.medium))
+                            .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
+                        Text(ByteCountFormatter.string(fromByteCount:Int64(file.bytes),countStyle:.file))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }.frame(maxWidth:.infinity,alignment:.leading)
+                    if file.ext != "zip" {
+                        Button {use(file,action:.openWith)} label:{Image(systemName:"arrow.up.right.square")}
+                            .help("Open with…").accessibilityLabel("Open " + file.filename + " with…")
+                    }
+                    Button("Save…") {use(file,action:.save)}
+                        .accessibilityLabel("Save " + file.filename)
+                }.disabled(checking).controlSize(.small)
+            }
+            if let first=receipt.files.first {
+                Button("Show in Finder",systemImage:"folder") {use(first,action:.show)}
+                    .controlSize(.small).disabled(checking)
             }
             Text(receipt.warning).font(.caption).foregroundStyle(receipt.plate == nil ? Color.secondary : Color.orange).fixedSize(horizontal:false,vertical:true)
             if let saved { Button("Show " + saved.lastPathComponent) { NSWorkspace.shared.activateFileViewerSelecting([saved]) }.buttonStyle(.link) }

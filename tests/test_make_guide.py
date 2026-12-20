@@ -119,13 +119,20 @@ def test_step_occurrences_and_profile_scope(guide, monkeypatch):
             call("save_make_guide", data | {"steps": [first | {"occurrences": ids}, last]})
     with pytest.raises(Exception, match="Missing assembly occurrences"):
         call("save_make_guide", data | {"steps": [first]})
-    data["steps"] = [first, last]
+    for added in (["right", "right"], ["left"], ["missing"]):
+        with pytest.raises(Exception, match="unique additions"):
+            call("save_make_guide", data | {"steps": [first, last | {"add_occurrences": added}]})
+    with pytest.raises(Exception, match="when printing"):
+        call("save_make_guide", data | {"steps": [first | {"add_occurrences": ["base"]}, last]})
+    data["steps"] = [first | {"add_occurrences": []}, last | {"add_occurrences": ["right"]}]
     profile["nozzle_mm"] = 0.4
     call("save_make_guide", data)
     publish(ctx, path)
     snapshot = make_guide_read(target)
     assert snapshot["guide"]["steps"][0]["occurrences"] == ["base", "left"]
     assert snapshot["guide"]["steps"][1]["occurrences"] == ["base", "right"]
+    assert snapshot["guide"]["steps"][0]["add_occurrences"] == []
+    assert snapshot["guide"]["steps"][1]["add_occurrences"] == ["right"]
     old_id = snapshot["guide_id"]
     profile["infill"] = "20%"
     snapshot = make_guide_read(target)

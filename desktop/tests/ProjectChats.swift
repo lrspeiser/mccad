@@ -530,6 +530,33 @@ enum ProjectChatsCheck {
         precondition(spread["plate"] == .zero && spread["cover"]!.y>0)
         precondition(GuideLayout.offsets(layers,separated:false).values.allSatisfy{$0 == .zero})
         precondition(GuideLayout.offsets(["plate":thin],separated:true)["plate"] == .zero)
+        let seat=Bounds(lo:[0,0,0],hi:[0.12,0.01,0.02])
+        let fastener=Bounds(lo:[0.01,-0.003,0.01],hi:[0.014,0.013,0.014])
+        let nut=Bounds(lo:[0.009,-0.003,0.009],hi:[0.015,0.001,0.015])
+        let support=["handle":seat,"bolt":fastener,"nut":nut,"loose":nut.translated([1,0,0])]
+        let changes=GuideLayout.changes(support,added:["bolt","nut","loose"])
+        precondition(changes.count==2 && changes["loose"]==nil && changes["handle"]==nil)
+        let bolt=changes["bolt"]!, rear=changes["nut"]!
+        precondition(fastener.lo.y+bolt.offset.y>seat.hi.y && nut.hi.y+rear.offset.y<seat.lo.y)
+        precondition(bolt.offset.x==0 && bolt.offset.z==0 && bolt.rim.y==seat.hi.y)
+        precondition(rear.edge.y<rear.rim.y && rear.rim.y==0)
+        let booklet="""
+        {"run":"part","revision":"test","status":"preview","stale":false,
+        "items":[{"id":"part:rail","item":"Rail","quantity":2,"method":"make","occurrences":["a","b"]},
+        {"id":"part:base","item":"Base","quantity":1,"method":"stock","occurrences":["seat"]}],
+        "guide":{"purpose":"Sample","instructions":[],"supplies":[],"limits":[],"steps":[
+        {"title":"First","action":"Set","check":"Flat","items":["part:base","part:rail"],"occurrences":["seat","a"]},
+        {"title":"Second","action":"Add","check":"Flush","items":["part:base","part:rail"],"occurrences":["seat","b","a"]},
+        {"title":"Other","action":"Inspect","check":"Ready","items":["part:rail"],"occurrences":["a"]},
+        {"title":"Reset","action":"Inspect","check":"Ready","items":["part:base"],"occurrences":["seat"]}
+        ]}}
+        """
+        let book=try JSONDecoder().decode(BuildGuideReport.self,from:Data(booklet.utf8))
+        precondition(book.illustration(-1)==nil && book.illustration(4)==nil)
+        precondition(book.illustration(0)?.added == [] && book.illustration(0)?.items.first?.quantity==1)
+        precondition(book.illustration(1)?.added == ["b"] && book.illustration(1)?.items.first?.quantity==2)
+        precondition(book.illustration(2)?.added == [] && book.illustration(3)?.added == [])
+        print("Verified per-copy changes, paired alignment and unrelated parts in the assembly guide.")
         print("Verified decision matching, stale and unrelated choices, version pins and assembly spacing.")
     }
 }

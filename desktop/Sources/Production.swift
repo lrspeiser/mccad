@@ -378,17 +378,7 @@ private struct ProcessSection: View {
 struct PartThumbnail: View {
     let model: ReviewScene?
     let key: String
-    @State private var image: NSImage?
     var body: some View {
-        Group {
-            if let image { Image(nsImage:image).resizable().scaledToFit() }
-            else { Image(systemName:"cube").foregroundStyle(.secondary) }
-        }.frame(width:104,height:96)
-            .background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:8))
-            .id(key)
-            .task(id:model.map(ObjectIdentifier.init)) {
-                await Task.yield()
-                if !Task.isCancelled { image = model?.partImage(key) }
-            }
+        MiniCanvas(model:model,keys:[key],accent:[key]).frame(width:104,height:96)
     }
 }

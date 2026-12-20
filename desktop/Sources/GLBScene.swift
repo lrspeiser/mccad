@@ -35,6 +35,10 @@ struct CADWireframe: Decodable {
 
 final class ReviewScene {
     weak var drawingView: SCNView?
+    private lazy var miniatures = MiniCanvasImages()
+    func miniature(_ keys:Set<String>, accent:Set<String>, wide:Bool) -> NSImage? {
+        miniatures.image(keys,accent:accent,wide:wide,in:self)
+    }
     let scene = SCNScene()
     let camera = SCNNode()
     private let aim = SCNNode()
@@ -332,26 +336,69 @@ final class ReviewScene {
     }
 
     /// A second scene, sharing only immutable mesh data. Never feeds back into placement, picks or export.
-    init?(guide source: ReviewScene, parts: Set<String>, separated: Bool) {
+    init?(guide source: ReviewScene, parts: Set<String>, separated: Bool, accent: Set<String> = []) {
         let keys = parts.sorted()
         guard !keys.isEmpty, keys.allSatisfy({source.indexed[$0] != nil}) else {return nil}
         var frames = [String:Bounds]()
         for key in keys { frames[key] = source.bounds[key] }
-        let presentation = GuideLayout.offsets(frames,separated:separated)
+        let additions=separated ? GuideLayout.changes(frames,added:accent) : [:]
+        let presentation = GuideLayout.offsets(frames,separated:separated && accent.isEmpty)
         for key in keys {
             guard let original=source.indexed[key], let geom=original.geometry,
-                  let frame=frames[key], let offset=presentation[key] else {return nil}
-            let node = SCNNode(geometry:geom)
+                  let frame=frames[key], let offset=additions[key]?.offset ?? presentation[key] else {return nil}
+            guard let mesh=geom.copy() as? SCNGeometry else {return nil}
+            mesh.shaderModifiers=nil
+            let material=SCNMaterial()
+            material.isDoubleSided=true
+            material.lightingModel = .blinn
+            // The guide always uses its own ink, independent of CAD selections and section planes.
+            let colors: [NSColor] = [
+                NSColor(srgbRed:0.72,green:0.80,blue:0.84,alpha:1),
+                NSColor(srgbRed:0.46,green:0.58,blue:0.68,alpha:1),
+                NSColor(srgbRed:0.87,green:0.88,blue:0.84,alpha:1)]
+            material.diffuse.contents = accent.contains(key) ?
+                NSColor(srgbRed:0.13,green:0.89,blue:0.74,alpha:1) : colors[indexed.count % colors.count]
+            material.specular.contents=NSColor(white:0.24,alpha:1)
+            mesh.materials=[material]
+            let node = SCNNode(geometry:mesh)
             node.name = key
             node.simdTransform = original.simdWorldTransform
-            node.simdPosition += offset
+            // Ignore transient drag offsets in the editable view.
+            node.simdPosition = (source.homes[key] ?? original.simdWorldPosition) + offset
             scene.rootNode.addChildNode(node)
             indexed[key]=node
             homes[key]=node.simdWorldPosition
             bounds[key]=frame.translated(offset)
             for p in frame.corners {total.include(p+offset)}
         }
-        scene.background.contents = source.scene.background.contents
+        scene.background.contents = NSColor(srgbRed:0.09,green:0.145,blue:0.17,alpha:1)
+        for mark in additions.values {
+            alignmentArrow(from:mark.edge,to:mark.rim)
+        }
+        if separated && accent.isEmpty && keys.count <= 64 {
+            var points=[SCNVector3]()
+            for key in keys {
+                guard let offset=presentation[key], let box=frames[key], simd_length_squared(offset)>0 else {continue}
+                let home=(box.hi+box.lo)/2
+                for i in 0..<12 {
+                    for u:Float in [0,0.6] {
+                        let p=home+offset*((Float(i)+u)/12)
+                        points.append(SCNVector3(p.x,p.y,p.z))
+                    }
+                }
+            }
+            if !points.isEmpty {
+                let lines=SCNGeometry(sources:[SCNGeometrySource(vertices:points)],
+                    elements:[SCNGeometryElement(indices:points.indices.map{Int32($0)},primitiveType:.line)])
+                let finish=SCNMaterial()
+                finish.lightingModel = .constant
+                finish.diffuse.contents=NSColor(srgbRed:0.5,green:0.99,blue:0.9,alpha:1)
+                lines.materials=[finish]
+                let guide=SCNNode(geometry:lines)
+                guide.categoryBitMask=2
+                scene.rootNode.addChildNode(guide)
+            }
+        }
         for light in source.scene.rootNode.childNodes where light.light != nil {
             scene.rootNode.addChildNode(light.clone())
         }
@@ -361,6 +408,28 @@ final class ReviewScene {
         scene.rootNode.addChildNode(aim)
         resetCamera(projection:.parallel)
         camera.camera?.orthographicScale = Double(max(simd_length(sizeMetres),0.001))*0.61
+    }
+
+    /// The arrow spans the added gap only. Both ends are derived from the
+    /// guide scene, with no movement or selectable geometry in the source.
+    private func alignmentArrow(from:SIMD3<Float>,to:SIMD3<Float>) {
+        let length=simd_distance(to,from)
+        guard length>0.000001 else {return}
+        let orientation=simd_quatf(from:SIMD3<Float>(0,1,0),to:simd_normalize(to-from))
+        let ink=SCNMaterial()
+        ink.lightingModel = .constant
+        ink.diffuse.contents=NSColor(srgbRed:1,green:0.78,blue:0.30,alpha:1)
+        func segment(_ shape:SCNGeometry,_ position:Float) {
+            shape.materials=[ink]
+            let node=SCNNode(geometry:shape)
+            node.simdOrientation=orientation
+            node.simdPosition=from+(to-from)*position
+            node.categoryBitMask=2
+            scene.rootNode.addChildNode(node)
+        }
+        let span=CGFloat(length)
+        segment(SCNCylinder(radius:span*0.036,height:span*0.61),0.365)
+        segment(SCNCone(topRadius:0,bottomRadius:span*0.12,height:span*0.29),0.81)
     }
 
     func setDisplay(_ display: ModelDisplay, section plane: SectionPlane?) {
@@ -416,41 +485,28 @@ final class ReviewScene {
         return hits
     }
 
-    // Use a separate node and camera so an isolated part never changes the assembly view.
-    func partImage(_ key: String) -> NSImage? {
-        guard let source = indexed[key], let box = bounds[key], let device = MTLCreateSystemDefaultDevice() else { return nil }
-        let renderer = SCNRenderer(device:device,options:nil)
-        let isolated = SCNScene()
-        // Isolate the material too. A muted, selected or sectioned body must remain
-        // legible in the small image without touching its appearance on the canvas.
-        guard let geometry = source.geometry?.copy() as? SCNGeometry else { return nil }
-        let finish = SCNMaterial()
-        finish.lightingModel = .blinn
-        finish.diffuse.contents = NSColor(srgbRed:0.52,green:0.83,blue:0.79,alpha:1)
-        finish.specular.contents = NSColor(white:0.35,alpha:1)
-        finish.isDoubleSided = true
-        geometry.materials = [finish]
-        geometry.shaderModifiers = nil
-        let node = SCNNode(geometry:geometry)
-        node.simdTransform = source.simdWorldTransform
-        node.isHidden = false
-        isolated.rootNode.addChildNode(node)
-        let center = (box.lo + box.hi) / 2
-        let span = max(simd_length(box.hi - box.lo), 0.00001)
-        let lens = SCNNode()
-        lens.camera = SCNCamera()
-        lens.camera?.usesOrthographicProjection = true
-        lens.camera?.orthographicScale = Double(span) * 0.54
-        lens.camera?.zNear = Double(span) * 0.01
-        lens.camera?.zFar = Double(span) * 10
-        lens.simdPosition = center + simd_normalize(CameraPreset.isometric.direction) * (span * 2)
-        lens.simdLook(at:center)
-        isolated.rootNode.addChildNode(lens)
-        isolated.background.contents = NSColor(srgbRed:0.092,green:0.136,blue:0.17,alpha:1)
-        renderer.scene = isolated
-        renderer.autoenablesDefaultLighting = true
-        renderer.pointOfView = lens
-        return renderer.snapshot(atTime:0,with:CGSize(width:240,height:240),antialiasingMode:.multisampling2X)
+    /// Fit the projected bounds instead of the longest diagonal. Long tools
+    /// can use the width of the page without clipping in narrow thumbnails.
+    func frameIllustration(focus:Set<String>,aspect:Float) {
+        let boxes = focus.compactMap {bounds[$0]}
+        let targets = boxes.isEmpty ? Array(bounds.values) : boxes
+        let forward=simd_normalize(CameraPreset.isometric.direction)
+        let right=simd_normalize(simd_cross(SIMD3<Float>(0,1,0),forward))
+        let up=simd_cross(forward,right)
+        var frame=Bounds()
+        for box in targets {
+            for p in box.corners {frame.include(SIMD3(simd_dot(p,right),simd_dot(p,up),simd_dot(p,forward)))}
+        }
+        let half=(frame.hi-frame.lo)*0.5
+        let middle=(frame.hi+frame.lo)*0.5
+        let center=right*middle.x+up*middle.y+forward*middle.z
+        let radius=max(simd_length(sizeMetres),0.001)
+        aim.simdPosition=center
+        camera.simdPosition=center+forward*(2*radius)
+        camera.simdLook(at:center)
+        camera.camera?.zNear=Double(radius)*0.001
+        camera.camera?.zFar=Double(radius)*6
+        camera.camera?.orthographicScale=Double(max(half.y,half.x/max(aspect,0.1),0.00001))*(boxes.isEmpty ? 1.18 : 1.24)
     }
 
     func swatch(_ key: String) -> NSColor? {

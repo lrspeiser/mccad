@@ -231,10 +231,9 @@ struct ReviewWindow: View {
     @StateObject private var timeline = ProjectTimelineState()
     @State private var reviewingHistory = false
     @State private var assemblyStep: GuideStepView?
-    private var visibleAssemblyStep: GuideStepView? {
-        guard (workspace.panel == .make || workspace.panel == .assembly), workspace.guideOpen, !workspace.details, !workspace.drawingMode,
-              state.comparison == nil, state.active?.id == assemblyStep?.run else { return nil }
-        return assemblyStep
+    private var showsAssemblyBook: Bool {
+        workspace.panel == .assembly && workspace.guideOpen && !workspace.details && !workspace.drawingMode
+            && state.comparison == nil && !showInspector && guideItem != nil
     }
     @State private var historyBuild: UUID?
     @State private var historyError: String?
@@ -253,7 +252,6 @@ struct ReviewWindow: View {
     @State private var returningFile: ManufacturingReceipt?
     @State private var returnID = UUID()
     @State private var guideVisit = UUID()
-    @State private var explodedSteps = false
     private var chatWorkspace: Bool {
         workspace.page == .design && standaloneResult == nil && !chat.noSelection && !purging
     }
@@ -352,7 +350,6 @@ struct ReviewWindow: View {
                 if workspace.page == .design {
                     partCardOpen = panel != .make && panel != .assembly && !workspace.details
                     if panel != .make { chosenPlan = nil; materialFocus = 0; returningFile = nil }
-                    if panel != .assembly { explodedSteps = false }
                     itemTab = panel == .parts ? .cost : .overview
                     showSituation = panel == .environment
                     if panel != .design { showInspector = false }
@@ -808,12 +805,16 @@ struct ReviewWindow: View {
                     VStack(spacing:0) {
                         canvasBar
                         Divider()
-                        VSplitView {
-                            viewportRegion().frame(minHeight:240,idealHeight:520,maxHeight:.infinity)
-                                .overlay { if workspace.page == .design { drawingCanvas } }
-                            lowerPane
+                        if showsAssemblyBook {
+                            guideContent
+                        } else {
+                            VSplitView {
+                                viewportRegion().frame(minHeight:240,idealHeight:520,maxHeight:.infinity)
+                                    .overlay { if workspace.page == .design { drawingCanvas } }
+                                lowerPane
+                            }
+                            if showsModelTools && (state.part == nil || !partCardOpen) { selectionStrip }
                         }
-                        if showsModelTools && (state.part == nil || !partCardOpen) { selectionStrip }
                     }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
                 }
             }
@@ -1520,6 +1521,7 @@ struct ReviewWindow: View {
     }
 
     private var canvasLabel:String {
+        if showsAssemblyBook {return "Assembly"}
         if workspace.page == .design {
             if workspace.panel == .environment { return "Environment" }
             if workspace.panel == .simulate && !motionOptions.isEmpty { return "Simulate" }
@@ -1668,8 +1670,8 @@ struct ReviewWindow: View {
                 workspace.navigate(topic,details:!workspace.details)
             }.accessibilityIdentifier("thread-tools")
             if (topic == .make || topic == .assembly) && guideItem != nil {
-                Button(workspace.guideOpen && !workspace.details ? "Show CAD" : (topic == .make ? "Show Make" : "Build guide"),systemImage:"hammer") {
-                    if workspace.details { workspace.navigate(topic); workspace.guideOpen = true }
+                Button(workspace.guideOpen && !workspace.details && !showInspector ? "Show CAD" : (topic == .make ? "Show Make" : "Build guide"),systemImage:"hammer") {
+                    if workspace.details || showInspector { showInspector=false; workspace.navigate(topic); workspace.guideOpen = true }
                     else { workspace.guideOpen.toggle(); partCardOpen = false }
                 }.accessibilityIdentifier("chat-make")
             }
@@ -1759,16 +1761,11 @@ struct ReviewWindow: View {
                 .frame(minHeight:158,idealHeight:itemTab == .cost ? 315 : 212,maxHeight:itemTab == .overview ? 240 : 380)
         } else if chatWorkspace, workspace.details, let topic = workspace.panel, topic != .files {
             panelRegion(topic).frame(minHeight:175,idealHeight:290)
-        } else if (workspace.panel == .make || workspace.panel == .assembly), workspace.guideOpen, guideItem != nil {
-            ScrollViewReader { reader in
-                ScrollView { guideContent.id("guide").padding(10) }
-                    .onPreferenceChange(GuideFocus.self) { _ in reader.scrollTo("guide",anchor:.top) }
-            }.frame(minHeight:200,idealHeight:330,maxHeight:372)
         }
     }
 
     private var showsModelTools: Bool {
-        guard state.model != nil, !workspace.drawingMode, visibleAssemblyStep == nil, !(workspace.panel == .parts && parts.showBed) else { return false }
+        guard state.model != nil, !workspace.drawingMode, !showsAssemblyBook, !(workspace.panel == .parts && parts.showBed) else { return false }
         if workspace.panel == .simulate && !motionOptions.isEmpty { return false }
         if workspace.panel == .options { return visibleStudy != nil && blockView != nil }
         return workspace.panel != .environment
@@ -2081,7 +2078,7 @@ struct ReviewWindow: View {
 
     @ViewBuilder private var guideContent: some View {
         if let item = guideItem {
-            BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
+            BuildGuidePane(model:state.model,project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
                 version:workflow.document.version,busy:chat.running,blocked:guideBlock,selection:state.part,
                 saveExport:chat.exportRecorder(from:"assembly"),adapt:{ prompt in
                     guard guideBlock == nil, state.active?.id == item.id else { return }
@@ -2492,10 +2489,7 @@ struct ReviewWindow: View {
     }
 
     @ViewBuilder private var viewport: some View {
-        if let assembly=visibleAssemblyStep, let model=state.model {
-            GuideCanvas(model:model, step:assembly, separate:$explodedSteps)
-                .id(assembly.run + "/" + String(assembly.index))
-        } else if workspace.panel == .simulate, !motionOptions.isEmpty {
+        if workspace.panel == .simulate, !motionOptions.isEmpty {
             MotionPlayer(concepts:motionOptions)
                 .id(chat.history.project + "/" + chat.history.key.branch + "/" + String(workflow.document.review_version ?? 0))
         } else if workspace.panel == .parts, let plan = parts.plan, !plan.parts.isEmpty, plan.run == pricingRun,

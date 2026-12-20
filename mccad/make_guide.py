@@ -36,6 +36,7 @@ class Step(Strict):
     title: Line
     items: Keys
     occurrences: list[Line] | None = Field(default=None, max_length=4096)
+    add_occurrences: list[Line] | None = Field(default=None, max_length=4096)
     print_step: bool = False
     action: Line
     check: Line
@@ -185,6 +186,12 @@ def validate(guide, items):
                 raise ValueError(
                     f"Include at least one occurrence of each listed part in {step.title}"
                 )
+        if step.add_occurrences is not None:
+            additions = set(step.add_occurrences)
+            if len(additions) != len(step.add_occurrences) or additions - selection:
+                raise ValueError(f"Use unique additions from this step's occurrences in {step.title}")
+            if additions and step.print_step:
+                raise ValueError("Use an empty add_occurrences list when printing")
         shown.update(selection)
         used.update(step.items)
     if missing := assembly - used:
@@ -233,7 +240,7 @@ def register(server, context, path):
 
     @server.tool()
     def save_make_guide(guide: Guide) -> dict[str, object]:
-        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access, include every non-reference ID and an observable check per step. For each step give exact occurrences from read_make_parts for the parts used in that step, including the specific copies of repeated hardware. Separate repeated operations on different sides. Set print_step=true for each 3D printing step. Use machine-independent part files. Do not require a printer or invent presets. Describe needed orientation and fit checks. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
+        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access and cover every non-reference ID. One illustrated page per operation. Use a brief verb-led title, a concrete action with an orientation landmark and destination, and a visible or tactile check. Distinguish temporary fit tests from final placement. Use only relevant context and hardware in each illustration. For each step give exact occurrences from read_make_parts for the parts used in that step, including the specific copies of repeated hardware. Set add_occurrences to only the copies being fitted now, excluding supports and hardware already in position. Use [] when inspecting, preparing, printing, tightening or testing. Separate repeated operations on different sides. Set print_step=true for each 3D printing step. Use machine-independent part files. Do not require a printer or invent presets. Describe needed orientation and fit checks. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
         if not (path / "make-pin.json").is_file():
             raise ValueError("Read the current parts first")
         data = snapshot(request)
