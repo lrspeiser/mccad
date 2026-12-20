@@ -7,13 +7,15 @@
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/Feature"
-      }
+      },
+      "maxProperties": 2048
     },
     "frames": {
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/Frame"
-      }
+      },
+      "maxProperties": 128
     },
     "mates": {
       "type": "object",
@@ -25,13 +27,15 @@
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/Occurrence"
-      }
+      },
+      "maxProperties": 1024
     },
     "parts": {
       "type": "object",
       "additionalProperties": {
         "$ref": "#/$defs/Part"
-      }
+      },
+      "maxProperties": 256
     },
     "unit": {
       "$ref": "#/$defs/Unit"
@@ -1340,6 +1344,16 @@
         "part": {
           "type": "string"
         },
+        "role": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Role"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "rotation": {
           "type": "array",
           "items": {
@@ -1551,6 +1565,16 @@
       "required": [
         "count",
         "pitch"
+      ]
+    },
+    "Role": {
+      "type": "string",
+      "enum": [
+        "product",
+        "payload",
+        "tooling",
+        "surroundings",
+        "keep_out"
       ]
     },
     "Segment": {

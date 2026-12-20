@@ -89,6 +89,7 @@ four_bar_solve Linkage solution
 four_bar_travel Linkage travel
 motion_case_plan Motion setup
 motion_run Motion results
+preview_sweep Motion check
 simulation_export Simulation export
 thermal_case_plan Thermal setup
 thermal_result Thermal results
@@ -311,6 +312,14 @@ def receipts(tool, value, *, destination=None, title=None):
         if not fields:
             continue
         lead = fields[0]
+        if tool == "feature_plan" and item.get("status") == "invalid":
+            reasons = [
+                r["value"]
+                for r in fields
+                if r["label"].startswith("Issues · ") or r["label"] == "Diagnostic"
+            ]
+            if reasons:
+                lead = {"label": "Repair before building", "value": " · ".join(reasons[:3])}
         summary = (
             lead["value"] if lead["label"] == "Summary" else lead["label"] + " · " + lead["value"]
         )

@@ -80,6 +80,9 @@ struct CADIteration: Codable, Identifiable {
     let highlights: [String]
     let brief_checks: CADChatOption.BriefReview?
     let exact_wireframe: Bool
+    var issues: [EngineeringReview.Issue]? = nil
+    var repaired_pairs: [EngineeringReview.Issue]? = nil
+    var removed_occurrences: [String]? = nil
 
     var text: String {
         let solidLabel = solids == 1 ? "solid" : "solids"
@@ -90,6 +93,13 @@ struct CADIteration: Codable, Identifiable {
         if phase == "fit" || interference_count > 0 {
             result.append(interference_count == 0 ? "No solid overlaps measured"
                           : "\(interference_count) solid overlap(s)")
+        }
+        let pairs = (issues ?? []) + (repaired_pairs ?? [])
+        result += pairs.prefix(3).map { $0.summary() }
+        if pairs.count > 3 { result.append("More pairs in Engineering checks") }
+        if let removed = removed_occurrences, !removed.isEmpty {
+            result.append("Review removed parts · " + removed.prefix(3).joined(separator:", ") +
+                          (removed.count > 3 ? " (+\(removed.count - 3))" : ""))
         }
         if let check = brief_checks?.checks.first(where: { $0.status == "failed" }) {
             result.append(check.label + " · " + check.detail)

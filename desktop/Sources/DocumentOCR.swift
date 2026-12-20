@@ -3,10 +3,11 @@ import CoreGraphics
 import Vision
 
 enum DocumentOCR {
+    static let maxReferenceBytes = 64 * 1024 * 1024
     // OCR runs out of process, offline. Only rasterize pages which need recognition.
     static func read(_ numbers: [String]) throws {
         let data = FileHandle.standardInput.readDataToEndOfFile()
-        guard data.count <= 8 * 1024 * 1024, numbers.count <= 600,
+        guard data.count <= maxReferenceBytes, numbers.count <= 600,
               let provider = CGDataProvider(data: data as CFData),
               let document = CGPDFDocument(provider) else { throw CocoaError(.fileReadCorruptFile) }
         var rows = [[String:Any]]()

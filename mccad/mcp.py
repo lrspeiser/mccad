@@ -73,6 +73,7 @@ from .design_workflow import (
     workflow_activity,
     workflow_analyze,
     workflow_attach,
+    workflow_attach_registered,
     workflow_attachment_read,
     workflow_attachment_remove,
     workflow_decision,
@@ -251,6 +252,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
 else:
     server = FastMCP("mccad")
 server.tool()(workflow_pdf_search)
+server.tool()(workflow_attach_registered)
 server.tool()(drawing_inspect)
 server.tool()(drawing_preview)
 server.tool()(drawing_step)
@@ -1164,8 +1166,12 @@ server.tool()(project_share)
 if os.getenv("MCCAD_DESKTOP") == "1":
     from .chat_iterations import project_chat_preview
     from .desktop_bridge import desktop_context, desktop_present, viewer_measure_selection
+    from .review_export import project_chat_artifact, project_chat_motion, project_review_export
 
     server.tool()(project_chat_preview)
+    server.tool()(project_chat_artifact)
+    server.tool()(project_chat_motion)
+    server.tool()(project_review_export)
     server.tool()(desktop_context)
     server.tool()(desktop_present)
     server.tool()(viewer_measure_selection)

@@ -38,6 +38,8 @@ class Activity:
     def __init__(self):
         self.steps = []
         self.pending = {}
+        self.failed = {}
+        self.awaiting_receipt = {}
         self.count = 0
         self.snapshot = {}
         self.dirty = False
@@ -106,13 +108,27 @@ class Activity:
                 state = "done" if row.get("outcome") == "completed" else "failed"
                 if not self.pending.get(key):
                     return
-                self.pending[key].pop(0).update(state=state, finished=now)
+                step = self.pending[key].pop(0)
+                step.update(state=state, finished=now)
+                if state == "failed" and row.get("reason"):
+                    step["reason"] = row["reason"]
+                    step["label"] += " · " + row["reason"]
+                    self.failed[tool] = step
+                elif state == "done" and tool in self.failed:
+                    step["retry_of"] = self.failed[tool]["id"]
+                    self.awaiting_receipt[key] = (self.failed.pop(tool), step)
                 if not self.pending[key]:
                     del self.pending[key]
             self.snapshot["phase"] = next(
                 (s["label"] for s in reversed(self.steps) if s["state"] == "running"),
                 "Waiting for response",
             )
+        elif event == "result_published":
+            pair = self.awaiting_receipt.pop((row.get("tool"), row.get("call_id")), None)
+            if pair:
+                before, after = pair
+                before["recovered_by"] = after["id"]
+                before["label"] += " · published on retry"
         elif event == "status":
             text = row.get("text", "")
             if text in PHASES:
@@ -146,7 +162,7 @@ class Activity:
         self.count += 1
         item = {"id": self.count, "label": label, "state": state, "started": now}
         self.steps.append(item)
-        if len(self.steps) > 64:
+        if len(self.steps) > 256:
             self.steps.pop(0)
         return item
 

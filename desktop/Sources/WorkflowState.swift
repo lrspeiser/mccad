@@ -177,6 +177,9 @@ enum DesktopWorkflowCommand {
 final class WorkflowState: ObservableObject {
     @Published private(set) var document = WorkflowDocument()
     @Published private(set) var busy = false
+    @Published private(set) var uploadProgress: Double?
+    private var uploadTask:Task<Void,Never>?
+    func cancelReference() { uploadTask?.cancel() }
     @Published var pictureDraft: PictureDraft?
     @Published var error: String?
 
@@ -231,15 +234,29 @@ final class WorkflowState: ObservableObject {
         guard !busy, let key else { return }
         busy = true
         error = nil
-        Task {
-            defer { busy = false }
+        uploadTask = Task {
+            defer { busy = false; uploadProgress = nil; uploadTask = nil }
             do {
-                _ = try await DesktopWorkflowCommand.run(
-                    ["action": "attach", "project": key.project, "branch": key.branch,
-                     "filename": url.lastPathComponent],
-                    file: url, temporary: temporary
-                )
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                if !temporary, let size = try url.resourceValues(forKeys:[.fileSizeKey]).fileSize, size > 8*1024*1024 {
+                    guard size <= DocumentOCR.maxReferenceBytes else { throw ReviewError.invalid("Choose a reference up to 64 MiB.") }
+                    uploadProgress = 0
+                    let bytes = try await Task.detached { try Data(contentsOf:url) }.value
+                    try Task.checkCancellation()
+                    _ = try await GoalMCP().attachReference(project:key.project,branch:key.branch,name:url.lastPathComponent,bytes:bytes) { [weak self] progress in
+                        Task { @MainActor [weak self] in if self?.busy == true { self?.uploadProgress = progress } }
+                    }
+                } else {
+                    _ = try await DesktopWorkflowCommand.run(
+                        ["action": "attach", "project": key.project, "branch": key.branch,
+                         "filename": url.lastPathComponent],
+                        file: url, temporary: temporary
+                    )
+                }
                 if self.key == key { refresh() }
+            } catch is CancellationError {
+                if self.key == key { self.error = "Upload paused. Choose the same file to resume." }
             } catch {
                 if self.key == key { self.error = error.localizedDescription }
             }

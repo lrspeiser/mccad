@@ -84,7 +84,7 @@ enum ProjectChatsCheck {
          "material":"Copper","route":"buy","print_use":"avoid","check":"Verify rating"}]}
         """
         let report = try JSONDecoder().decode(BuildGuideReport.self,from:Data(review.utf8))
-        precondition(report.routesSummary.map(\.title) == ["Print 2","Buy 1"])
+        precondition(report.routesSummary.map(\.title) == ["Print · 1 type / 2 pieces","Buy · 1 type / 1 piece"])
         precondition(report.priority?.item == "Contact")
         precondition(report.modeled.filter(report.offBed).flatMap(\.occurrences) == ["b"])
     }
@@ -182,6 +182,16 @@ enum ProjectChatsCheck {
         }
         let prototype = try version("f",["label":"Local prototype"])
         let fit = try version("a",["iteration_phase":"fit"])
+        let oldStep: JSONObject = ["id":"fit","label":"Lift","phase":"fit","solids":4,"interference_count":1,
+                                   "changes":[],"highlights":[],"exact_wireframe":false]
+        let oldCard = try JSONDecoder().decode(CADIteration.self,from:JSONSerialization.data(withJSONObject:oldStep))
+        precondition(oldCard.issues == nil)
+        var newStep = oldStep
+        newStep["issues"] = [["occurrences":["motor","bracket"],"volume_mm3":3,"previous_mm3":7]]
+        newStep["repaired_pairs"] = [["occurrences":["axle","plate"],"previous_mm3":5,"status":"absent"]]
+        let card = try JSONDecoder().decode(CADIteration.self,from:JSONSerialization.data(withJSONObject:newStep))
+        precondition(card.text.contains("motor × bracket · 7 mm³ → 3 mm³"))
+        precondition(card.text.contains("axle × plate · 5 mm³ → part removed · recheck"))
         let unrelated = try version("c",["project":"another"])
         let alternate = try version("d",["branch":"other"])
         let versions = ChatWorkspace.versions([prototype,fit,unrelated,alternate,preview],key:legacy.key)

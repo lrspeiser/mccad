@@ -9,13 +9,21 @@ import sys
 from uuid import UUID
 
 from . import design_research, design_team
-from .chat_agent import LABELS, REVIEW_VIEWS, SUBSYSTEM_GUIDANCE, THREAD_GUIDANCE, report_tool
+from .chat_agent import (
+    CHECKPOINT_GUIDANCE,
+    LABELS,
+    REVIEW_VIEWS,
+    SUBSYSTEM_GUIDANCE,
+    THREAD_GUIDANCE,
+    report_tool,
+)
 from .chat_routing import routing_hint
 from .chat_tools import turn_path
 from .model_usage import TurnUsage
 from .packages import save
 
 AGENT_TOOLS = {
+    "preview_sweep": "Checking the saved assembly throughout its motion",
     **design_team.TOOLS,
     "share_design_finding": "Showing a research finding",
     "show_interactive_view": "Drawing an interactive illustration",
@@ -48,7 +56,7 @@ and how that changes the design. Skip routine reads, retries and recaps of visib
 Explain any unresolved failure that affects the user.
 When the current goal_task is make OR someone asks for assembly instructions or a build
 guide for visible CAD, call read_make_parts and save_make_guide to stage a complete
-draft for the exact visible design. Specify each step’s exact occurrence IDs. Use placement
+draft for the exact visible design. Read sizing first. Above 40 pieces, use compact section operations with sizing batch IDs or install occurrence IDs. Group related repeated operations by subsystem under 100 pages total. Save the first subsystem with more=true immediately so users can inspect it. Include complete sourcing instructions in that first section. Continue with append=true and finish with more=false. Specify each step’s exact occurrence IDs. Use placement
 and part names to pair hardware with its own subassembly. Split repeated operations by side.
 Each step is an illustrated page. Write a short verb-led title and one clear action.
 Identify the starting face or landmark, the part and its destination. Give a visible
@@ -123,8 +131,9 @@ based on the user's requirements. Use external checks for unverified physical ou
 For an assembly, make separate parts. Show iteration_preview checkpoints for wireframe,
 placement, and fit as appropriate. Fix conflicts when possible and finish with change_preview
 for an editable preview. Use a short metadata title. Link to a concept only when it matches.
-Only tool receipts establish CAD, checks and readiness. Be candid about limitations.
+Before claiming motion on moving assemblies use preview_sweep on the saved checkpoint and report its witness, if any. Only tool receipts establish CAD, checks and readiness. Be candid about limitations.
 """
+    + CHECKPOINT_GUIDANCE
     + REVIEW_VIEWS
     + THREAD_GUIDANCE
     + SUBSYSTEM_GUIDANCE
@@ -212,7 +221,29 @@ def item_event(method, item, emit):
         or (isinstance(result, dict) and result.get("isError"))
         or (kind == "commandExecution" and item.get("exitCode") not in (None, 0))
     )
-    emit("tool_finish", **key, outcome="failed" if failed else "completed")
+    fields = {}
+    if failed:
+        message = str(item.get("error") or result)[:3500].lower()
+        fields["reason"] = next(
+            (
+                label
+                for term, label in (
+                    ("rotation", "Use an axis and angle for this rotation"),
+                    ("frame", "Check missing or unused assembly frames"),
+                    ("timeout", "The tool reached its time budget"),
+                    ("steps", "Check step count and exact part IDs"),
+                    ("missing", "A required input was missing"),
+                    ("validation", "The submitted fields did not match the tool"),
+                    ("sketch", "Check the sketch coordinates"),
+                    ("image", "The source image could not be displayed"),
+                    ("limit", "The input exceeded a tool limit"),
+                    ("changed", "The design changed during this operation"),
+                )
+                if term in message
+            ),
+            "No usable result returned",
+        )
+    emit("tool_finish", **key, outcome="failed" if failed else "completed", **fields)
     if failed:
         emit("provider_error", tool=tool, text="Tool call did not complete")
     elif tool in LABELS or tool in AGENT_TOOLS:
@@ -240,6 +271,7 @@ def item_event(method, item, emit):
                 emit("manufacturing_files", receipt=value)
             elif tool == "share_design_finding":
                 emit("research_finding", card=value, key=item["id"])
+                emit("result_published", **key)
             elif tool == "show_interactive_view":
                 emit("agent_visual", title=value["title"], html=value["html"])
             else:

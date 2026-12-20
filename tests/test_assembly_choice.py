@@ -102,3 +102,12 @@ def test_disconnect_and_floating_additions_do_not_pass():
     with pytest.raises(ValueError, match="no connection"):
         check_connections(before, after)
     check_connections(before, before)
+
+
+def test_missing_joint_solution_cannot_pass_as_static(monkeypatch, tmp_path):
+    from mccad import assembly_motion_worker
+
+    save(tmp_path, "plan.json", {"model": {"mates": {"hinge": {}}}})
+    monkeypatch.setattr(assembly_motion_worker, "reopen", lambda root, plan: ({}, {}))
+    with pytest.raises(ValueError, match="Missing joint solution"):
+        assembly_motion_worker.check(tmp_path)

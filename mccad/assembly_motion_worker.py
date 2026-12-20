@@ -34,8 +34,12 @@ def descendants(joints, child):
 def check(root):
     plan = json.loads((root / "plan.json").read_text())
     parts, _ = reopen(root, plan)
-    joints = plan["kinematics"]["joints"]
     model = plan["model"]
+    if not model.get("mates") and not plan.get("kinematics"):
+        return {"count": 0, "checks": ["No joint definitions. Static fit only."], "skipped": []}
+    joints = plan.get("kinematics", {}).get("joints")
+    if not joints and model.get("mates"):
+        raise ValueError("Missing joint solution for an assembly with declared mates")
     checks = []
     skipped = []
     count = 0

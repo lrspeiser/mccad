@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import PDFKit
 
 /// The read surface is a single native selection. Buttons are siblings of the
 /// glyphs, so dragging through several messages never selects UI labels or icons.
@@ -34,6 +35,7 @@ struct TranscriptEntry: Equatable, Identifiable {
 struct ChatTranscript: NSViewRepresentable {
     let identity: String
     let entries: [TranscriptEntry]
+    var references: [WorkflowFile] = []
     let action: (String) -> Void
     var makeModel: ReviewScene?
     var expand: ((ExpandedVisual)->Void)? = nil
@@ -79,6 +81,7 @@ struct ChatTranscript: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         guard let view = scroll.documentView as? TranscriptView else { return }
+        view.references = references
         view.makeModel = makeModel
         view.openItem = action
         view.expand = expand
@@ -105,6 +108,61 @@ private final class TranscriptScroll: NSScrollView {
 }
 
 @MainActor final class TranscriptView: NSTextView {
+    var references: [WorkflowFile] = []
+    private var sourceWindow: NSWindow?
+    override func clicked(onLink link: Any, at charIndex: Int) {
+        guard let url = link as? URL, url.scheme == "outpace-pdf" else {
+            super.clicked(onLink:link, at:charIndex)
+            return
+        }
+        guard let file = references.first(where: { $0.id == url.host && $0.media_type == "application/pdf" }),
+              let index = Int(url.lastPathComponent), index > 0,
+              let pdf = PDFDocument(url:file.localFile), index <= pdf.pageCount,
+              let page = pdf.page(at:index-1) else { NSSound.beep(); return }
+        let panel = sourceWindow ?? NSWindow(contentRect:NSRect(x:0,y:0,width:750,height:800),
+            styleMask:[.titled,.resizable,.closable], backing:.buffered, defer:false)
+        panel.isReleasedWhenClosed = false
+        if sourceWindow == nil { panel.center() }
+        sourceWindow = panel
+        panel.title = "\(file.filename) · \(index) / \(pdf.pageCount)"
+        let reader = PDFView(frame:panel.contentView!.bounds)
+        panel.contentView = reader
+        reader.displayMode = .singlePage
+        reader.document = pdf
+        reader.autoScales = true
+        reader.go(to:page)
+        let query = URLComponents(url:url,resolvingAgainstBaseURL:false)?.queryItems?.first(where:{$0.name=="q"})?.value
+        var terms = query.map { [$0] } ?? []
+        // A page-only citation can still name the exact section in its visible title.
+        if terms.isEmpty, let storage = textStorage, storage.length > charIndex, charIndex >= 0 {
+            var range = NSRange()
+            if storage.attribute(.link,at:charIndex,effectiveRange:&range) != nil {
+                let title = storage.attributedSubstring(from:range).string
+                let section = title.components(separatedBy:"·")[0].trimmingCharacters(in:.whitespacesAndNewlines)
+                if section.count >= 3 && !section.lowercased().hasPrefix("page ") { terms.append(section) }
+                // For descriptive titles, find an exact identifier from the cited paragraph.
+                let text = storage.string as NSString
+                let paragraph = text.paragraphRange(for:range)
+                let excerpt = text.substring(with:NSRange(location:paragraph.location,length:range.location-paragraph.location))
+                let ids = excerpt.matches(of:#/\b[A-Z]{1,5}[-.]?[0-9]{1,6}[A-Z]?\b/#)
+                terms += ids.suffix(6).reversed().map { String($0.output) }
+            }
+        }
+        if let words = page.string as NSString? {
+            for term in terms where !term.isEmpty {
+                let literal = NSRegularExpression.escapedPattern(for:term)
+                let pos = words.range(of:"(?<![A-Za-z0-9])" + literal + "(?![A-Za-z0-9])",
+                                      options:[.regularExpression,.caseInsensitive])
+                if pos.location != NSNotFound,let selection = page.selection(for:pos) {
+                    selection.color = .systemYellow
+                    reader.highlightedSelections = [selection]
+                    break
+                }
+            }
+        }
+        panel.makeKeyAndOrderFront(nil)
+    }
+
     private(set) var rows = [TranscriptEntry]()
     private var threadID = ""
     private var offsets = [Int]()

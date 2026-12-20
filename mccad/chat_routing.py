@@ -39,7 +39,7 @@ TOOL_GROUPS = {
     """,
     "simulation": """
         analysis_case_plan analysis_result analysis_run four_bar_solve four_bar_travel
-        motion_case_plan motion_run simulation_export thermal_case_plan thermal_result thermal_run
+        motion_case_plan motion_run preview_sweep simulation_export thermal_case_plan thermal_result thermal_run
     """,
     "electrical": """
         circuit_power_budget eda_design_read eda_export eda_import eda_plan eda_route

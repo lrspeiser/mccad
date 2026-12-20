@@ -996,7 +996,7 @@ struct ReviewWindow: View {
                                                 }, sourcing: workspace.panel == .purchasing),
                          files: AnyView(projectFiles), history: historyPane,
                          engineering: EngineeringPanel(state: engineering, run: state.active?.id, electrical: workflowTab == .electrical,
-                                                       ask: prepareChat, highlight: state.highlight, wires: { state.model?.showWires($0) }),
+                                                       ask: prepareChat, highlight: state.inspectPair, wires: { state.model?.showWires($0) }),
                          vendorFit: vendorFit,
                          highlight: state.highlight)
         }

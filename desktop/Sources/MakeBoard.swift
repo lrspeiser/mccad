@@ -534,7 +534,7 @@ struct MakeBoard: View {
                         Label("Assembly",systemImage:"wrench.and.screwdriver").font(.headline)
                         Spacer()
                         if let draft = report.guide {
-                            Button("Start · \(draft.steps.count) steps",action:assemble)
+                            Button((report.partial == true ? "Draft · " : "Open ") + "\(draft.steps.count) steps",action:assemble)
                         } else {
                             Button("Create instructions in chat",action:start).disabled(blocked != nil || busy)
                                 .help(blocked ?? "Generate steps for this CAD version")
@@ -557,6 +557,15 @@ struct MakeBoard: View {
             }.padding(20).frame(maxWidth:.infinity,alignment:.leading)
         }.background(Color(red:0.075,green:0.113,blue:0.137))
             .task(id:refresh) { await load() }
+            .task(id:busy) {
+                guard busy else { return }
+                while !Task.isCancelled {
+                    do { try await Task.sleep(for:.seconds(5)) } catch { return }
+                    if let data = try? await GoalMCP().buildGuide(project,run:run), !Task.isCancelled,
+                        data.run == run, data.guide != nil { report = data }
+                }
+            }
+            .onChange(of:busy) { _,running in if !running { refresh += 1 } }
             .onAppear { expanded = materialFocus > 0 }
             .onChange(of:materialFocus) { _, next in expanded = next > 0 }
             .onChange(of:selected) { _,keys in

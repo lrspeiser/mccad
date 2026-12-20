@@ -37,6 +37,11 @@ def eligible(request):
 
 def advice_question(text):
     query = text.lower().strip()
+    if re.match(
+        r"^(?:please\s+)?(?:(?:can|could|would)\s+you\s+)?(?:generate|create|save|export|build|make|draw|render|assemble|run)\b",
+        query,
+    ):
+        return False
     if re.search(
         r"\b(?:sketch|markup|circled|arrow|drawing|attached|photo|image|highlighted|marked|no quick|skip (?:the )?quick|only (?:the )?final|just (?:the )?answer|one (?:word|sentence)|yes or no)\b",
         query,

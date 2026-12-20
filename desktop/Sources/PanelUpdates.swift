@@ -94,12 +94,18 @@ struct PanelFeed: Equatable {
             }
         }
         if let report = checks {
-            let failed = report.checks.filter { $0.status != "passed" }.count
-            if !report.checks.isEmpty || !report.issues.isEmpty {
-                let summary = "\(report.checks.count) checks · \(failed) not passed · \(report.issues.count) reported issues"
-                let rows = report.checks.map { WorkResult.Field($0.label,$0.status + " · " + $0.detail) }
-                let issues = report.issues.map { WorkResult.Field("Interference",($0.occurrences ?? []).joined(separator:" × ") +
-                    ($0.volume_mm3.map { " · \($0) mm³" } ?? "")) }
+            var all = report.brief?.checks ?? []
+            for check in report.checks where !all.contains(where:{$0.label == check.label && $0.detail == check.detail}) { all.append(check) }
+            let failed = all.filter { $0.status == "failed" }.count
+            let unknown = all.filter { $0.status == "unverified" }.count
+            let priorPairs = report.repaired_pairs ?? []
+            let removed = report.removed_occurrences ?? []
+            if !all.isEmpty || !report.issues.isEmpty || !priorPairs.isEmpty || !removed.isEmpty {
+                let summary = "\(all.count) checks · \(failed) failed · \(unknown) unverified · \(report.issues.count) static issues"
+                let rows = all.map { WorkResult.Field($0.label,$0.status + " · " + $0.detail) }
+                var issues = report.issues.map { WorkResult.Field("Interference",$0.summary()) }
+                issues += priorPairs.map { WorkResult.Field("Previous pair",$0.summary()) }
+                if !removed.isEmpty { issues.append(WorkResult.Field("Review removals", removed.joined(separator:", "))) }
                 add(.checks,report.run + "/\(report.issues.count)/\(failed)",summary,run:report.run,
                     work:.init(title:"Engineering checks",summary:summary,fields:rows + issues))
             }

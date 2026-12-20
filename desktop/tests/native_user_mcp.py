@@ -134,6 +134,12 @@ async def user_click(x: float, y: float) -> dict:
 
 
 @server.tool()
+async def user_follow_source(source_id: str, page: int, link_title: str | None = None) -> dict:
+    """Follow an existing local PDF citation in the visible chat. Return the opened page and close the reader."""
+    return await packet(source_id=source_id, source_page=page, link_title=link_title)
+
+
+@server.tool()
 async def user_view(capture: str | None = None, show: bool = False) -> dict:
     """Get native UI status and optionally capture the app canvas in the test folder."""
     return await packet(capture=capture, show=show)

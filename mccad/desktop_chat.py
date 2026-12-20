@@ -140,6 +140,7 @@ def emit(event, **payload):
             "engineering",
             "tool_start",
             "tool_finish",
+            "result_published",
             "error",
             "provider_error",
             "provider_result",

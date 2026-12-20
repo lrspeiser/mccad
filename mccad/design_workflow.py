@@ -22,11 +22,11 @@ from .assembly_edit import Handle
 from .delivery import signed_bytes
 from .packages import verified_manifest
 from .project_intent import Name
-from .revisions import Branch, Conflict, Missing, Project
+from .reference_limits import MAX_ATTACHMENT
+from .revisions import Branch, Conflict, Missing, Project, Sha
 from .use_scene import UseScene
 from .validation import Strict
 
-MAX_ATTACHMENT = 8 * 1024 * 1024
 MAX_FILES = 8
 TEXT_LIMIT = 8_000
 LINE = Annotated[str, Field(min_length=1, max_length=420)]
@@ -46,6 +46,12 @@ class WorkflowNotes(WorkflowProject):
 
 
 class AttachmentName(WorkflowProject):
+    first_page: int = Field(
+        default=1,
+        ge=1,
+        le=99999,
+        description="Printed number of page one for a section extracted from a larger document.",
+    )
     filename: str = Field(min_length=1, max_length=180)
 
     @model_validator(mode="after")
@@ -59,6 +65,25 @@ class AttachmentName(WorkflowProject):
 
 class AttachmentUpload(AttachmentName):
     content: str = Field(min_length=1, max_length=(MAX_ATTACHMENT + 2) // 3 * 4)
+
+
+class RegisteredReference(AttachmentName):
+    sha256: Sha
+    size: int = Field(gt=0, le=MAX_ATTACHMENT)
+
+
+def workflow_attach_registered(request: RegisteredReference) -> dict[str, object]:
+    """Attach a verified reference uploaded via artifact_register as evidence. Resume at received offset after interruption."""
+    from .cad_ingest import UploadSource, upload_path
+
+    ref = UploadSource(format="evidence", size=request.size, sha256=request.sha256)
+    path = upload_path(ref) / "source.evidence"
+    if not path.is_file() or path.stat().st_size != ref.size:
+        raise Missing("Finish uploading the reference first")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != ref.sha256:
+        raise Conflict("Reference content changed")
+    return upload_attachment(request, data)
 
 
 class AttachmentRead(WorkflowProject):
@@ -468,7 +493,7 @@ def blob(attachment):
 
 def upload_attachment(request, data):
     if not data or len(data) > MAX_ATTACHMENT:
-        raise ValueError("Use an attachment between 1 byte and 8 MiB")
+        raise ValueError("Use an attachment between 1 byte and 64 MiB")
     pages = []
     pdf_info = {}
     mime, text, size, truncated = media(request.filename, data, pages, pdf_info)
@@ -485,12 +510,16 @@ def upload_attachment(request, data):
     }
     with store(request, write=True) as state:
         existing = next((item for item in state["attachments"] if item["id"] == digest), None)
-        if existing and (
-            not pages
-            or (
-                existing.get("ocr_pages") is not None
-                and not existing.get("unavailable_pages")
-                and not existing.get("unreadable_pages")
+        if (
+            existing
+            and existing.get("first_page", 1) == request.first_page
+            and (
+                not pages
+                or (
+                    existing.get("ocr_pages") is not None
+                    and not existing.get("unavailable_pages")
+                    and not existing.get("unreadable_pages")
+                )
             )
         ):
             return state
@@ -498,13 +527,19 @@ def upload_attachment(request, data):
             raise ValueError("A brief can contain up to eight attachments")
         file = blob(attachment)
         file.parent.mkdir(mode=0o700, exist_ok=True)
-        file.write_bytes(data)
+        tmp = file.with_suffix("." + uuid4().hex + ".tmp")
+        try:
+            tmp.write_bytes(data)
+            tmp.replace(file)
+        finally:
+            tmp.unlink(missing_ok=True)
         if pages:
             from .project_pdf import cache_pages
 
             attachment.update(
                 **pdf_info,
                 pages=len(pages),
+                first_page=request.first_page,
                 no_text_pages=[i for i, t in enumerate(pages, 1) if not t],
                 index_sha256=cache_pages(file, pages),
             )

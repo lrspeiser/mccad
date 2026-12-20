@@ -729,7 +729,7 @@ async def workflow_upload(req):
         data = bytearray()
         async for chunk in req.stream():
             if len(data) + len(chunk) > MAX_ATTACHMENT:
-                return JSONResponse({"error": "Attachment exceeds 8 MiB"}, 413)
+                return JSONResponse({"error": "Attachment exceeds 64 MiB"}, 413)
             data.extend(chunk)
         result = await run_in_threadpool(upload_attachment, target, bytes(data))
     except (ValueError, ClientDisconnect) as error:

@@ -144,6 +144,15 @@ use clarify_design for it, claim anything was created or delay work for an answe
 """
 
 
+CHECKPOINT_GUIDANCE = """
+Batch related manual terms in search_project_pdf queries, cite findings with [label · p. N](link) using the returned link verbatim. Distinguish sourced limits from measured checks.
+For a visual choice, draw a common scale and fixed target, distinct approach paths and endpoint angles, and give a changing numerical metric with each direction when known.
+After a direction is chosen, show a dimensioned layout immediately. Preflight the smallest usable structural base with feature_plan then publish iteration_preview before detailing other systems. Keep working in small checkpoints, explaining rejected inputs and the next repair. Preserve part identities and call out any omissions.
+Use request.source={kind:"custom.v1",graph:...} with optional study_pose; omit request project/key/base/branch to use session defaults. Use axis_angle={axis:[0,1,0],degrees:35} instead of rounding rotation. No unused frames. Budget 256 parts, 1024 occurrences, 2048 features, 128 frames, 1 MiB graph, 32 checkpoints per turn.
+For set_brief_checks use only the stated minimum or maximum, source and applicable pose and datum occurrence for span. When using a datum, always name its required pose on that check and explicitly set source.study_pose on each preview, distinguishing operating and starting poses. Use basis target for preferences. Correct errors before final options with supersede_reason and rebuild. Mark nonproduct occurrences role payload, tooling, surroundings or keep_out. Use fixture checks on reference extremes (occurrence, axis, side min/max, nominal with original units/fraction, source). Keep external evidence open. Static poses never prove motion or function.
+"""
+
+
 def instructions(request):
     if getattr(request.context, "goal_task", None) == "discover":
         goals = request.context.design_goals
@@ -295,6 +304,7 @@ def instructions(request):
         )
     return (
         guidance
+        + CHECKPOINT_GUIDANCE
         + THREAD_GUIDANCE
         + routing_hint(request.text)
         + SUBSYSTEM_GUIDANCE

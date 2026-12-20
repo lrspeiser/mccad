@@ -10424,7 +10424,7 @@
             "description": "Saved reference"
           },
           "413": {
-            "description": "File exceeds 8 MiB"
+            "description": "File exceeds 64 MiB"
           }
         }
       }
@@ -11214,7 +11214,7 @@
           },
           "offset": {
             "default": 0,
-            "maximum": 8388608,
+            "maximum": 67108864,
             "minimum": 0,
             "title": "Offset",
             "type": "integer"
@@ -11275,6 +11275,14 @@
             "title": "Branch",
             "type": "string"
           },
+          "first_page": {
+            "default": 1,
+            "description": "Printed number of page one for a section extracted from a larger document.",
+            "maximum": 99999,
+            "minimum": 1,
+            "title": "First Page",
+            "type": "integer"
+          },
           "filename": {
             "maxLength": 180,
             "minLength": 1,
@@ -11282,7 +11290,7 @@
             "type": "string"
           },
           "content": {
-            "maxLength": 11184812,
+            "maxLength": 89478488,
             "minLength": 1,
             "title": "Content",
             "type": "string"
@@ -14264,6 +14272,7 @@
                 "mapping": {
                   "engineering": "#/components/schemas/EngineeringLimit",
                   "external": "#/components/schemas/ExternalEvidence",
+                  "fixture": "#/components/schemas/Fixture",
                   "mass": "#/components/schemas/Mass",
                   "material": "#/components/schemas/MaterialAssignment",
                   "occurrence_gap": "#/components/schemas/OccurrenceGap",
@@ -14276,6 +14285,9 @@
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/Span"
+                },
+                {
+                  "$ref": "#/components/schemas/Fixture"
                 },
                 {
                   "$ref": "#/components/schemas/Mass"
@@ -14408,6 +14420,20 @@
       "Custom": {
         "additionalProperties": false,
         "properties": {
+          "study_pose": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Study Pose"
+          },
           "profile_rules": {
             "maxProperties": 8,
             "patternProperties": {
@@ -14772,6 +14798,25 @@
       "DesignDecision": {
         "additionalProperties": false,
         "properties": {
+          "concept_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Only for a choice between concepts in Options. IDs in answer order, suggestion first.",
+            "title": "Concept Ids"
+          },
           "prompt": {
             "maxLength": 280,
             "minLength": 1,
@@ -16154,7 +16199,7 @@
           },
           "size": {
             "exclusiveMinimum": 0,
-            "maximum": 8388608,
+            "maximum": 67108864,
             "title": "Size",
             "type": "integer"
           },
@@ -16821,6 +16866,68 @@
           "temperature_c"
         ],
         "title": "FixedTemperature",
+        "type": "object"
+      },
+      "Fixture": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "fixture",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "occurrence": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "side": {
+            "enum": [
+              "min",
+              "max"
+            ],
+            "title": "Side",
+            "type": "string"
+          },
+          "nominal": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Nominal",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "occurrence",
+          "axis",
+          "side",
+          "nominal",
+          "source"
+        ],
+        "title": "Fixture",
         "type": "object"
       },
       "FlatEndMill": {
@@ -21709,12 +21816,51 @@
         "additionalProperties": false,
         "properties": {
           "minimum": {
-            "title": "Minimum",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Minimum"
           },
           "maximum": {
-            "title": "Maximum",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Maximum"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "basis": {
+            "default": "requirement",
+            "enum": [
+              "requirement",
+              "target"
+            ],
+            "title": "Basis",
+            "type": "string"
           },
           "kind": {
             "const": "mass",
@@ -21729,8 +21875,6 @@
           }
         },
         "required": [
-          "minimum",
-          "maximum",
           "kind",
           "label"
         ],
@@ -21815,59 +21959,6 @@
           "max_skew_mm"
         ],
         "title": "Match",
-        "type": "object"
-      },
-      "Mate": {
-        "additionalProperties": false,
-        "properties": {
-          "parent": {
-            "$ref": "#/components/schemas/Endpoint"
-          },
-          "child": {
-            "$ref": "#/components/schemas/Endpoint"
-          },
-          "joint": {
-            "discriminator": {
-              "mapping": {
-                "concentric": "#/components/schemas/Concentric",
-                "fixed": "#/components/schemas/Fixed",
-                "hinge": "#/components/schemas/mccad__mate_inputs__Hinge",
-                "planar": "#/components/schemas/Planar",
-                "slider": "#/components/schemas/Slider"
-              },
-              "propertyName": "kind"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Fixed"
-              },
-              {
-                "$ref": "#/components/schemas/mccad__mate_inputs__Hinge"
-              },
-              {
-                "$ref": "#/components/schemas/Slider"
-              },
-              {
-                "$ref": "#/components/schemas/Concentric"
-              },
-              {
-                "$ref": "#/components/schemas/Planar"
-              }
-            ],
-            "title": "Joint"
-          },
-          "check_only": {
-            "default": false,
-            "title": "Check Only",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "parent",
-          "child",
-          "joint"
-        ],
-        "title": "Mate",
         "type": "object"
       },
       "Material": {
@@ -23045,6 +23136,41 @@
       "Motion": {
         "additionalProperties": false,
         "properties": {
+          "secondary_frame": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z][a-z0-9_]{0,47}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Secondary Frame"
+          },
+          "extra_travel_mm": {
+            "default": 0,
+            "maximum": 3000,
+            "minimum": -3000,
+            "title": "Extra Travel Mm",
+            "type": "number"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/mccad__travel__Mate"
+            },
+            "maxItems": 80,
+            "title": "Contacts",
+            "type": "array"
+          },
+          "query_budget": {
+            "default": 4096,
+            "maximum": 65536,
+            "minimum": 3,
+            "title": "Query Budget",
+            "type": "integer"
+          },
           "joint": {
             "discriminator": {
               "mapping": {
@@ -23068,7 +23194,7 @@
               "pattern": "^[a-z][a-z0-9_]{0,47}$",
               "type": "string"
             },
-            "maxItems": 64,
+            "maxItems": 1024,
             "title": "Moving",
             "type": "array"
           },
@@ -24047,6 +24173,14 @@
             "pattern": "^[a-f0-9]{64}$",
             "title": "Id",
             "type": "string"
+          },
+          "queries": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 16,
+            "title": "Queries",
+            "type": "array"
           },
           "query": {
             "default": "",
@@ -25545,6 +25679,40 @@
             "pattern": "^[a-z][a-z0-9_-]{0,47}$",
             "title": "Branch",
             "type": "string"
+          },
+          "include_activity": {
+            "default": false,
+            "title": "Include Activity",
+            "type": "boolean"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "enum": [
+                  "design",
+                  "environment",
+                  "options",
+                  "simulate",
+                  "checks",
+                  "purchasing",
+                  "assembly",
+                  "electrical",
+                  "parts",
+                  "make",
+                  "history"
+                ],
+                "type": "string"
+              },
+              {
+                "const": "testing",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Topic"
           }
         },
         "required": [
@@ -29882,7 +30050,7 @@
             "type": "string"
           },
           "value": {
-            "$ref": "#/components/schemas/Mate"
+            "$ref": "#/components/schemas/mccad__mate_inputs__Mate"
           }
         },
         "required": [
@@ -30942,12 +31110,80 @@
         "additionalProperties": false,
         "properties": {
           "minimum": {
-            "title": "Minimum",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Minimum"
           },
           "maximum": {
-            "title": "Maximum",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Maximum"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source"
+          },
+          "basis": {
+            "default": "requirement",
+            "enum": [
+              "requirement",
+              "target"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "datum": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Required product occurrence touching the low side of this span",
+            "title": "Datum"
+          },
+          "pose": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Pose"
           },
           "kind": {
             "const": "span",
@@ -30971,8 +31207,6 @@
           }
         },
         "required": [
-          "minimum",
-          "maximum",
           "kind",
           "label",
           "axis"
@@ -34209,6 +34443,19 @@
           },
           "motion": {
             "$ref": "#/components/schemas/Motion"
+          },
+          "resume": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{32}[.][0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resume"
           }
         },
         "required": [
@@ -35213,6 +35460,7 @@
             "default": "list",
             "enum": [
               "list",
+              "open",
               "delete",
               "restore",
               "start_fresh",
@@ -35760,6 +36008,9 @@
               "files",
               "history",
               "simulate",
+              "testing",
+              "purchasing",
+              "assembly",
               "make",
               "library",
               "design",
@@ -36627,6 +36878,59 @@
         "title": "Hinge",
         "type": "object"
       },
+      "mccad__mate_inputs__Mate": {
+        "additionalProperties": false,
+        "properties": {
+          "parent": {
+            "$ref": "#/components/schemas/Endpoint"
+          },
+          "child": {
+            "$ref": "#/components/schemas/Endpoint"
+          },
+          "joint": {
+            "discriminator": {
+              "mapping": {
+                "concentric": "#/components/schemas/Concentric",
+                "fixed": "#/components/schemas/Fixed",
+                "hinge": "#/components/schemas/mccad__mate_inputs__Hinge",
+                "planar": "#/components/schemas/Planar",
+                "slider": "#/components/schemas/Slider"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Fixed"
+              },
+              {
+                "$ref": "#/components/schemas/mccad__mate_inputs__Hinge"
+              },
+              {
+                "$ref": "#/components/schemas/Slider"
+              },
+              {
+                "$ref": "#/components/schemas/Concentric"
+              },
+              {
+                "$ref": "#/components/schemas/Planar"
+              }
+            ],
+            "title": "Joint"
+          },
+          "check_only": {
+            "default": false,
+            "title": "Check Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "parent",
+          "child",
+          "joint"
+        ],
+        "title": "Mate",
+        "type": "object"
+      },
       "mccad__mounting__Mount": {
         "additionalProperties": false,
         "properties": {
@@ -37130,6 +37434,53 @@
           "travel_deg"
         ],
         "title": "Hinge",
+        "type": "object"
+      },
+      "mccad__travel__Mate": {
+        "additionalProperties": false,
+        "properties": {
+          "first": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "First",
+            "type": "string"
+          },
+          "second": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Second",
+            "type": "string"
+          },
+          "normal": {
+            "enum": [
+              "x",
+              "y",
+              "z",
+              "coaxial",
+              "linear_bearing"
+            ],
+            "title": "Normal",
+            "type": "string"
+          },
+          "min_gap_mm": {
+            "default": 0,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Min Gap Mm",
+            "type": "number"
+          },
+          "max_gap_mm": {
+            "default": 0.001,
+            "maximum": 1,
+            "minimum": 0,
+            "title": "Max Gap Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "normal"
+        ],
+        "title": "Mate",
         "type": "object"
       },
       "mccad__video__Transfer": {
@@ -38631,6 +38982,16 @@
           "part": {
             "type": "string"
           },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Model__Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rotation": {
             "type": "array",
             "items": {
@@ -38844,6 +39205,16 @@
           "pitch"
         ]
       },
+      "Model__Role": {
+        "type": "string",
+        "enum": [
+          "product",
+          "payload",
+          "tooling",
+          "surroundings",
+          "keep_out"
+        ]
+      },
       "Model__Segment": {
         "oneOf": [
           {
@@ -39033,13 +39404,15 @@
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/Model__Feature"
-            }
+            },
+            "maxProperties": 2048
           },
           "frames": {
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/Model__Frame"
-            }
+            },
+            "maxProperties": 128
           },
           "mates": {
             "type": "object",
@@ -39051,13 +39424,15 @@
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/Model__Occurrence"
-            }
+            },
+            "maxProperties": 1024
           },
           "parts": {
             "type": "object",
             "additionalProperties": {
               "$ref": "#/components/schemas/Model__Part"
-            }
+            },
+            "maxProperties": 256
           },
           "unit": {
             "$ref": "#/components/schemas/Model__Unit"

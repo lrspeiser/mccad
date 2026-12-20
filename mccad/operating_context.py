@@ -14,7 +14,7 @@ from .validation import Strict
 
 LABELS = {
     "read_project_workflow": "Reading the project brief",
-    "search_project_pdf": "Checking the operating limits",
+    "search_project_pdf": "Looking up pages in the project PDF",
     "present_operating_context": "Preparing the decision diagram",
 }
 
@@ -125,6 +125,19 @@ def measurement(limit):
     match = re.fullmatch(
         r"(\d+(?:\.\d+)?|\.\d+)\s*(mm|cm|m|inches|inch|in|\"|ft|feet|°|degrees?)", value
     )
+    if (
+        not match
+        and limit.kind != "slope"
+        and re.search(r"(?<![\d.])" + re.escape(value) + r"(?!\w)", normalized(limit.quote))
+    ):
+        from .dimensions_input import millimeters
+
+        try:
+            size = millimeters(value)
+            if 0 < size <= 1e7:
+                return {"mm": round(size, 8)}
+        except ValueError:
+            pass
     if not match or not re.search(
         r"(?<![\d.])" + re.escape(value) + r"(?!\w)", normalized(limit.quote)
     ):

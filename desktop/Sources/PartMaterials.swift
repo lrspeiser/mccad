@@ -49,7 +49,10 @@ extension BuildGuideReport {
         return ["Print","Make","Stock","Reuse","Buy","Machine","Form","Cut","Reference","Review"].compactMap { name in
             guard let rows = grouped[name] else { return nil }
             let reference = name != "Reference" && rows.allSatisfy{direction($0)?.route == "reference"}
-            let title = "\(name) \(rows.reduce(0){$0 + $1.quantity})" + (reference ? " · reference" : "")
+            let pieces = rows.reduce(0){$0 + $1.quantity}
+            let typesText = rows.count == 1 ? "1 type" : "\(rows.count) types"
+            let piecesText = pieces == 1 ? "1 piece" : "\(pieces) pieces"
+            let title = "\(name) · \(typesText) / \(piecesText)" + (reference ? " · reference" : "")
             return MethodSummary(id:name,title:title,parts:rows)
         }
     }
@@ -100,7 +103,8 @@ struct PartMaterials: View {
                 Text("The brief or guide changed. Review materials again.").foregroundStyle(.orange)
             }
             if !data.routesSummary.isEmpty && (data.guide != nil || data.materials != nil) {
-                ScrollView(.horizontal,showsIndicators:false) {
+                Text("Suggested methods · no orders placed").font(.caption).foregroundStyle(.secondary)
+                ScrollView(.horizontal,showsIndicators:true) {
                     HStack(spacing:6) {
                         ForEach(data.routesSummary) { group in
                             let active = expanded && group.parts.contains { $0.id == current?.id }

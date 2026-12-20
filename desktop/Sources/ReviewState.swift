@@ -615,8 +615,18 @@ final class ReviewState: ObservableObject {
         redraw()
     }
 
+    func inspectPair(_ pair:[String]) {
+        guard let model,let frame=model.boundsForPair(pair) else { highlight(pair); return }
+        hidden=Set(model.names).subtracting(pair)
+        requested=Set(pair)
+        model.resetCamera(preset:preset, projection:projection, framing:frame)
+        manualCamera = false
+        cameraReset += 1
+        redraw()
+    }
     func showAll() {
         hidden.removeAll()
+        resetCamera()
         redraw()
     }
 

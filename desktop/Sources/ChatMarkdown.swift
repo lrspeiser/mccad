@@ -50,7 +50,7 @@ struct ChatMarkdown: View {
         for run in parsed.runs {
             var text = AttributedString(parsed[run.range])
             text.presentationIntent = nil
-            if let url = text.link, !["https", "http", "mailto"].contains(url.scheme?.lowercased() ?? "") {
+            if let url = text.link, !["https", "http", "mailto","outpace-pdf"].contains(url.scheme?.lowercased() ?? "") {
                 text.link = nil
             }
             guard let elements = run.presentationIntent?.components, let leaf = elements.first else {

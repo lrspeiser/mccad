@@ -50,6 +50,106 @@ class Guide(Strict):
     limits: list[Line] = Field(min_length=1, max_length=24)
 
 
+class Operation(Strict):
+    """A short operation key expands only against the exact pinned product BOM."""
+
+    title: Line
+    action: Line
+    check: Line
+    batches: list[int] = Field(default_factory=list, max_length=100)
+    install: list[Line] = Field(default_factory=list, max_length=1024)
+    context: list[Line] = Field(default_factory=list, max_length=1024)
+
+
+class Section(Strict):
+    operations: list[Operation] = Field(min_length=1, max_length=100)
+    instructions: list[Instruction] = Field(default_factory=list, max_length=256)
+    limits: list[Line] = Field(default_factory=list, max_length=24)
+    supplies: list[Line] = Field(default_factory=list, max_length=40)
+    purpose: Line = "Prototype assembly review"
+
+
+def sizing(model, items):
+    from collections import defaultdict
+    from math import ceil
+
+    groups = defaultdict(list)
+    for row in items:
+        for key in row["occurrences"]:
+            frame = model.get("occurrences", {}).get(key, {}).get("frame") or "base"
+            groups[frame].append(key)
+    count = sum(map(len, groups.values()))
+    size = max(4, ceil(count / 64))
+    batches = [
+        (frame, sorted(keys)[i : i + size])
+        for frame, keys in sorted(groups.items())
+        for i in range(0, len(keys), size)
+    ]
+    return {
+        "max_steps": 100,
+        "types": len(items),
+        "pieces": count,
+        "proposed_pages": len(batches),
+        "batches": [
+            {"id": i, "frame": frame, "install": keys} for i, (frame, keys) in enumerate(batches, 1)
+        ],
+        "scope": "Packing estimate only. Reorder by access, split by side or use exact install IDs. Combine related batches to stay within 100 operations.",
+    }
+
+
+UNDECIDED = "Sourcing undecided. Check material, interface and stock dimensions against this CAD before purchase or fabrication."
+
+
+def expand(section, items, plan, prior=None):
+    by_key = {key: row["id"] for row in items for key in row["occurrences"]}
+    batches = {r["id"]: r["install"] for r in plan["batches"]}
+    steps = list(prior.steps if prior else [])
+    for op in section.operations:
+        extra = set(op.batches) - batches.keys()
+        if extra:
+            raise ValueError(f"steps[{len(steps)}].batches: unknown batches {sorted(extra)}")
+        additions = op.install + [key for i in op.batches for key in batches[i]]
+        shown = additions + op.context
+        if not shown or set(shown) - by_key.keys():
+            raise ValueError(
+                f"steps[{len(steps)}].install/context: supply existing occurrences, check {sorted(set(shown) - by_key.keys())}"
+            )
+        steps.append(
+            Step(
+                title=op.title,
+                items=sorted({by_key[k] for k in shown}),
+                occurrences=shown,
+                add_occurrences=additions,
+                action=op.action,
+                check=op.check,
+            )
+        )
+    # Later sections may replace automatic placeholders, never an explicit choice.
+    instructions = [
+        row
+        for row in (prior.instructions if prior else [])
+        if not (row.route == "review" and row.detail == UNDECIDED)
+    ] + section.instructions
+    covered = {k for row in instructions for k in row.items}
+    missing = sorted({row["id"] for row in items} - covered)
+    if missing:
+        instructions.append(
+            Instruction(
+                items=missing,
+                route="review",
+                detail=UNDECIDED,
+            )
+        )
+    return Guide(
+        purpose=prior.purpose if prior else section.purpose,
+        steps=steps,
+        instructions=instructions,
+        limits=list(dict.fromkeys([*(prior.limits if prior else []), *section.limits]))
+        or ["Dry fit only. Hardware, motion and loads need independent review."],
+        supplies=list(dict.fromkeys([*(prior.supplies if prior else []), *section.supplies])),
+    )
+
+
 def snapshot(request, *, read_printer=True):
     if os.getenv("MCCAD_TEAM") == "1" or os.getenv("MCCAD_PROJECTS"):
         raise ValueError("Make guides use a local workspace")
@@ -82,6 +182,15 @@ def snapshot(request, *, read_printer=True):
             "brief_version": state["brief_version"],
             "review_version": state.get("review_version"),
         }
+        original = record
+        draft = state.get("guide_drafts", {}).get(request.run)
+        partial = bool(
+            draft
+            and all(draft[k] == v for k, v in pin.items())
+            and draft.get("base") == (record or {}).get("saved_at")
+        )
+        if partial:
+            record = draft
         current = record and all(record[k] == v for k, v in pin.items())
         reason = None
         if current:
@@ -107,16 +216,18 @@ def snapshot(request, *, read_printer=True):
             "items": items,
             "checks": manifest.get("brief_checks"),
             "overlaps": manifest.get("interference_count"),
+            "partial": partial,
+            "draft_updated_at": record["saved_at"] if partial else None,
             "guide": record["guide"] if current else None,
             "guide_id": hashlib.sha256(
                 json.dumps([record, profile], sort_keys=True).encode()
             ).hexdigest()
-            if current
+            if current and not partial
             else None,
             "stale": bool(record and not current),
             "stale_reason": reason,
             "printer_profile": profile,
-            "saved_at": record["saved_at"] if record else None,
+            "saved_at": original["saved_at"] if original else None,
             "concept": {
                 k: linked[k] for k in ("name", "approach", "manufacturing", "release_blockers")
             }
@@ -147,7 +258,7 @@ def viewer_make_guide(request: GuideStart) -> dict[str, object]:
     return enqueue("make_guide", **request.model_dump(exclude={"confirm"}))
 
 
-def validate(guide, items):
+def validate(guide, items, *, partial=False):
     required = {row["id"]: row["method"] for row in items}
     seen = set()
     assembly = set()
@@ -170,6 +281,7 @@ def validate(guide, items):
     groups = {row["id"]: set(row["occurrences"]) for row in items}
     used = set()
     shown = set()
+    added = set()
     for step in guide.steps:
         if len(set(step.items)) != len(step.items) or set(step.items) - seen:
             raise ValueError(f"Use unique parts-list IDs in step {step.title}")
@@ -189,11 +301,18 @@ def validate(guide, items):
         if step.add_occurrences is not None:
             additions = set(step.add_occurrences)
             if len(additions) != len(step.add_occurrences) or additions - selection:
-                raise ValueError(f"Use unique additions from this step's occurrences in {step.title}")
+                raise ValueError(
+                    f"Use unique additions from this step's occurrences in {step.title}"
+                )
+            if duplicate := added & additions:
+                raise ValueError(f"Duplicate additions in {step.title}: {sorted(duplicate)}")
+            added.update(additions)
             if additions and step.print_step:
                 raise ValueError("Use an empty add_occurrences list when printing")
         shown.update(selection)
         used.update(step.items)
+    if partial:
+        return
     if missing := assembly - used:
         raise ValueError("Missing assembly steps for " + ", ".join(sorted(missing)))
 
@@ -227,11 +346,13 @@ def register(server, context, path):
         data = snapshot(request)
         root, manifest = stored_result(request.run)
         model = json_file(root, manifest, "plan.json", {}).get("model", {})
+        data["sizing"] = sizing(model, data["items"])
+        save(path, "make-sizing.json", data["sizing"])
         data["placements"] = {
             name: {
                 k: v
                 for k, v in instance.items()
-                if k in {"part", "origin", "rotation", "translation", "transform"}
+                if k in {"part", "frame", "origin", "rotation", "translation", "transform"}
             }
             for name, instance in model.get("occurrences", {}).items()
         }
@@ -239,18 +360,67 @@ def register(server, context, path):
         return data
 
     @server.tool()
-    def save_make_guide(guide: Guide) -> dict[str, object]:
-        """Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access and cover every non-reference ID. One illustrated page per operation. Use a brief verb-led title, a concrete action with an orientation landmark and destination, and a visible or tactile check. Distinguish temporary fit tests from final placement. Use only relevant context and hardware in each illustration. For each step give exact occurrences from read_make_parts for the parts used in that step, including the specific copies of repeated hardware. Set add_occurrences to only the copies being fitted now, excluding supports and hardware already in position. Use [] when inspecting, preparing, printing, tightening or testing. Separate repeated operations on different sides. Set print_step=true for each 3D printing step. Use machine-independent part files. Do not require a printer or invent presets. Describe needed orientation and fit checks. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
+    def save_make_guide(
+        guide: Guide | None = None,
+        section: Section | None = None,
+        more: bool = False,
+        append: bool = False,
+    ) -> dict[str, object]:
+        """Max 100 steps total. For large assemblies use section instead of guide. Supply sourcing instructions in the first section. Each operation specifies batches from sizing or install IDs and optional previously fitted context IDs. Set more=true to show validated pages immediately. Set append=true on subsequent sections. End with append=true, more=false for full coverage checks. Stage the draft for Make. Each items array uses exact BOM id strings. Cover every ID once in instructions. Group identical sourcing. Explain stock/material, process or purchase spec, and checks. Reference means gauge, tooling or context, not a purchase. Supplies are unmodeled consumables or tools only. Order steps by access and cover every non-reference ID. One illustrated page per operation. Use a brief verb-led title, a concrete action with an orientation landmark and destination, and a visible or tactile check. Distinguish temporary fit tests from final placement. Use only relevant context and hardware in each illustration. For each step give exact occurrences from read_make_parts for the parts used in that step, including the specific copies of repeated hardware. Set add_occurrences to only the copies being fitted now, excluding supports and hardware already in position. Use [] when inspecting, preparing, printing, tightening or testing. Separate repeated operations on different sides. Set print_step=true for each 3D printing step. Use machine-independent part files. Do not require a printer or invent presets. Describe needed orientation and fit checks. List unresolved dimensions, unsupported motion and safety limitations. Never invent tolerances, supplier numbers or verified results."""
         if not (path / "make-pin.json").is_file():
             raise ValueError("Read the current parts first")
         data = snapshot(request)
         if pin(data) != json.loads((path / "make-pin.json").read_bytes()):
             raise ValueError("The design changed. Read the parts again.")
-        validate(guide, data["items"])
+        if (section is None) == (guide is None):
+            raise ValueError("Provide either section or guide")
+        previous = None
+        if append:
+            if not data["partial"] or not section:
+                raise ValueError("Append a section to an existing draft")
+            previous = Guide.model_validate(data["guide"])
+        if section:
+            guide = expand(
+                section,
+                data["items"],
+                json.loads((path / "make-sizing.json").read_bytes()),
+                previous,
+            )
+        validate(guide, data["items"], partial=more)
+        if more:
+            with store(request, write=True) as state:
+                drafts = state.setdefault("guide_drafts", {})
+                if (
+                    drafts.get(request.run, {}).get("saved_at") != data["draft_updated_at"]
+                    or state["brief_version"] != data["brief_version"]
+                    or state.get("review_version") != data["review_version"]
+                    or state.get("make_guides", {}).get(request.run, {}).get("saved_at")
+                    != data["saved_at"]
+                ):
+                    raise ValueError("The draft changed. Read the parts again.")
+                drafts[request.run] = {
+                    **pin(data),
+                    "step_scope": 1,
+                    "saved_at": time.time(),
+                    "base": data["saved_at"],
+                    "guide": guide.model_dump(exclude_defaults=True),
+                }
+                state["version"] += 1
+            return {
+                "run": request.run,
+                "partial": True,
+                "steps": len(guide.steps),
+                "remaining_pages": 100 - len(guide.steps),
+                "next": "Visible draft. Continue with append=true and the next section.",
+            }
         save(
             path,
             "make-draft.json",
-            {"pin": pin(data), "guide": guide.model_dump(exclude_defaults=True)},
+            {
+                "pin": pin(data),
+                "draft_updated_at": data["draft_updated_at"],
+                "guide": guide.model_dump(exclude_defaults=True),
+            },
         )
         return {
             "run": request.run,
@@ -275,17 +445,35 @@ def publish(context, path):
         old = guides.get(request.run, {})
         if (
             pin(data) != payload["pin"]
+            or state.get("guide_drafts", {}).get(request.run, {}).get("saved_at")
+            != payload.get("draft_updated_at")
             or old.get("saved_at") != data["saved_at"]
             or state["brief_version"] != data["brief_version"]
             or state.get("review_version") != data["review_version"]
         ):
             raise ValueError("The review or guide changed. Regenerate from Make.")
+        state.get("guide_drafts", {}).pop(request.run, None)
         guides[request.run] = {
             **pin(data),
             "step_scope": 1,
             "saved_at": time.time(),
             "guide": guide.model_dump(exclude_defaults=True),
         }
+        # On first publication, retain pre-guide suggestions only if the exact
+        # BOM, brief and all sourcing routes still match. An edited guide always
+        # invalidates the previous materials review.
+        review = state.get("material_reviews", {}).get(request.run)
+        if not old and review and review["key"] == data["material_key"]:
+            from .material_review import basis
+
+            routes = {k: row.route for row in guide.instructions for k in row.items}
+            previous = {
+                k: "make" if row["route"] in {"print", "machine", "cut", "form"} else row["route"]
+                for row in review["groups"]
+                for k in row["items"]
+            }
+            if previous and previous == routes:
+                review["key"] = basis({**data, "saved_at": guides[request.run]["saved_at"]})
         state["version"] += 1
     return f"Draft assembly guide · {len(guide.steps)} steps for this version."
 

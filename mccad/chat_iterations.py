@@ -23,6 +23,18 @@ def describe_step(result, phase, label):
         "id": result["run"],
         "label": label,
         "phase": phase,
+        **{
+            k: result[k]
+            for k in (
+                "scope",
+                "removed_occurrences",
+                "changed_part_ids",
+                "repaired_pairs",
+                "previous_checkpoint",
+            )
+            if k in result
+        },
+        "issues": result["issues"][:40],
         "solids": result["solids"],
         "interference_count": result["interference_count"],
         "changes": result.get("placement_changes", []),

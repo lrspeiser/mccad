@@ -72,6 +72,19 @@ class ProfileRule(Strict):
 
 
 class Custom(Strict):
+    study_pose: Annotated[str, Field(min_length=1, max_length=80)] | None = Field(
+        default=None, exclude_if=lambda x: x is None
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def axis_angles(cls, raw):
+        from .cad_preflight import rotations
+
+        if isinstance(raw, dict) and isinstance(raw.get("graph"), dict):
+            return {**raw, "graph": rotations(raw["graph"])}
+        return raw
+
     profile_rules: dict[FeatureID, ProfileRule] = Field(
         default_factory=dict, max_length=8, exclude_if=lambda x: not x
     )
@@ -280,8 +293,8 @@ def model_binary():
 def model_process(payload, *arguments):
     binary = model_binary()
     body = json.dumps(payload, separators=(",", ":"), allow_nan=False)
-    if len(body.encode()) > 262144:
-        raise ValueError("model exceeds 256 KiB")
+    if len(body.encode()) > 1048576:
+        raise ValueError("model exceeds 1 MiB")
     try:
         result = subprocess.run(
             [str(binary), *arguments],
@@ -586,6 +599,8 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
             update={"graph": regenerate(source.graph, source.sketch_drivers)}
         )
     plan = compile_model(source.graph if isinstance(source, Custom) else model(source))
+    if isinstance(source, Custom) and source.study_pose:
+        plan["study_pose"] = source.study_pose
     if isinstance(source, Custom):
         if source.profile_rules:
             from .profiles import check_rules
@@ -613,6 +628,7 @@ def prepare(source: Custom | Enclosure | Instrument, *, metadata=None):
         source = Custom(
             kind="custom.v1",
             graph=plan["model"],
+            study_pose=source.study_pose,
             profile_rules=source.profile_rules,
             sketch_drivers=source.sketch_drivers,
             swerve=source.swerve,

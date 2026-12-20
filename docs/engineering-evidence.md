@@ -7,7 +7,7 @@ An agent can add a signed evidence record to an exact native revision or checked
 ## Record and inspect evidence
 
 1. Choose an accepted native revision with its project and branch, or a checked exchange handle. Select assembly, part or occurrence scope. Assembly is the default. Structural evidence covers its inspected occurrence. Motion evidence covers the tracks and pairs in the signed case.
-2. Use `evidence_add` with the source, scope, title and typed record. Use `artifact_register` with format `evidence` for CSV, JSON, PDF or plain text attachments. Supply the raw byte count and SHA-256. The per-file limit is 8 MiB.
+2. Use `evidence_add` with the source, scope, title and typed record. Use `artifact_register` with format `evidence` for CSV, JSON, PDF or plain text attachments. Supply the raw byte count and SHA-256. The registration limit is 64 MiB. Individual evidence tools may impose tighter limits.
 3. Use `evidence_read` with the resulting handle. It returns the exact CAD pin, scope, evidence selector, submitter, assessment, and checked file inventory. Use `artifact_read` to retrieve the files.
 
 | Record | Source and check |

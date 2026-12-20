@@ -219,9 +219,29 @@ actor GoalMCP {
     return try JSONDecoder().decode(ChatActivity.self, from: JSONSerialization.data(withJSONObject: activity))
   }
 
-  func attachReference(project:String, branch:String, name:String, bytes:Data) throws -> JSONObject {
+  func attachReference(project:String, branch:String, name:String, bytes:Data, progress: (@Sendable (Double) -> Void)? = nil) throws -> JSONObject {
     defer { close() }
     try launch(["--mcp"])
+    if bytes.count > 8 * 1024 * 1024 {
+      let digest = SHA256.hash(data:bytes).map { String(format:"%02x",$0) }.joined()
+      let ref:JSONObject = ["size":bytes.count,"sha256":digest,"format":"evidence"]
+      var reply = try call("artifact_register",["request":ref])
+      while let start = reply["next_offset"] as? Int {
+        try Task.checkCancellation()
+        guard start >= 0, start < bytes.count else { throw ReviewError.invalid("Check the reference upload size.") }
+        progress?(Double(start)/Double(bytes.count))
+        let end = min(start+46080,bytes.count)
+        var chunk = ref
+        chunk["offset"] = start
+        chunk["data_base64"] = bytes.subdata(in:start..<end).base64EncodedString()
+        reply = try call("artifact_register",["request":chunk])
+        guard (reply["received"] as? Int ?? 0) >= end else { throw ReviewError.invalid("Retry the reference upload.") }
+      }
+      try Task.checkCancellation()
+      progress?(1)
+      return try call("workflow_attach_registered",["request":["project":project,"branch":branch,
+          "filename":name,"size":bytes.count,"sha256":digest]])
+    }
     return try call("workflow_attach",["request":["project":project, "branch":branch, "filename":name,
                                                     "content":bytes.base64EncodedString()]])
   }
@@ -360,8 +380,8 @@ struct StepInspection: NSViewRepresentable {
         guard panel.runModal() == .OK, let file=panel.url else { return [:] }
         let start = file.startAccessingSecurityScopedResource()
         defer { if start {file.stopAccessingSecurityScopedResource()} }
-        guard let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize, size <= 8*1024*1024 else {
-          throw ReviewError.invalid("Choose a reference up to 8 MB.")
+        guard let size=try file.resourceValues(forKeys:[.fileSizeKey]).fileSize, size <= DocumentOCR.maxReferenceBytes else {
+          throw ReviewError.invalid("Choose a reference up to 64 MiB.")
         }
         let name = file.lastPathComponent
         _ = try await GoalMCP().attachReference(project:project.project,branch:project.branch,

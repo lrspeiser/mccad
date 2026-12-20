@@ -170,7 +170,8 @@ def result_parts(root, manifest, refresh):
     plan = json_file(root, manifest, "plan.json", {})
     model = plan.get("model", {})
     for occurrence, value in model.get("occurrences", {}).items():
-        members[value["part"]].append(occurrence)
+        if value.get("role", "product") == "product":
+            members[value["part"]].append(occurrence)
     if not members:
         tree = json_file(root, manifest, "edit-tree.json", {})
         for occurrence in tree.get("instances", []):

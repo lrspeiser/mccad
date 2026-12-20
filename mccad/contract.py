@@ -559,7 +559,7 @@ def definition():
             },
             "responses": {
                 "200": {"description": "Saved reference"},
-                "413": {"description": "File exceeds 8 MiB"},
+                "413": {"description": "File exceeds 64 MiB"},
             },
         }
     }

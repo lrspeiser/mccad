@@ -4,6 +4,7 @@ import AppKit
 import SwiftUI
 import SceneKit
 import WebKit
+import PDFKit
 import CryptoKit
 
 @main @MainActor enum UserChat {
@@ -109,6 +110,31 @@ import CryptoKit
                     target.sendEvent(event)
                 }
                 try await Task.sleep(nanoseconds:350_000_000)
+            }
+            if let page = input["source_page"] as? Int, let source = input["source_id"] as? String {
+                if let view = transcript(host), let storage = view.textStorage {
+                    var selection: (URL,Int)?
+                    storage.enumerateAttribute(.link,in:NSRange(location:0,length:storage.length)) { raw, range, stop in
+                        if let url = raw as? URL, url.scheme == "outpace-pdf", url.host == source,
+                           url.lastPathComponent == String(page),
+                           (input["link_title"] as? String).map({ storage.attributedSubstring(from:range).string.contains($0) }) ?? true {
+                            selection = (url,range.location)
+                            stop.pointee = true
+                        }
+                    }
+                    if let (link,position) = selection {
+                        view.scrollRangeToVisible(NSRange(location:position,length:1))
+                        view.clicked(onLink:link,at:position)
+                        try await Task.sleep(nanoseconds:250_000_000)
+                        if let window = NSApp.windows.first(where:{ $0.isVisible && $0.contentView is PDFView }),
+                           let pdf = window.contentView as? PDFView, let doc = pdf.document, let current = pdf.currentPage {
+                            result["sourcePage"] = doc.index(for:current) + 1
+                            result["sourcePages"] = doc.pageCount
+                            result["sourceHighlights"] = pdf.highlightedSelections?.count ?? 0
+                            window.close()
+                        } else { result["rejected"] = "The linked PDF did not open" }
+                    } else { result["rejected"] = "No matching page link in this chat" }
+                } else { result["rejected"] = "No visible conversation" }
             }
             if input["new_design"] as? Bool == true {
                 if chat.running || !chat.draft.isEmpty || !chat.history.queue.isEmpty {

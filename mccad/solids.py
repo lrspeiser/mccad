@@ -307,6 +307,8 @@ def produce(root: Path):
             part = occ["part"]
             pose = plan.get("placements", {}).get(name, occ)
             objects[name] = parts[part].moved(location(pose))
+            if occ.get("role", "product") != "product":
+                continue
             writer.writerow(
                 [
                     name,
@@ -341,6 +343,18 @@ def produce(root: Path):
     step = root / "assembly.step"
     assy.export(str(step))
     observed = readback(step, objects)
+    result["bounds_mm"] = {key: extents(value) for key, value in observed.items()}
+    refs = {
+        k: v["role"]
+        for k, v in graph["occurrences"].items()
+        if v.get("role", "product") != "product"
+    }
+    if refs:
+        result["reference_roles"] = refs
+        if len(refs) == len(observed):
+            raise ValueError("A study needs a product occurrence")
+    if plan.get("study_pose"):
+        result["study_pose"] = plan["study_pose"]
     if source["kind"] == "instrument.v1":
         from .assembly_view import overview
         from .installed_check import inspect
@@ -356,7 +370,12 @@ def produce(root: Path):
 
         definitions = {name: row["part"] for name, row in graph["occurrences"].items()}
         report = measure(
-            observed, definitions, densities, materials["parts"], materials["max_mass_g"], parts
+            {k: v for k, v in observed.items() if k not in refs},
+            {k: v for k, v in definitions.items() if k not in refs},
+            densities,
+            materials["parts"],
+            materials["max_mass_g"],
+            parts,
         )
         save(root, "mass.json", report | {"version": "mass.v1", "step_sha256": sha(step)})
         for key in ("mass_g", "weight_n", "center_mm", "inertia_g_mm2"):
@@ -365,6 +384,10 @@ def produce(root: Path):
             row["id"]: {key: row[key] for key in ("part", "mass_g", "center_mm", "inertia_g_mm2")}
             for row in report["occurrences"]
         }
+    if refs:
+        result.update(
+            assembly_moments([row for k, row in result["occurrences"].items() if k not in refs])
+        )
     if (root / "design-check-plan.json").is_file():
         from .design_checks import DesignChecks, run_checks
 

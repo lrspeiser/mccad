@@ -202,7 +202,20 @@ pub struct Part {
 
 #[derive(Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    Product,
+    Payload,
+    Tooling,
+    Surroundings,
+    KeepOut,
+}
+
+#[derive(Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Occurrence {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<Role>,
     pub part: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frame: Option<String>,
@@ -216,10 +229,14 @@ pub struct Occurrence {
 pub struct Model {
     pub version: Version,
     pub unit: Unit,
+    #[schemars(extend("maxProperties" = 2048))]
     pub features: Map<Feature>,
+    #[schemars(extend("maxProperties" = 256))]
     pub parts: Map<Part>,
+    #[schemars(extend("maxProperties" = 1024))]
     pub occurrences: Map<Occurrence>,
     #[serde(default, skip_serializing_if = "Map::is_empty")]
+    #[schemars(extend("maxProperties" = 128))]
     pub frames: Map<Frame>,
     #[serde(default, skip_serializing_if = "Map::is_empty")]
     pub mates: Map<Mate>,
@@ -479,9 +496,9 @@ fn resolve_frame(
 pub fn compile(mut model: Model) -> Result<Compiled, String> {
     let blank = model.features.is_empty() && model.parts.is_empty() && model.occurrences.is_empty();
     if !blank {
-        names(&model.features, 512)?;
-        names(&model.parts, 64)?;
-        names(&model.occurrences, 256)?;
+        names(&model.features, 2048)?;
+        names(&model.parts, 256)?;
+        names(&model.occurrences, 1024)?;
     }
     let factor = match model.unit {
         Unit::Mm => 1000.,
@@ -540,7 +557,7 @@ pub fn compile(mut model: Model) -> Result<Compiled, String> {
         return Err("UNUSED_FEATURE".into());
     }
     if !model.frames.is_empty() {
-        names(&model.frames, 32)?;
+        names(&model.frames, 128)?;
     }
     for (id, frame) in &mut model.frames {
         if model.occurrences.contains_key(id) {
@@ -680,10 +697,10 @@ mod tests {
     #[test]
     fn occurrence_limit_covers_complete_mounted_assemblies() {
         let mut v = fixture();
-        for i in 1..256 {
+        for i in 1..1024 {
             v["occurrences"][format!("copy_{i}")] = v["occurrences"]["one"].clone();
         }
-        assert_eq!(check(v.clone()).unwrap().placements.len(), 256);
+        assert_eq!(check(v.clone()).unwrap().placements.len(), 1024);
         v["occurrences"]["one_more"] = v["occurrences"]["one"].clone();
         assert!(check(v).is_err());
     }

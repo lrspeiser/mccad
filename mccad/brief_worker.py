@@ -12,6 +12,7 @@ from OCP.BRepAdaptor import BRepAdaptor_Surface
 from .brief_checks import (
     Contract,
     ExternalEvidence,
+    Fixture,
     Mass,
     MaterialAssignment,
     OccurrenceGap,
@@ -117,7 +118,11 @@ def wallplate_checks(solids, scope, props, locks, root):
             )
         )
     if scope.pla:
-        parts = {row["part"] for row in props["occurrences"].values()}
+        parts = {
+            row["part"]
+            for key, row in props["occurrences"].items()
+            if key not in props.get("reference_roles", {})
+        }
         grades = {locks.get(key, {}).get("material", {}).get("id") for key in parts}
         material_match = bool(parts) and grades == {"pla"}
         bom = root / "bom.csv"
@@ -157,11 +162,51 @@ def measure(shape, check, props, locks, bores):
             if used
             else f"No occurrence of part {check.part} in the STEP build.",
         )
+    bounds = props.get("bounds_mm", {})
+    refs = props.get("reference_roles", {})
+    if isinstance(check, Fixture):
+        if check.occurrence not in refs or check.occurrence not in bounds:
+            return evidence(
+                check.label, "unverified", "Missing reference occurrence " + check.occurrence
+            )
+        value = bounds[check.occurrence][
+            "xyz".index(check.axis) + (3 if check.side == "max" else 0)
+        ]
+        delta = value - check.mm()
+        return evidence(
+            check.label,
+            "passed" if abs(delta) <= 0.001 + EPS else "failed",
+            f"{check.nominal} = {check.mm():.10g} mm nominal · measured {value:.6f} mm · error {delta:+.6f} mm (model grid only) · {check.source}",
+        )
     if isinstance(check, Span):
-        value = getattr(shape.BoundingBox(), check.axis + "len")
+        i = "xyz".index(check.axis)
+        rows = [b for key, b in bounds.items() if key not in refs]
+        if check.datum and not check.pose:
+            return evidence(
+                check.label,
+                "unverified",
+                "Specify the applicable pose for this datum-based limit and label the preview's study_pose.",
+            )
+        if check.pose and check.pose != props.get("study_pose"):
+            return evidence(check.label, "unverified", "Requires the named pose " + check.pose)
+        if check.datum and (
+            check.datum not in bounds
+            or check.datum in refs
+            or abs(bounds[check.datum][i] - min(b[i] for b in rows)) > 0.001
+        ):
+            return evidence(
+                check.label, "unverified", "Missing or non-contact datum " + check.datum
+            )
+        value = (
+            max(b[i + 3] for b in rows) - min(b[i] for b in rows)
+            if rows
+            else getattr(shape.BoundingBox(), check.axis + "len")
+        )
         unit = "mm"
     elif isinstance(check, Mass):
-        if not locks or any(row["part"] not in locks for row in props["occurrences"].values()):
+        if not locks or any(
+            row["part"] not in locks for key, row in props["occurrences"].items() if key not in refs
+        ):
             return evidence(
                 check.label, "unverified", "Mass requires a material assignment for every part."
             )
@@ -187,10 +232,18 @@ def measure(shape, check, props, locks, bores):
             candidates, key=lambda diameter: abs(diameter - (check.minimum + check.maximum) / 2)
         )
         unit = "mm diameter"
+    lo, hi = check.minimum, check.maximum
+    margins = ([value - lo] if lo is not None else []) + ([hi - value] if hi is not None else [])
+    spec = (
+        f"{lo:g}–{hi:g}" if None not in (lo, hi) else (f"≤ {hi:g}" if lo is None else f"≥ {lo:g}")
+    )
+    basis = "Target" if getattr(check, "basis", None) == "target" else "Required"
+    source = getattr(check, "source", None)
     return evidence(
         check.label,
-        "passed" if check.minimum - EPS <= value <= check.maximum + EPS else "failed",
-        f"Measured {value:.5g} {unit}. Required {check.minimum:g}–{check.maximum:g} {unit}.",
+        "passed" if min(margins) >= -EPS else "failed",
+        f"Measured {value:.8g} {unit}. {basis} {spec} {unit}. Margin {min(margins):+.6g} {unit}."
+        + (" " + source if source else ""),
     )
 
 

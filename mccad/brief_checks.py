@@ -29,13 +29,56 @@ class Range(Strict):
         return self
 
 
-class Span(Range):
+class Bounds(Strict):
+    minimum: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    maximum: float | None = Field(default=None, exclude_if=lambda v: v is None)
+    source: Label | None = Field(default=None, exclude_if=lambda v: v is None)
+    basis: Literal["requirement", "target"] = Field(
+        default="requirement", exclude_if=lambda v: v == "requirement"
+    )
+
+    @model_validator(mode="after")
+    def ordered(self):
+        if self.minimum is None and self.maximum is None:
+            raise ValueError("Specify a minimum or maximum")
+        if self.minimum is not None and self.maximum is not None and self.minimum > self.maximum:
+            raise ValueError("The expected minimum exceeds the maximum")
+        return self
+
+
+class Fixture(Strict):
+    kind: Literal["fixture"]
+    label: Label
+    occurrence: Label
+    axis: Literal["x", "y", "z"]
+    side: Literal["min", "max"]
+    nominal: Label
+    source: Label
+
+    def mm(self):
+        from .dimensions_input import millimeters
+
+        return millimeters(self.nominal)
+
+    @model_validator(mode="after")
+    def verify_units(self):
+        self.mm()
+        return self
+
+
+class Span(Bounds):
+    datum: Label | None = Field(
+        default=None,
+        description="Required product occurrence touching the low side of this span",
+        exclude_if=lambda v: v is None,
+    )
+    pose: Label | None = Field(default=None, exclude_if=lambda v: v is None)
     kind: Literal["span"]
     label: Label
     axis: Literal["x", "y", "z"]
 
 
-class Mass(Range):
+class Mass(Bounds):
     kind: Literal["mass"]
     label: Label
 
@@ -93,6 +136,7 @@ class ExternalEvidence(Strict):
 
 Check = Annotated[
     Span
+    | Fixture
     | Mass
     | OccurrenceGap
     | Region

@@ -433,7 +433,7 @@ struct CADChatPane: View {
                     .padding(16).foregroundStyle(.secondary).textSelection(.enabled)
                 Spacer()
             } else {
-                ChatTranscript(identity:identity, entries:rows, action:openAttachment, makeModel:tools?.makeModel, expand:tools?.expand,
+                ChatTranscript(identity:identity, entries:rows, references:workflow.key == chat.history.key ? workflow.document.attachments : [], action:openAttachment, makeModel:tools?.makeModel, expand:tools?.expand,
                     reuse:chat.draft.isEmpty && !fullThread ? { chat.draft = $0 } : nil,
                     choose:{ key, label in
                         chat.prefer(key,label:label,provider:provider,model:selectedModel,
@@ -631,7 +631,14 @@ struct CADChatPane: View {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
             if workflow.busy {
-                ProgressView("Adding reference…").controlSize(.small)
+                if let p = workflow.uploadProgress, p < 1 {
+                    HStack {
+                        ProgressView("Uploading reference",value:p)
+                        Button("Pause") { workflow.cancelReference() }
+                    }.controlSize(.small)
+                } else {
+                    ProgressView("Indexing reference…").controlSize(.small)
+                }
             }
             if chat.draft.utf8.count > 4000 {
                 Text("Message too long. Limit 4,000 UTF-8 bytes.").font(.caption).foregroundStyle(.orange)

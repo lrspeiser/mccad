@@ -41,6 +41,9 @@ PASSIVE = frozenset(
         "project_chat_progress",
         "project_chat_read",
         "project_chat_preview",
+        "project_review_export",
+        "project_chat_artifact",
+        "workflow_attach_registered",
         "project_create",
         "project_import",
         "project_clone",
@@ -93,7 +96,7 @@ ADDITIONAL = {
     "environment": "goal_define goal_decompose requirements_update",
     "options": """architecture_combine architecture_generate design_optimize decision_reconsider
         experiment_plan goal_layout robot_hybrid_study study_screen candidate_build system_model""",
-    "simulate": """assembly_sweep bottleneck_find design_motion enclosure_sweep flow_analyze goal_video
+    "simulate": """assembly_sweep bottleneck_find design_motion project_chat_motion enclosure_sweep flow_analyze goal_video
         mechanism_video robot_motion_compare robot_motion_pose roller_compare roller_replay
         sensitivity_analyze transfer_3d video_replay video_track viewer_goal_compare viewer_path_compare""",
     "checks": """design_inspect evidence_add issue_list kitbot_trial mechanism_review qualification_gate
@@ -185,6 +188,12 @@ def publish(name, request, value):
         topic = "design"
     tool = "estimate_viewed_parts" if name == "project_parts" else name
     title = TITLES.get(tool, name.replace("_", " ").capitalize())
+    if name == "project_chat_motion":
+        from .review_export import motion_receipt
+
+        value = motion_receipt(value)
+        run = value["run"]
+        title = "Motion check"
     receipt = None
     plate = None
     if name in {"prepare_make_plate", "prepare_print_step", "export_manufacturing_files"}:

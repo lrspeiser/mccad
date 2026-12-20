@@ -263,6 +263,17 @@ def review(request: ReviewRequest):
         "electrical": circuits,
         "command": command,
         "brief": m.get("brief_checks"),
+        **{
+            k: m[k]
+            for k in (
+                "scope",
+                "removed_occurrences",
+                "changed_part_ids",
+                "repaired_pairs",
+                "previous_checkpoint",
+            )
+            if k in m
+        },
         "rejected": m.get("rejected"),
         "issues": m.get("issues", []),
         "scenario": scenario.model_dump(),

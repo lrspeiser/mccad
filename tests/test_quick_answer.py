@@ -49,6 +49,7 @@ def test_advice(question):
         {"text": "How should I test this? No quick answer."},
         {"text": "How should we test the circled part?"},
         {"text": "Move the part 2 mm"},
+        {"text": "Generate and save a visual Assembly guide showing what to buy."},
         {"text": "How should I test this? One sentence."},
     ],
 )

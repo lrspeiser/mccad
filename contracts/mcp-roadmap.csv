@@ -48,6 +48,9 @@ design_iteration_preview,available,Current,Revisions,preview,CAD-04 APP-03,Publi
 design_review_preview,available,Current,Revisions,preview,CAD-04 APP-03,Verify a final CAD option against a typed brief before it can be applied.
 design_preview_read,available,Current,Revisions,read,CAD-04 APP-03,Read native preview source and signed checkpoint evidence.
 project_chat_list,available,Current,Project,read,APP-03,List local workspace conversations including Mac drafts.
+project_chat_motion,desktop_only,Current,Analysis,artifact,CAD-08,Run a motion sweep on an exact chat preview with no rebuild.
+project_chat_artifact,desktop_only,Current,Project,read,APP-03,Read the signed original of a file from the selected chat CAD.
+project_review_export,desktop_only,Current,Project,artifact,APP-03,Bundle a selected preview with chat and guide for offline review.
 project_chat_preview,desktop_only,Current,Project,read,APP-03,Inspect a saved local chat checkpoint or option without applying it.
 project_chat_progress,available,Current,Project,read,APP-03,Show timed public steps from the latest project chat.
 project_chat_read,available,Current,Project,read,APP-03,Read a local project transcript and its saved CAD checkpoints.
@@ -151,6 +154,7 @@ team_checkout,team_only,M4,Sharing,artifact,TEAM-01 TEAM-02,Download and verify 
 workflow_read,available,Current,Project,read,APP-03,Read the flexible brief requirements and concept review.
 workflow_save_notes,available,Current,Project,write,APP-03,Save free-form design notes.
 workflow_pdf_search,available,Current,Project,read,APP-03,"Search a project PDF by phrase or read a page by number."
+workflow_attach_registered,available,Current,Project,write,APP-03,Attach verified resumable evidence to a project.
 workflow_attach,available,Current,Project,write,APP-03,Add a project document or reference picture.
 workflow_attachment_read,available,Current,Project,read,APP-03,Fetch bytes from a project reference.
 workflow_attachment_remove,available,Current,Project,write,APP-03,Detach a project reference.

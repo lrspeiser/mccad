@@ -87,9 +87,17 @@ struct EngineeringReview: Decodable {
         let warnings: [String]
         let scope: String
     }
-    struct Issue: Decodable {
+    struct Issue: Codable {
         let occurrences: [String]?
+        let previous_mm3: Double?
+        let status: String?
         let volume_mm3: Double?
+
+        func summary(volume: (Double) -> String = { $0.formatted(.number.precision(.significantDigits(1...6))) + " mm³" }) -> String {
+            let before = previous_mm3.map { volume($0) + " → " } ?? ""
+            let after = volume_mm3.map(volume) ?? (status == "absent" ? "part removed · recheck" : (status ?? "unverified"))
+            return (occurrences ?? []).joined(separator:" × ") + " · " + before + after
+        }
     }
     struct Terrain: Decodable {
         let obstacle_margin_mm: Double
@@ -100,9 +108,12 @@ struct EngineeringReview: Decodable {
     let baseline: String?
     let delta: [Delta]
     let difference: Difference?
+    let brief: CADChatOption.BriefReview?
     let checks: [CADChatOption.BriefReview.Check]
     let electrical: Circuit?
     let issues: [Issue]
+    let repaired_pairs: [Issue]?
+    let removed_occurrences: [String]?
     let terrain: Terrain?
     let rejected: [String]?
 }
@@ -162,21 +173,36 @@ struct EngineeringPanel: View {
             ?? name.replacingOccurrences(of:"_",with:" ").capitalized
     }
 
-    @ViewBuilder private func checkPanel(_ result: EngineeringReview) -> some View {
+    private func issueTitle(_ row: EngineeringReview.Issue) -> String {
+        row.summary { measures.volume($0) }
+    }
+
+    @ViewBuilder private func issuesPanel(_ result: EngineeringReview) -> some View {
         if let rejected = result.rejected {
             Label("Rejected fit",systemImage:"exclamationmark.triangle").foregroundStyle(.orange)
             Text(rejected.joined(separator:" · ")).font(.caption)
         }
-        if !result.issues.isEmpty {
-            DisclosureGroup("Inspect conflicts (\(result.issues.count))") {
-                ForEach(result.issues.indices,id:\.self) { i in
-                    if let pair = result.issues[i].occurrences {
-                        Button(pair.joined(separator:" ↔ ")) { highlight(pair) }.buttonStyle(.link)
-                        if let volume = result.issues[i].volume_mm3 { Text(measures.volume(volume)).font(.caption) }
-                    }
+        ForEach(result.issues.indices,id:\.self) { i in
+            let row = result.issues[i]
+            if let pair = row.occurrences {
+                Button(issueTitle(row)) { highlight(pair) }.buttonStyle(.link)
+            }
+        }
+        if let removed = result.removed_occurrences, !removed.isEmpty {
+            DisclosureGroup("Removed · review omissions") { Text(removed.joined(separator:", ")).textSelection(.enabled) }
+        }
+        if let resolved = result.repaired_pairs {
+            ForEach(resolved.indices,id:\.self) { i in
+                let row = resolved[i]
+                if let pair = row.occurrences {
+                    Button(issueTitle(row)) { highlight(pair) }.disabled(row.status == "absent")
                 }
             }
         }
+    }
+
+    @ViewBuilder private func checkPanel(_ result: EngineeringReview) -> some View {
+        issuesPanel(result)
         if result.baseline != nil {
             Button("Compare before and after",systemImage:"rectangle.split.2x1") {
                 Task { await state.load(result.run, compare:true) }

@@ -20,6 +20,7 @@ def analyze(root):
         rows = [
             {"id": key, "part": occ["part"], "path": path_for(occ, model, key)}
             for key, occ in model["occurrences"].items()
+            if occ.get("role", "product") == "product"
         ]
     else:
         tree = json.loads((root / "edit-tree.json").read_text())

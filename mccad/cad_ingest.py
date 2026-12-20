@@ -17,6 +17,7 @@ from .imports import (
     review,
 )
 from .packages import sha
+from .reference_limits import MAX_ATTACHMENT as EVIDENCE_UPLOAD_BYTES
 from .revisions import Conflict, Missing, Sha
 from .validation import Strict
 
@@ -27,7 +28,6 @@ UploadFormat = Literal[
     "step", "iges", "brep", "mccad", "kicad_pcb", "kicad_sch", "evidence", "video"
 ]
 PROJECT_UPLOAD_BYTES = 32 * 1024 * 1024
-EVIDENCE_UPLOAD_BYTES = 8 * 1024 * 1024
 
 
 class UploadSource(Strict):

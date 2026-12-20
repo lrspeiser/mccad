@@ -18,6 +18,7 @@ MAX_CHARS = 4_000_000
 
 class PDFSearch(WorkflowProject):
     id: FileID
+    queries: list[str] = Field(default_factory=list, max_length=16)
     query: str = Field(default="", max_length=200)
     page: int | None = Field(default=None, ge=1, le=MAX_PAGES)
     offset: int = Field(default=0, ge=0, le=MAX_CHARS)
@@ -55,7 +56,9 @@ def extract_pages(data, info=None):
     from .page_ocr import recognize
 
     missing = [i for i, text in enumerate(pages, 1) if not text]
-    results = recognize(data, missing)
+    results = {}
+    for start in range(0, len(missing), 32):
+        results.update(recognize(data, missing[start : start + 32]))
     statuses = {"ocr_pages": [], "blank_pages": [], "unreadable_pages": [], "unavailable_pages": []}
     for i in missing:
         row = results.get(i, {})
@@ -112,7 +115,45 @@ def workflow_pdf_search(request: PDFSearch) -> dict[str, object]:
     if not row:
         raise Missing("Choose a PDF attached to this project and branch")
     pages = _read_pages(row)
+    if request.queries:
+        if request.page or request.query:
+            raise ValueError("Use queries alone for a batch")
+        terms = list(dict.fromkeys(" ".join(q.split()).casefold() for q in request.queries))
+        if any(not q or len(q) > 200 for q in terms):
+            raise ValueError("Supply search terms up to 200 characters")
+        return {
+            "id": row["id"],
+            "filename": row["filename"],
+            "evidence": "source only",
+            "results": {
+                q: _search(
+                    row,
+                    pages,
+                    request.model_copy(
+                        update={"query": q, "queries": [], "limit": min(request.limit, 2)}
+                    ),
+                )["matches"]
+                for q in terms
+            },
+        }
+    return _search(row, pages, request)
+
+
+def _search(row, pages, request):
+    from urllib.parse import quote
+
+    def locator(i):
+        return {
+            "page": i,
+            "printed_page": row.get("first_page", 1) + i - 1,
+            "id": row["id"],
+            "link": f"outpace-pdf://{row['id']}/{i}"
+            + ("?q=" + quote(request.query, safe="") if request.query else ""),
+        }
+
     result = {
+        "id": row["id"],
+        "evidence": "source only",
         **{
             k: row.get(k, [])
             for k in ("ocr_pages", "blank_pages", "unreadable_pages", "unavailable_pages")
@@ -128,7 +169,7 @@ def workflow_pdf_search(request: PDFSearch) -> dict[str, object]:
         end = request.offset + 10_000
         return {
             **result,
-            "page": request.page,
+            **locator(request.page),
             "source": next(
                 (
                     key.removesuffix("_pages")
@@ -152,15 +193,19 @@ def workflow_pdf_search(request: PDFSearch) -> dict[str, object]:
         if not hits:
             continue
         pos = lower.find(query)
-        rank = (pos >= 0, len(hits), -i)
+        heading = bool(
+            re.fullmatch(r"[a-z]+\d+", query)
+            and re.search(r"(?:^|\s)" + re.escape(query) + r"\s+[A-Z]", text, re.IGNORECASE)
+        )
+        rank = (heading, pos >= 0, len(hits), -i)
         start = max(0, (pos if pos >= 0 else min(hits)) - 360)
         matches.append(
             (
                 rank,
                 {
-                    "page": i,
+                    **locator(i),
                     "source": "ocr" if i in result["ocr_pages"] else "text",
-                    "excerpt": text[start : start + 1200],
+                    "excerpt": text[start : start + (700 if request.limit <= 2 else 1200)],
                 },
             )
         )

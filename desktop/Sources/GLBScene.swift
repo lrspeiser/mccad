@@ -60,6 +60,13 @@ final class ReviewScene {
 
     var names: [String] { indexed.keys.sorted() }
     var modelBounds: Bounds { total }
+    func boundsForPair(_ pair:[String]) -> Bounds? {
+        let boxes = pair.compactMap { bounds[$0] }
+        guard boxes.count == 2 else { return nil }
+        var frame = boxes[0]
+        for point in boxes[1].corners { frame.include(point) }
+        return frame
+    }
     var framingBounds: Bounds {
         var combined = total
         if let scaleBounds { for corner in scaleBounds.corners { combined.include(corner) } }

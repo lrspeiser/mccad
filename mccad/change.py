@@ -102,6 +102,54 @@ def preview(
         root = Path(temp)
         result = build_record(root, record, keep_failed=True)
         issues = clashes(root)
+        model = record["plan"]["model"]
+        refs = {
+            k: o["role"]
+            for k, o in model["occurrences"].items()
+            if o.get("role", "product") != "product"
+        }
+        result["scope"] = {
+            "reference_roles": refs,
+            "pose": record["plan"].get("study_pose"),
+            "motion": "not tested",
+            "types": len({o["part"] for k, o in model["occurrences"].items() if k not in refs}),
+            "pieces": len(model["occurrences"]) - len(refs),
+        }
+        if previous:
+            before, old, *_ = verified_manifest(previous)
+            prior = json.loads(signed_bytes(before, old, "plan.json"))["model"]
+            old_objects = prior["occurrences"]
+            now = model["occurrences"]
+            result["removed_occurrences"] = sorted(old_objects.keys() - now.keys())
+            result["changed_part_ids"] = sorted(
+                k
+                for k in old_objects.keys() & now.keys()
+                if old_objects[k]["part"] != now[k]["part"]
+            )
+            result["repaired_pairs"] = []
+
+            def volumes(events):
+                return {
+                    tuple(sorted(row["occurrences"])): row["volume_mm3"]
+                    for row in events
+                    if row.get("occurrences") and "volume_mm3" in row
+                }
+
+            prior_vol = volumes(old.get("issues", []))
+            for issue in issues:
+                pair = tuple(sorted(issue.get("occurrences", [])))
+                if pair in prior_vol:
+                    issue["previous_mm3"] = prior_vol[pair]
+            for pair in sorted(prior_vol.keys() - volumes(issues).keys()):
+                result["repaired_pairs"].append(
+                    {
+                        "occurrences": list(pair),
+                        "previous_mm3": prior_vol[pair],
+                        "status": "absent"
+                        if set(pair) - now.keys()
+                        else "no current overlap reported",
+                    }
+                )
         result["interference_count"] = len(issues)
         if compared_to:
             result["compared_to"] = compared_to

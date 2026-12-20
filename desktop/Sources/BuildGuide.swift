@@ -54,6 +54,8 @@ struct BuildGuideReport: Decodable {
     let items: [Item]
     let guide: Draft?
     let guide_id: String?
+    let partial: Bool?
+    let draft_updated_at: Double?
     let overlaps: Int?
     let checks: CADChatOption.BriefReview?
 
@@ -507,7 +509,11 @@ struct BuildGuidePane: View {
                     if page != 2 {
                         Button {page=2} label: {
                             HStack(spacing:6) {
-                                Text("DRAFT").font(.caption2.bold())
+                                Text(report.partial == true ? "PARTIAL DRAFT" : "DRAFT").font(.caption2.bold())
+                                if let at=report.draft_updated_at {
+                                    Text(Date(timeIntervalSince1970:at),style:.time)
+                                    Text(String(run.prefix(8)))
+                                }
                                 if let first=report.warnings.first {
                                     Label(String(first.prefix(while:{$0 != "\n"})),systemImage:"exclamationmark.triangle")
                                         .lineLimit(1)
@@ -540,6 +546,12 @@ struct BuildGuidePane: View {
             if marked { displayStep(nil); marked = false }
             page=1; step=0; isolated=nil; fileStep=nil; inspected=nil
             await read()
+            while busy && !Task.isCancelled {
+                do { try await Task.sleep(for:.seconds(5)) } catch { return }
+                if let data = try? await GoalMCP().buildGuide(project,run:run), data.partial == true, !Task.isCancelled {
+                    report = data
+                }
+            }
         }
         .onChange(of:page) { _, next in
             if next != 1 { clearPlate() }

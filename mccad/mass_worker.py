@@ -88,7 +88,12 @@ def analyze(root):
     local, shapes = reopen(root, source["kind"])
     if source["kind"] == "native":
         model = json.loads((root / "plan.json").read_text())["model"]
-        definitions = {key: occ["part"] for key, occ in model["occurrences"].items()}
+        definitions = {
+            key: occ["part"]
+            for key, occ in model["occurrences"].items()
+            if occ.get("role", "product") == "product"
+        }
+        shapes = {key: shapes[key] for key in definitions}
         densities = {key: part["density_kg_m3"] for key, part in model["parts"].items()}
     else:
         tree = json.loads((root / "edit-tree.json").read_text())

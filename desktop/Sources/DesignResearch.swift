@@ -32,7 +32,8 @@ struct ResearchPanel: View {
     let choose: (String) -> Void
     @State private var enlarged = false
 
-    private func sketch(_ strokes: String) -> some View {
+    @State private var compareLarge = false
+    private func sketch(_ strokes: String, height:CGFloat = 53) -> some View {
         Canvas { context, size in
             let scale = min(size.width / 100, size.height / 50)
             context.translateBy(x: (size.width - scale * 100) / 2, y: (size.height - scale * 50) / 2)
@@ -48,7 +49,7 @@ struct ResearchPanel: View {
                 context.stroke(path, with: .color(index == 0 && lines.count > 1 ? Color.secondary : OutpacePalette.teal),
                                style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
-        }.frame(height: 53)
+        }.frame(height: height)
     }
 
     var body: some View {
@@ -99,8 +100,23 @@ struct ResearchPanel: View {
                             .help("Reply with “" + option.label + "”")
                     }
                 }.frame(height: 155)
+                HStack {
+                Button { compareLarge.toggle() } label: { Label("Enlarge", systemImage:"plus.magnifyingglass") }
+                    .buttonStyle(.borderless).popover(isPresented:$compareLarge) {
+                        HStack(alignment:.top, spacing:16) {
+                            ForEach(0..<2,id:\.self) { i in
+                                let option=card.choices[i]
+                                VStack(alignment:.leading, spacing:10) {
+                                    Text(option.label).font(.headline)
+                                    sketch(option.sketch,height:170).background(OutpacePalette.surface)
+                                    Text(option.tradeoff).fixedSize(horizontal:false,vertical:true)
+                                }.frame(width:330)
+                            }
+                        }.padding()
+                    }
                 Text(card.selected.map { "You chose “" + $0 + "”" } ?? "Concept sketches · Choose one or reply below")
                     .lineLimit(1).font(.caption).foregroundStyle(.secondary).frame(height: 27)
+                }
             }
         }.tint(OutpacePalette.teal)
     }
