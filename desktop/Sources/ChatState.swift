@@ -16,6 +16,8 @@ struct CADChatMessage: Codable, Identifiable {
     var suggestedMachines: [SuggestedMachine]?
     var materialReview: Bool?
     var guideReady: Bool?
+    var guidePosition: GuidePosition?
+    var equipmentSaved: Bool?
     var cadRun: String?
     var topic: String?
     // Older builds recorded a single conversation. Keep it intact in Design.
@@ -43,7 +45,11 @@ struct CADChatMessage: Codable, Identifiable {
     }
     var isUpdate: Bool { progressUpdate == true }
     // Progress belongs to the transcript, not the dialogue used to infer a decision.
-    var isDialogue: Bool { !isUpdate && iteration == nil && intake == nil }
+    var isDialogue: Bool { !isUpdate && iteration == nil && intake == nil && equipmentSaved != true && manufacturing == nil }
+    static func export(_ receipt:ManufacturingReceipt, from source:String) -> Self {
+        Self(role:"assistant",text:receipt.summary,manufacturing:receipt,cadRun:receipt.run,
+             topic:"make",postedFrom:source == "make" ? nil : source)
+    }
     var author: String {
         if role == "user" { return "You" }
         if let resultTitle { return "Outpace · " + resultTitle }
@@ -53,7 +59,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, guidePosition, equipmentSaved, cadRun, topic, postedFrom, postTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -572,18 +578,54 @@ final class CADChatState: ObservableObject {
         switchHistory(to: CADChatHistory(isDraft:true))
     }
 
-    /// A check is a user-requested update. It never changes the CAD or answers an agent question.
-    func saveExport(_ receipt: ManufacturingReceipt, for key:CADProjectKey) throws {
+    // Capture the originating project and thread before starting work. A late
+    // result belongs there even if the user has moved to another conversation.
+    func exportRecorder(from topic:String) -> (ManufacturingReceipt,CADProjectKey) throws -> Void {
+        let owner = history.key
+        return { [self] receipt,key in
+            guard key == owner, !receipt.files.isEmpty else { throw ReviewError.invalid("Wrong export project.") }
+            if history.key == owner && !noSelection {
+                try saveExport(receipt, for:owner, origin:topic)
+            } else if var prior = library.history(owner),
+                      projects.contains(where:{$0.id == owner}), !noSelection || history.key != owner {
+                guard !prior.messages.contains(where:{$0.manufacturing?.folder == receipt.folder}) else { return }
+                prior.messages.append(.export(receipt, from:topic))
+                try library.save(prior,activate:false)
+            } else { throw ReviewError.invalid("The original project is no longer available.") }
+        }
+    }
+
+    func saveExport(_ receipt: ManufacturingReceipt, for key:CADProjectKey, origin:String? = nil) throws {
         guard history.key == key, !noSelection, !receipt.files.isEmpty else {
             throw ReviewError.invalid("Return to the original project to save these files.")
         }
         if history.messages.contains(where:{ $0.manufacturing?.folder == receipt.folder }) { return }
-        history.messages.append(CADChatMessage(role:"assistant",text:receipt.label + " · " + receipt.process + " files",
-            manufacturing:receipt,cadRun:receipt.run,topic:"make"))
+        history.messages.append(.export(receipt, from:origin ?? topic))
         if !persist() {
             history.messages.removeLast()
             throw ReviewError.invalid("Couldn’t save the files in chat. Save a copy here.")
         }
+    }
+
+    func savedEquipment(_ value: ShopInventory) {
+        guard !noSelection else { return }
+        let label = value.active.map { " · " + $0.name + " preferred" } ?? ""
+        let message = CADChatMessage(role:"assistant",text:"Equipment saved on this Mac" + label,
+            equipmentSaved:true,cadRun:history.viewedRun,topic:topic)
+        history.messages.append(message)
+        if !persist() { history.messages.removeLast() }
+    }
+
+    func resumeGuide(_ position:GuidePosition, run:String) {
+        guard !noSelection, topic == "assembly", !running else { return }
+        if let i = history.messages.lastIndex(where:{$0.guideReady == true && $0.cadRun == run}) {
+            guard history.messages[i].guidePosition != position else { return }
+            history.messages[i].guidePosition = position
+        } else {
+            history.messages.append(CADChatMessage(role:"assistant",text:"Assembly guide",
+                guideReady:true,guidePosition:position,cadRun:run,topic:topic))
+        }
+        persist()
     }
 
     func dismissSubsystems() {
@@ -1484,9 +1526,10 @@ final class CADChatState: ObservableObject {
             if let value = message["receipt"], let data = try? JSONSerialization.data(withJSONObject:value),
                let receipt = try? JSONDecoder().decode(ManufacturingReceipt.self, from:data),
                receipt.run == turnRun, !receipt.files.isEmpty {
-                history.messages.append(CADChatMessage(role:"assistant",text:receipt.label+" · "+receipt.process+" files",
-                                                       manufacturing:receipt,cadRun:receipt.run,topic:turnTopic))
-                persist()
+                if !history.messages.contains(where:{$0.manufacturing?.folder == receipt.folder}) {
+                    history.messages.append(.export(receipt,from:turnTopic))
+                    persist()
+                }
             }
         case "steer_ready":
             liveReady = livePipe != nil && running && !stopRequested
@@ -1572,7 +1615,7 @@ final class CADChatState: ObservableObject {
         case "delta":
             guard let text = message["text"] as? String else { return }
             if let last = history.messages.indices.last, history.messages[last].role == "assistant",
-               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil, history.messages[last].makePlan == nil, history.messages[last].suggestedMachines == nil, history.messages[last].materialReview != true, history.messages[last].guideReady != true {
+               history.messages[last].topicID == turnTopic, !history.messages[last].isUpdate, history.messages[last].iteration == nil, history.messages[last].visual == nil, history.messages[last].manufacturing == nil, history.messages[last].makePlan == nil, history.messages[last].suggestedMachines == nil, history.messages[last].materialReview != true, history.messages[last].equipmentSaved != true, history.messages[last].guideReady != true {
                 history.messages[last].text += text
             } else {
                 history.messages.append(CADChatMessage(role: "assistant", text: text, cadRun: turnRun, topic: turnTopic))

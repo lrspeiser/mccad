@@ -51,14 +51,14 @@ struct CADChatPane: View {
 
     private var thread: [ChatEntry] {
         if filesOnly { return ChatEntry.thread(chat.history.messages.filter { $0.manufacturing != nil },[]) }
-        // The file library owns receipts (including older per-part ZIP bundles).
-        // Keep the actual discussion and the visual selection together.
-        let messages = chat.history.messages.filter { $0.manufacturing == nil }
+        // One work result is shared by the original topic, Make and the file library.
+        let messages = chat.history.messages
         if placementMode || fullThread { return ChatEntry.thread(messages, activity) }
         let version = tools?.versionOnly == true ? scope : nil
         let comparison = chat.currentTopic == .options ? currentComparison : nil
         return ChatEntry.thread(messages.filter {
-            ($0.topicID == chat.topic || $0.id == comparison || (tools != nil && $0.postedFrom == chat.topic)) &&
+            ($0.topicID == chat.topic || $0.id == comparison || (tools != nil && $0.postedFrom == chat.topic)
+             || (chat.currentTopic == .make && $0.manufacturing != nil)) &&
                 (version == nil || $0.cadRun == version)
         }, activity.filter { row in
             row.topic == chat.currentTopic && (version == nil || row.run == version)
@@ -96,6 +96,19 @@ struct CADChatPane: View {
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
                 // Project a post into its originating conversation at the same timestamp.
                 // Its destination and All messages still contain just the original.
+                if let receipt = message.manufacturing {
+                    let stamp = message.recorded_at.map { "  ·  " + ManufacturingReceipt.timeLabel($0) } ?? ""
+                    var row = TranscriptEntry(id:entry.id,author:"Outpace · Make" + version + stamp,
+                                              text:filesOnly ? receipt.chatLabel : receipt.summary)
+                    row.export = receipt
+                    row.returnToMake = tools?.openExport != nil
+                    row.fileLibrary = filesOnly
+                    return row
+                }
+                if message.equipmentSaved == true {
+                    return TranscriptEntry(id:entry.id,author:"Outpace · My equipment",text:message.text,
+                        button:"My equipment",buttonID:"open-equipment")
+                }
                 if message.suggestedMachines != nil {
                     return TranscriptEntry(id:entry.id,author:"Outpace · My equipment",text:message.text,literal:true,
                         button:"Review equipment",buttonID:"review-equipment")
@@ -116,10 +129,10 @@ struct CADChatPane: View {
                     return row
                 }
                 if message.guideReady == true {
-                    let here = !fullThread && chat.currentTopic == .assembly && message.cadRun == visibleRun
-                    return TranscriptEntry(id:entry.id,author:"Outpace · Assembly" + version,
-                        text:message.text + (here ? "\nUse Next beneath the model to follow the steps. Switch to Exploded to see how the pieces fit." : ""),
-                        button:here ? nil : "Open assembly steps",buttonID:"open-assembly-steps")
+                    let step = message.guidePosition
+                    let text = step.map { message.text + "\nStep \($0.step + 1) · " + $0.title } ?? message.text
+                    return TranscriptEntry(id:entry.id,author:"Outpace · Assembly" + version,text:text,
+                        button:step.map { "Resume step \($0.step+1)" } ?? "Open assembly steps",buttonID:"open-assembly-steps")
                 }
                 if !fullThread, !placementMode, tools != nil, message.postedFrom == chat.topic {
                     return TranscriptEntry(id:entry.id,author:"Outpace · " + source.threadTitle + version,
@@ -128,8 +141,7 @@ struct CADChatPane: View {
                 }
                 var text = message.text == CADChatHistory.previousGoalCommand && chat.history.goalBrief != nil
                     ? "Compare design options using the saved goals." : message.text
-                if let receipt = message.manufacturing { text = receipt.chatLabel }
-                else if message.role == "assistant", text.localizedCaseInsensitiveContains(".3mf"),
+                if message.role == "assistant", text.localizedCaseInsensitiveContains(".3mf"),
                         chat.history.messages.contains(where:{ $0.cadRun == message.cadRun && $0.manufacturing?.printFile != nil }) {
                     // A legacy download hint links to the slicer source code. Keep the
                     // wording but leave the local file controls as the actionable target.
@@ -167,7 +179,6 @@ struct CADChatPane: View {
                     row.summary = message.excerpt
                     row.expanded = expandedReplies.contains(entry.id)
                 }
-                else if let receipt = message.manufacturing { row.export = receipt }
                 else if message.sketch != nil { row.action = "Open sketch"; row.symbol = "pencil.tip" }
                 else if message.iteration != nil { row.action = "View checkpoint"; row.symbol = "cube" }
                 else if let targets = replies[message.id] {
@@ -201,7 +212,11 @@ struct CADChatPane: View {
         guard let entry = thread.first(where: { $0.id == id }) else { return }
         switch entry {
         case .local(let message):
-            if message.suggestedMachines != nil { equipmentReview = message; return }
+            if let receipt = message.manufacturing {
+                if tools?.openExport?(receipt) != true { attachment = message }
+                return
+            }
+            if message.suggestedMachines != nil || message.equipmentSaved == true { equipmentReview = message; return }
             if message.makePlan != nil || message.guideReady == true || message.materialReview == true {
                 guard let tools, let run = message.cadRun else { return }
                 if run != visibleRun {
@@ -270,11 +285,13 @@ struct CADChatPane: View {
         }
         .task(id: chat.history.traceID) { await chat.restoreActivity() }
         .sheet(item:$equipmentReview) { message in
-            EquipmentReview(suggestions:message.suggestedMachines ?? [])
+            EquipmentReview(suggestions:message.suggestedMachines ?? [],saved:chat.savedEquipment)
         }
         .sheet(item:$attachment) { message in
             VStack(alignment:.leading) {
                 if let receipt = message.manufacturing {
+                    Text("The original CAD version can’t open right now. You can still access its files here.")
+                        .foregroundStyle(.secondary)
                     ScrollView { ManufacturingFiles(receipt:receipt) }
                 } else if let handle = message.sketch, let url = chat.sketchImage(handle),
                           let image = NSImage(contentsOf:url) {

@@ -237,6 +237,9 @@ struct ReviewWindow: View {
     @State private var partCardOpen = true
     @State private var materialFocus = 0
     @State private var chosenPlan: MakePlan?
+    @State private var returningFile: ManufacturingReceipt?
+    @State private var returnID = UUID()
+    @State private var guideVisit = UUID()
     @State private var explodedSteps = false
     private var chatWorkspace: Bool {
         workspace.page == .design && standaloneResult == nil && !chat.noSelection && !purging
@@ -330,7 +333,7 @@ struct ReviewWindow: View {
             .onChange(of: workspace.panel) { _, panel in
                 if workspace.page == .design {
                     partCardOpen = panel != .make && panel != .assembly && !workspace.details
-                    if panel != .make { chosenPlan = nil; materialFocus = 0 }
+                    if panel != .make { chosenPlan = nil; materialFocus = 0; returningFile = nil }
                     if panel != .assembly { explodedSteps = false }
                     itemTab = panel == .parts ? .cost : .overview
                     showSituation = panel == .environment
@@ -1836,7 +1839,7 @@ struct ReviewWindow: View {
             case .files:
                 if let run = guideItem?.id {
                     ScrollView {
-                        SelectedPartFiles(project:chat.history.key,run:run,selection:key,blocked:guideBlock,saveExport:chat.saveExport) { prompt in
+                        SelectedPartFiles(project:chat.history.key,run:run,selection:key,blocked:guideBlock,saveExport:chat.exportRecorder(from:chat.topic)) { prompt in
                             if guideBlock == nil && state.active?.id == run { generate(.revise,prompt) }
                         }
                     }
@@ -1906,29 +1909,53 @@ struct ReviewWindow: View {
                 item.versionLabel != nil && !item.iteration ? item : nil
         }
     }
+    private func openExport(_ file:ManufacturingReceipt) -> Bool {
+        guard workspace.page == .design, !workspace.drawingMode, state.operation == nil,
+              state.comparison == nil, !state.delta.contains(where:{$0 != 0}) else {return false}
+        if guideItem.map(file.matches) != true {
+            guard canSwitchVersion, let original = chatVersions.first(where:file.matches) else {return false}
+            switchVersion(original)
+        }
+        guard guideItem.map(file.matches) == true else {return false}
+        chosenPlan = nil
+        materialFocus = 0
+        returningFile = file
+        returnID = UUID()
+        workspace.navigate(.make)
+        return true
+    }
+
     private var chatTools: ChatWorkspace {
         let versions = chatVersions
         return ChatWorkspace(returnToCurrent:{ showChatProject(); workspace.navigate(.design) },
             versions:versions,current:Set(versions.filter(isCurrent).map(\.id)),canSwitch:canSwitchVersion,
             switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly,
-            openTopic:{ workspace.navigate($0) }, filesOnly:workspace.chatView == .files,
-            makeModel:state.model,viewMaterials:{ materialFocus += 1; workspace.navigate(.make) },
-            openMake:{ plan in materialFocus = 0; chosenPlan = plan; workspace.navigate(.make) },
+            openTopic:{ target in
+                if target == .assembly { guideVisit = UUID() }
+                workspace.navigate(target)
+            }, filesOnly:workspace.chatView == .files,
+            makeModel:state.model,openExport:openExport,
+            viewMaterials:{ returningFile = nil; materialFocus += 1; workspace.navigate(.make) },
+            openMake:{ plan in returningFile = nil; materialFocus = 0; chosenPlan = plan; workspace.navigate(.make) },
             expand:{ workspace.enlargedVisual = $0 })
     }
 
     private func makeContent(_ item: ReviewItem) -> some View {
         let latest = chat.history.messages.last(where: { $0.makePlan?.run == item.id })?.makePlan
-        let plan = chosenPlan?.run == item.id ? chosenPlan : latest
-        let identity = [item.id,plan?.process ?? ""] + (plan?.copies ?? [])
+        let file = returningFile.flatMap { $0.matches(item) ? $0 : nil }
+        let plan = file == nil ? (chosenPlan?.run == item.id ? chosenPlan : latest) : nil
+        let identity = [item.id,plan?.process ?? "",returnID.uuidString] + (plan?.copies ?? [])
+        let savedAt = file.flatMap { receipt in
+            chat.history.messages.last(where:{$0.manufacturing?.folder == receipt.folder})?.recorded_at
+        }
         let board = MakeBoard(project:chat.history.key,run:item.id,model:state.model,plan:plan,blocked:guideBlock,
-            busy:chat.running, materialFocus:materialFocus,
+            busy:chat.running, returning:file, savedAt:savedAt, savedEquipment:chat.savedEquipment, materialFocus:materialFocus,
             reviewID:chat.history.messages.last(where:{$0.materialReview == true && $0.cadRun == item.id})?.id,
             review:{
                 guard guideBlock == nil, !chat.running, state.active?.id == item.id else { return }
                 chat.draft = "Review materials for this version in Make. What must each part do, what should I print, reuse, buy or fabricate, and what do I need to check? Keep the current CAD and assembly unchanged."
                 chat.send(provider:.codex,model:sketchModel,viewing:item.id)
-            }, save:chat.saveExport, adapt:{ prompt in
+            }, save:chat.exportRecorder(from:"make"), adapt:{ prompt in
                 guard guideBlock == nil, state.active?.id == item.id else { return }
                 generate(.revise,prompt)
             },assemble:{ workspace.navigate(.assembly) },start:startGuide,showFiles:{ workspace.chatView = .files })
@@ -1939,15 +1966,20 @@ struct ReviewWindow: View {
         if let item = guideItem {
             BuildGuidePane(project:chat.history.key,run:item.id,title:item.versionLabel ?? item.title,
                 version:workflow.document.version,busy:chat.running,blocked:guideBlock,selection:state.part,
-                saveExport:chat.saveExport,adapt:{ prompt in
+                saveExport:chat.exportRecorder(from:"assembly"),adapt:{ prompt in
                     guard guideBlock == nil, state.active?.id == item.id else { return }
                     generate(.revise,prompt)
-                },start:startGuide,exports:{openProjectSection(.release)},displayStep:{ selection in
+                },start:startGuide,exports:{openProjectSection(.release)},
+                position:chat.history.messages.last(where:{$0.guideReady == true && $0.cadRun == item.id})?.guidePosition,
+                remember:{ position in
+                    guard state.active?.id == item.id else { return }
+                    chat.resumeGuide(position,run:item.id)
+                },displayStep:{ selection in
                     if selection == nil && assemblyStep?.run == item.id || state.active?.id == item.id {
                         assemblyStep = selection
                         state.displayGuide(selection)
                     }
-                }).id(item.id)
+                }).id([item.id,guideVisit.uuidString])
         }
     }
 

@@ -116,6 +116,12 @@ struct GuideFocus: PreferenceKey {
     }
 }
 
+struct GuidePosition: Codable, Equatable {
+    let guide: String
+    let step: Int
+    let title: String
+}
+
 struct BuildGuidePane: View {
     let project: CADProjectKey
     let run, title: String
@@ -127,6 +133,8 @@ struct BuildGuidePane: View {
     let adapt: (String) -> Void
     let start: () -> Void
     let exports: () -> Void
+    let position: GuidePosition?
+    let remember: (GuidePosition) -> Void
     let displayStep: (GuideStepView?) -> Void
     @State private var report: BuildGuideReport?
     @State private var failure: String?
@@ -222,7 +230,12 @@ struct BuildGuidePane: View {
             try Task.checkCancellation()
             guard result.run == run else { throw ReviewError.invalid("Reopen this CAD result.") }
             report = result
-            if let draft = result.guide { mark(result,draft) }
+            if let draft = result.guide {
+                if let position, position.guide == result.guide_id, draft.steps.indices.contains(position.step) {
+                    step = position.step
+                }
+                mark(result,draft)
+            }
         } catch is CancellationError { return }
         catch { if !Task.isCancelled { failure = error.localizedDescription } }
     }
@@ -406,7 +419,12 @@ struct BuildGuidePane: View {
         }
         .preference(key:GuideFocus.self,value:report == nil ? "" : "\(run)-\(page)-\(step)")
         .onChange(of:page) { _, next in if next != 1 { clearPlate() } }
-        .onChange(of:step) { _, _ in if !preparing { clearPlate() } }
+        .onChange(of:step) { _, next in
+            if !preparing { clearPlate() }
+            if let guide = report?.guide_id, let draft = report?.guide, draft.steps.indices.contains(next) {
+                remember(GuidePosition(guide:guide,step:next,title:draft.steps[next].title))
+            }
+        }
         .onDisappear { clearPlate(); if marked { displayStep(nil) } }
     }
 }

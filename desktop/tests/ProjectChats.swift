@@ -382,7 +382,39 @@ enum ProjectChatsCheck {
         let saved = CADChatState(workspace:root)
         precondition(saved.history.messages.count == 1 && saved.history.messages.first?.topicID == "make")
         precondition(saved.history.messages.first?.manufacturing == receipt && saved.draft == chat.draft)
+        precondition(saved.history.messages.first?.postedFrom == "design")
+        let machine = ShopMachine(name:"Workshop router",process:"router")
+        let routed = ManufacturingReceipt(run:"model",revision:"version",folder:"router-folder",label:"Shelf",
+            process:"router",warning:"Check",part:"part:shelf",files:[archive,
+              .init(filename:"shelf.dxf",sha256:"",bytes:0),.init(filename:"shelf.step",sha256:"",bytes:0)],
+            setup:.init(equipment:machine,copies:["right"],material:"Oak"))
+        let guideJSON = """
+        {"run":"model","revision":"version","status":"preview","stale":false,"items":[
+        {"id":"part:shelf","item":"Shelf","method":"unassigned","quantity":2,"occurrences":["left","right"]}]}
+        """
+        let report = try JSONDecoder().decode(BuildGuideReport.self,from:Data(guideJSON.utf8))
+        precondition(routed.occurrences(in:report) == ["right"])
+        precondition(routed.primary?.ext == "dxf" && routed.summary.contains("CNC router") && !routed.summary.contains("ZIP"))
+        var legacy = routed
+        legacy.setup = nil
+        precondition(legacy.occurrences(in:report) == ["left"])
+        let other = try JSONDecoder().decode(BuildGuideReport.self,from:Data(guideJSON.replacingOccurrences(of:"version",with:"changed").utf8))
+        precondition(routed.occurrences(in:other).isEmpty)
+        let finish = chat.exportRecorder(from:"assembly")
+        chat.selectTopic(.assembly)
+        let position = GuidePosition(guide:"original",step:3,title:"Join the halves")
+        chat.resumeGuide(position,run:"model")
+        chat.resumeGuide(position,run:"model")
+        let progress = CADChatState(workspace:root)
+        precondition(progress.history.messages.count == 2 && progress.history.messages.last?.guidePosition == position)
         chat.newChat()
+        try finish(routed,key)
+        try finish(routed,key)
+        let library = CADChatLibrary(workspace:root)
+        let ownerHistory = library.history(key)
+        precondition(library.active?.key == chat.history.key && ownerHistory?.messages.count == 3)
+        precondition(ownerHistory?.messages.last?.postedFrom == "assembly" && ownerHistory?.messages.last?.manufacturing == routed)
+        precondition(chat.history.messages.isEmpty && ownerHistory?.draft(in:"design") == "Preserve this")
         do {
             try chat.saveExport(receipt,for:key)
             preconditionFailure("Cross-project file")

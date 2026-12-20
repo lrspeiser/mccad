@@ -24,6 +24,40 @@ struct ManufacturingReceipt: Codable, Equatable {
         let grams: Double
     }
     var plate: Plate?
+    // Immutable UI context for a completed export. Older receipts can still
+    // reopen by run, part and process alone. Never use these values to export.
+    struct Setup: Codable, Equatable {
+        var equipment: ShopMachine?
+        var copies: [String] = []
+        var material, finish, tolerances: String?
+        var fitOnly: Bool?
+    }
+    var setup: Setup?
+    static func timeLabel(_ time:Double) -> String {
+        let date = Date(timeIntervalSince1970:time)
+        return date.formatted(date:Calendar.current.isDateInToday(date) ? .omitted : .abbreviated,time:.standard)
+    }
+    var formats: String {
+        files.filter { $0.ext != "zip" }.map { $0.ext.uppercased() }.joined(separator:" · ")
+    }
+    var summary: String {
+        let action = plate == nil ? ManufacturingChooser.title(process) : "Sliced plate"
+        return [label, action, formats].filter{!$0.isEmpty}.joined(separator:" · ")
+    }
+    func matches(_ item:ReviewItem) -> Bool {
+        item.id == run && item.revision == revision && !item.iteration
+    }
+    func occurrences(in data:BuildGuideReport) -> [String] {
+        guard run == data.run, revision == data.revision else { return [] }
+        if let part {
+            guard let row = data.modeled.first(where:{$0.id == part}) else { return [] }
+            if let copy = setup?.copies.first, row.occurrences.contains(copy) { return [copy] }
+            return Array(row.occurrences.prefix(1))
+        }
+        let keys = setup?.copies ?? plate?.parts ?? []
+        guard Set(keys).isSubset(of:Set(data.modeled.flatMap(\.occurrences))) else { return [] }
+        return keys
+    }
 
     func checkedURL(_ file: File) throws -> URL {
         let base = AppPaths.workspace.resolvingSymlinksInPath().appendingPathComponent("desktop/manufacturing")
@@ -173,6 +207,7 @@ struct ManufacturingChooser: View {
     var sourcing = false
     var equipment: ShopMachine?
     var processChoice: String?
+    var restored: ManufacturingReceipt?
     @State private var chosen: String?
     @State private var method: String?
     @State private var receipt: ManufacturingReceipt?
@@ -235,13 +270,18 @@ struct ManufacturingChooser: View {
                 if !clean.isEmpty { choice[key] = clean }
             }
         }
+        let named = equipment.flatMap { $0.process == mode ? $0 : nil }
+        let copy = selected?.occurrences.first(where:{$0 == selection}) ?? selected?.occurrences.first
+        let setup = ManufacturingReceipt.Setup(equipment:named, copies:mode == "bom" ? [] : [copy].compactMap{$0},
+            material:choice["material"], finish:choice["finish"], tolerances:choice["tolerances"])
         working = true
         task = Task { @MainActor in
             defer { if !Task.isCancelled { working = false } }
             do {
-                let result = try await GoalMCP().manufacture(project,run:report.run,choice:choice)
+                var result = try await GoalMCP().manufacture(project,run:report.run,choice:choice)
                 try Task.checkCancellation()
                 guard result.revision == report.revision else { throw ReviewError.invalid("Reload this version.") }
+                result.setup = setup
                 receipt = result
                 try saveExport(result,project)
             } catch { if !Task.isCancelled { failure = error.localizedDescription } }
@@ -308,7 +348,14 @@ struct ManufacturingChooser: View {
             }
         }.onChange(of:selection) { _,_ in pick(nil) }
             .onChange(of:[material,finish,tolerance]) { _,_ in clear() }
-            .onDisappear { clear() }
+            .onAppear {
+                guard let prior = restored, prior.part == selected?.id, let setup = prior.setup else { return }
+                material = setup.material ?? ""
+                finish = setup.finish ?? ""
+                tolerance = setup.tolerances ?? ""
+                details = !material.isEmpty || !finish.isEmpty || !tolerance.isEmpty
+            }
+            // Navigation detaches the editor. Only an explicit cancel or change of inputs cancels the job.
     }
 }
 

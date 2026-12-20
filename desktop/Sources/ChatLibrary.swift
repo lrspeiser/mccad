@@ -57,7 +57,7 @@ struct CADChatLibrary {
         }
     }
 
-    func save(_ history: CADChatHistory) throws {
+    func save(_ history: CADChatHistory, activate: Bool = true) throws {
         guard let file = file(for: history.key) else { throw CocoaError(.fileWriteInvalidFileName) }
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
                                                 withIntermediateDirectories: true,
@@ -65,7 +65,7 @@ struct CADChatLibrary {
         let bytes = try JSONEncoder().encode(history)
         try bytes.write(to: file, options: .atomic)
         // Preserve the active snapshot so older McCAD versions can still open this conversation.
-        try bytes.write(to: activeFile, options: .atomic)
+        if activate { try bytes.write(to: activeFile, options: .atomic) }
     }
 
     private func file(for key: CADProjectKey) -> URL? {

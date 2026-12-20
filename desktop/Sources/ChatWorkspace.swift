@@ -12,6 +12,7 @@ struct ChatWorkspace {
     let openTopic: (WorkspacePanel) -> Void
     var filesOnly = false
     var makeModel: ReviewScene?
+    var openExport: ((ManufacturingReceipt) -> Bool)?
     var viewMaterials: (() -> Void)?
     var openMake: ((MakePlan)->Void)?
     var expand: ((ExpandedVisual)->Void)? = nil

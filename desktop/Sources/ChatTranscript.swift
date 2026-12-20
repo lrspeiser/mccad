@@ -17,6 +17,8 @@ struct TranscriptEntry: Equatable, Identifiable {
     var panelHeight: CGFloat? { makePlan != nil ? MakePreview.height : research?.height ?? visual?.height }
     var current = false
     var export: ManufacturingReceipt?
+    var returnToMake = false
+    var fileLibrary = false
     var research: ResearchFinding?
     var canReply = false
     var action: String?
@@ -264,8 +266,14 @@ private final class TranscriptScroll: NSScrollView {
                 switch button.identifier?.rawValue {
                 case _ where row.button != nil: width = min(size.width-35, max(120,button.intrinsicContentSize.width+10))
                 case "chat-expand-reply": width = 122
-                case "chat-open-bambu": width = narrow ? 155 : 164
+                case "chat-open-bambu":
+                    if row.returnToMake {
+                        button.title = narrow ? "Studio" : "Bambu Studio"
+                        button.toolTip = "Open in Bambu Studio"
+                        width = narrow ? 62 : 104
+                    } else { width = narrow ? 155 : 164 }
                 case "chat-save-export": width = narrow ? 88 : 97
+                case "chat-return-make": width = 122
                 default: width = narrow ? 32 : 86
                 }
                 if narrow && fileX == textContainerOrigin.x { fileX = 5 }
@@ -391,8 +399,13 @@ private final class TranscriptScroll: NSScrollView {
                 bar.minimumLineHeight = 34
                 storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
                 addRowControl(i,"Save " + primary.ext.uppercased() + "…","chat-save-export")
-                if receipt.printFile != nil { addRowControl(i,"Open in Bambu Studio","chat-open-bambu") }
-                addRowControl(i,"All files…","chat-export-formats",more:true)
+                if row.returnToMake {
+                    if row.fileLibrary && receipt.printFile != nil { addRowControl(i,"Bambu Studio","chat-open-bambu") }
+                    addRowControl(i,"Open in Make","chat-return-make",more:true)
+                } else {
+                    if receipt.printFile != nil { addRowControl(i,"Open in Bambu Studio","chat-open-bambu") }
+                    addRowControl(i,"All files…","chat-export-formats",more:true)
+                }
             } else if row.summary != nil || row.button != nil {
                 let bar = NSMutableParagraphStyle()
                 bar.minimumLineHeight = 34

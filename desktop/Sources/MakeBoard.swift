@@ -58,6 +58,9 @@ struct MakeBoard: View {
     let plan: MakePlan?
     let blocked: String?
     let busy: Bool
+    let returning: ManufacturingReceipt?
+    let savedAt: Double?
+    let savedEquipment: (ShopInventory) -> Void
     let materialFocus: Int
     let reviewID: String?
     let review: () -> Void
@@ -90,6 +93,7 @@ struct MakeBoard: View {
     @State private var updating = false
     @State private var focus: String?
     @State private var expanded = false
+    @State private var reopened: ManufacturingReceipt?
     @State private var process = "mill"
     @State private var fitOnly = false
     private var methods: [(String,String,String)] {
@@ -107,6 +111,7 @@ struct MakeBoard: View {
 
     private func pickMachine(_ value: ShopMachine?) {
         machine = value
+        reopened = nil
         plate = nil
         centered = nil
         layout = nil
@@ -154,13 +159,16 @@ struct MakeBoard: View {
 
     private func exportLayout(_ data:BuildGuideReport, _ printer:ShopMachine) {
         working=true
+        let setup = ManufacturingReceipt.Setup(equipment:printer,copies:selected.sorted(),fitOnly:fitOnly)
         let keys = selected.sorted()
         task=Task { @MainActor in
             defer { working=false }
             do {
                 let result = try await GoalMCP().layout(project,report:data,machine:printer,copies:keys,export:true)
                 try Task.checkCancellation()
-                if let file=result.receipt {
+                if var file=result.receipt {
+                    file.setup = setup
+                    reopened = nil
                     centered=file
                     try save(file,project)
                 }
@@ -187,6 +195,43 @@ struct MakeBoard: View {
                 focus = row.id
             }
         } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
+    }
+
+    private func restore(_ file:ManufacturingReceipt, in data:BuildGuideReport) {
+        let keys = file.occurrences(in:data)
+        let processID = file.process
+        route = processID == "print" ? .bambu : ["supplier","bom"].contains(processID) ? .supplier : .local
+        if route == .local { process = processID }
+        let original = file.setup?.equipment
+        let named = devices.first { $0 == original && $0.process == processID }
+        // A file opened from history never changes the saved shop preference.
+        pickMachine(named ?? (original == nil && route == .bambu ? devices.first : nil))
+        part = keys.first
+        focus = data.modeled.first(where:{$0.id == file.part || $0.occurrences.contains(part ?? "")})?.id
+        if route == .bambu {
+            selected = Set(keys)
+            initial = selected
+            all = selected.isEmpty
+        }
+        if processID != "bom" && keys.isEmpty { error = "This older file has no saved selection. Choose parts to start a new setup." }
+        reopened = file
+    }
+
+    @ViewBuilder private func savedResult(_ file:ManufacturingReceipt, data:BuildGuideReport?) -> some View {
+        HStack(alignment:.top,spacing:12) {
+            if let data, let key = file.occurrences(in:data).first { PartThumbnail(model:model,key:key).id(key) }
+            VStack(alignment:.leading,spacing:4) {
+                HStack {
+                    Label("Saved files",systemImage:"checkmark.circle.fill").foregroundStyle(OutpacePalette.teal)
+                    if let savedAt { Text(ManufacturingReceipt.timeLabel(savedAt)).font(.callout).foregroundStyle(.secondary) }
+                    Spacer()
+                    Button { reopened = nil } label: { Image(systemName:"xmark") }.buttonStyle(.plain).help("Dismiss saved files")
+                }
+                if let name = file.setup?.equipment?.name { Text(name).font(.callout).foregroundStyle(.secondary) }
+                if file.setup?.fitOnly == true { Text("Nonworking fit model only").foregroundStyle(.orange) }
+                ManufacturingFiles(receipt:file).id(file.folder)
+            }
+        }.accessibilityIdentifier("make-saved-result")
     }
 
     private func load() async {
@@ -232,6 +277,7 @@ struct MakeBoard: View {
             all = selected.isEmpty
             plate = nil
             report = data
+            if let returning { restore(returning,in:data) }
         } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
     }
 
@@ -239,13 +285,17 @@ struct MakeBoard: View {
         working = true
         error = nil
         let keys = selected.sorted()
+        let setup = ManufacturingReceipt.Setup(equipment:machine,copies:keys,fitOnly:fitOnly)
         task = Task { @MainActor in
             defer { working = false }
             do {
                 let result = try await GoalMCP().makePlate(project,report:data,copies:keys)
                 try Task.checkCancellation()
-                plate = result
-                try save(result.receipt,project)
+                var receipt = result.receipt
+                receipt.setup = setup
+                reopened = nil
+                plate = MakePlateResult(receipt:receipt,paths:result.paths)
+                try save(receipt,project)
             } catch { if !Task.isCancelled { self.error = error.localizedDescription } }
         }
     }
@@ -429,7 +479,10 @@ struct MakeBoard: View {
         if route == .bambu {
             if selected.count > 32 { Text("Choose up to 32 pieces per plate.").foregroundStyle(.orange) }
             if working {
-                ProgressView("Preparing your plate locally…").controlSize(.small)
+                HStack {
+                    ProgressView("Preparing your plate locally…").controlSize(.small)
+                    Button("Cancel") { task?.cancel(); working = false }
+                }
             } else if let plate {
                 ManufacturingFiles(receipt:plate.receipt)
             } else if let centered {
@@ -454,8 +507,11 @@ struct MakeBoard: View {
                 }
             }
             ManufacturingChooser(project:project,report:data,selection:part,step:nil,blocked:blocked,
-                saveExport:save,adapt:adapt,lockSelection:true,sourcing:route == .supplier,equipment:machine,
-                processChoice:route == .local ? process : nil).id([machine?.id,route?.rawValue,process,part])
+                saveExport:{ receipt,key in
+                    try save(receipt,key)
+                    reopened = nil
+                },adapt:adapt,lockSelection:true,sourcing:route == .supplier,equipment:machine,
+                processChoice:route == .local ? process : nil,restored:reopened).id([machine?.id,route?.rawValue,process,part])
         }
     }
 
@@ -469,6 +525,9 @@ struct MakeBoard: View {
                         .disabled(working || updating || report == nil)
                     Button("Generated files",action:showFiles)
                     Button { refresh += 1 } label: { Image(systemName:"arrow.clockwise") }.disabled(working || updating).help("Refresh printer and parts")
+                }
+                if let savedFile = report == nil ? returning : reopened {
+                    savedResult(savedFile,data:report)
                 }
                 if let report {
                     HStack {
@@ -500,7 +559,13 @@ struct MakeBoard: View {
             .task(id:refresh) { await load() }
             .onAppear { expanded = materialFocus > 0 }
             .onChange(of:materialFocus) { _, next in expanded = next > 0 }
-            .onChange(of:selected) { _,_ in fitOnly = false }
+            .onChange(of:selected) { _,keys in
+                fitOnly = false
+                if let reopened, route == .bambu, let report, Set(reopened.occurrences(in:report)) != keys { self.reopened = nil }
+            }
+            .onChange(of:part) { _,key in
+                if let reopened, route != .bambu, let report, reopened.occurrences(in:report).first != key { self.reopened = nil }
+            }
             .onChange(of:focus) { _, id in
                 if route != .bambu, let row = report?.modeled.first(where:{$0.id == id}) { part = row.occurrences.first }
             }
@@ -516,10 +581,11 @@ struct MakeBoard: View {
             }
             .sheet(isPresented:$editing) {
                 EquipmentEditor(draft:inventory) { shop in
+                    savedEquipment(shop)
                     inventory=shop
                     pickMachine(shop.active ?? shop.printers.first)
                 }
             }
-            .onDisappear { task?.cancel() }
+            // Let a requested export post to its original chat after navigation.
     }
 }

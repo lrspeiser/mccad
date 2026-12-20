@@ -166,6 +166,7 @@ extension ShopInventory {
 
 struct EquipmentReview: View {
     let suggestions: [SuggestedMachine]
+    let saved: (ShopInventory)->Void
     @State private var draft: ShopInventory?
     @State private var added = Set<String>()
     @State private var error: String?
@@ -174,7 +175,8 @@ struct EquipmentReview: View {
     var body: some View {
         Group {
             if let draft {
-                EquipmentEditor(draft:draft, proposed:added) { value in
+                EquipmentEditor(draft:draft, proposed:suggestions.isEmpty ? nil : added) { value in
+                    saved(value)
                     NotificationCenter.default.post(name:ShopInventory.changed,object:value)
                 }
             } else if let error {
