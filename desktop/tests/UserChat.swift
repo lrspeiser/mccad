@@ -38,6 +38,8 @@ import CryptoKit
         return nil
     }
     static func inputField(_ root:NSView) -> NSTextView? {
+        if let current=root.window?.firstResponder as? NSTextView,
+           current.accessibilityIdentifier()=="cad-chat-input",!current.isHiddenOrHasHiddenAncestor {return current}
         guard !root.isHiddenOrHasHiddenAncestor else {return nil}
         if let field=root as? NSTextView,field.accessibilityIdentifier()=="cad-chat-input" {return field}
         for child in root.subviews {
@@ -64,6 +66,118 @@ import CryptoKit
     static var displayed=false
     static var heldWindow:NSWindow?
     static var currentChat:CADChatState?
+    static func snapshot(_ host:NSView,studio:Bool) async -> NSBitmapImageRep? {
+        host.layoutSubtreeIfNeeded()
+        if let bmp=host.bitmapImageRepForCachingDisplay(in:host.bounds) {
+            host.cacheDisplay(in:host.bounds,to:bmp)
+            // WebKit renders out of process. Capture only the clipped, visible page.
+            for web in drawings(host) + (studio ? [webView(host)].compactMap { $0 } : []) {
+                let clip = web.visibleRect
+                var rect = web.convert(web.bounds,to:host)
+                var visible = web.convert(clip,to:host)
+                if host.isFlipped {
+                    rect.origin.y = host.bounds.height - rect.maxY
+                    visible.origin.y = host.bounds.height - visible.maxY
+                }
+                if let snapshot = try? await web.takeSnapshot(configuration:nil),
+                   let image=snapshot.cgImage(forProposedRect:nil,context:nil,hints:nil),
+                   let cg=NSGraphicsContext(bitmapImageRep:bmp)?.cgContext {
+                    cg.saveGState()
+                    cg.concatenate(cg.ctm.inverted())
+                    cg.scaleBy(x:CGFloat(bmp.pixelsWide)/host.bounds.width,
+                               y:CGFloat(bmp.pixelsHigh)/host.bounds.height)
+                    cg.clip(to:visible)
+                    cg.draw(image,in:rect)
+                    cg.restoreGState()
+                    cg.flush()
+                }
+            }
+            // AppKit's cache omits the native SceneKit Metal layer.
+            if !studio, let view=partView(host), let context=NSGraphicsContext(bitmapImageRep:bmp),
+               let image=view.snapshot().cgImage(forProposedRect:nil,context:nil,hints:nil) {
+                var rect=view.convert(view.bounds,to:host)
+                if host.isFlipped { rect.origin.y=host.bounds.height-rect.maxY }
+                let cg=context.cgContext
+                cg.saveGState()
+                cg.concatenate(cg.ctm.inverted())
+                cg.scaleBy(x:CGFloat(bmp.pixelsWide)/host.bounds.width,
+                           y:CGFloat(bmp.pixelsHigh)/host.bounds.height)
+                cg.setBlendMode(.lighten)
+                cg.draw(image,in:rect)
+                cg.restoreGState()
+                cg.flush()
+            }
+            return bmp
+        }
+        return nil
+    }
+
+    // Record the real native window, including the otherwise uncacheable Metal layers.
+    // Only the isolated test window receives pointer events. Never move the user's mouse.
+    @MainActor final class Recording {
+        var location = NSPoint(x:700,y:450)
+        var pressed = -1.0
+        var task: Task<Void,Never>?
+        var clock:Double { ProcessInfo.processInfo.systemUptime }
+        func start(_ folder:URL,host:NSView,workspace:OutpaceWorkspace) throws {
+            try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false)
+            task = Task { @MainActor in
+                while !Task.isCancelled {
+                    let start = clock
+                    let point = location
+                    let pulse = start - pressed
+                    if let bmp = await snapshot(host,studio:workspace.page == .assembly && workspace.result == nil) {
+                        autoreleasepool {
+                            let sx = CGFloat(bmp.pixelsWide)/host.bounds.width
+                            let sy = CGFloat(bmp.pixelsHigh)/host.bounds.height
+                            if let context = NSGraphicsContext(bitmapImageRep:bmp) {
+                                NSGraphicsContext.saveGraphicsState()
+                                NSGraphicsContext.current = context
+                                let cg=context.cgContext
+                                cg.concatenate(cg.ctm.inverted())
+                                cg.scaleBy(x:sx,y:sy)
+                                let x = point.x, y = host.bounds.height-point.y
+                                let r = pulse < 0.5 ? 17 + 35*pulse : 14
+                                let halo = NSBezierPath(ovalIn:NSRect(x:x-r,y:y-r,width:2*r,height:2*r))
+                                NSColor.systemYellow.withAlphaComponent(0.25).setFill()
+                                halo.fill()
+                                NSColor.systemYellow.setStroke()
+                                halo.lineWidth = pulse < 0.5 ? 4 : 1.5
+                                halo.stroke()
+                                let cursor=NSCursor.arrow, size=cursor.image.size,hot=cursor.hotSpot
+                                cursor.image.draw(in:NSRect(x:x-hot.x*1.55,y:y-(size.height-hot.y)*1.55,
+                                    width:size.width*1.55,height:size.height*1.55))
+                                cg.flush()
+                                NSGraphicsContext.restoreGraphicsState()
+                            }
+                            let file=folder.appendingPathComponent(String(format:"%.6f.jpg",start))
+                            if let bytes=bmp.representation(using:.jpeg,properties:[.compressionFactor:0.86]){
+                                do { try bytes.write(to:file) } catch { task?.cancel() }
+                            }
+                        }
+                    }
+                    try? await Task.sleep(nanoseconds:UInt64(max(0.012,0.135-(clock-start))*1e9))
+                }
+            }
+        }
+        func move(to end:NSPoint,in surface:NSView,window:NSWindow) async throws {
+            guard task != nil else {return}
+            let old=location, length=hypot(old.x-end.x,old.y-end.y)
+            let frames=Int(min(38,14+length/39))
+            for i in 1...frames {
+                let t=Double(i)/Double(frames), fraction=t*t*(3-2*t)
+                location=NSPoint(x:old.x+(end.x-old.x)*fraction,y:old.y+(end.y-old.y)*fraction)
+                let p=NSPoint(x:location.x,y:surface.isFlipped ? location.y : surface.bounds.height-location.y)
+                if let event=NSEvent.mouseEvent(with:.mouseMoved,location:surface.convert(p,to:nil),modifierFlags:[],
+                    timestamp:clock,windowNumber:window.windowNumber,context:nil,eventNumber:i,clickCount:0,pressure:0) {
+                    window.sendEvent(event)
+                }
+                try await Task.sleep(nanoseconds:32_000_000)
+            }
+            try await Task.sleep(nanoseconds:180_000_000)
+        }
+    }
+
     static func run() async throws {
         let output=URL(fileURLWithPath:CommandLine.arguments[2],isDirectory:true)
         precondition(AppPaths.workspace.standardizedFileURL == output.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
@@ -95,13 +209,33 @@ import CryptoKit
             }
         }
         try await Task.sleep(nanoseconds:900_000_000)
+        let recording=Recording()
         while let line=await Task.detached(operation:{readLine()}).value {
             let input=try JSONSerialization.jsonObject(with:Data(line.utf8)) as! JSONObject
             var result:JSONObject=[:]
+            let chat = workspace.page == .assembly ? workspace.placementChat : chat
+            if let file=input["import_step"] as? String,
+               file == (file as NSString).lastPathComponent, ["step","stp"].contains((file as NSString).pathExtension.lowercased()) {
+                let url=output.appendingPathComponent(file)
+                if url.resolvingSymlinksInPath().deletingLastPathComponent().path == output.resolvingSymlinksInPath().path {
+                    workspace.request("import",file:url)
+                }
+            }
+            if let name=input["record"] as? String {
+                if name == "" { recording.task?.cancel(); recording.task=nil }
+                else if recording.task == nil && name.range(of:"^[a-z0-9_-]{1,40}$",options:.regularExpression) != nil {
+                    try recording.start(output.appendingPathComponent(name),host:host,workspace:workspace)
+                }
+            }
             let target = win.attachedSheet ?? win
+            if let x=input["point_x"] as? Double,let y=input["point_y"] as? Double {
+                try await recording.move(to:NSPoint(x:x,y:y),in:target.contentView ?? host,window:target)
+            }
             let surface = target.contentView ?? host
             if let x = input["click_x"] as? Double, let y = input["click_y"] as? Double,
                x >= 0, y >= 0, x < surface.bounds.width, y < surface.bounds.height {
+                try await recording.move(to:NSPoint(x:x,y:y),in:surface,window:target)
+                recording.pressed=recording.clock
                 let local = NSPoint(x:x,y:surface.isFlipped ? y : surface.bounds.height-y)
                 for kind:NSEvent.EventType in [.leftMouseDown,.leftMouseUp] {
                     guard let event=NSEvent.mouseEvent(with:kind,location:surface.convert(local,to:nil),modifierFlags:[],
@@ -161,7 +295,12 @@ import CryptoKit
                     fflush(stdout)
                     continue
                 }
-                field.insertText(typing,replacementRange:NSRange(location:0,length:0))
+                if recording.task != nil && typing.count < 500 {
+                    for i in stride(from:0,to:typing.count,by:4) {
+                        field.insertText(String(typing.dropFirst(i).prefix(4)),replacementRange:NSRange(location:field.string.utf16.count,length:0))
+                        try await Task.sleep(nanoseconds:85_000_000)
+                    }
+                } else { field.insertText(typing,replacementRange:NSRange(location:0,length:0)) }
                 try await Task.sleep(nanoseconds:230_000_000)
             }
             if input["return"] as? Bool == true {
@@ -291,46 +430,7 @@ import CryptoKit
                         try bitmap.representation(using:.png,properties:[:])!.write(to:file)
                     }
                 }
-                host.layoutSubtreeIfNeeded()
-                if let bmp=host.bitmapImageRepForCachingDisplay(in:host.bounds) {
-                    host.cacheDisplay(in:host.bounds,to:bmp)
-                    // WebKit renders out of process. Capture only the clipped, visible page.
-                    for web in drawings(host) {
-                        let clip = web.visibleRect
-                        var rect = web.convert(web.bounds,to:host)
-                        var visible = web.convert(clip,to:host)
-                        if host.isFlipped {
-                            rect.origin.y = host.bounds.height - rect.maxY
-                            visible.origin.y = host.bounds.height - visible.maxY
-                        }
-                        if let snapshot = try? await web.takeSnapshot(configuration:nil),
-                           let image=snapshot.cgImage(forProposedRect:nil,context:nil,hints:nil),
-                           let cg=NSGraphicsContext(bitmapImageRep:bmp)?.cgContext {
-                            cg.saveGState()
-                            cg.concatenate(cg.ctm.inverted())
-                            cg.scaleBy(x:CGFloat(bmp.pixelsWide)/host.bounds.width,
-                                       y:CGFloat(bmp.pixelsHigh)/host.bounds.height)
-                            cg.clip(to:visible)
-                            cg.draw(image,in:rect)
-                            cg.restoreGState()
-                            cg.flush()
-                        }
-                    }
-                    // AppKit's cache omits the native SceneKit Metal layer.
-                    if let view=partView(host), let context=NSGraphicsContext(bitmapImageRep:bmp),
-                       let image=view.snapshot().cgImage(forProposedRect:nil,context:nil,hints:nil) {
-                        var rect=view.convert(view.bounds,to:host)
-                        if host.isFlipped { rect.origin.y=host.bounds.height-rect.maxY }
-                        let cg=context.cgContext
-                        cg.saveGState()
-                        cg.concatenate(cg.ctm.inverted())
-                        cg.scaleBy(x:CGFloat(bmp.pixelsWide)/host.bounds.width,
-                                   y:CGFloat(bmp.pixelsHigh)/host.bounds.height)
-                        cg.setBlendMode(.lighten)
-                        cg.draw(image,in:rect)
-                        cg.restoreGState()
-                        cg.flush()
-                    }
+                if let bmp=await snapshot(host,studio:workspace.page == .assembly && workspace.result == nil) {
                     try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+".png"))
                 }
                 if let view=partView(host),let tiff=view.snapshot().tiffRepresentation,let bmp=NSBitmapImageRep(data:tiff) {
@@ -416,6 +516,10 @@ import CryptoKit
                 result["sheetWidth"]=Int(sheet.bounds.width)
                 result["sheetHeight"]=Int(sheet.bounds.height)
             }
+            result["uptime"]=recording.clock
+            result["stepID"]=workspace.assemblyID
+            result["opening"]=workspace.openingTitle
+            result["fileError"]=workspace.problem
             result["panel"]=workspace.panel?.id
             result["details"]=workspace.details
             result["drawing"]=workspace.drawingMode

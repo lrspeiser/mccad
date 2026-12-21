@@ -327,6 +327,9 @@ def plan(request):
         supports(scene, report)
     if conductors:
         return complete(scene, report, request, grid)
+    from .wire_service import review
+
+    review(scene, report, sampled)
     routed = sum("blocked" not in r for r in report["routes"])
     report["summary"] = (
         f"{routed} of {len(report['routes'])} paths · {len(report['mounts'])} supports · no confirmed pins"

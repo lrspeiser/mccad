@@ -44,6 +44,24 @@ async def packet(**args):
 
 
 @server.tool()
+async def user_import_step(filename: str) -> dict:
+    """Import a STEP file staged in this isolated workspace with the desktop file-open handler."""
+    return await packet(import_step=filename)
+
+
+@server.tool()
+async def user_record(folder: str = "") -> dict:
+    """Record native frames in a fresh folder under the test root. Empty folder stops recording."""
+    return await packet(record=folder)
+
+
+@server.tool()
+async def user_point(x: float, y: float) -> dict:
+    """Move the recorded pointer within this test window without clicking."""
+    return await packet(point_x=x, point_y=y)
+
+
+@server.tool()
 async def user_new_design() -> dict:
     """Choose File > New Design in the isolated native app."""
     return await packet(new_design=True)

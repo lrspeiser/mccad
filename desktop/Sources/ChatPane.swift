@@ -18,6 +18,7 @@ struct CADChatPane: View {
     let reviewingHistory: Bool
     var placementMode = false
     var showResult: ((ResultLink) -> Void)? = nil
+    var resumeWiring: ((ResultLink) -> Void)? = nil
     var startMarkup:(()->Void)? = nil
     var openAssembly: (() -> Void)? = nil
     var environment: (() -> Void)? = nil
@@ -425,10 +426,21 @@ struct CADChatPane: View {
                     .accessibilityIdentifier("copy-thread")
             }.padding(.horizontal,16).frame(height:52)
             Divider()
+            if placementMode, !chat.running, let resumeWiring,
+               let message = chat.history.messages.last(where: { $0.work?.tool == "placement_wiring" && $0.work?.wiringRun != nil }) {
+                HStack {
+                    Button("Resume routed CAD",systemImage:"cable.connector") { resumeWiring(ResultLink(message)) }
+                        .accessibilityIdentifier("resume-routed-cad")
+                    if let showResult {
+                        Button("Findings") { showResult(ResultLink(message)) }
+                    }
+                }.padding(.horizontal,14).padding(.vertical,8)
+                Divider()
+            }
             if !fullThread, let sceneControls { sceneControls.id(visibleRun) }
             if rows.isEmpty {
                 Text(fullThread ? "This project has no messages yet." :
-                     placementMode ? "Ask about this STEP file or select a part." :
+                     placementMode ? "What should change? Describe the result or select a part and drag an arrow." :
                      tools?.versionOnly == true ? "No messages for this version." :
                      chat.currentTopic == .design && chat.history.designLink != nil ?
                         designHint : chat.currentTopic.conversationHint)
@@ -654,7 +666,7 @@ struct CADChatPane: View {
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : chat.canSteer ? "Reply while Outpace works…" : queueing ? "Add a follow-up…" : placementMode ? "Ask about this STEP or selection…" : "Message " + chat.currentTopic.threadTitle + "…")
+                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : chat.canSteer ? "Reply while Outpace works…" : queueing ? "Add a follow-up…" : placementMode ? "What should be easier to use or fix?" : "Message " + chat.currentTopic.threadTitle + "…")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }

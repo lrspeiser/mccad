@@ -679,6 +679,36 @@ final class ReviewState: ObservableObject {
         redraw()
     }
 
+    /// Show a temporary subset of the actual STEP derivative. No transforms are applied.
+    func cableView(_ run:String, only:Set<String>?, focus:Set<String> = [], eye:SIMD3<Float>? = nil, margin:Double = 1) {
+        guard active?.id == run, let model, comparison == nil, operation == nil else {return}
+        let all=Set(model.names)
+        guard (only?.isSubset(of:all) ?? true), focus.isSubset(of:only ?? all) else {
+            problem = "The cable parts do not match this CAD version."
+            return
+        }
+        select(nil)
+        requested=[]
+        beforeGroupFocus=nil
+        hidden=only.map { all.subtracting($0) } ?? []
+        setAssemblyColors(.materials)
+        preset = .isometric
+        projection = .parallel
+        resetCamera()
+        if !focus.isEmpty {
+            model.frameIllustration(focus:focus,aspect:0.92,eye:eye,margin:margin)
+            cameraReset += 1
+        }
+        redraw()
+    }
+
+    func revealTiePad(_ run:String, name:String) {
+        guard let active, active.id == run, operation == nil,
+              name.range(of:"^pad_[1-9][0-9]{0,3}$",options:.regularExpression) != nil else {return}
+        openVerified(active.folder.appendingPathComponent(name + ".stl"), in:active,
+                     label:"Checking fit sample",reveal:true)
+    }
+
     func inspectPair(_ pair:[String]) {
         guard let model,let frame=model.boundsForPair(pair) else { highlight(pair); return }
         hidden=Set(model.names).subtracting(pair)

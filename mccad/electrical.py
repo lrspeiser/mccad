@@ -266,6 +266,17 @@ def receipt(tool, data):
         "Electrical review",
         "Check pin assignments, cable sizes, protection, bus topology, moving parts and retention before fabrication.",
     )
+    if service := data.get("service"):
+        paths = service["paths"]
+        missing = sum(not p["pads"] for p in paths)
+        tests = sum(p["accessible"] for p in paths)
+        add("Repair access", f"{missing} paths without pads · {tests} clear slot probes. " + service["basis"])
+        ready = [p for p in paths if p["accessible"] and p["status"] == "Try the fit"]
+        ready.sort(key=lambda p: p["span_mm"] / max(0.001, p["before_mm"]))
+        for trial in (paths[:1], ready[:1]):
+            if trial:
+                p = trial[0]
+                add(p["cable"] + " · " + p["status"], p["action"] + " " + p["detail"])
     drawing = data.get("schematic")
     if drawing:
         add(

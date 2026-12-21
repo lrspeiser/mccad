@@ -20,10 +20,14 @@ def bed(plane, w, length, height, z=0):
     )
 
 
-def pad(p, normal, direction, height, radius, host):
+def pad_plane(p, normal, direction):
     along = direction - (direction @ normal) * normal
     across = np.cross(along, normal)
-    plane = cq.Plane(origin=tuple(p), xDir=tuple(across), normal=tuple(normal))
+    return cq.Plane(origin=tuple(p), xDir=tuple(across), normal=tuple(normal))
+
+
+def pad(p, normal, direction, height, radius, host):
+    plane = pad_plane(p, normal, direction)
     width = 2 * radius + 7
     # A 0.1 mm witness must sit entirely inside the host, including near holes.
     witness = bed(plane, width, 12, 0.1, -0.1)
@@ -121,6 +125,9 @@ def supports(scene, report):
                     "cable": row["name"],
                     "host": key,
                     "base_mm": p.tolist(),
+                    "direction": direction.tolist(),
+                    "center_mm": q.tolist(),
+                    "width_mm": 2 * radius + 7,
                     "normal": normal.tolist(),
                     "slot_mm": [4.4, 2.1],
                     "height_mm": round(gap - radius - 1.2 - 6 * abs(direction @ normal), 2),

@@ -323,7 +323,8 @@ struct ReviewWindow: View {
             HStack(spacing: 0) {
                 sidebar
                 if let panel = workspace.panel, panels.contains(panel), !chatWorkspace || panel == .files,
-                   !(workspace.page == .assembly && panel == .design) {
+                   !(workspace.page == .assembly && panel == .design),
+                   !(workspace.page == .design && panel == .design && standaloneResult?.hasCableReview == true) {
                     VStack(spacing: 0) {
                         PanelHighlights(workspace: workspace)
                         panelRegion(panel)
@@ -718,7 +719,7 @@ struct ReviewWindow: View {
                     CADChatPane(chat: workspace.placementChat, active: nil, part: workspace.selectedPart,
                                 edge: nil, visibleRun: nil, select: { _, _ in },
                                 engineering: engineering, openProjectSection: { _ in }, activity:workspace.placementUpdates(id),
-                                workflow: placementWorkflow, reviewingHistory: false, placementMode: true,showResult:workspace.show)
+                                workflow: placementWorkflow, reviewingHistory: false, placementMode: true,showResult:workspace.show,resumeWiring:visitWork)
                         .id(id).frame(width:340).background(WorkspaceRail.chatBackground)
                     Divider()
                 }
@@ -789,7 +790,12 @@ struct ReviewWindow: View {
     private var designContent:some View {
         VStack(spacing:0) {
             HStack(spacing: 0) {
-                if standaloneResult != nil {
+                if let item = standaloneResult, item.hasCableReview {
+                    let matching = workspace.placementChat.history.messages.contains { $0.work?.wiringRun == item.id }
+                    CableServiceRail(item:item,review:state,back:matching && workspace.assemblyID != nil ? {
+                        workspace.page = .assembly
+                    } : nil).id(item.id).frame(width:318).background(WorkspaceRail.chatBackground)
+                } else if standaloneResult != nil {
                     ContentUnavailableView("CAD result", systemImage: "doc.text.magnifyingglass",
                         description: Text("This result has no editable project. Open a file or start a new design to chat."))
                         .frame(width: 255)

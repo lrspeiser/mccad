@@ -96,6 +96,8 @@ struct ResultLink: Identifiable {
     func button(_ version:String?) -> String {
         let tag = version.map { $0 + " " } ?? ""
         if result.schematic != nil { return "View schematic and motion" }
+        if result.wiringRun != nil { return "Review cable paths & mounts" }
+        if result.tool == "placement_wiring" { return "Review electrical findings" }
         if cad { return "View " + tag + "CAD" }
         if result.comparison != nil { return "Compare CAD" }
         if let inspector = result.inspector { return "Show " + tag + inspector }
@@ -168,7 +170,7 @@ struct ResultPage: View {
                     Button("Open routed CAD", action:visit)
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("open-routed-cad")
-                } else if !unavailable {
+                } else if !unavailable && data.tool != "placement_wiring" {
                     Button("Show " + link.panel.threadTitle + " tools",action:visit)
                         .accessibilityIdentifier("result-tools")
                 }

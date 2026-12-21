@@ -487,6 +487,10 @@ def publish_revision(tree, base, summary, libraries, shapes, *, profile, documen
         for name, data in documents.items():
             save(root, name, data)
         wiring = documents.get("wire-review.json", {})
+        if "service" in wiring:
+            from .wire_service import print_samples
+
+            print_samples(root, wiring, rows, shapes)
         if "schematic" in wiring:
             from .wire_diagram import schedule, svg
             (root / "wire-schematic.svg").write_text(svg(wiring),encoding="utf-8")
