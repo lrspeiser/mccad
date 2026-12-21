@@ -75,6 +75,7 @@ class Scene:
             d["terminal_candidates_mm"] = terminals
             d["approach_basis"] = "paired annuli and bores · polarity unknown"
             mid = np.mean(terminals["power"], axis=0)
+            d["cap_axis"] = (u if (mid - root) @ u > (t.max() + t.min()) * 0.5 else -u).tolist()
             radial = mid - root - u * ((mid - root) @ u)
             if norm(radial) > 0.01:
                 return mid + radial / norm(radial) * (r.max() - norm(radial) + 12)
@@ -127,16 +128,17 @@ def networks(panel, motors, scene, request):
             if "terminal_candidates_mm" in d:
                 candidates = d["terminal_candidates_mm"]
                 ends[i] += np.mean(candidates["CAN"], 0) - np.mean(candidates["power"], 0)
-        remaining = list(range(len(ends)))
-        here = center(panel)
-        prev = None
-        while remaining:
-            j = min(remaining, key=lambda i: norm(ends[i] - here))
-            remaining.remove(j)
-            if prev is not None:
-                yield "CAN", motors[prev], motors[j], here, ends[j]
-            here = ends[j]
-            prev = j
+        for bus in dict.fromkeys(d.get("network", "bus") for d in motors):
+            remaining = [i for i, d in enumerate(motors) if d.get("network", "bus") == bus]
+            here = center(panel)
+            prev = None
+            while remaining:
+                j = min(remaining, key=lambda i: norm(ends[i] - here))
+                remaining.remove(j)
+                if prev is not None:
+                    yield "CAN", motors[prev], motors[j], here, ends[j]
+                here = ends[j]
+                prev = j
 
 
 def route(grid, a, b, diameter, request):
@@ -223,17 +225,61 @@ def route(grid, a, b, diameter, request):
 
 
 def plan(request):
+    if request.example:
+        from .wire_example import lamp
+
+        request = lamp(request)
+    conductors = request.action in ("harness", "schematic")
     tree = installed(request.source) if request.source else revision(request.base)[1]
     report = survey(tree, request.refresh_catalog)
+    if conductors:
+        from .wire_conductors import complete
+
+        report.update(
+            source=tree["source"],
+            mounts=[],
+            routes=[],
+            settings=request.model_dump(exclude={"source", "base"}),
+        )
+        if request.pins:
+            if len(tree["instances"]) > 10000:
+                raise ValueError("Select a smaller assembly")
+            report["unresolved"] = [
+                "Confirm completeness of the supplied device and net schedule, loads, protection and installation."
+            ]
+            return complete(Scene(tree), report, request)
     panels = [d for d in report["devices"] if d["model"] == "PDP2"]
     motors = [d for d in report["devices"] if d["model"].startswith("X")]
     if len(panels) != 1 or not motors:
+        if conductors:
+            report["unresolved"].insert(
+                0,
+                "Supply named pins and ordered nets for this assembly. No supported automatic mapping was found.",
+            )
+            return overview({k: v for k, v in report.items() if k != "source"}, tree["source"])
         report["unresolved"].insert(
             0, "Routing requires recognized devices and a distribution panel."
         )
         return overview(report, tree["source"])
     if len(motors) > 64 or len(tree["instances"]) > 10000:
         raise ValueError("Select a smaller assembly for the routing search")
+    if request.networks:
+        for spec in request.networks:
+            for group in spec.groups:
+                matches = [m for m in motors if m["id"] == group or m["id"].startswith(group + ".")]
+                if not matches:
+                    raise ValueError("No motor matches network member " + group)
+                for m in matches:
+                    if "network" in m:
+                        raise ValueError("Overlapping device network assignments")
+                    m["network"] = spec.name
+            count = sum(m.get("network") == spec.name for m in motors)
+            if spec.expected_nodes and spec.expected_nodes != count:
+                report["unresolved"].append(
+                    f"{spec.name} has {count} motor candidates but {spec.expected_nodes} expected. Check the physical device map."
+                )
+        if any("network" not in d for d in motors):
+            raise ValueError("Supply a bus group for every candidate motor")
     scene = Scene(tree)
     grid = Grid(tree, scene.libraries)
     report.update(
@@ -279,6 +325,8 @@ def plan(request):
         from .wire_supports import supports
 
         supports(scene, report)
+    if conductors:
+        return complete(scene, report, request, grid)
     routed = sum("blocked" not in r for r in report["routes"])
     report["summary"] = (
         f"{routed} of {len(report['routes'])} paths · {len(report['mounts'])} supports · no confirmed pins"

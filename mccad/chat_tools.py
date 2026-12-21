@@ -260,7 +260,7 @@ def profile(path: Path):
 
         @server.tool()
         def placement_wiring(request: LayoutOptions) -> dict[str, object]:
-            """Survey the pinned STEP and check public connector references. Build creates separate review CAD with suggested cable envelopes and pads. The input is unchanged."""
+            """Survey the pinned STEP and check public connector references. Use harness to publish a pin schematic, individual wires and travel checks. Build estimates cable envelopes and pads. The input is unchanged."""
             from .electrical import wire_placement
 
             return wire_placement(pin, request)

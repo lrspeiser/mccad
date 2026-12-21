@@ -486,6 +486,11 @@ def publish_revision(tree, base, summary, libraries, shapes, *, profile, documen
         save(root, "edit-tree.json", tree)
         for name, data in documents.items():
             save(root, name, data)
+        wiring = documents.get("wire-review.json", {})
+        if "schematic" in wiring:
+            from .wire_diagram import schedule, svg
+            (root / "wire-schematic.svg").write_text(svg(wiring),encoding="utf-8")
+            (root / "wire-schedule.csv").write_text(schedule(wiring),encoding="utf-8")
         step = root / "assembly.step"
         progress("write STEP", 45)
         write_instances(step, rows, definitions, shapes, tree["groups"], profile=profile)

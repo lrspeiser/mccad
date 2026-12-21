@@ -332,7 +332,7 @@ def register(server, context, check_native, stage):
 
     @server.tool()
     def wire_assembly(request: AssemblyWiring) -> dict[str, object]:
-        """Use an imported digest or saved assembly handle. Survey first, then build a separate cable layout on request. No pin verification."""
+        """Use an imported digest or saved assembly handle. Use harness for pin CAD, schematic and motion with declared nets or inferred candidates. Review only."""
         return wire_import(request)
 
     @server.tool()

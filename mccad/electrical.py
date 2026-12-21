@@ -5,11 +5,12 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from .assembly_edit import AssemblyBase, installed, revision, run_exchange
+from .assembly_edit import Digest, Handle, installed, revision, run_exchange
 from .robot_systems import bounds
 from .validation import Strict
+from .wire_spec import Circuit, Network, Terminal, Travel, validate_schedule
 
 # Only these public vendor documents are ever fetched. No assembly data in the requests.
 WCP = "https://docs.wcproducts.com/welcome/"
@@ -85,7 +86,16 @@ def lookup(model, refresh):
 
 
 class LayoutOptions(Strict):
-    action: Literal["survey", "route", "build"] = "survey"
+    action: Literal["survey", "route", "build", "schematic", "harness"] = "survey"
+    networks: list[Network] = Field(default_factory=list, max_length=32)
+    pins: list[Terminal] = Field(default_factory=list, max_length=320)
+    nets: list[Circuit] = Field(default_factory=list, max_length=160)
+    motions: list[Travel] = Field(default_factory=list, max_length=12)
+
+    @model_validator(mode="after")
+    def schedule(self):
+        return validate_schedule(self)
+
     refresh_catalog: bool = True
     power_od_mm: float = Field(default=8, ge=3, le=24)
     can_od_mm: float = Field(default=4, ge=2, le=15)
@@ -95,8 +105,24 @@ class LayoutOptions(Strict):
     include_can: bool = True
 
 
-class AssemblyWiring(AssemblyBase, LayoutOptions):
-    pass
+class AssemblyWiring(LayoutOptions):
+    source: Digest | None = None
+    base: Handle | None = None
+    example: Literal["hinged-lamp"] | None = None
+
+    @model_validator(mode="after")
+    def one_input(self):
+        if sum(x is not None for x in (self.source, self.base, self.example)) != 1:
+            raise ValueError("Supply one STEP digest, signed revision or example")
+        if self.example and (
+            self.action not in ("schematic", "harness")
+            or self.pins
+            or self.nets
+            or self.motions
+            or self.networks
+        ):
+            raise ValueError("Use the self-contained example with schematic or harness alone")
+        return self
 
 
 def model_of(name):
@@ -193,7 +219,7 @@ def survey(tree, refresh=False):
 
 
 def wire_assembly(request: AssemblyWiring) -> dict[str, object]:
-    """Survey installed STEP devices and check vendor references. Route searches for paths automatically. Build adds cable envelopes and slotted supports to a new checked STEP. No pin or fabrication approval."""
+    """Survey installed STEP devices. Route/build estimate bundles. Schematic evaluates ordered pin nets and motion, harness also exports individual STEP wires, an SVG schematic and schedule. Supply pins and nets for any assembly or infer provisional motor pairs. Motions are independent sweeps in assembly coordinates. Example hinged-lamp needs no source. Review only."""
     if request.action != "survey":
         return run_exchange(request, "electrical")
     tree = installed(request.source) if request.source else revision(request.base)[1]
@@ -238,11 +264,27 @@ def receipt(tool, data):
 
     add(
         "Electrical review",
-        "No verified pin assignments. Check cable sizes, protection, bus topology, moving parts and retention before fabrication.",
+        "Check pin assignments, cable sizes, protection, bus topology, moving parts and retention before fabrication.",
     )
+    drawing = data.get("schematic")
+    if drawing:
+        add(
+            "Pin schedule",
+            f"{drawing['modeled']} of {drawing['total']} wires modeled. {drawing['declared']} follow declared assignments. ? means a candidate pin.",
+        )
+        for study in data.get("motion", []):
+            frames = study["poses"]
+            reach = {k for f in frames for k in f["short_mm"]}
+            body = {k for f in frames for k in f["contacts"]}
+            worst = max([v for f in frames for v in f["short_mm"].values()] or [0])
+            add(
+                study["name"] + " · sampled travel",
+                f"{len(frames)} poses · {len(reach)} wires too short by up to {worst:.1f} mm · {len(body)} possible body contacts. "
+                + study["basis"],
+            )
     routes = data.get("routes", [])
     if routes:
-        for kind in ("power", "CAN"):
+        for kind in ("power", "CAN", "signal"):
             group = [r for r in routes if r["kind"] == kind]
             if not group:
                 continue
@@ -254,9 +296,15 @@ def receipt(tool, data):
             )
         add(
             "Tie mounts",
-            f"{len(data['mounts'])} pads on {len({m['cable'] for m in data['mounts']})} runs. Bonding, ties and remaining free spans need review.",
+            f"{len(data['mounts'])} pads on {len({m['cable'] for m in data['mounts']})} paths. Bonding, ties and remaining free spans need review.",
         )
-    if fit := data.get("fit"):
+    if data.get("fit") and data["fit"].get("sampled"):
+        fit = data["fit"]
+        add(
+            "Static samples",
+            f"{len(fit['contacts'])} wires with possible body contact · {len(fit['wire_contacts'])} with possible wire contact · {len(fit['unresolved'])} uncertain bodies.",
+        )
+    elif fit := data.get("fit"):
         add(
             "Static geometry",
             f"{fit['tested']} pairs tested · {len(fit['overlaps'])} overlaps · {len(fit['unresolved'])} unresolved pairs. Review the flagged paths.",
@@ -272,7 +320,10 @@ def receipt(tool, data):
             r["name"] + " · " + r["source"] + " → " + r["target"],
             r.get("blocked")
             or f"{r['length_mm']:.0f} mm · {r['bends']} bends · "
-            + (", ".join(r.get("review", [])) or "provisional ends"),
+            + (
+                ", ".join(r.get("review", []))
+                or ("declared terminals" if r.get("mapping") == "declared" else "provisional ends")
+            ),
         )
     work = {
         "tool": tool,
@@ -283,6 +334,9 @@ def receipt(tool, data):
         "fields": fields[:100],
         "limited": len(fields) > 100,
     }
+    if drawing:
+        work["title"] = "Electrical · schematic and motion"
+        work["schematic"] = drawing["rows"]
     if re.fullmatch(r"[0-9a-f]{32}\.[0-9a-f]{64}", data.get("handle", "")):
         work["wiringSource"] = data["source"]
         work["wiringRun"] = data["handle"].split(".")[0]

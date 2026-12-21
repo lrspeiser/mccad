@@ -39,10 +39,20 @@ def screen(scene, report, samples):
             ):
                 keys.append(k)
         pairs = [(k, scene.body(k)) for k in keys]
+        if "start_pin" in row:
+            from scipy.spatial import cKDTree
+
+            near = cKDTree(pts)
+            radii = {r["name"]: r["od_mm"] / 2 for r in report["routes"]}
         pairs.extend(
             (k, v)
             for k, (lo, hi, v) in accepted.items()
-            if np.all(hi + gaps >= lower) and np.all(lo - gaps <= upper)
+            if np.all(hi + gaps >= lower)
+            and np.all(lo - gaps <= upper)
+            and (
+                "start_pin" not in row
+                or near.query(samples[k])[0].min() < radii[k] + radii[name] + gaps + 2.5
+            )
         )
         issues = []
         for key, shape in pairs:
@@ -57,12 +67,15 @@ def screen(scene, report, samples):
                 if not np.isfinite(dist):
                     raise ValueError("distance unavailable")
                 fit["tested"] += 1
-                if dist < gaps - 1e-5:
+                terminal = "start_pin" in row and key in (row["source"], row["target"])
+                if dist < gaps - 1e-5 and not terminal:
                     issues.append(f"{key} within {dist:.2f} mm")
                 if dist < 1e-6:
                     vol = abs(wire.intersect(shape).Volume())
                     if vol > 0.0001:
                         fit["overlaps"].append({"ids": [name, key], "volume_mm3": vol})
+                        if terminal:
+                            issues.append("Host penetration at " + key)
             except (ValueError, RuntimeError, ArithmeticError):
                 fit["unresolved"].append([name, key])
                 issues.append("distance unavailable " + key)
@@ -76,9 +89,20 @@ def screen(scene, report, samples):
 def publish(scene, report, request):
     tree = scene.tree
     group = cq.Assembly(name="Cable layout study")
-    colors = {"CAN": (0.05, 0.76, 0.79), "power": (0.98, 0.53, 0.12), "pad": (0.64, 0.76, 0.94)}
+    colors = {
+        "wire": (0.2, 0.76, 0.8),
+        "CAN": (0.05, 0.76, 0.79),
+        "power": (0.98, 0.53, 0.12),
+        "pad": (0.64, 0.76, 0.94),
+    }
     for name, body in scene.added.items():
-        group.add(body, name=name, color=cq.Color(*colors[name.split("_")[0]]))
+        color = colors[name.split("_")[0]]
+        if name.startswith("wire_"):
+            r = report["routes"][int(name[5:]) - 1]
+            color = colors.get(r["kind"], color)
+            if int(name[5:]) % 2 == 0:
+                color = tuple(c * 0.63 for c in color)
+        group.add(body, name=name, color=cq.Color(*color))
     with TemporaryDirectory() as directory:
         path = Path(directory) / "routes.step"
         group.export(str(path))

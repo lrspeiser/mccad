@@ -20,6 +20,11 @@ struct WorkResult: Codable, Equatable {
     var comparison: ViewerComparisonReport?
     var wiringRun: String?
     var wiringSource: String?
+    struct Conductor: Codable, Equatable {
+        let name, start, end, status: String
+        let flagged: Bool
+    }
+    var schematic: [Conductor]?
 
     static func receive(_ event: JSONObject, history: CADChatHistory, origin: String,
                         run: String?) -> CADChatMessage? {
@@ -57,7 +62,8 @@ struct WorkResult: Codable, Equatable {
     }
 
     var copyText:String {
-        ([title,summary] + fields.map { $0.label + "\n" + $0.value } + (limited ? ["Excerpt"] : []))
+        let schedule = (schematic ?? []).map { "\($0.start) → \($0.end) · \($0.name) · \($0.status)" }
+        return ([title,summary] + schedule + fields.map { $0.label + "\n" + $0.value } + (limited ? ["Excerpt"] : []))
             .joined(separator:"\n\n")
     }
 }
@@ -89,6 +95,7 @@ struct ResultLink: Identifiable {
     var cad:Bool { result.tool == "cad" }
     func button(_ version:String?) -> String {
         let tag = version.map { $0 + " " } ?? ""
+        if result.schematic != nil { return "View schematic and motion" }
         if cad { return "View " + tag + "CAD" }
         if result.comparison != nil { return "Compare CAD" }
         if let inspector = result.inspector { return "Show " + tag + inspector }
@@ -129,6 +136,9 @@ struct ResultPage: View {
                         ResultText(text:data.summary).font(.system(size:14))
                     } else if data.fields.first?.value != data.summary {
                         Text(data.summary).font(.body).fixedSize(horizontal:false,vertical:true)
+                    }
+                    if let wires = data.schematic, !wires.isEmpty {
+                        WiringDiagram(wires:wires)
                     }
                     if let layout = link.layout,
                        layout.paths.values.allSatisfy({ $0.allSatisfy { $0.allSatisfy { $0.count == 2 } } }) {
@@ -213,5 +223,47 @@ struct ResultText: View {
                 line(items[index]).lineSpacing(4).fixedSize(horizontal:false,vertical:true)
             }
         }
+    }
+}
+
+/// Read-only, terminal-to-terminal view. No renderer content comes from chat HTML.
+private struct WiringDiagram: View {
+    let wires: [WorkResult.Conductor]
+    @State private var flagged = false
+    @State private var filter = ""
+    private var rows: [WorkResult.Conductor] {
+        wires.filter { wire in
+            (!flagged || wire.flagged) && (filter.isEmpty ||
+                [wire.name,wire.start,wire.end,wire.status].contains { $0.localizedCaseInsensitiveContains(filter) })
+        }
+    }
+    var body: some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("Pin schematic · review only").font(.headline)
+            Text("A line shows intended connectivity. A ? marks an inferred terminal. Verify the mapping before assembly.")
+                .foregroundStyle(.secondary).font(.callout)
+            TextField("Find a pin, wire or device", text:$filter)
+            Toggle("Only flagged wires",isOn:$flagged)
+            let shown = rows
+            Text("\(shown.count) of \(wires.count) conductors").font(.caption)
+            ForEach(shown.indices,id:\.self) { i in
+                let wire = shown[i]
+                VStack(spacing:5) {
+                    Text(wire.name).font(.caption.bold())
+                    HStack(spacing:3) {
+                        Text(wire.start).frame(maxWidth:.infinity,alignment:.trailing)
+                        Image(systemName:"circle.fill")
+                        Rectangle().frame(minWidth:12,maxWidth:52,maxHeight:2)
+                        Image(systemName:"circle.fill")
+                        Text(wire.end).frame(maxWidth:.infinity,alignment:.leading)
+                    }.font(.system(size:11,design:.monospaced))
+                        .foregroundStyle(OutpacePalette.teal)
+                    Text(wire.status).font(.caption)
+                        .foregroundStyle(wire.flagged ? Color.orange : Color.secondary)
+                }.fixedSize(horizontal:false,vertical:true)
+                Divider()
+            }
+        }.padding(12).background(.primary.opacity(0.04),in:RoundedRectangle(cornerRadius:12))
+            .accessibilityIdentifier("pin-schematic")
     }
 }
