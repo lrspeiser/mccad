@@ -211,36 +211,9 @@ struct WorkspaceRail: View {
                     .font(.callout).padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:28,alignment:.leading)
                     .contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityIdentifier("more-topics")
-            children(.design)
             ForEach(shownTopics) { item in
                 row(item)
-                children(item)
             }
-        }
-    }
-
-    // Keep design workers discoverable without creating another project or
-    // duplicating the transcript. Earlier runs remain in the parent conversation.
-    @ViewBuilder private func children(_ panel:WorkspacePanel) -> some View {
-        let jobs = WorkResult.shortcuts(chat.history.messages,panel:panel,active:chat.currentTopic == panel)
-        let versions = ChatWorkspace.versions(workspace.sketchReview?.options ?? [],key:chat.history.key)
-        ForEach(jobs) { job in
-            let link = ResultLink(job)
-            let selected = workspace.result?.id == link.id
-            let index = versions.firstIndex(where: { $0.id == job.cadRun })
-            let version = index.map { "V\($0 + 1)" }
-            Button {
-                workspace.navigate(panel)
-                workspace.show(link)
-            } label: {
-                Label(link.result.title + (version.map { " · " + $0 } ?? ""),systemImage:"arrow.turn.down.right")
-                    .font(.callout).lineLimit(2).multilineTextAlignment(.leading)
-                    .padding(.leading,22).padding(.trailing,8)
-                    .frame(maxWidth:.infinity,minHeight:30,alignment:.leading)
-                    .background { highlight(selected) }.contentShape(Rectangle())
-            }.buttonStyle(.plain).foregroundStyle(selected ? OutpacePalette.teal : Color.secondary)
-                .help(link.result.title + (version.map { " · " + $0 } ?? ""))
-                .accessibilityIdentifier("work-component-" + job.id)
         }
     }
 
@@ -351,6 +324,16 @@ struct PlacementInfo: Decodable {
     let parts: [Part]
 }
 
+extension OutpaceWorkspace {
+    func placementAction(_ action: String, target: String = "", settings: [String: Any] = [:]) {
+        guard page == .assembly, let thread = assemblyID, openingTitle == nil else { return }
+        placementView?.callAsyncJavaScript("return window.placementAction(threadID, action, target, settings)",
+            arguments: ["threadID": thread, "action": action, "target": target, "settings": settings], in: nil, in: .page) { [weak self] result in
+                if case .failure(let failure) = result { self?.problem = failure.localizedDescription }
+            }
+    }
+}
+
 struct PlacementPanel: View {
     @AppStorage(DisplayUnits.key) private var measures = DisplayUnits.metric
     @ObservedObject var workspace: OutpaceWorkspace
@@ -364,14 +347,6 @@ struct PlacementPanel: View {
     @State private var chosen: Int?
     private var inspection: PlacementInfo.Inspection? { workspace.inspection }
     private var checking: Bool { ["checking","exporting","reading"].contains(inspection?.status ?? "") }
-
-    private func perform(_ action: String, target: String = "", settings: [String: Any] = [:]) {
-        guard workspace.page == .assembly, let thread = workspace.assemblyID, workspace.openingTitle == nil else { return }
-        workspace.placementView?.callAsyncJavaScript("return window.placementAction(threadID, action, target, settings)",
-            arguments: ["threadID": thread, "action": action, "target": target, "settings": settings], in: nil, in: .page) { result in
-                if case .failure(let failure) = result { workspace.problem = failure.localizedDescription }
-            }
-    }
 
     private var parts: [PlacementInfo.Part] {
         let all = workspace.placementParts
@@ -390,7 +365,7 @@ struct PlacementPanel: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 3) {
                         ForEach(parts) { part in
-                            Button { perform("part", target: part.id) } label: {
+                            Button { workspace.placementAction("part", target: part.id) } label: {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(part.name).lineLimit(2).multilineTextAlignment(.leading)
                                     Text(part.id).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -417,12 +392,12 @@ struct PlacementPanel: View {
                                 Text("Instance " + id).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             }
                             HStack {
-                                Button("Lasso") { perform("lasso") }
-                                Button("Move") { perform("move") }.disabled(workspace.selectedID == nil)
-                                Button("Fit") { perform("fit") }
+                                Button("Lasso") { workspace.placementAction("lasso") }
+                                Button("Move") { workspace.placementAction("move") }.disabled(workspace.selectedID == nil)
+                                Button("Fit") { workspace.placementAction("fit") }
                             }.disabled(workspace.busy || checking || workspace.preview)
                             if workspace.preview {
-                                Button("Check & apply") { perform("apply") }.buttonStyle(.borderedProminent)
+                                Button("Check & apply") { workspace.placementAction("apply") }.buttonStyle(.borderedProminent)
                             }
                             undo
                             Divider()
@@ -439,7 +414,7 @@ struct PlacementPanel: View {
                                 ProgressView("Verifying placement…")
                             } else if workspace.preview {
                                 Text("The pending move has not been checked.")
-                                Button("Check & apply") { perform("apply") }
+                                Button("Check & apply") { workspace.placementAction("apply") }
                             } else if inspection?.status == "ready" {
                                 Label("Last move verified", systemImage: "checkmark.circle")
                                 Text("\(inspection?.pairs ?? 0) candidate pairs tested")
@@ -451,7 +426,7 @@ struct PlacementPanel: View {
                                 .font(.callout).foregroundStyle(.secondary)
                         case .make:
                             if inspection?.moves.isEmpty == false {
-                                Button("Show verified STEP in Finder") { perform("reveal") }
+                                Button("Show verified STEP in Finder") { workspace.placementAction("reveal") }
                                 Text("Latest saved placement · revision \(workspace.placementRevision)")
                             } else {
                                 Text("After a move passes Check & apply, its verified STEP file appears here.")
@@ -511,14 +486,14 @@ struct PlacementPanel: View {
         Button("Explore 440 positions") {
             limit = 12
             chosen = nil
-            perform("explore", target: workspace.selectedID ?? "", settings: ["view": view, "range": radius, "gap": minimum])
+            workspace.placementAction("explore", target: workspace.selectedID ?? "", settings: ["view": view, "range": radius, "gap": minimum])
         }.buttonStyle(.borderedProminent).disabled(blocked || workspace.preview || workspace.selectedID == nil || !valid)
         Text("Ranks bounding boxes by overlaps, gap shortfall and travel. Mounts, mates and wiring are excluded.")
             .font(.caption).foregroundStyle(.secondary)
         if workspace.preview {
             Button("Check path in Simulate") { workspace.navigate(.simulate) }
             HStack {
-                Button("Check & apply") { perform("apply") }.disabled(blocked)
+                Button("Check & apply") { workspace.placementAction("apply") }.disabled(blocked)
                 undo
             }
         }
@@ -539,7 +514,7 @@ struct PlacementPanel: View {
             if let rank = row.id {
                 Button {
                     chosen = rank
-                    perform("candidate", target: String(rank))
+                    workspace.placementAction("candidate", target: String(rank))
                 } label: {
                     HStack {
                         Text("#\(rank)").foregroundStyle(.secondary)
@@ -563,7 +538,7 @@ struct PlacementPanel: View {
             .font(.callout).foregroundStyle(.secondary)
         if workspace.preview, let token = inspection?.token {
             Text(workspace.selectedPart ?? "Moving selection")
-            Button("Check motion path") { perform("sweep", target: token) }
+            Button("Check motion path") { workspace.placementAction("sweep", target: token) }
                 .buttonStyle(.borderedProminent).disabled(blocked)
             if let result = workspace.sweep, result.token == token {
                 Text("\(measures.length(result.distance)) travel · \(result.tested) parts checked")
@@ -580,7 +555,7 @@ struct PlacementPanel: View {
             }
             Divider()
             Text("Check & apply verifies the final CAD position only. Review the path separately.").font(.callout)
-            Button("Check & apply") { perform("apply") }.disabled(blocked)
+            Button("Check & apply") { workspace.placementAction("apply") }.disabled(blocked)
             undo
         } else {
             Text("Preview a move in Design or pick a position in Options.")
@@ -591,8 +566,13 @@ struct PlacementPanel: View {
 
     @ViewBuilder private var electrical: some View {
         Text("Automatic cable layout").font(.subheadline.bold())
-        Text("Ask in chat to find connectors or route this assembly. Outpace can create a separate STEP with cable paths and tie mounts. Verify terminal locations before cutting wire.")
-            .font(.callout).foregroundStyle(.secondary)
+        if workspace.placementChat.history.messages.contains(where:{$0.work?.wiringRun != nil}) {
+            Text("Proposed routes are saved separately. Check terminal locations before cutting wire.")
+                .font(.callout).foregroundStyle(.secondary)
+        } else {
+            Text("Ask in chat to find connectors or propose routes and tie mounts.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
         Divider()
         Text("Sketch a wire").font(.subheadline.bold())
         Text("Choose two parts in the viewer. Lines connect centers and follow moves. Lengths exclude slack, bends and connector offsets.")
@@ -609,7 +589,7 @@ struct PlacementPanel: View {
             HStack {
                 Button("Add wire") {
                     guard let selected else { return }
-                    perform("wire", target: source, settings: ["sink": selected.id, "label": label])
+                    workspace.placementAction("wire", target: source, settings: ["sink": selected.id, "label": label])
                     workspace.wireSource = nil
                     label = ""
                 }.buttonStyle(.borderedProminent)
@@ -627,7 +607,7 @@ struct PlacementPanel: View {
             HStack {
                 Text(wire.name).fontWeight(.semibold)
                 Spacer()
-                Button { perform("unwire", target: wire.id) } label: { Image(systemName: "trash") }
+                Button { workspace.placementAction("unwire", target: wire.id) } label: { Image(systemName: "trash") }
                     .help("Remove connection").disabled(blocked || workspace.preview)
             }
             Text(name(wire.source) + "\n→ " + name(wire.sink)).lineLimit(4)

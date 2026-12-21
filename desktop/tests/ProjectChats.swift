@@ -33,6 +33,25 @@ enum ProjectChatsCheck {
         let other = CADChatMessage(role:"assistant",text:"Another",cadRun:"v3",topic:"design",work:worker.work)
         let recent = WorkResult.shortcuts([worker, later, other],panel:.design,active:false)
         precondition(recent.map(\.id) == [other.id,later.id])
+        // The focused action follows this version's result until a new request.
+        let destinations: [ChatEntry] = [.local(worker),.local(later),.local(other)]
+        let ids = Set(destinations.map(\.id))
+        let v2 = ChatEntry.latestDestination(in:destinations,available:ids,run:"v2")
+        precondition(v2?.id == destinations[1].id)
+        precondition(ChatEntry.latestDestination(in:destinations,available:ids,run:"v1") == nil)
+        let newQuestion = ChatEntry.local(CADChatMessage(role:"user",text:"What else?"))
+        precondition(ChatEntry.latestDestination(in:destinations+[newQuestion],available:ids,run:nil) == nil)
+        let reply = TranscriptEntry(id:"saved",author:"Outpace",text:"Complete details",summary:"Brief",button:"Review costs")
+        precondition(reply.destination == "Review costs" && reply.source.contains("Complete details"))
+        var bad = WorkResult(tool:"placement_wiring",title:"Review",summary:"Overview")
+        bad.wiringRun = "../other"
+        bad.wiringSource = "source"
+        precondition(CableTrial.load(bad) == nil)
+        var pin = link
+        pin.result.schematic = [.init(name:"A",start:"X",end:"Y",status:"missing evidence",flagged:true)]
+        precondition(pin.attention.contains("X → Y") && pin.attention.contains("missing evidence"))
+        print("Verified section guidance, request boundaries, full transcript copy and version-specific routing.")
+
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:root) }
         var initial = PanelFeed(scope:"fixture/prototype",panel:"design")

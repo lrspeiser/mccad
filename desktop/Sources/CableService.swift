@@ -58,7 +58,35 @@ struct CableStudy: Decodable {
     }
 }
 
+struct CableTrial {
+    let run, source, title, reason:String
+
+    static func load(_ result:WorkResult) -> Self? {
+        guard ["placement_wiring","wire_assembly"].contains(result.tool),
+              let run=result.wiringRun, run.count == 32,
+              run.allSatisfy({ "0123456789abcdef".contains($0) }),
+              let source=result.wiringSource,
+              let item=ReviewItem.load(folder:AppPaths.workspace.appendingPathComponent("v2/"+run),sample:false),
+              item.revision == source,
+              let bytes=try? item.checkedFile(item.folder.appendingPathComponent("wire-review.json")),
+              let data=try? JSONDecoder().decode(CableStudy.self,from:bytes), data.source == source else {return nil}
+        guard let path=data.trial else {
+            return Self(run:run,source:source,title:"Review cable paths",reason:"Check unresolved clearances before choosing a mount.")
+        }
+        var reason="Test whether you can release this cable without disturbing its neighbors."
+        if let before=path.before_mm,let after=path.span_mm,before > after,after >= 0 {
+            let change=Int((100*(1-after/before)).rounded())
+            if change > 0 {
+                let pads=path.accessible == 1 ? "One proposed mount shortens" : "\(path.accessible) proposed mounts shorten"
+                reason="\(pads) the longest unsupported span by about \(change)%. Check access before printing."
+            }
+        }
+        return Self(run:run,source:source,title:"Inspect \(path.label) mounts",reason:reason)
+    }
+}
+
 struct CableServiceRail: View {
+    let focusTrial:Bool
     let item:ReviewItem
     @ObservedObject var review:ReviewState
     let back:(()->Void)?
@@ -106,11 +134,16 @@ struct CableServiceRail: View {
                 }
                 study=data
                 loaded=true
-                if review.model != nil { overview(data,"Together") }
+                if review.model != nil { start(data) }
             }
             .onChange(of:review.model != nil) { _,ready in
-                if ready, let study { overview(study,"Together") }
+                if ready, let study { start(study) }
             }
+    }
+
+    private func start(_ data:CableStudy) {
+        if focusTrial, let trial=data.trial { select(data,trial) }
+        else { overview(data,"Together") }
     }
 
     private func overview(_ study:CableStudy,_ name:String) {
@@ -179,7 +212,6 @@ struct CableServiceRail: View {
             VStack(alignment:.leading,spacing:11) {
                 Text(path.label).font(.title.bold())
                 Text(path.group).foregroundStyle(.secondary).lineLimit(3)
-                Text(path.status).font(.headline).foregroundStyle(OutpacePalette.teal)
                 let unknown=unresolved(data,path)
                 if !unknown.isEmpty {
                     Text("Clearance is unknown. Check the highlighted geometry before moving the cable.")
@@ -191,8 +223,10 @@ struct CableServiceRail: View {
                         }
                     }
                     Text("Repair the source solid and recheck the gap. Reroute if the part obstructs removal.").foregroundStyle(.secondary)
+                } else if let pad, pad.obstacles.isEmpty {
+                    ChatFocusCard(focus:nextStep(data,path,pad),reserveSpace:true)
                 } else {
-                    Text(path.action)
+                    ChatFocusCard(focus:ChatFocus(path.action))
                 }
                 if !path.detail.isEmpty {Text(path.detail).foregroundStyle(.orange).textSelection(.enabled)}
                 if let old=path.before_mm, let gap=path.span_mm {
@@ -236,36 +270,61 @@ struct CableServiceRail: View {
         review.cableView(item.id,only:ids,focus:[id],eye:p.camera,margin:1.7)
     }
 
-    @ViewBuilder private func guide(_ data:CableStudy,_ pad:CableStudy.Pad) -> some View {
-        let titles=["Print a fit sample","Seat the pad","Thread a removable tie","Rehearse a repair"]
-        let hints=[
+    private var hints:[String] {
+        [
             "Print only the slotted pad, flat base down. Buy the tie and cable. Test the slot before mounting.",
             "With power isolated, dry-fit the base on the shown face. Keep the slot clear. Attachment and strength need review.",
             "Try a reusable tie through the slot. Keep the latch reachable and the connector free. The tie is not modeled.",
             "Release this run without disturbing its neighbors. Check unplugging, slack, chafe and full travel before approval."
         ]
+    }
+
+    // Keep each check in the same place as the camera and guidance change.
+    private func nextStep(_ data:CableStudy,_ path:CableStudy.Path,_ pad:CableStudy.Pad) -> ChatFocus {
+        let name=pad.name.replacingOccurrences(of:"pad_",with:"pad ")
+        let why=stage.map { hints[$0] } ?? "Can you reach the tie release and unplug this cable? Look at the mounting face first."
+        switch stage {
+        case 1: return ChatFocus(why,"Check tie access") { showStep(data,pad,2) }
+        case 2: return ChatFocus(why,"Rehearse a repair") { showStep(data,pad,3) }
+        case 3:
+            if let i=data.mounts.firstIndex(where:{$0.name == pad.name}),
+               let other=data.mounts.dropFirst(i+1).first(where:{$0.cable == path.id && $0.obstacles.isEmpty}) {
+                let title=other.name.replacingOccurrences(of:"pad_",with:"pad ")
+                return ChatFocus(why,"Inspect \(title) in place") {
+                    mountID=other.name
+                    showStep(data,other,1)
+                }
+            }
+            return ChatFocus(why,"Return to route") { select(data,path) }
+        default: return ChatFocus(why,"Inspect \(name) in place") { showStep(data,pad,1) }
+        }
+    }
+
+    private func showStep(_ data:CableStudy,_ pad:CableStudy.Pad,_ i:Int) {
+        stage=i
+        guard let id=data.additions[pad.name], let wire=data.additions[pad.cable] else {return}
+        switch i {
+        case 0:review.cableView(item.id,only:[id],focus:[id],eye:pad.camera)
+        case 1:selectMount(data,pad)
+        case 2:review.cableView(item.id,only:[id,wire,pad.host],focus:[id],eye:pad.camera,margin:2.2)
+        default:review.cableView(item.id,only:nil,focus:[wire]);review.highlight([wire])
+        }
+    }
+
+    @ViewBuilder private func guide(_ data:CableStudy,_ pad:CableStudy.Pad) -> some View {
+        let titles=["Print a fit sample","Seat the pad","Thread a removable tie","Rehearse a repair"]
         Text("Dry assembly • Fit trial").font(.headline)
         ForEach(titles.indices,id:\.self) { i in
             Button {
-                stage=i
-                guard let id=data.additions[pad.name], let wire=data.additions[pad.cable] else {return}
-                switch i {
-                case 0:review.cableView(item.id,only:[id],focus:[id],eye:pad.camera)
-                case 1:selectMount(data,pad)
-                case 2:review.cableView(item.id,only:[id,wire,pad.host],focus:[id],eye:pad.camera,margin:2.2)
-                default:review.cableView(item.id,only:nil,focus:[wire]);review.highlight([wire])
-                }
+                showStep(data,pad,i)
             } label:{
                 Label(titles[i],systemImage:"\(i+1).circle.fill")
                     .frame(maxWidth:.infinity,alignment:.leading).padding(7)
                     .background(OutpacePalette.teal.opacity(stage == i ? 0.32 : 0.08),in:RoundedRectangle(cornerRadius:7))
             }.buttonStyle(.plain)
-            if stage == i {
-                Text(hints[i]).font(.callout)
-                if i == 0 {
-                    Button("Show " + pad.name + ".stl in Finder",systemImage:"folder") {
-                        review.revealTiePad(item.id,name:pad.name)
-                    }
+            if stage == i && i == 0 {
+                Button("Show " + pad.name + ".stl in Finder",systemImage:"folder") {
+                    review.revealTiePad(item.id,name:pad.name)
                 }
             }
         }

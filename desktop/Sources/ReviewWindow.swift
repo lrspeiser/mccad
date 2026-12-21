@@ -249,6 +249,7 @@ struct ReviewWindow: View {
     @State private var topicTool: GoalArea?
     @State private var partCardOpen = true
     @State private var materialFocus = 0
+    @State private var trialRun: String?
     @State private var chosenPlan: MakePlan?
     @State private var returningFile: ManufacturingReceipt?
     @State private var returnID = UUID()
@@ -719,7 +720,8 @@ struct ReviewWindow: View {
                     CADChatPane(chat: workspace.placementChat, active: nil, part: workspace.selectedPart,
                                 edge: nil, visibleRun: nil, select: { _, _ in },
                                 engineering: engineering, openProjectSection: { _ in }, activity:workspace.placementUpdates(id),
-                                workflow: placementWorkflow, reviewingHistory: false, placementMode: true,showResult:workspace.show,resumeWiring:visitWork)
+                                workflow: placementWorkflow, reviewingHistory: false, placementMode: true,showResult:workspace.show,
+                                resumeWiring:{ visitWork($0,focusTrial:true) },pageFocus:placementFocus)
                         .id(id).frame(width:340).background(WorkspaceRail.chatBackground)
                     Divider()
                 }
@@ -792,7 +794,7 @@ struct ReviewWindow: View {
             HStack(spacing: 0) {
                 if let item = standaloneResult, item.hasCableReview {
                     let matching = workspace.placementChat.history.messages.contains { $0.work?.wiringRun == item.id }
-                    CableServiceRail(item:item,review:state,back:matching && workspace.assemblyID != nil ? {
+                    CableServiceRail(focusTrial:trialRun == item.id,item:item,review:state,back:matching && workspace.assemblyID != nil ? {
                         workspace.page = .assembly
                     } : nil).id(item.id).frame(width:318).background(WorkspaceRail.chatBackground)
                 } else if standaloneResult != nil {
@@ -814,7 +816,9 @@ struct ReviewWindow: View {
                                 },
                                 engineering: engineering, openProjectSection: openProjectSection,
                                 activity: conversationActivity,
-                                workflow: workflow, reviewingHistory: reviewingHistory, showResult:openWork, startMarkup:{workspace.startSketch(chat)},
+                                workflow: workflow, reviewingHistory: reviewingHistory, showResult:openWork,
+                                resumeWiring:{ visitWork($0,focusTrial:true) },pageFocus:pageFocus,fallbackFocus:sectionSuggestion,
+                                startMarkup:{workspace.startSketch(chat)},
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
                                 firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
@@ -1185,7 +1189,7 @@ struct ReviewWindow: View {
         }
     }
 
-    private func openResult(_ item: ReviewItem) {
+    private func openResult(_ item: ReviewItem,focusTrial:Bool = false) {
         guard canChangeDesign else { return }
         if trash.entries.contains(where: { row in
             row.id == LibraryEntry.review(item.id) || item.projectID.map {
@@ -1195,6 +1199,7 @@ struct ReviewWindow: View {
             state.problem = "This design is in Outpace Trash. Restore it from Files before opening it."
             return
         }
+        trialRun = focusTrial ? item.id : nil
         if let project = item.editableProject {
             let key = CADProjectKey(project: project, branch: item.branch)
             chat.openProject(key, revision: item.revision, title: item.title)
@@ -2079,9 +2084,10 @@ struct ReviewWindow: View {
             visit:{visitWork(link)},close:{ workspace.result = nil }).id(link.id)
     }
 
-    private func visitWork(_ link:ResultLink) {
+    private func visitWork(_ link:ResultLink, focusTrial:Bool = false) {
         if let run = link.result.wiringRun {
-            guard canChangeDesign else {
+            guard canChangeDesign, !workspace.drawingMode, !workspace.placementChat.running,
+                  workspace.page != .assembly || (!workspace.preview && !workspace.busy) else {
                 state.problem = "Wait for chat and the current edit to finish, then open the cable layout."
                 return
             }
@@ -2096,7 +2102,7 @@ struct ReviewWindow: View {
                 return
             }
             workspace.result = nil
-            openResult(item)
+            openResult(item,focusTrial:focusTrial)
             return
         }
         if workspace.page == .assembly { workspace.navigate(link.panel,details:true); return }
@@ -2166,6 +2172,187 @@ struct ReviewWindow: View {
         workspace.navigate(.make)
         return true
     }
+
+    // Reading a section never changes CAD, sends a message or marks a check as resolved.
+    private var placementFocus:ChatFocus? {
+        if let link=workspace.result { return ChatFocus(link.attention) }
+        guard let section=workspace.panel, section != .files else { return nil }
+        if workspace.busy { return ChatFocus("Wait for the current assembly operation to finish.") }
+        let selected=workspace.selectedPart
+        let inspection=workspace.inspection
+        if let failure=inspection?.failure, [.options,.simulate,.checks,.design].contains(section) {
+            return ChatFocus("Move blocked. " + failure)
+        }
+        if workspace.preview, let token=inspection?.token {
+            if let sweep=workspace.sweep, sweep.token == token {
+                if let hit=sweep.contacts.first {
+                    let name=workspace.placementParts.first { $0.id == hit.id }?.name ?? hit.id
+                    let why="Possible contact with \(name) at \(measures.length(hit.enter * sweep.distance)) into the move. This is a bounding box check."
+                    if section == .simulate { return ChatFocus(why) }
+                    return ChatFocus(why,"Review motion") { workspace.navigate(.simulate) }
+                }
+                return ChatFocus("No bounding box contacts in \(sweep.tested) checks. Verify the final fit before applying this move.")
+            }
+            return ChatFocus("This move is a preview. Check what it passes through before applying it.","Check motion path") {
+                guard workspace.preview, workspace.inspection?.token == token else {return}
+                workspace.navigate(.simulate)
+                workspace.placementAction("sweep",target:token)
+            }
+        }
+        switch section {
+        case .options:
+            if let study=workspace.study,study.target == workspace.selectedID,study.revision == workspace.placementRevision {
+                if study.baseline.meets { return ChatFocus("The current position already meets this gap. Check whether a move would improve access.") }
+                if let candidate=study.options.first(where:{$0.meets}),let rank=candidate.id {
+                    return ChatFocus("The current position misses the gap. Try the first position that meets it, then check the path.","Preview position #\(rank)") {
+                        workspace.placementAction("candidate",target:String(rank))
+                    }
+                }
+                return ChatFocus("No tested position meets that gap. Try another plane or allow more travel.")
+            }
+            if let selected { return ChatFocus("For \(selected), set how far it can move and the minimum gap it needs.") }
+            return ChatFocus("Pick the part you want to reposition in the model or the parts list.","Choose a part") { workspace.navigate(.parts) }
+        case .checks, .simulate:
+            if inspection?.status == "ready", section == .checks {
+                return ChatFocus("The last move passed. \(inspection?.existing ?? 0) pre-existing overlaps were reported. Motion still needs a separate check.")
+            }
+            return ChatFocus("Preview a move first so there is a path to check.","Find a position") { workspace.navigate(.options) }
+        case .parts:
+            if let selected {
+                return ChatFocus("You selected \(selected). Explore nearby positions without changing the original file.","Explore positions") {workspace.navigate(.options)}
+            }
+            return ChatFocus("Select a part to locate it in the assembly. You can search \(workspace.placementParts.count) parts by name.")
+        case .history:
+            if let move=inspection?.moves.last { return ChatFocus("Last change · \(move.name) moved \(measures.length(move.mm)).") }
+            return ChatFocus("This is the original placement. No moves have been saved.")
+        case .make:
+            if inspection?.moves.isEmpty == false {
+                return ChatFocus("The verified STEP is available for revision \(workspace.placementRevision).","Show STEP in Finder") {
+                    workspace.placementAction("reveal")
+                }
+            }
+        case .electrical:
+            if workspace.placementChat.history.messages.last(where:{$0.topicID == section.id && $0.work != nil})?.work?.wiringRun != nil {
+                return nil // use the checked route recommendation from this conversation
+            }
+        default: break
+        }
+        guard section != .design else {return nil}
+        if let work=workspace.placementChat.history.messages.last(where:{$0.work != nil && $0.topicID == section.id}) {
+            let link=ResultLink(work)
+            return ChatFocus(link.attention,link.button(nil)) { workspace.show(link) }
+        }
+        return ChatFocus(section.attention)
+    }
+
+
+    private var pageFocus:ChatFocus? {
+        if let link=workspace.result { return ChatFocus(link.attention) }
+        guard !workspace.drawingMode, !workspace.allMessages, workspace.panel != .files,
+              !reviewingHistory, workflow.key == chat.history.key else { return nil }
+        let topic=chat.currentTopic
+        let doc=workflow.document
+        if topic == .environment || topic == .options || topic == .design && state.active == nil {
+            if canGenerate, (situation.map { $0.brief_version != doc.brief_version } == true) {
+                return ChatFocus("The brief changed. Check the current limits before comparing designs.","Recheck environment",perform:discoverEnvironment)
+            }
+            if let question=earlyDecisions?.current, topic == .environment {
+                return ChatFocus(question.question)
+            }
+            if canGenerate, doc.reviewNeedsUpdate {
+                return ChatFocus("The options use an earlier brief. Compare them against your latest goals.","Update comparison") {
+                    generate(.compare,"Check the current brief and save an updated comparison. Leave changes in preview.")
+                }
+            }
+            if let chosen, canOfferIntake, canGenerate {
+                return ChatFocus("You chose \(chosen.name). Build a preview to check its shape and fit.","Generate CAD") {
+                    generate(.build,chosen.buildRequest)
+                }
+            }
+            if let concepts=doc.review?.concepts, !doc.reviewNeedsUpdate, !concepts.isEmpty, chosen == nil, state.active == nil {
+                if topic == .options {
+                    let test=concepts.first?.diagram?.constraint ?? ""
+                    return ChatFocus(test.isEmpty ? topic.attention : "Compare how the options handle \(test)")
+                }
+                return ChatFocus("You have \(concepts.count) approaches to review before building CAD.","Compare options",perform:showOptions)
+            }
+        }
+        guard let item=state.active, item.projectID == chat.history.project, item.branch == chat.history.key.branch else {return nil}
+        let run=item.id
+        if (topic == .checks || topic == .electrical), let review=engineering.review, review.run == run {
+            if topic == .electrical, let circuit=review.electrical, let warning=circuit.warnings.first {
+                if circuit.links.isEmpty { return ChatFocus(warning) }
+                return ChatFocus(warning,"Show proposed wiring") {
+                    workspace.navigate(.electrical)
+                    state.model?.showWires(circuit.links)
+                }
+            }
+            if topic == .checks {
+                if let pair=review.issues.compactMap(\.occurrences).first(where:{$0.count == 2}),
+                   pair.allSatisfy({state.model?.names.contains($0) == true}) {
+                    if let model=state.model, !state.hidden.isEmpty, Set(model.names).subtracting(state.hidden) == Set(pair) {
+                        return ChatFocus("Look for an unintended overlap between the two isolated parts.","Show full assembly",perform:state.showAll)
+                    }
+                    return ChatFocus("A possible interference needs attention. Isolate the two parts to inspect their fit.","Inspect possible interference") {
+                        workspace.navigate(.checks)
+                        state.inspectPair(pair)
+                    }
+                }
+                if let check=review.checks.first(where:{$0.status != "passed"}) {
+                    return ChatFocus(check.label + " · " + check.detail)
+                }
+            }
+        }
+        if topic == .parts || topic == .purchasing, let estimate=parts.estimate,estimate.run == run,
+           let line=estimate.items.first(where:{ ($0.available == false || $0.total_minor == nil) &&
+                    $0.occurrences.first.map {state.model?.names.contains($0) == true} == true }) {
+            let why=line.available == false ? "\(line.item) is unavailable. Check the fit before substituting." :
+                "\(line.item) has no confirmed total. Check the quantity and source."
+            if line.occurrences.contains(state.part ?? "") { return ChatFocus(why) }
+            return ChatFocus(why,"Locate part in CAD") {
+                workspace.navigate(topic)
+                selectPartRow(line.occurrences)
+            }
+        }
+        if topic == .assembly, showsAssemblyBook, let step=assemblyStep, step.run == run {
+            return ChatFocus("Step \(step.index + 1) · \(step.title)")
+        }
+        if topic == .make, let file=returningFile, file.matches(item) {
+            return ChatFocus(file.chatLabel + "\n" + topic.attention)
+        }
+        if workspace.details { return ChatFocus(topic.attention) }
+        return nil
+    }
+
+    private var sectionSuggestion:ChatFocus? {
+        guard !workspace.drawingMode, !workspace.allMessages, workspace.panel != .files,
+              !reviewingHistory, workflow.key == chat.history.key else { return nil }
+        let topic=chat.currentTopic
+        if canOfferIntake, canGenerate, workflow.document.review == nil,
+           [.design,.options,.environment].contains(topic) {
+            return ChatFocus("Compare two approaches using what we know. Open questions will be labeled as assumptions.","Generate options") {
+                startIntake(.concepts)
+            }
+        }
+        if let item=guideItem, topic == .make || topic == .assembly {
+            if let saved=chat.history.messages.last(where:{$0.guideReady == true && $0.cadRun == item.id}) {
+                if showsAssemblyBook { return ChatFocus(topic.attention) }
+                return ChatFocus(saved.guidePosition?.title ?? "Check the build order and hardware for each step.","Open assembly steps") {
+                    guideVisit=UUID()
+                    workspace.navigate(.assembly)
+                }
+            }
+            if topic == .assembly && guideBlock == nil {
+                return ChatFocus("Use this version to plan what to buy, what to make and how to put it together.","Generate assembly guide",perform:startGuide)
+            }
+        }
+        guard topic != .design else { return nil }
+        if [.checks,.electrical,.parts,.purchasing,.history].contains(topic), state.active != nil {
+            return ChatFocus(topic.attention,topic.toolTitle) { workspace.navigate(topic,details:true) }
+        }
+        return ChatFocus(topic.attention)
+    }
+
 
     private var chatTools: ChatWorkspace {
         let versions = chatVersions

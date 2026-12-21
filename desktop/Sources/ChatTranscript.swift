@@ -25,6 +25,7 @@ struct TranscriptEntry: Equatable, Identifiable {
     var action: String?
     var symbol = "arrow.up.right.square"
     var summary: String?
+    var foldable = false
     var expanded = false
     var button: String?
     var buttonID = ""
@@ -37,6 +38,7 @@ struct ChatTranscript: NSViewRepresentable {
     let entries: [TranscriptEntry]
     var references: [WorkflowFile] = []
     let action: (String) -> Void
+    let toggleReply: (String) -> Void
     var makeModel: ReviewScene?
     var expand: ((ExpandedVisual)->Void)? = nil
     let reuse: ((String) -> Void)?
@@ -84,6 +86,7 @@ struct ChatTranscript: NSViewRepresentable {
         view.references = references
         view.makeModel = makeModel
         view.openItem = action
+        view.toggleReply = toggleReply
         view.expand = expand
         view.reuse = reuse
         view.choose = choose
@@ -169,6 +172,7 @@ private final class TranscriptScroll: NSScrollView {
     private var controls = [NSButton]()
     weak var makeModel: ReviewScene?
     var openItem: ((String) -> Void)?
+    var toggleReply: ((String) -> Void)?
     var reuse: ((String) -> Void)?
     var choose: ((String,String) -> Void)?
     var expand: ((ExpandedVisual)->Void)?
@@ -209,6 +213,9 @@ private final class TranscriptScroll: NSScrollView {
         let index = characterIndexForInsertion(at: convert(event.locationInWindow, from:nil))
         if let row = offsets.lastIndex(where: { $0 <= index }) {
             menu.addItem(withTitle:"Copy message", action:#selector(copyRow(_:)),keyEquivalent:"").tag = row
+            if let title = rows[row].destination {
+                menu.addItem(withTitle:title,action:#selector(openSaved(_:)),keyEquivalent:"").tag = row
+            }
             if reuse != nil && rows[row].mine {
                 menu.addItem(withTitle:"Edit and resend…",action:#selector(editRow(_:)),keyEquivalent:"").tag = row
             }
@@ -238,9 +245,15 @@ private final class TranscriptScroll: NSScrollView {
         }
     }
 
+    @objc private func openSaved(_ sender:NSMenuItem) {
+        guard rows.indices.contains(sender.tag) else {return}
+        openItem?(rows[sender.tag].id)
+    }
+
     @objc private func openRow(_ sender:NSButton) {
         guard rows.indices.contains(sender.tag) else { return }
-        openItem?(rows[sender.tag].id)
+        if sender.identifier?.rawValue == "chat-expand-reply" { toggleReply?(rows[sender.tag].id) }
+        else { openItem?(rows[sender.tag].id) }
     }
 
     @objc private func exportFile(_ sender:NSButton) {
@@ -452,7 +465,7 @@ private final class TranscriptScroll: NSScrollView {
                 panel.identifier = NSUserInterfaceItemIdentifier(visual.identifier)
                 panels[i] = panel
                 addSubview(panel)
-            } else if let receipt = row.export, let primary = receipt.primary {
+            } else if row.fileLibrary, let receipt = row.export, let primary = receipt.primary {
                 let bar = NSMutableParagraphStyle()
                 bar.minimumLineHeight = 34
                 storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
@@ -464,16 +477,12 @@ private final class TranscriptScroll: NSScrollView {
                     if receipt.printFile != nil { addRowControl(i,"Open in Bambu Studio","chat-open-bambu") }
                     addRowControl(i,"All files…","chat-export-formats",more:true)
                 }
-            } else if row.summary != nil || row.button != nil {
+            } else if row.foldable || (row.summary != nil && row.button == nil) {
                 let bar = NSMutableParagraphStyle()
                 bar.minimumLineHeight = 34
                 storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
-                if let title = row.button {
-                    addRowControl(i,title,row.buttonID,more:true)
-                } else {
-                    addRowControl(i,row.expanded ? "Show less" : "Show details","chat-expand-reply",more:true)
-                }
-            } else if let title = row.action {
+                addRowControl(i,row.expanded ? "Show less" : "Show details","chat-expand-reply",more:true)
+            } else if row.destination == nil, let title = row.action {
                 addControl(i,title:title,symbol:row.symbol,action:#selector(openRow(_:)))
             }
         }

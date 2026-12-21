@@ -104,7 +104,10 @@ INTENT_GUIDANCE = (
     "Infer reversible trial dimensions from the selected geometry and nearby parts, label assumptions and "
     "leave unrelated geometry alone. A rough drag gives direction. Offer a checkable preview instead of "
     "requiring a distance or axis from the user. Ask only if the missing choice changes the design or safety. "
-    "Describe the visible effect before dimensions. "
+    "Describe the visible effect before dimensions. Lead with the one finding that most changes "
+    "the next decision. Recommend one concrete next step and explain why it matters. Outpace presents "
+    "the relevant action in chat. Avoid lists of UI links, menu paths and invented button names. "
+    "Preserve important limitations and cite supporting sources where needed. "
 )
 
 WIRING_GUIDANCE = (
@@ -112,7 +115,7 @@ WIRING_GUIDANCE = (
     + "For a request to improve cable management or make repairs easier, survey then use action=build "
     "with supports for a reversible service trial unless the user requested inspection only or a pin-level study. "
     "Use service.paths to point out a specific problematic path and a supported trial. Explain what needs "
-    "moving, what can be printed as a fit sample, and what to buy. Point to Open routed CAD for the guide. "
+    "moving, what can be printed as a fit sample, and what to buy. Identify the first useful fit check from the measured paths. "
     "Do not assume actual installed wires from a proposed layout. "
 
     "For connector or wiring questions about imported CAD use the available wiring tool. "

@@ -19,6 +19,9 @@ struct CADChatPane: View {
     var placementMode = false
     var showResult: ((ResultLink) -> Void)? = nil
     var resumeWiring: ((ResultLink) -> Void)? = nil
+    var pageFocus: ChatFocus?
+    var fallbackFocus: ChatFocus?
+    @State private var cableTrial: CableTrial?
     var startMarkup:(()->Void)? = nil
     var openAssembly: (() -> Void)? = nil
     var environment: (() -> Void)? = nil
@@ -211,6 +214,14 @@ struct CADChatPane: View {
                     row.action = "Return to this CAD version"
                     row.symbol = "cube"
                 }
+                if message.role == "assistant", message.isDialogue, text.count > 640,
+                   row.visual == nil, row.summary == nil, row.button == nil, row.research == nil,
+                   row.action == nil || row.action == "Return to this CAD version" {
+                    let first = text.split(whereSeparator:\.isNewline).first.map(String.init) ?? ""
+                    row.summary = first.count >= 90 && first.count <= 340 ? first : message.excerpt
+                    row.expanded = expandedReplies.contains(entry.id)
+                    row.foldable = true
+                }
                 return row
             case .activity(let event):
                 let update = event.kind == "update"
@@ -245,6 +256,10 @@ struct CADChatPane: View {
             result.append(TranscriptEntry(id:"error",author:"Error",text:error))
         }
         return result
+    }
+
+    private func expandReply(_ id:String) {
+        if !expandedReplies.insert(id).inserted { expandedReplies.remove(id) }
     }
 
     private func openAttachment(_ id:String) {
@@ -399,8 +414,54 @@ struct CADChatPane: View {
         return "Editable copy of " + parent + ". Changes stay here. What would you like to try?"
     }
 
+    private func recommendation(_ entry: ChatEntry?, rows:[TranscriptEntry]) -> ChatFocus? {
+        guard !reviewingHistory, !fullThread, !chat.running, !workflow.busy, chat.error == nil,
+              chat.history.questions?.isEmpty != false, chat.history.queue.isEmpty, chat.draft.isEmpty,
+              chat.intakeTask == nil else { return nil }
+        if let pageFocus { return pageFocus }
+        if !placementMode, chat.currentTopic == .design {
+            if chat.history.assemblyRecord?.review != nil { return nil }
+            if let option=chat.history.options.first(where:{$0.id == visibleRun}), chat.history.applied == nil {
+                if option.canApply { return nil } // approval already has its own explicit action
+                return ChatFocus("This preview has open checks. Review them before applying it.","Review checks") {
+                    tools?.openTopic(.checks)
+                }
+            }
+        }
+        guard let entry, let row = rows.first(where:{$0.id == entry.id}), let label = row.destination else {
+            return fallbackFocus
+        }
+        let go = { openAttachment(entry.id) }
+        switch entry {
+        case .local(let message):
+            if let work = message.work, let resumeWiring, let run = work.wiringRun {
+                let link = ResultLink(message)
+                guard let trial = cableTrial, trial.run == run, trial.source == work.wiringSource else {
+                    return ChatFocus("Check the proposed paths and unresolved connections.", "Review electrical findings",perform:go)
+                }
+                return ChatFocus(trial.reason, trial.title) { resumeWiring(link) }
+            }
+            if message.guideReady == true {
+                return ChatFocus(message.guidePosition?.title ?? "Check the parts and order of assembly before starting.",label,perform:go)
+            }
+            if message.manufacturing != nil || message.materialReview == true || message.makePlan != nil {
+                return ChatFocus(WorkspacePanel.make.attention,label,perform:go)
+            }
+            if message.work != nil {
+                return ChatFocus(ResultLink(message).attention, label,perform:go)
+            }
+            return ChatFocus(WorkspacePanel.topic(message.topicID).attention,label,perform:go)
+        case .activity(let event):
+            return ChatFocus(ResultLink(event).attention,label,perform:go)
+        }
+    }
+
     private var conversation: some View {
         let rows = transcript
+        let saved = rows.filter { $0.destination != nil }
+        let eligible = saved.filter { $0.action != "Return to this CAD version" }
+        let next = ChatEntry.latestDestination(in:thread,available:Set(eligible.map(\.id)),run:visibleRun)
+        let focus = recommendation(next,rows:rows)
         let designName = chat.history.designLink == nil ? "Main design" : chat.history.displayName
         let title = filesOnly ? "Generated files" : fullThread ? "All messages" : placementMode ? "STEP chat" :
             chat.currentTopic == .design ? designName : chat.currentTopic.threadTitle
@@ -420,23 +481,21 @@ struct CADChatPane: View {
                 } label: {
                     Label(copied ? "Copied" : fullThread ? "Copy all" : "Copy thread",
                           systemImage:copied ? "checkmark" : "doc.on.doc")
-                        .foregroundStyle(OutpacePalette.teal)
+                        .labelStyle(.iconOnly).foregroundStyle(OutpacePalette.teal)
                 }.buttonStyle(.plain).font(.callout).disabled(rows.isEmpty)
                     .help("Copy every message in this view, including the full text of long replies")
                     .accessibilityIdentifier("copy-thread")
+                if !saved.isEmpty {
+                    Menu {
+                        ForEach(saved.reversed()) { row in
+                            Button(row.menuTitle) { openAttachment(row.id) }
+                        }
+                    } label: { Text("Results") }
+                        .fixedSize().help("Open an earlier result from this conversation")
+                        .accessibilityIdentifier("chat-results")
+                }
             }.padding(.horizontal,16).frame(height:52)
             Divider()
-            if placementMode, !chat.running, let resumeWiring,
-               let message = chat.history.messages.last(where: { $0.work?.tool == "placement_wiring" && $0.work?.wiringRun != nil }) {
-                HStack {
-                    Button("Resume routed CAD",systemImage:"cable.connector") { resumeWiring(ResultLink(message)) }
-                        .accessibilityIdentifier("resume-routed-cad")
-                    if let showResult {
-                        Button("Findings") { showResult(ResultLink(message)) }
-                    }
-                }.padding(.horizontal,14).padding(.vertical,8)
-                Divider()
-            }
             if !fullThread, let sceneControls { sceneControls.id(visibleRun) }
             if rows.isEmpty {
                 Text(fullThread ? "This project has no messages yet." :
@@ -447,7 +506,7 @@ struct CADChatPane: View {
                     .padding(16).foregroundStyle(.secondary).textSelection(.enabled)
                 Spacer()
             } else {
-                ChatTranscript(identity:identity, entries:rows, references:workflow.key == chat.history.key ? workflow.document.attachments : [], action:openAttachment, makeModel:tools?.makeModel, expand:tools?.expand,
+                ChatTranscript(identity:identity, entries:rows, references:workflow.key == chat.history.key ? workflow.document.attachments : [], action:openAttachment, toggleReply:expandReply, makeModel:tools?.makeModel, expand:tools?.expand,
                     reuse:chat.draft.isEmpty && !fullThread ? { chat.draft = $0 } : nil,
                     choose:{ key, label in
                         chat.prefer(key,label:label,provider:provider,model:selectedModel,
@@ -484,7 +543,15 @@ struct CADChatPane: View {
                         SubsystemPlanningChat(chat:chat,create:planSubsystem).id(chat.history.key)
                     }
                 }
+                if let focus {
+                    ChatFocusCard(focus:focus).padding(.horizontal,12).padding(.vertical,6)
+                }
                 composer
+            }
+        }.task(id:next?.id) {
+            cableTrial = nil
+            if case .local(let message) = next, resumeWiring != nil, let work = message.work {
+                cableTrial = CableTrial.load(work)
             }
         }.onChange(of:identity) { _,_ in copied = false }
     }
