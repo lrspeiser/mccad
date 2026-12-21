@@ -646,6 +646,35 @@ final class CADChatState: ObservableObject {
         if !persist() { history.subsystemIdeas = previous }
     }
 
+    func submitSubsystem(owner: CADProjectKey, run:String, goals:AssemblyGoals?) throws {
+        guard history.key == owner, !running, var link = history.designLink,
+              link.kind == .subsystem || link.submittedRuns != nil else {
+            throw ReviewError.invalid("Return to the subsystem draft first.")
+        }
+        let old = history
+        link.submittedRuns = goals == nil ? [] : [run]
+        link.submissionID = UUID()
+        if let goals { link.reviewGoals = goals }
+        history.designLink = link
+        let text = goals.map { "**Submitted for assembly review**\n\n" + $0.goal } ?? "Withdrew this version from assembly review."
+        history.messages.append(CADChatMessage(role:"assistant",text:text,cadRun:run,topic:"design",progressUpdate:true))
+        guard persist() else { history = old; throw ReviewError.invalid("Could not save the submission.") }
+    }
+
+    func recordDecision(_ review:CandidateReview,action:String,title:String,note:String) throws {
+        guard history.assemblyRecord?.review?.candidate == review.candidate else { return }
+        let old = history
+        history.assemblyRecord?.review = review
+        let label = action == "hold" ? "On hold" : "Accepted"
+        let text = action == "approve" ? "**Approved assembly**\n\nSnapshot " + String(review.revision.prefix(10)) + " · source designs unchanged." :
+            "**" + title + " · " + label + "**\n\n" + note
+        history.messages.append(CADChatMessage(role:"assistant",text:text,cadRun:review.run,topic:"design",progressUpdate:true))
+        guard persist() else {
+            history = old
+            throw ReviewError.invalid("The decision was recorded. Refresh the review to see it.")
+        }
+    }
+
     func recordAssemblyCheck(_ plan: AssemblyPlan, report: AssemblyReport) throws {
         guard history.key == plan.owner, currentTopic == .design, !running, !noSelection else {
             throw ReviewError.invalid("Return to the design you checked.")
@@ -673,6 +702,9 @@ final class CADChatState: ObservableObject {
                 " and its child frames. Preserve its interfaces and the other groups."
         } else if kind == .subsystem {
             child.designLink?.purpose = history.subsystemIdeas?.first { $0.name == title }?.purpose
+        }
+        if kind == .subsystem || (kind == .prototype && history.designLink?.submittedRuns != nil) {
+            child.designLink?.submittedRuns = []
         }
         child.title = title
         child.conversationMode = history.mode

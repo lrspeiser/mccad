@@ -277,6 +277,20 @@ actor GoalMCP {
     return result
   }
 
+  func approvedRun(_ key: CADProjectKey) throws -> String? {
+    defer { close() }
+    try launch(["--mcp"])
+    let response = try call("assembly_candidates",["request":["project":key.project,"branch":key.branch]])
+    return (response["approved"] as? JSONObject)?["run"] as? String
+  }
+
+  func candidate(_ tool: String, _ request: JSONObject) throws -> CandidateReview {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call(tool,["request":request])
+    return try JSONDecoder().decode(CandidateReview.self,from:JSONSerialization.data(withJSONObject:result))
+  }
+
   func checkAssembly(_ request: JSONObject) throws -> AssemblyReport {
     defer { close() }
     try launch(["--mcp"])

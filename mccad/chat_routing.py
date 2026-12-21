@@ -27,7 +27,7 @@ TOOL_GROUPS = {
         joint_check release_preflight revision_recheck tolerance_evaluate
     """,
     "purchasing": "catalog_search catalog_part_get catalog_lock",
-    "assembly": "assembly_review assembly_solve assembly_tree assembly_revision save_make_guide",
+    "assembly": "assembly_review assembly_review_status assembly_solve assembly_tree assembly_revision save_make_guide",
     "environment": """
         propose_design_goals read_project_workflow search_project_pdf update_design_brief
         present_operating_context set_brief_checks robot_inputs

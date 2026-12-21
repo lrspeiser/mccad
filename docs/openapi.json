@@ -9851,6 +9851,342 @@
         }
       }
     },
+    "/v2/team/subsystem-draft": {
+      "post": {
+        "operationId": "subsystemDraft",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Draft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/subsystem-versions": {
+      "post": {
+        "operationId": "subsystemVersions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/subsystem-submit": {
+      "post": {
+        "operationId": "subsystemSubmit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Submit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/assembly-integrate": {
+      "post": {
+        "operationId": "assemblyIntegrate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Combine"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/assembly-candidates": {
+      "post": {
+        "operationId": "assemblyCandidates",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Board"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/assembly-decide": {
+      "post": {
+        "operationId": "assemblyDecide",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
+    "/v2/team/assembly-promote": {
+      "post": {
+        "operationId": "assemblyPromote",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pinned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing token"
+          },
+          "403": {
+            "description": "Operation is outside the project role"
+          },
+          "404": {
+            "description": "Unknown revision or artifact"
+          },
+          "409": {
+            "description": "Stale base or idempotency key conflict"
+          },
+          "413": {
+            "description": "Request exceeds 64 KiB"
+          },
+          "422": {
+            "description": "Invalid input or no eligible build"
+          },
+          "503": {
+            "description": "Unavailable worker or failed check"
+          }
+        }
+      }
+    },
     "/v2/team/session": {
       "post": {
         "operationId": "teamSession",
@@ -11844,6 +12180,40 @@
         "title": "Bearing",
         "type": "object"
       },
+      "Board": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Branch",
+            "type": "string"
+          },
+          "candidate": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Candidate"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "Board",
+        "type": "object"
+      },
       "BoardDuty": {
         "additionalProperties": false,
         "properties": {
@@ -13420,6 +13790,54 @@
         "title": "Color",
         "type": "object"
       },
+      "Combine": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "base": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Base",
+            "type": "string"
+          },
+          "drafts": {
+            "items": {
+              "pattern": "^[a-f0-9]{32}$",
+              "type": "string"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Drafts",
+            "type": "array"
+          },
+          "positions": {
+            "items": {
+              "$ref": "#/components/schemas/Place"
+            },
+            "maxItems": 128,
+            "title": "Positions",
+            "type": "array"
+          },
+          "clearances": {
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            },
+            "maxItems": 128,
+            "title": "Clearances",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project",
+          "base",
+          "drafts"
+        ],
+        "title": "Combine",
+        "type": "object"
+      },
       "CommentPage": {
         "additionalProperties": false,
         "properties": {
@@ -14585,6 +15003,69 @@
         "title": "DCModel",
         "type": "object"
       },
+      "Decision": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "brief_sha256",
+          "kind",
+          "screen",
+          "attempts",
+          "limitations",
+          "selected",
+          "bundle"
+        ],
+        "properties": {
+          "outcome": {
+            "enum": [
+              "selected",
+              "screen_only",
+              "no_screen_match",
+              "budget_exhausted",
+              "all_trials_rejected"
+            ]
+          },
+          "brief_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "screen": {
+            "type": "object"
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 12
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selected": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bundle": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Package"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "DesignAxis": {
         "additionalProperties": false,
         "properties": {
@@ -14985,6 +15466,97 @@
           "value"
         ],
         "title": "Dimension",
+        "type": "object"
+      },
+      "Draft": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "subsystem": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Subsystem",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title",
+            "type": "string"
+          },
+          "goals": {
+            "$ref": "#/components/schemas/Goals"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Write"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Previous"
+          }
+        },
+        "required": [
+          "project",
+          "subsystem",
+          "title",
+          "goals",
+          "change"
+        ],
+        "title": "Draft",
+        "type": "object"
+      },
+      "DraftQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Draft"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Base"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "title": "DraftQuery",
         "type": "object"
       },
       "Drawing": {
@@ -18078,6 +18650,48 @@
           "deliver_seconds"
         ],
         "title": "GoalSweep",
+        "type": "object"
+      },
+      "Goals": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Goal",
+            "type": "string"
+          },
+          "interfaces": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,47}$",
+              "type": "string"
+            },
+            "maxItems": 32,
+            "title": "Interfaces",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/Target"
+            },
+            "maxItems": 16,
+            "title": "Targets",
+            "type": "array"
+          },
+          "clearances": {
+            "items": {
+              "$ref": "#/components/schemas/Pair"
+            },
+            "maxItems": 48,
+            "title": "Clearances",
+            "type": "array"
+          }
+        },
+        "required": [
+          "goal"
+        ],
+        "title": "Goals",
         "type": "object"
       },
       "Grid": {
@@ -24548,6 +25162,39 @@
           }
         },
         "title": "PictureInput",
+        "type": "object"
+      },
+      "Pinned": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "candidate": {
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Candidate",
+            "type": "string"
+          },
+          "revision": {
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Revision",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project",
+          "candidate",
+          "revision",
+          "version"
+        ],
+        "title": "Pinned",
         "type": "object"
       },
       "Pinout": {
@@ -32435,6 +33082,49 @@
         "title": "StudyPage",
         "type": "object"
       },
+      "Submit": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^[a-z][a-z0-9_-]{0,47}$",
+            "title": "Project",
+            "type": "string"
+          },
+          "draft": {
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Draft",
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "submit",
+              "withdraw"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "pattern": "^[a-f0-9]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Replaces"
+          }
+        },
+        "required": [
+          "project",
+          "draft",
+          "action"
+        ],
+        "title": "Submit",
+        "type": "object"
+      },
       "SubmitJob": {
         "additionalProperties": false,
         "properties": {
@@ -33409,6 +34099,42 @@
           "line_point"
         ],
         "title": "TangentLock",
+        "type": "object"
+      },
+      "Target": {
+        "additionalProperties": false,
+        "properties": {
+          "occurrence": {
+            "pattern": "^[a-z][a-z0-9_]{0,47}$",
+            "title": "Occurrence",
+            "type": "string"
+          },
+          "axis": {
+            "enum": [
+              "x",
+              "y",
+              "z"
+            ],
+            "title": "Axis",
+            "type": "string"
+          },
+          "target_mm": {
+            "title": "Target Mm",
+            "type": "number"
+          },
+          "tolerance_mm": {
+            "default": 0,
+            "minimum": 0,
+            "title": "Tolerance Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "occurrence",
+          "axis",
+          "target_mm"
+        ],
+        "title": "Target",
         "type": "object"
       },
       "TeamEmpty": {
@@ -39782,69 +40508,6 @@
           },
           "hardware_qualified": {
             "const": false
-          }
-        }
-      },
-      "Decision": {
-        "type": "object",
-        "required": [
-          "outcome",
-          "brief_sha256",
-          "kind",
-          "screen",
-          "attempts",
-          "limitations",
-          "selected",
-          "bundle"
-        ],
-        "properties": {
-          "outcome": {
-            "enum": [
-              "selected",
-              "screen_only",
-              "no_screen_match",
-              "budget_exhausted",
-              "all_trials_rejected"
-            ]
-          },
-          "brief_sha256": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{64}$"
-          },
-          "kind": {
-            "type": "string"
-          },
-          "screen": {
-            "type": "object"
-          },
-          "attempts": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            },
-            "maxItems": 12
-          },
-          "limitations": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "selected": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "bundle": {
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/Package"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         }
       },

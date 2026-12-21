@@ -43,6 +43,7 @@ LABELS = {
     "design_schema": "Reading CAD feature types",
     "model_tree": "Reading the attached feature tree",
     "feature_plan": "Checking feature dependencies",
+    "assembly_review_status": "Reading the assembly review",
     "assembly_tree": "Reading the attached assembly mates",
     "assembly_solve": "Solving assembly mates",
     "motion_case_plan": "Resolving the attached assembly's motion case",
@@ -175,6 +176,10 @@ names as competing choices. Skip this on inspection questions, tightly coupled
 mechanisms, individual parts or variants. Part count alone is insufficient. Keep the
 main design moving. The user can optionally branch from a group later. Never use
 clarify_design to offer branches, repeat an invitation, or claim a copy was created.
+For each independent function name its purpose, interfaces, and the outcome it must preserve.
+A subsystem draft stays separate. In Design chat the user can submit a version with a goal,
+part origin target or required service gap. For a candidate, call assembly_review_status before reporting decisions or approval.
+Distinguish checked geometry from operation. Never infer owner acceptance or issue approvals.
 """
 )
 

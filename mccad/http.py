@@ -16,7 +16,7 @@ from starlette.requests import Request as HTTPRequest
 from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Route
 
-from . import goals
+from . import goals, integration, subsystem
 from .agent_sessions import (
     Handoff,
     SessionTool,
@@ -541,6 +541,13 @@ COMMANDS = {
     "/v2/jobs/retry": (RetryStudy, retry_study),
     SESSION: (TeamEmpty, session),
     REDEEM: (TeamEmpty, session),
+    "/v2/team/subsystem-draft": (subsystem.Draft, subsystem.save_draft),
+    "/v2/team/subsystem-versions": (subsystem.DraftQuery, subsystem.drafts),
+    "/v2/team/subsystem-submit": (subsystem.Submit, subsystem.submit),
+    "/v2/team/assembly-integrate": (subsystem.Combine, subsystem.integrate),
+    "/v2/team/assembly-candidates": (integration.Board, integration.board),
+    "/v2/team/assembly-decide": (integration.Decision, integration.change),
+    "/v2/team/assembly-promote": (integration.Pinned, integration.change),
     "/v2/team/members": (MemberPage, members),
     "/v2/team/access": (AccessUpdate, access_update),
     "/v2/team/review": (Review, review_comments),

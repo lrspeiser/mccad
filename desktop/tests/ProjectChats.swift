@@ -251,6 +251,17 @@ enum ProjectChatsCheck {
         precondition(available(2).map(\.title) == ["clamp","hinge"])
         precondition(available(2).last?.versions.map(\.project) == ["hinge","test"])
         print("Verified single-part bypass, hidden design filtering and prototype scoping.")
+        var gated = clamp
+        gated.designLink?.submittedRuns = []
+        func submitted() -> [AssemblyGroup] {
+            AssemblyGroup.linked(parent:legacy.key,solids:2,projects:[legacy,gated].map(CADChatProject.init),items:choices,hidden:[])
+        }
+        precondition(submitted().isEmpty)
+        gated.designLink?.submittedRuns = [choices[1].id]
+        precondition(submitted().first?.versions.first?.run == choices[1].id)
+        gated.designLink?.submittedRuns = [choices[0].id]
+        precondition(submitted().isEmpty)
+        print("Verified that only submitted subsystem revisions enter the picker.")
         let groups = available(2)
         let owner = legacy.key
         let picks = [hinge.key:groups[1].versions[1]]

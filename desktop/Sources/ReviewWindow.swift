@@ -1704,22 +1704,34 @@ struct ReviewWindow: View {
         let groups = linkedSubsystems
         let link = chat.history.designLink
         let back = link.flatMap { link -> SidebarProject? in
-            guard link.kind == .subsystem, link.run != nil,
+            guard link.kind == .subsystem || link.submittedRuns != nil, link.run != nil,
                   !trash.entries.contains(where: { $0.id == LibraryEntry.design(link.parent) })
             else { return nil }
             return projects.first { $0.id == link.parent }
         }
         let titles = Set(chat.projects.filter { $0.link?.parent == owner }.map(\.title))
-        let continuing = groups.count == 1 && chat.history.subsystemIdeas?.isEmpty != true
+        let continuing = groups.count == 1
         guard groups.count >= 2 || continuing || back != nil ||
                 (!state.contents.canGroup && !chat.history.remainingIdeas(titles).isEmpty)
         else { return nil }
         return AssemblyChatContext(item:item,revision:revision,owner:owner,groups:groups,
-            existingTitles:titles,focus:productSelection,canReturn:back != nil,
+            existingTitles:titles,focus:productSelection,canReturn:back != nil,parts:state.model?.names ?? [],
             returnToParent:{
                 guard let back else { return }
                 select(back)
                 if chat.history.key == back.id { workspace.navigate(.design) }
+            },openApproved:{ run in
+                guard chat.history.key == owner, canChangeDesign, canSwitchVersion,
+                      let item = state.options.first(where: { $0.id == run }),
+                      let key = item.projectID,
+                      let project = projects.first(where: { $0.id.project == key && $0.id.branch == item.branch }) else {
+                    throw ReviewError.invalid("Restore the approved candidate from Trash to reopen it.")
+                }
+                select(project)
+                if chat.history.key == project.id {
+                    workspace.navigate(.design)
+                    switchVersion(item)
+                }
             },create:{ kind, title, focus, seed in
                 guard chat.history.key == owner, canChangeDesign, canSwitchVersion,
                       state.active?.id == item.id, linkedSubsystems == groups else {

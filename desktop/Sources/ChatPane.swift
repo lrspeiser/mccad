@@ -457,13 +457,16 @@ struct CADChatPane: View {
                     } else { ChatProgress(status:chat.status ?? "Working",progress:chat.progress) }
                 }
                 if !reviewingHistory && (placementMode || chat.topic == "checks" || chat.topic == "design"),
+                   chat.history.assemblyRecord?.review?.run != visibleRun || visibleRun == nil,
                    let option = chat.history.options.first(where: { $0.id == visibleRun }),
                    (chat.topic == "checks" || option.canApply && chat.history.applied == nil || chat.history.needsExport == true) {
                     optionApproval(option)
                 }
                 if !chat.running, chat.currentTopic == .design,
                    chat.history.questions?.isEmpty != false, chat.history.queue.isEmpty {
-                    if let assemblyChat {
+                    if let review = chat.history.assemblyRecord?.review {
+                        CandidateCard(chat:chat,original:review,visibleRun:visibleRun,select:select).id(review.candidate)
+                    } else if let assemblyChat {
                         AssemblyChat(context:assemblyChat,chat:chat).id(assemblyChat.item.id)
                     } else if let planSubsystem {
                         SubsystemPlanningChat(chat:chat,create:planSubsystem).id(chat.history.key)

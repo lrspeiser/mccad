@@ -90,7 +90,9 @@ struct AssemblyChatContext {
     let existingTitles: Set<String>
     let focus: String?
     let canReturn: Bool
+    let parts: [String]
     let returnToParent: () -> Void
+    let openApproved: (String) throws -> Void
     let create: (DesignLink.Kind,String,String?,DesignSeed) throws -> Void
 }
 
@@ -107,13 +109,14 @@ struct AssemblyChat: View {
     @State private var adding = false
     @State private var name = ""
     @State private var details = false
+    @State private var approved: String?
 
     private var plan: AssemblyPlan {
         AssemblyPlan(item:context.item,revision:context.revision,parent:context.owner,
             title:AssemblyPlan.title(for:chat.history.displayName,existing:context.existingTitles),
             groups:context.groups,picks:picks)
     }
-    private var canPick: Bool { context.groups.count >= 2 }
+    private var canPick: Bool { !context.groups.isEmpty && !context.canReturn }
     private var title: String { name.trimmingCharacters(in:.whitespacesAndNewlines) }
     private var busy: Bool { pending != nil }
 
@@ -177,6 +180,12 @@ struct AssemblyChat: View {
                     Image(systemName:collapsed ? "chevron.down" : "chevron.up")
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
+            if let approved {
+                Button("Open approved assembly",systemImage:"checkmark.seal") {
+                    do { try context.openApproved(approved) }
+                    catch { problem = error.localizedDescription }
+                }.buttonStyle(.borderless)
+            }
             if !collapsed {
                 if details, let report {
                     ScrollView {
@@ -184,7 +193,7 @@ struct AssemblyChat: View {
                             .font(.callout).textSelection(.enabled).frame(maxWidth:.infinity,alignment:.leading)
                     }.frame(height:148)
                 } else {
-                    Text("Which versions should I check together?").foregroundStyle(.secondary)
+                    Text("Pick submitted versions to check together.").foregroundStyle(.secondary)
                     ViewThatFits(in:.vertical) {
                         choices.fixedSize(horizontal:false,vertical:true)
                         ScrollView { choices }
@@ -200,7 +209,7 @@ struct AssemblyChat: View {
                     Button("Subsystem",systemImage:"plus",action:beginAdding).buttonStyle(.borderless)
                     Spacer()
                     if pending == nil, let candidate = plan.candidate(report) {
-                        Button("Open final candidate") {
+                        Button("Open review candidate") {
                             do { try context.create(.final,plan.title,nil,candidate) }
                             catch { problem = error.localizedDescription }
                         }.buttonStyle(.borderedProminent).accessibilityIdentifier("chat-open-final")
@@ -234,7 +243,7 @@ struct AssemblyChat: View {
     private var guide: some View {
         HStack(spacing:8) {
             if context.canReturn {
-                Text("Ready to combine versions?").foregroundStyle(.secondary)
+                Text("Return to the parent").foregroundStyle(.secondary)
                 Spacer()
                 Button("Main design",systemImage:"arrow.turn.up.left",action:context.returnToParent)
             } else {
@@ -248,6 +257,9 @@ struct AssemblyChat: View {
 
     var body: some View {
         VStack(alignment:.leading,spacing:8) {
+            if context.canReturn {
+                DraftSubmission(chat:chat,context:context)
+            }
             if adding { addForm }
             else if canPick { picker }
             else if inviting {
@@ -263,6 +275,10 @@ struct AssemblyChat: View {
             .overlay(alignment:.top) { Divider() }
             .disabled(busy)
             .onChange(of:context.groups) { _,_ in reset(); picks.removeAll() }
+            .task(id:context.owner) {
+                guard canPick else { return }
+                approved = try? await GoalMCP().approvedRun(context.owner)
+            }
             .onDisappear { reset() }
     }
 

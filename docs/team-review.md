@@ -1,5 +1,7 @@
 # Private team review
 
+[Review private subsystem drafts and approve a combined assembly](subsystem-review.md)
+
 A project owner can invite viewers, editors and release approvers to a McCAD server. Each member connects through MCP or HTTPS with their own credential. The Mac pilot can download a portable native project from the team server and open it offline. Local projects continue to use the existing local MCP path.
 
 [Watch the 27-second fixture review](../examples/milestones/36-team-review.mp4) · [Download STEP, the editable fixture and audit evidence](../examples/team-review-fixture.zip)

@@ -62,6 +62,9 @@ PASSIVE = frozenset(
         "studio_chat",
         "placement_action",
         "make_action",
+        "subsystem_draft",
+        "subsystem_versions",
+        "assembly_candidates",
         "viewer_cad_version",
         "viewer_compare",
         "viewer_context",
@@ -104,7 +107,7 @@ ADDITIONAL = {
     "parts": "project_parts project_production material_identify",
     "electrical": "electromechanical_commit",
     "purchasing": "bom_compare order_list_export",
-    "assembly": "assembly_compose_preview assembly_job_query assembly_layout assembly_match assembly_mate_plan",
+    "assembly": "assembly_decide assembly_promote assembly_integrate subsystem_submit assembly_compose_preview assembly_job_query assembly_layout assembly_match assembly_mate_plan",
     "make": """cam_post drawing_step export_manufacturing_files prepare_make_layout prepare_make_plate
         prepare_print_step project_print_bed release_authorize release_publish robot_hybrid_export""",
     "history": "change_commit revision_branch revision_diff revision_merge_preview revision_restore revision_write",

@@ -392,7 +392,28 @@ def head(db, project, branch="main"):
     ).fetchone()
 
 
-def set_head(db, project, branch, revision):
+def set_head(db, project, branch, revision, *, reviewed=False):
+    # Protect active integration rounds even if another client uses the basic commit path.
+    if (
+        branch == "main"
+        and not reviewed
+        and db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='integration_drafts'"
+        ).fetchone()
+    ):
+        protected = db.execute(
+            """
+            SELECT 1 FROM integration_drafts d JOIN revision_branches b
+            ON b.project=d.project AND b.revision=d.base AND b.name='main'
+            WHERE d.project=? AND d.state='submitted' AND b.revision!=? LIMIT 1
+        """,
+            (project, revision),
+        ).fetchone()
+        if protected:
+            raise Conflict(
+                "Assembly review in progress. Use a draft branch or approve a checked candidate."
+            )
+
     db.execute(
         """
         INSERT INTO revision_branches(project,name,revision,start) VALUES(?,?,?,?)

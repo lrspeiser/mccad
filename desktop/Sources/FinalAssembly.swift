@@ -35,7 +35,8 @@ struct AssemblyGroup: Identifiable, Equatable {
             while let node = nodes.popLast() {
                 guard seen.insert(node.id).inserted else { continue }
                 for (i,item) in ChatWorkspace.versions(runs,key:node.id).enumerated().reversed() {
-                    guard let revision = item.revision else { continue }
+                    guard node.link?.submittedRuns?.contains(item.id) != false,
+                          let revision = item.revision else { continue }
                     let label = item.versionLabel ?? item.title
                     let version = "V\(i+1) · " + label
                     versions.append(.init(project:node.id.project,branch:node.id.branch,
@@ -58,6 +59,7 @@ struct AssemblyRecord: Codable {
     let choices: [String]
     let summary: String
     let details: [String]
+    var review: CandidateReview?
     static let scope = "Geometry only. Each joint moves separately. Check real loads, tolerances and operation before use."
 }
 
@@ -65,6 +67,7 @@ struct AssemblyReport: Decodable {
     let status, summary: String
     let details: [String]
     var seed: DesignSeed?
+    var review: CandidateReview?
 }
 
 struct AssemblyPicker: View {
@@ -115,7 +118,7 @@ struct AssemblyPicker: View {
                 Text(clean ? AssemblyRecord.scope : "Change a version and check again. Your original designs are unchanged.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             } else {
-                Text("Outpace checks connections, solid overlap and sampled joint motion.")
+                Text("Checks connections, overlaps, selected service gaps and sampled joint motion.")
                     .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             }
         }
@@ -167,12 +170,15 @@ struct AssemblyPlan: Equatable {
     }
 
     func check() async throws -> AssemblyReport {
+        guard !selected.isEmpty else {
+            return AssemblyReport(status:"blocked",summary:"Select a submitted version.",details:["Keep as shown leaves the original assembly unchanged."])
+        }
         var request = start.pin
         request["title"] = title
         request["selections"] = selected.map(\.pin)
         var result = try await GoalMCP().checkAssembly(request)
         result.seed?.assembly = AssemblyRecord(parent:start,selections:selected,choices:choices,
-                                               summary:result.summary,details:result.details)
+                                               summary:result.summary,details:result.details,review:result.review)
         return result
     }
 
@@ -187,7 +193,7 @@ struct AssemblyPlan: Equatable {
         let inputs = choices.map { "- " + $0 }.joined(separator:"\n")
         let result = candidate(report) == nil
             ? (report.details.first.map { $0 + "\n\n" } ?? "") + "Switch a version below and check again."
-            : "The sampled positions were clear. Open a separate final candidate to review the CAD. Physical operation still needs testing."
+            : "Open the separate candidate to review each goal and accept or hold the changes. The main design stays unchanged."
         return "**\(report.summary)**\n\n\(inputs)\n\n\(result)"
     }
 }

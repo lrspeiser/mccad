@@ -1,5 +1,7 @@
 # Combine independent CAD edits
 
+[Review private subsystem drafts and approve a combined assembly](subsystem-review.md)
+
 [Watch the merge replay](../examples/milestones/24-branch-merge.mp4) · [Download the merged project and checked STEP](../examples/merged-fixture.zip) · [Replay script](../examples/branch_merge.py)
 
 Two collaborators can work from a pinned native revision, exchange .mccad files and bring their work into one project as separate branches. McCAD compares the two branch heads against their common ancestor. Independent source and metadata changes are combined. Overlapping fields return their exact paths and the values from the base, target and source.

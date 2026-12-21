@@ -5,6 +5,8 @@ from .team import CURRENT, TeamEmpty, active
 SESSION = "/v2/team/session"
 REDEEM = "/v2/team/invitations/redeem"
 READ = {
+    "assembly_candidates": "/v2/team/assembly-candidates",
+    "subsystem_versions": "/v2/team/subsystem-versions",
     "kitbot_trial": "/v2/robots/kitbot",
     "eda_design_read": "/v2/eda/read",
     "profile_compose": "/v2/sketch/profile",
@@ -39,6 +41,10 @@ READ = {
     "job_events": "/v2/jobs/events",
 }
 EDIT = {
+    "assembly_decide": "/v2/team/assembly-decide",
+    "assembly_integrate": "/v2/team/assembly-integrate",
+    "subsystem_submit": "/v2/team/subsystem-submit",
+    "subsystem_draft": "/v2/team/subsystem-draft",
     "robot_subsystems": "/v2/robots/subsystems",
     "robot_field": "/v2/robots/field",
     "robot_mount_check": "/v2/robots/mount",
@@ -119,6 +125,7 @@ EDIT = {
 }
 PREFLIGHT = {"release_preflight": "/v2/release/preflight"}
 APPROVE = {
+    "assembly_promote": "/v2/team/assembly-promote",
     "cam_post": "/v2/cam/post",
     "release_authorize": "/v2/release/authorize",
     "release_publish": "/v2/release/publish",

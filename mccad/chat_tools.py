@@ -348,6 +348,41 @@ def profile(path: Path):
         return {**info, **compile_feature_plan(request)}
 
     @server.tool()
+    def assembly_review_status() -> dict[str, object]:
+        """Read only the current draft's goal, or the current assembly review and recorded holds. No votes or approvals."""
+        from .integration import Board, board
+        from .project_chat import ProjectChatLocation, saved_project_chat
+
+        chat = (
+            saved_project_chat(ProjectChatLocation(project=context.project, branch=context.branch))
+            or {}
+        )
+        link = chat.get("designLink") or {}
+        if link.get("kind") in {"subsystem", "prototype"}:
+            return {
+                "state": "submitted"
+                if context.viewed_run and context.viewed_run in (link.get("submittedRuns") or [])
+                else "draft",
+                "purpose": link.get("purpose"),
+                "constraints": link.get("reviewGoals"),
+            }
+        snapshot = (chat.get("assemblyRecord") or {}).get("review")
+        if (
+            snapshot
+            and snapshot.get("project") == link.get("project")
+            and snapshot.get("candidate")
+        ):
+            current = board(Board(project=link["project"], candidate=snapshot["candidate"]))
+            if current.get("candidateProject") != context.project:
+                raise ValueError("Review belongs to another design.")
+            return {
+                k: current[k]
+                for k in ("revision", "run", "status", "summary", "roles", "clearances", "problem")
+                if k in current
+            }
+        return board(Board(project=context.project, branch=context.branch))
+
+    @server.tool()
     def assembly_tree(cursor: int = 0, limit: int = 24) -> dict[str, object]:
         """Read connectors, nested occurrences and mates on the attached native revision."""
         if not context.base:

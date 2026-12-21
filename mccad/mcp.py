@@ -5,7 +5,7 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
-from . import goals
+from . import goals, integration, subsystem
 from .agent_sessions import SessionTool, StartSession, agent_session_handoff
 from .agent_sessions import agent_session_start as start_session
 from .agent_sessions import agent_session_tool as use_session
@@ -481,6 +481,48 @@ def assembly_tree(request: Tree) -> dict[str, object]:
 def assembly_solve(request: Write) -> dict[str, object]:
     """Solve a native source or mate edit without building solids. Return motion coordinates or diagnostics."""
     return solve_mates(request)
+
+
+@server.tool()
+def subsystem_draft(request: subsystem.Draft) -> dict[str, object]:
+    """Save a private subsystem version from a pinned assembly and goal. Previous continues a private draft."""
+    return subsystem.save_draft(request)
+
+
+@server.tool()
+def subsystem_versions(request: subsystem.DraftQuery) -> dict[str, object]:
+    """Read your private versions and submitted subsystems. Supply a draft to get its source."""
+    return subsystem.drafts(request)
+
+
+@server.tool()
+def subsystem_submit(request: subsystem.Submit) -> dict[str, object]:
+    """Explicitly submit or withdraw one of your own draft versions."""
+    return subsystem.submit(request)
+
+
+@server.tool()
+def assembly_integrate(request: subsystem.Combine) -> dict[str, object]:
+    """Check all submitted versions for collisions and service gaps then stage a separate review branch."""
+    return subsystem.integrate(request)
+
+
+@server.tool()
+def assembly_candidates(request: integration.Board) -> dict[str, object]:
+    """Read checked candidates and approved snapshot. Pass a candidate to see goals and owner decisions."""
+    return integration.board(request)
+
+
+@server.tool()
+def assembly_decide(request: integration.Decision) -> dict[str, object]:
+    """Accept or hold your own subsystem on the exact reviewed version with a reason."""
+    return integration.change(request)
+
+
+@server.tool()
+def assembly_promote(request: integration.Pinned) -> dict[str, object]:
+    """Approve the checked assembly only after all owners accept. Never authorizes manufacturing."""
+    return integration.change(request)
 
 
 @server.tool()

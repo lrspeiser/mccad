@@ -5,6 +5,13 @@ assembly_revision,available,Current,Assembly,read,CAD-09,Read an immutable impor
 assembly_match,available,Current,Exchange,preview,CAD-02 CAD-06,Propose occurrence identity mappings between imported revisions.
 assembly_layout,available,Current,Assembly,artifact,CAD-07,Capture explicit joints and keep-outs with sampled pose evidence.
 assembly_tree,available,Current,Assembly,read,CAD-07,Page native occurrences and frames with named connectors and solved poses.
+subsystem_draft,available,Current,Assembly,write,TEAM-01,"Save a private subsystem version from a pinned assembly and goal. Previous continues a private draft."
+subsystem_versions,available,Current,Assembly,read,TEAM-01,"Read your private versions and submitted subsystems. Supply a draft to get its source."
+subsystem_submit,available,Current,Assembly,write,TEAM-01,"Explicitly submit or withdraw one of your own draft versions."
+assembly_integrate,available,Current,Assembly,write,TEAM-01,"Check all submitted versions for collisions and service gaps then stage a separate review branch."
+assembly_candidates,available,Current,Assembly,read,TEAM-01,"Read checked candidates and approved snapshot. Pass a candidate to see goals and owner decisions."
+assembly_decide,available,Current,Assembly,write,TEAM-01,"Accept or hold your own subsystem on the exact reviewed version with a reason."
+assembly_promote,available,Current,Assembly,write,TEAM-01,"Approve the checked assembly only after all owners accept. Never authorizes manufacturing."
 assembly_compose_preview,available,Current,Assembly,preview,CAD-07,Combine saved subsystem variations and check fit and sampled motion in an isolated preview.
 assembly_mate_plan,available,Current,Assembly,preview,CAD-07,Build a signed native assembly preview from explicit connector and mate edits.
 assembly_solve,available,Current,Assembly,preview,CAD-07 CAD-08,Solve draft native mates with joint coordinates and contradiction diagnostics.

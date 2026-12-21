@@ -71,6 +71,7 @@ catalog_search Catalog matches
 catalog_part_get Catalog part
 assembly_review Assembly review
 assembly_solve Assembly solution
+assembly_review_status Assembly review
 assembly_tree Assembly structure
 assembly_revision Assembly revision
 propose_design_goals Proposed goals

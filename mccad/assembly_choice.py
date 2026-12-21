@@ -7,9 +7,11 @@ from tempfile import TemporaryDirectory
 
 from pydantic import Field, TypeAdapter
 
+from . import integration
 from .api import outputs, worker
 from .delivery import signed_bytes
 from .design_copy import DesignCopy, DesignPin, load_design, stage_design
+from .native_assembly import Pair
 from .project_chat import ProjectChatList, list_project_chats, read_saved
 from .project_parts import Token, stored_result
 from .revision_merge import FieldMerge
@@ -17,6 +19,7 @@ from .revision_merge import FieldMerge
 
 class AssemblyChoice(DesignCopy):
     selections: list[DesignPin] = Field(max_length=24)
+    clearances: list[Pair] = Field(default_factory=list, max_length=128)
 
 
 def projects():
@@ -53,7 +56,7 @@ def origin(index, owner, selected):
     )
 
 
-def combine(request):
+def combine(request, review=None):
     index = projects()
     owner = (request.project, request.branch)
     if owner not in index:
@@ -70,12 +73,18 @@ def combine(request):
         return source, metadata
 
     parent, metadata = checked(request)
+    if review is not None:
+        review["index"] = index
+        review["roles"] = []
     merged = parent
     used = set()
     changes = []
     for pin in request.selections:
         selected = (pin.project, pin.branch)
         group, run = origin(index, owner, selected)
+        submission = index[selected]["designLink"]
+        if "submittedRuns" in submission and pin.run not in submission["submittedRuns"]:
+            raise ValueError("This version is private. Submit it from its subsystem chat first.")
         if group in used:
             raise ValueError("Choose only one version per subsystem.")
         used.add(group)
@@ -89,6 +98,25 @@ def combine(request):
             )
         )
         variant, _ = checked(pin)
+        if review is not None:
+            link = index[group]["designLink"]
+            goal = (
+                link.get("purpose") or ""
+            ).strip() or "Check the mounting, alignment and operation of " + (
+                index[group].get("title") or group[0]
+            )
+            spec = integration.Goals.model_validate(
+                submission.get("reviewGoals") or link.get("reviewGoals") or {"goal": goal[:1000]}
+            )
+            review["roles"].append(
+                {
+                    "subsystem": group[0] + "/" + group[1],
+                    "title": index[group].get("title") or group[0],
+                    "owner": "local",
+                    "goals": spec.model_dump(),
+                    "placements": read_plan(pin.run)["placements"],
+                }
+            )
         graph = variant["graph"]
         for table in ("occurrences", "mates"):
             removed = base["graph"].get(table, {}).keys() - graph.get(table, {}).keys()
@@ -145,7 +173,12 @@ def check_connections(before, after):
             )
 
 
-def motion(root, manifest):
+def read_plan(run):
+    root, manifest = stored_result(run)
+    return json.loads(signed_bytes(root, manifest, "plan.json"))
+
+
+def motion(root, manifest, pairs=None):
     with TemporaryDirectory() as folder:
         dest = Path(folder)
         for name in manifest["sha256"]:
@@ -153,6 +186,8 @@ def motion(root, manifest):
                 name.startswith("part-") and name.endswith(".step") and Path(name).name == name
             ):
                 (dest / name).write_bytes(signed_bytes(root, manifest, name))
+        if pairs:
+            (dest / "clearances.json").write_text(json.dumps(pairs))
         return json.loads(worker("assembly_motion_worker", dest, timeout_s=180))
 
 
@@ -164,9 +199,51 @@ def overlap(a, b, volume):
     return f"{a} × {b} · {volume:.4g} mm³ overlap".replace("_", " ")
 
 
+def motion_report(result, manifest, changes):
+    if hit := result.get("collision"):
+        return blocked(
+            "Collision during motion · " + result["at"],
+            overlap(hit["a"], hit["b"], hit["volume_mm3"]),
+            *changes,
+        )
+    if result["skipped"]:
+        return blocked(
+            "Motion incomplete. Check travel limits and joint count.", *result["skipped"]
+        )
+    if not result["count"] and (manifest.get("mates") or {}).get("degrees_of_freedom"):
+        return blocked("Moving joints have no sampled travel. Check the motion limits.")
+    coverage = f"{result['count']} sampled poses" if result["count"] else "static fit only"
+    summary = f"{manifest['solids']} solids · {coverage} · no overlaps found"
+    measured = result.get("clearances", [])
+    gaps = [
+        f"{p['first']} × {p['second']} · {p['distance_mm']:.4g} mm ({p['minimum_mm']:g} mm required) · {p['at']}"
+        for p in measured
+    ]
+    failed = [text for text, p in zip(gaps, measured, strict=True) if not p["passed"]]
+    if failed:
+        return blocked("Minimum clearance failed", *failed, *changes) | {"clearances": measured}
+    if gaps:
+        summary += f" · {len(gaps)} gap checks passed"
+    else:
+        summary += " · no service gaps specified"
+    return {
+        "status": "checked",
+        "summary": summary,
+        "clearances": measured,
+        "details": [*gaps, *result["checks"], *changes, *manifest["warnings"]],
+    }
+
+
 async def compose(request):
     try:
-        source, metadata, changes = combine(request)
+        review = {}
+        with integration.transaction() as db:
+            previous = integration.latest(db, request.project, request.branch)
+        source, metadata, changes = combine(request, review)
+        pairs = integration.checked_pairs(
+            [p.model_dump() for p in request.clearances]
+            + [p for r in review["roles"] for p in r["goals"]["clearances"]]
+        )
         seed = await stage_design(request.title, source, metadata)
         option = seed["option"]
         root, manifest = stored_result(option["id"])
@@ -188,26 +265,42 @@ async def compose(request):
                 "Check the connections and fit before combining.",
                 *[i.get("code", "Unresolved issue") for i in option["issues"]],
             )
-        result = await asyncio.to_thread(motion, root, manifest)
-        if hit := result.get("collision"):
-            return blocked(
-                "Collision during motion · " + result["at"],
-                overlap(hit["a"], hit["b"], hit["volume_mm3"]),
-                *changes,
+        result = await asyncio.to_thread(motion, root, manifest, pairs)
+        report = motion_report(result, manifest, changes)
+        if report["status"] == "blocked":
+            return report
+        if review["roles"]:
+            before = read_plan(request.run)
+            after = read_plan(option["id"])
+            roles = [integration.impacts(before, after, r) for r in review["roles"]]
+            pins = []
+            for pin in [request, *request.selections]:
+                row = review["index"][pin.project, pin.branch]
+                pins.append(
+                    {
+                        "project": pin.project,
+                        "branch": pin.branch,
+                        "run": pin.run,
+                        "revision": pin.revision,
+                        "head": row.get("revision"),
+                        "link": row.get("designLink"),
+                    }
+                )
+            report["review"] = integration.register(
+                project=request.project,
+                branch=request.branch,
+                base=request.revision,
+                revision=option["revision"],
+                run=option["id"],
+                summary=report["summary"],
+                roles=roles,
+                kind="desktop",
+                previous=previous,
+                candidateProject=seed["project"],
+                pins=pins,
+                clearances=report["clearances"],
+                manifests=integration.manifest_hashes([option["id"], *[p["run"] for p in pins]]),
             )
-        if result["skipped"]:
-            return blocked(
-                "Motion incomplete. Check travel limits and joint count.", *result["skipped"]
-            )
-        if not result["count"] and (manifest.get("mates") or {}).get("degrees_of_freedom"):
-            return blocked("Moving joints have no sampled travel. Check the motion limits.")
-        coverage = f"{result['count']} sampled poses" if result["count"] else "static fit only"
-        summary = f"{manifest['solids']} solids · {coverage} · no overlaps found"
-        return {
-            "status": "checked",
-            "summary": summary,
-            "details": [*result["checks"], *changes, *manifest["warnings"]],
-            "seed": seed,
-        }
+        return report | {"seed": seed}
     except (ValueError, RuntimeError) as exc:
         return blocked("Couldn’t verify this combination.", str(exc)[:360])

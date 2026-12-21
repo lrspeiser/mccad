@@ -1,6 +1,7 @@
 """Independent, discrete joint sweeps of the reopened final candidate. No dynamic loads."""
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -34,9 +35,39 @@ def descendants(joints, child):
 def check(root):
     plan = json.loads((root / "plan.json").read_text())
     parts, _ = reopen(root, plan)
+    rules = root / "clearances.json"
+    pairs = json.loads(rules.read_text()) if rules.exists() else []
+    gaps = {}
+
+    def measure(objects, at):
+        for pair in pairs:
+            a, b = pair["first"], pair["second"]
+            if a not in objects or b not in objects:
+                raise ValueError(f"Missing clearance reference {a} or {b}")
+            distance = float(objects[a].distance(objects[b]))
+            if not math.isfinite(distance):
+                raise ValueError(f"Cannot measure {a} to {b}")
+            if (a, b) not in gaps or distance < gaps[a, b]["distance_mm"]:
+                gaps[a, b] = dict(
+                    pair, distance_mm=distance, at=at, passed=distance + 1e-7 >= pair["minimum_mm"]
+                )
+
+    if pairs:
+        measure(
+            {
+                k: parts[o["part"]].moved(location(plan["placements"][k]))
+                for k, o in plan["model"]["occurrences"].items()
+            },
+            "at rest",
+        )
     model = plan["model"]
     if not model.get("mates") and not plan.get("kinematics"):
-        return {"count": 0, "checks": ["No joint definitions. Static fit only."], "skipped": []}
+        return {
+            "count": 0,
+            "clearances": list(gaps.values()),
+            "checks": ["No joint definitions. Static fit only."],
+            "skipped": [],
+        }
     joints = plan.get("kinematics", {}).get("joints")
     if not joints and model.get("mates"):
         raise ValueError("Missing joint solution for an assembly with declared mates")
@@ -60,6 +91,7 @@ def check(root):
                         for k, o in model["occurrences"].items()
                     }
                     hits = collisions(objects, moving=moving)
+                    measure(objects, f"{name} · {c['axis']} {x:g} {c['unit']}")
                     count += 1
                     if hits:
                         return {
@@ -75,7 +107,7 @@ def check(root):
                 checks.append(
                     f"{name.replace('_', ' ').capitalize()} · {scope} · {len(points)} poses"
                 )
-    return {"count": count, "checks": checks, "skipped": skipped}
+    return {"count": count, "checks": checks, "skipped": skipped, "clearances": list(gaps.values())}
 
 
 if __name__ == "__main__":
