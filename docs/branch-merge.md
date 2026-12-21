@@ -6,6 +6,8 @@ Two collaborators can work from a pinned native revision, exchange .mccad files 
 
 The merged model goes through the ordinary exact preview and approval flow. Independent edits can still conflict in the assembly. The fixture demo widens both plates on one branch and moves the rear plate on another. The first combined model overlaps by 576 mm³. A corrected placement leaves an 8 mm gap. The accepted revision records both parents and reopens with that ancestry in a fresh workspace.
 
+For a larger example, [run the ten private design sessions](blind-team.md) and compare collision checks with subsystem owners’ feedback.
+
 ## Work by branch
 
 | Operation | MCP | HTTP |
