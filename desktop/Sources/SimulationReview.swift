@@ -104,7 +104,7 @@ struct SimulationReview: View {
             }
             Text(work.summary).textSelection(.enabled)
             if let player {
-                VideoPlayer(player:player).frame(height:338)
+                EvidencePlayer(player:player).frame(height:338)
             } else if !points.isEmpty {
                 Chart(points) { p in
                     LineMark(x:.value("Log time",p.time),y:.value("Rotations/s",p.speed),
@@ -126,5 +126,27 @@ struct SimulationReview: View {
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }
         }.padding(22).frame(width:780,height:660).onAppear(perform:load).onDisappear {player?.pause()}
+    }
+}
+
+// Reference the native AVKit class directly so both optimized and standalone
+// test executables link the player framework on their first playback.
+private struct EvidencePlayer: NSViewRepresentable {
+    let player: AVPlayer
+
+    func makeNSView(context: Context) -> AVPlayerView {
+        let view = AVPlayerView()
+        view.controlsStyle = .inline
+        view.player = player
+        return view
+    }
+
+    func updateNSView(_ view: AVPlayerView, context: Context) {
+        if view.player !== player {view.player = player}
+    }
+
+    static func dismantleNSView(_ view: AVPlayerView, coordinator: ()) {
+        view.player?.pause()
+        view.player = nil
     }
 }
