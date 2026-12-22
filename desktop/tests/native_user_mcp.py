@@ -46,7 +46,7 @@ async def packet(**args):
 
 @server.tool()
 async def user_attach_telemetry() -> dict:
-    """Use the native STEP attachment action with calibration.wpilog and holdout.wpilog staged in the test folder."""
+    """Use the native STEP attachment action with 4–16 CSVs or WPILOGs in power-runs, or calibration.wpilog and holdout.wpilog for pair replay."""
     return await packet(attach_telemetry=True)
 
 

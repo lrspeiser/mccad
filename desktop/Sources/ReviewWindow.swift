@@ -1547,7 +1547,7 @@ struct ReviewWindow: View {
     @AppStorage("outpaceAutomaticSimulators") private var autoModules=false
     @ViewBuilder private var projectMenu:some View {
         if workspace.page == .assembly, workspace.placementChat.placement != nil {
-            Button("Attach match logs…",systemImage:"waveform.path.ecg") {
+            Button("Attach test data…",systemImage:"waveform.path.ecg") {
                 AssemblyEvidence.select(for:workspace.placementChat)
             }.disabled(workspace.placementChat.running)
         }

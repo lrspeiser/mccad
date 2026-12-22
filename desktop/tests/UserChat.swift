@@ -225,9 +225,18 @@ import CryptoKit
             let chat = workspace.page == .assembly ? workspace.placementChat : chat
             if input["attach_telemetry"] as? Bool == true {
                 do {
-                    try AssemblyEvidence.attach(["calibration","holdout"].map {output.appendingPathComponent($0+".wpilog")},to:chat.placement)
+                    let staged=output.appendingPathComponent("power-runs")
+                    let logs:[URL]
+                    if FileManager.default.fileExists(atPath:staged.path) {
+                        guard staged.resolvingSymlinksInPath().deletingLastPathComponent().path == output.resolvingSymlinksInPath().path else {throw CocoaError(.fileReadCorruptFile)}
+                        logs=try FileManager.default.contentsOfDirectory(at:staged,includingPropertiesForKeys:nil,options:.skipsHiddenFiles).sorted{$0.lastPathComponent < $1.lastPathComponent}
+                    } else {
+                        logs=["calibration","holdout"].map {output.appendingPathComponent($0+".wpilog")}
+                    }
+                    try AssemblyEvidence.attach(logs,to:chat.placement)
+                    result["recordingCount"]=logs.count
                     result["attached"]=true
-                } catch { result["rejected"]="Open a STEP and stage two different WPILOGs." }
+                } catch { result["rejected"]="Open a STEP and attach a supported test dataset." }
             }
             if let file=input["import_step"] as? String,
                file == (file as NSString).lastPathComponent, ["step","stp"].contains((file as NSString).pathExtension.lowercased()) {

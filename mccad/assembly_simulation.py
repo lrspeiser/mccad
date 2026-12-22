@@ -12,6 +12,8 @@ from types import SimpleNamespace
 from typing import Literal
 from uuid import uuid4
 
+from pydantic import Field
+
 from .validation import Strict
 
 ASSETS = Path(__file__).with_name("simulators")
@@ -27,6 +29,11 @@ class ReplayCase(Strict):
 
 class PowerCase(Strict):
     engine: Literal["battery_sag"]
+
+
+class DesignCase(Strict):
+    engine: Literal["power_design"]
+    reserve: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,32}$")
 
 
 def pinned(pin):
@@ -123,13 +130,16 @@ def capabilities(pin):
     if not pin:
         return []
     config = profile(pin)
-    if not config:
-        return []
+    from .power_inputs import capability
+
     try:
         pinned(pin)
     except ValueError:
         return []
-    return [
+    study = capability(pin)
+    if not config:
+        return study
+    adapted = [
         {
             "engine": "roller_contact",
             "installed": True,
@@ -156,6 +166,7 @@ def capabilities(pin):
             "supports": "Test brownout risk, battery voltage sag and advance alerts in both held-out directions. Compare WPILib current replay, a causal forecast and actual controller flags. No CAD-only prediction.",
         },
     ]
+    return [adapted[0], *study] if study else adapted
 
 
 def score(trials, rows):
@@ -376,14 +387,19 @@ def simulate(context, case):
     from .studio import board
 
     pin = context.placement
-    if not pin or not (config := profile(pin)):
+    config = profile(pin) if pin else {}
+    if not pin or (not config and not isinstance(case, DesignCase)):
         raise ValueError("No approved simulation profile for this exact STEP.")
     pinned(pin)
     directory = board.folder(pin.thread) / "simulations"
     directory.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=directory) as temp:
         folder = Path(temp)
-        if isinstance(case, ReplayCase):
+        if isinstance(case, DesignCase):
+            from .power_inputs import run as design
+
+            result = design(pin, config, folder, context.allow_simulator_download, case)
+        elif isinstance(case, ReplayCase):
             result = replay(pin, config, folder, context.allow_simulator_download)
         elif isinstance(case, PowerCase):
             result = replay(pin, config, folder, context.allow_simulator_download, power=True)
@@ -406,6 +422,10 @@ def receipt(value):
         ("Solver", value.get("version", "3D roller contact")),
         ("Installation", value["installation"]),
     ]
+    if value["engine"] == "power_design":
+        from .power_design import card as design_card
+
+        return design_card(value, fields)
     if value["engine"] == "battery_sag":
         from .power_study import card
 

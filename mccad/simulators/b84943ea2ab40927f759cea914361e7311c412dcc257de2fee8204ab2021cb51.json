@@ -571,5 +571,32 @@
     "channel": "Roller Floor",
     "team": 971,
     "project": "971 First Bot 2026"
+  },
+  "power_channels": {
+    "keep_motion_a": [
+      "RealOutputs/Drive/Currents/Back Left Drive Motor/SupplyCurrent",
+      "RealOutputs/Drive/Currents/Back Right Drive Motor/SupplyCurrent",
+      "RealOutputs/Drive/Currents/Front Left Drive Motor/SupplyCurrent",
+      "RealOutputs/Drive/Currents/Front Right Drive Motor/SupplyCurrent"
+    ],
+    "keep_flywheels_a": [
+      "RealOutputs/Flywheel Left Follower/Supply Current",
+      "RealOutputs/Flywheel Left Lead/Supply Current",
+      "RealOutputs/Flywheel Right Follower/Supply Current",
+      "RealOutputs/Flywheel Right Lead/Supply Current"
+    ],
+    "keep_other_a": [
+      "RealOutputs/B2/Supply Current",
+      "RealOutputs/Hood Left/Supply Current",
+      "RealOutputs/Hood Right/Supply Current",
+      "RealOutputs/Kicker/Supply Current",
+      "RealOutputs/Roller Floor/Supply Current",
+      "RealOutputs/Turret Left/Supply Current",
+      "RealOutputs/Turret Right/Supply Current"
+    ],
+    "flex_pickup_a": [
+      "RealOutputs/Ground Pivot/Supply Current",
+      "RealOutputs/Ground Roller Lead/Supply Current"
+    ]
   }
 }

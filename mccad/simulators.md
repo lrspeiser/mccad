@@ -13,9 +13,39 @@ Ask in any project chat, “Which checks would distinguish these two options, an
 
 The loader supports a fixed list of package versions. It checks the package digest against a pin in Outpace before each run. For Python modules it extracts only the solver package in a temporary directory, runs a time-limited child process and caches the wheel after a successful first run. The worker receives numerical parameters. On Mac, the Pymunk bindings use the matching native library signed with Outpace. macOS library validation stays enabled. A separate process is not a security sandbox. The tool does not accept scripts, package names from outside the catalog, arbitrary URLs or uploaded plugins.
 
+## Compare power designs for any assembly
+
+Open the saved STEP and use **Projects → … → Attach test data**. Choose 4–16 independent CSV recordings with the same columns. Ask chat “Hold out run T4. Can we predict voltage dips and keep the pump operating? Compare changes.” Select **Review power study** to inspect the reserved run, switch recordings and see the estimated changes. **Show files** opens the original model records and sampled traces. A new attachment replaces the previous inputs for this STEP. Prior results retain their evidence.
+
+This path uses local time series. It works with any unmodified STEP import. The geometry identifies the project revision and supplies no electrical parameters. A binary logger needs an adapter and a reviewed channel map. Keep product names and hardware assumptions in the adapter and profile. Never put them into the forecast, scoring logic or chat instructions.
+
+### Power CSV
+
+Supply one UTF-8 CSV per run. Use seconds, volts and amperes. The first line below is an example header for a heated pump.
+
+```csv
+run_id,t_s,segment,bus_v,limit_v,trip,keep_pump_a,flex_heater_a,source_id,pack_v,total_a,metric_flow_lpm
+```
+
+- Keep one unique run_id per file. Use letters, digits, hyphens or underscores, up to 32 characters. Supply increasing timestamps in t_s. Include only active periods. Increase segment after a stop. Gaps over 100 ms reset history. Use at least five seconds of varying load and distinct timestamps at microsecond resolution.
+- Supply measured bus_v, a constant positive limit_v and the recorded controller trip flag (0 or 1). A measured voltage dip and a controller event are distinct.
+- Provide at least one branch current. Label protected loads keep_NAME_a and deferrable loads flex_NAME_a. Include each current once. The sum is a partial estimate unless a measured total_a column is present. Positive values mean discharge.
+- Optional source_id identifies one physical source across sessions. Include total_a plus synchronized pack_v upstream of the wiring to estimate wiring resistance separately. A new source falls back to the pooled model. Empty samples in optional metric_NAME columns mean unavailable. Metrics describe observed performance only.
+- Use up to 40 columns, 100,000 samples and 900 active seconds per run, 48 MB per CSV or 128 MiB per supported WPILOG and 1 GiB total. See the synthetic pump example in tests/test_power_design.py.
+
+### What the study measures
+
+The power_design tool takes the reserved run_id as reserve. It trains the source model, warning model, risk margins, load cap and option ranking without that recording. Each additional recording is scored with its own fit on the remaining development recordings. A reserved run never participates in a fit. Use distinct operating cycles. Repeated recordings or a previously inspected case weaken any claim of independent validation.
+
+The equivalent circuit fits an intercept, fast resistance and slow loss driven by current filtered at 0.5 s. This simple approximation omits temperature and state of charge. The intercept need not equal a rested open-circuit voltage. Measured current replay estimates contemporaneous voltage. A separate ridge model forecasts the minimum 100–350 ms ahead from present and past voltage and current at 10 ms intervals. A second screen adds the lower fifth percentile of training residuals in each forecast decile. This is an empirical risk estimate. Two consecutive low estimates trigger a warning on the second sample. Cluster positives up to a second apart. Only a cluster onset 100–350 ms before the trip in the same active segment counts. Sensor latency is unknown.
+
+The comparison ranks unchanged schedules by worst development voltage margin. The screen applies the modeled voltage difference to the observed trace at fixed current requests. This preserves unexplained losses. Negative current can reverse the sign of the difference. Flexible demand can be spread by up to 100 or 250 ms with a soft cap at the training 80th percentile. Overdue work takes priority. Deferred and unfinished charge are in ampere-seconds, which cannot establish equivalent mechanical work. The solver never changes hardware or controller settings. A physical test with matched workloads is needed for performance or safety claims.
+
+The local files include sources.json for input digests, models.json for each training set and fit, calibration.json for development diagnostics, review.json for details and power-N.csv for traces. Index zero is reserved. Scenarios are numbered in displayed order from zero. Blank or NaN estimates indicate unavailable history. A peak between 10 ms samples may be missed. Use the raw controller event timestamp for lead scoring.
+
 ## Check an imported assembly against match telemetry
 
-Open the original STEP. In **Projects → … → Attach match logs**, select two different WPILOG files up to 128 MB each. For motor replay the first filename in natural order supplies calibration and the second is held back for checking. Attaching again replaces the pair for this STEP workspace. With verified downloads enabled, ask chat to compare remedies and check the prediction against those matches. Open the measured versus predicted chart or watch the comparison directly from the result. **Show files** reveals the trace or the simulated trials, prototype guides and film.
+Open the original STEP. In **Projects → … → Attach test data**, select two different WPILOG files up to 128 MB each. For motor replay the first filename in natural order supplies calibration and the second is held back for checking. Attaching again replaces the pair for this STEP workspace. With verified downloads enabled, ask chat to compare remedies and check the prediction against those matches. Open the measured versus predicted chart or watch the comparison directly from the result. **Show files** reveals the trace or the simulated trials, prototype guides and film.
 
 The STEP chat calls the same catalog and run tools. Only the reviewed profile for the exact imported geometry is offered. A different revision, saved move or missing profile blocks reuse. The initial profile covers the 971 championship feeder. It maps roller occurrences, guide corridors, boundaries, motor channel and test conditions. The design prompt contains no product-specific instructions. More assemblies need a reviewed profile in `simulators/<STEP SHA256>.json`. No CAD, telemetry or precomputed scores ship in that file.
 
