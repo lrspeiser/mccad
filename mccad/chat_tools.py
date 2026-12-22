@@ -73,7 +73,7 @@ from .native_assembly import tree as native_tree
 from .native_motion import MotionCase, plan_case
 from .native_motion import run as run_native_motion
 from .packages import save, verified_manifest
-from .project_chat import DiscussionTopic
+from .project_chat import CustomTopic, DiscussionTopic
 from .project_intent import ProjectIntent
 from .project_setup import ProjectConfigure, configure_command
 from .release import preflight as review_release
@@ -131,7 +131,9 @@ class SubsystemSuggestion(Strict):
 
 class Context(Strict):
     offer_subsystems: bool | None = Field(default=None, exclude_if=lambda value: value is None)
-    discussion_topic: DiscussionTopic | None = Field(
+    chat_name: str | None = Field(default=None, max_length=64, exclude_if=lambda value: value is None)
+    allow_simulator_download: bool = Field(default=False, exclude_if=lambda value: not value)
+    discussion_topic: DiscussionTopic | CustomTopic | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
     design_goals: DesignGoals | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -250,6 +252,10 @@ def turn_path(turn: str) -> Path:
 def profile(path: Path):
     context = Context.model_validate_json((path / "context.json").read_bytes())
     server = FastMCP("mccad-review")
+    if context.goal_task is None:
+        from . import project_discussions, simulator_modules
+        project_discussions.register(server, context, path)
+        simulator_modules.register(server, context)
     if pin := context.placement:
         from .studio.board import inspect_placement
 

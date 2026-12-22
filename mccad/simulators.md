@@ -1,0 +1,81 @@
+# Choosing a simulator for an Outpace project
+
+**Build reusable adapters for repeated physical problems. Let the agent set up each experiment.** Keep one solver interface for many products. A new object usually needs different geometry, loads and acceptance criteria. A new solver integration needs version checks, input limits, benchmarks and a way to reproduce its results.
+
+## What can I run?
+
+Ask in any project chat, “Which checks would distinguish these two options, and what inputs are missing?” Outpace can call `simulator_catalog`. With `include_research=true`, the tool also returns this guide. Only the modules explicitly listed as supported can be downloaded. The survey below describes potential integrations, not an installer menu.
+
+- **To enable downloads** open **Projects → … → Allow verified simulator downloads**. The setting starts off. When enabled, the agent can fetch reviewed modules on demand. Turn it off to prevent further downloads. Installed versions still work.
+- **To run a case** describe the physical question and ask the agent to state assumptions before interpreting the result. The desktop MCP tool `run_simulator` also accepts a case directly. External MCP clients must set `allow_download` to true for a user-authorized first install.
+- **To inspect the result** open Simulation in the project or use the result in the originating chat. A direct MCP call returns its result to the calling client. Check the inputs against the active CAD revision.
+- **To remove modules** quit Outpace and remove their cached wheels from `~/Library/Caches/Outpace/Simulators`. They are separate from CAD and the signed app. Removing the cache requires another authorized download to run the module.
+
+The loader supports a fixed list of package versions. It checks the package digest against a pin in Outpace before each run. It extracts only the solver package in a temporary directory, runs a time-limited child process and caches the wheel after a successful first run. The worker receives numerical parameters. A separate process is not a security sandbox. The tool does not accept scripts, package names from outside the catalog, arbitrary URLs or uploaded plugins.
+
+## The can-opener test
+
+| Question | Useful model | What remains open |
+|---|---|---|
+| Does the cutter clear the can? | Use the saved STEP assembly and motion sweep. In the tested pose the cutter already touched the lid at 0°. | Rigid contact cannot establish puncture or fracture. |
+| How quickly would a lever take up some play? | Pymunk, with a **hypothetical** 0.2 mm approach gap, 100 mm effort arm, 8 mm tip arm, 12 N effort and 0.115 kg uniform equivalent rod. The test reached first contact at about 1.43° and 4 ms. | The real 0.2 mm side clearance measured elsewhere is a different dimension. The proxy omits compliance, grip motion, friction and cutting. Its time is not a prediction of human opening speed. |
+| What does it take to cut the lid? | First measure force against travel for representative lids in a controlled fixture. Use those data to calibrate a nonlinear material and contact model if needed. | Material, thickness, edge geometry, support and fracture behavior matter. An uncalibrated solver cannot validate a cutting claim. |
+| What slows down a batch? | SimPy with ten units and three assumed stations taking 25, 45 and 15 seconds. The example gives 490 seconds, including filling and draining the line. | Actual setup, capacity and downtime require measured inputs. |
+
+## Integration priorities
+
+**First** use the current CAD, motion, circuit and thermal checks when they resolve the question. Reuse the existing MuJoCo path for suitable robot dynamics. Support ngspice for generated circuits when its executable is available. The two new optional downloads cover a planar lever and a serial process.
+
+**Next** prioritize a tested ngspice distribution, a CalculiX input and result adapter for deformation and stress, and a shared FMI interface for coupled systems. Add a robotics world simulator when sensor or controller behavior matters. Do not install several overlapping rigid-body engines for a single check.
+
+**Specialist work** should use a separately configured solver, licensed installation or explicitly authorized remote job. Keep geometry local unless the user approves transfer. Check licensing, packaging, platform support and resource needs before adding a download. A vendor's published capability does not establish compatibility with a given Mac.
+
+## Survey by engineering question
+
+This is a representative engineering inventory. The linked project and vendor pages describe solver capabilities. The integration choices are Outpace recommendations. Only the first two rows are new downloadable adapters in this release.
+
+| Simulator or toolchain | Best question to ask it | Suggested integration |
+|---|---|---|
+| [Pymunk](https://www.pymunk.org/en/latest/) | When does a planar mechanism first touch a rigid stop? | **Downloadable** 7.4.0 on Apple silicon with the packaged Python 3.12 runtime. The current adapter models a pivoted lever. |
+| [SimPy](https://simpy.readthedocs.io/en/latest/) | Where does a production line queue? | **Downloadable** 4.1.2. The current adapter models serial, single-server stages with fixed times. |
+| [MuJoCo](https://mujoco.readthedocs.io/en/stable/overview.html) | How do articulated bodies, joints, contacts and actuators interact? | Existing engine support. Extend the mechanism exporter and test actuator assumptions. |
+| [Box2D](https://box2d.org/) | How does a simple planar linkage move? | Alternative to Pymunk if native embedding is needed. |
+| [Bullet / PyBullet](https://github.com/bulletphysics/bullet3) | What does a second rigid-body or collision model predict? | Independent comparison for selected cases. |
+| [Project Chrono](https://projectchrono.org/) | How does a vehicle interact with terrain or flexible components? | Specialist vehicle adapter. |
+| [MBDyn](https://www.mbdyn.org/) | How do constrained multibody dynamics couple to other physical systems? | Specialist input-deck exporter. |
+| [Gazebo](https://gazebosim.org/docs/latest/getstarted/) | How does a robot operate with sensors in a simulated world? | Prioritize for robotics users needing a world and controller loop. |
+| [Webots](https://cyberbotics.com/) | Can a robot controller complete an environment task? | Alternative local robotics application bridge. |
+| [CoppeliaSim](https://www.coppeliarobotics.com/) | Can a manipulator execute a workcell sequence? | Existing application bridge for workcell users. |
+| [Isaac Sim](https://developer.nvidia.com/isaac/sim) | Does perception work under changing views and lighting? | Dedicated compatible GPU host with explicit data-transfer approval. |
+| [WPILib simulation](https://docs.wpilib.org/en/stable/docs/software/wpilib-tools/robot-simulation/introduction.html) | Does the actual competition robot program respond to simulated inputs? | Team-specific controller integration, separate from mechanical validation. |
+| [ngspice](https://ngspice.sourceforge.io/) | Does a circuit meet voltage and transient limits? | Existing optional DC harness verification. Add a reviewed package and more test decks. |
+| [KiCad simulator](https://www.kicad.org/discover/spice/) | Does the schematic simulate with the selected component models? | Exchange schematics and SPICE models with the existing application. |
+| [Xyce](https://xyce.sandia.gov/) | Does a large circuit benefit from a parallel circuit solver? | Specialist deck adapter with compatibility checks. |
+| [PyBaMM](https://pybamm.org/) | How does a battery cell respond to a duty cycle? | Parameterized battery adapter after validating cell parameters. |
+| [openEMS](https://www.openems.de/) | How do high-frequency fields behave around a device? | Mesh and port adapter for electromagnetic studies. |
+| [Meep](https://meep.readthedocs.io/en/latest/) | How do waves propagate in optical or electromagnetic structures? | Specialist field adapter. |
+| [CalculiX](https://www.calculix.de/) | Will a loaded part deflect beyond a specified limit? | Priority structural adapter with mesh convergence and reactions. |
+| [Code_Aster](https://code-aster.org/en) | How do structural and thermal effects interact? | Specialist finite-element workflow. |
+| [Elmer](https://github.com/ElmerCSC/elmerfem) | What happens when several physical fields interact? | Specialist multiphysics adapter. |
+| [SOFA](https://www.sofa-framework.org/) | How do deformable bodies interact in a real-time scene? | Specialist deformable contact research. |
+| [Abaqus](https://www.3ds.com/products/simulia/abaqus) | How do large strains, contact or damage affect a component? | Licensed workflow with a calibrated material law. |
+| [Ansys Mechanical](https://www.ansys.com/products/structures/ansys-mechanical) | What stresses and deflections develop in a loaded assembly? | Licensed project and report bridge. |
+| [COMSOL Multiphysics](https://www.comsol.com/multiphysics) | How does a coupled electrical, heat or mechanical design respond? | Licensed model templates for recurring coupled studies. |
+| [OpenFOAM](https://openfoam.org/) | How do flow and cooling change with geometry? | Dedicated meshing and solver environment. |
+| [SU2](https://su2code.github.io/) | How does aerodynamic performance respond to shape changes? | Aerodynamics and optimization studies. |
+| [Ansys Fluent](https://www.ansys.com/products/fluids/ansys-fluent) | How does an established CFD workflow predict heat and flow? | Licensed specialist bridge. |
+| [SimScale](https://www.simscale.com/) | Would a managed remote analysis help with a large model? | Optional external service only after upload and cost approval. |
+| [EnergyPlus](https://energyplus.net/) | How does a building design change heating and cooling demand? | Building-specific interface and load assumptions. |
+| [OpenModelica](https://openmodelica.org/) | How do mechanical, electrical and control subsystems interact? | Prioritize a reusable systems interface. |
+| [Simscape](https://www.mathworks.com/products/simscape.html) | How does a physical plant behave with its controller? | Licensed user-installed environment. |
+| [Dymola](https://www.dymola.com/) | How do existing Modelica system models behave together? | Licensed environment or trusted model exchange. |
+
+## What each adapter must do
+
+1. Declare its exact supported question, units, version, prerequisites and resource limits.
+2. Resolve CAD occurrences, coordinate frames and revision. Ask for missing facts that could change the decision. Keep assumptions visible.
+3. Run a bounded local case or request permission for an external resource. Reject unknown code and unsupported inputs.
+4. Save the inputs, solver version, observations, limitations and check status. Keep the specific result linked to the chat and version.
+5. Compare a small reference case with an independent calculation. Refine the time step or mesh and validate important claims against physical observations.
+
+For interoperable systems, consider [FMI](https://fmi-standard.org/) and [FMPy](https://fmpy.readthedocs.io/en/latest/). FMI is an exchange standard. Treat a supplied model unit that contains native code as executable software. Do not automatically execute an arbitrary file from a chat.

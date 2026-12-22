@@ -2,7 +2,7 @@
 
 import json
 from hashlib import sha256
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import Field
 
@@ -25,6 +25,9 @@ DiscussionTopic = Literal[
 ]
 
 
+CustomTopic = Annotated[str, Field(pattern=r"^custom-[a-f0-9]{32}$")]
+
+
 class ProjectChatList(Strict):
     offset: int = Field(default=0, ge=0)
     limit: int = Field(default=25, ge=1, le=100)
@@ -37,7 +40,7 @@ class ProjectChatLocation(ProjectChatList):
 
 class ProjectChatRead(ProjectChatLocation):
     include_activity: bool = False
-    topic: DiscussionTopic | Literal["testing"] | None = None
+    topic: DiscussionTopic | CustomTopic | Literal["testing"] | None = None
 
 
 def read_saved(path):
@@ -157,6 +160,7 @@ def read_project_chat(request: ProjectChatRead):
     messages, next_offset = paged(rows, request)
     return {
         "found": True,
+        **({"custom_chats": chat["customChats"]} if chat.get("customChats") else {}),
         "project": request.project,
         "branch": request.branch,
         "messages": messages,

@@ -60,6 +60,8 @@ project_chat_artifact,desktop_only,Current,Project,read,APP-03,Read the signed o
 project_review_export,desktop_only,Current,Project,artifact,APP-03,Bundle a selected preview with chat and guide for offline review.
 project_chat_preview,desktop_only,Current,Project,read,APP-03,Inspect a saved local chat checkpoint or option without applying it.
 project_chat_progress,available,Current,Project,read,APP-03,Show timed public steps from the latest project chat.
+simulator_catalog,available,Current,Analysis,read,ENG-04,List the local reviewed simulation modules and installation state.
+run_simulator,available,Current,Analysis,artifact,ENG-04,Verify and run an optional solver using a bounded physical or process case.
 project_chat_read,available,Current,Project,read,APP-03,Read a local project transcript and its saved CAD checkpoints.
 change_preview,available,Current,Revisions,preview,CAD-04 CAD-07 CAD-09 APP-03,"Build exact STEP and GLB for a proposed feature, frame or assembly edit batch, returning issues and a signed preview."
 change_commit,available,Current,Revisions,write,CAD-04 CAD-09 APP-03,Apply a signed clash-free preview to its expected base with retry safety.

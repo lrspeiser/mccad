@@ -39,7 +39,7 @@ TOOL_GROUPS = {
     """,
     "simulation": """
         analysis_case_plan analysis_result analysis_run four_bar_solve four_bar_travel
-        motion_case_plan motion_run preview_sweep simulation_export thermal_case_plan thermal_result thermal_run
+        motion_case_plan motion_run run_simulator preview_sweep simulation_export thermal_case_plan thermal_result thermal_run
     """,
     "electrical": """
         circuit_power_budget eda_design_read eda_export eda_import eda_plan eda_route
@@ -62,6 +62,7 @@ TOOL_GROUPS = {
         assembly_edit cad_import change_preview clarify_design design_schema drawing_preview
         feature_plan geometry_measure geometry_query image_to_cad image_trace iteration_preview
         job_cancel job_events job_retry job_status placement_inspect plate_preview
+        write_project_chat read_project_discussions simulator_catalog
         post_design_update profile_compose project_configure remove_project_reference
         resolve_design_question robot_hybrid_preview share_design_finding show_interactive_view sketch_preview
         sketch_solve study_materialize suggest_subsystems swerve_draft

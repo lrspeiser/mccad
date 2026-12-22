@@ -6,14 +6,18 @@ struct ProjectThreads: Equatable {
     var topics: [WorkspacePanel] = []
     var labels: [WorkspacePanel:String] = [:]
     var hasFiles = false
+    var custom:[ProjectConversation]=[]
 
     init() {}
     init(_ history:CADChatHistory) {
-        topics = WorkspacePanel.recent(messages:history.messages,activity:[])
+        custom = history.conversations
+        let messages = history.messages.filter { !["revision_read","manufacturing_parts"].contains($0.work?.tool ?? "") }
+        topics = WorkspacePanel.recent(messages:messages,activity:[])
         hasFiles = history.messages.contains { $0.manufacturing != nil }
         for message in history.messages {
             let topic = WorkspacePanel.topic(message.topicID)
-            if let name = Self.title(message.threadTitle, for:topic), labels[topic] == nil { labels[topic] = name }
+            if let name = Self.title(message.threadTitle, for:topic), labels[topic] == nil,
+               !custom.contains(where:{$0.name.caseInsensitiveCompare(name) == .orderedSame}) { labels[topic] = name }
         }
         for topic in WorkspacePanel.threads.dropFirst() where !history.draft(in:topic.id).isEmpty { include(topic) }
         if history.operatingReview != nil { include(.environment) }
@@ -27,7 +31,7 @@ struct ProjectThreads: Equatable {
     mutating func include(_ activity:[WorkflowActivityRow]) {
         hasFiles = hasFiles || activity.contains { $0.manufacturing != nil }
         // The activity feed also tracks every autosave, STEP export and
-        // background check. Those still belong in Results, not in the tree.
+        // background check. Keep these in Results.
         let authored=activity.filter { $0.kind == "agent" || $0.manufacturing != nil }
         for topic in WorkspacePanel.recent(messages:[],activity:authored) { include(topic) }
     }
@@ -45,7 +49,9 @@ struct ProjectThreads: Equatable {
 
 extension CADChatHistory {
     func threadName(_ panel:WorkspacePanel) -> String {
-        ProjectThreads.title(messages.first { $0.topicID == panel.id && $0.threadTitle != nil }?.threadTitle, for:panel) ?? panel.threadTitle
+        guard let title=ProjectThreads.title(messages.first { $0.topicID == panel.id && $0.threadTitle != nil }?.threadTitle, for:panel),
+              !conversations.contains(where:{$0.name.caseInsensitiveCompare(title) == .orderedSame}) else {return panel.threadTitle}
+        return title
     }
 
     // A chat should have a recognizable name before the first CAD version exists.
@@ -103,10 +109,39 @@ struct WorkspaceRail: View {
     let environment:Bool
     let hasOptions:Bool
     let canChange:Bool
-    let open:(LibraryEntry,WorkspacePanel,Bool)->Void
+    let open:(LibraryEntry,WorkspacePanel,Bool,String?)->Void
     let remove:(LibraryEntry)->Void
     let add:()->Void
     @Binding var expanded:Bool
+    @State private var naming:String?
+    @State private var newTitle=""
+    @FocusState private var nameFocused:Bool
+
+    private var nameEditor:some View {
+        let valid=current.history.canNameChat(newTitle)
+        func create() {
+            guard naming == snapshot.active, valid, let id=current.addConversation(newTitle) else {return}
+            naming=nil
+            workspace.navigate(.design,customID:id)
+        }
+        return VStack(alignment:.leading,spacing:5) {
+            HStack(spacing:4) {
+                TextField("Chat name",text:$newTitle).focused($nameFocused)
+                    .textFieldStyle(.roundedBorder).onSubmit(create)
+                    .onExitCommand {naming=nil}
+                    .accessibilityIdentifier("chat-name")
+                Button(action:create) { Image(systemName:"checkmark.circle.fill").font(.title3) }
+                    .buttonStyle(.plain).foregroundStyle(OutpacePalette.teal).disabled(!valid)
+                    .accessibilityLabel("Create chat")
+                Button {naming=nil} label:{Image(systemName:"xmark")}.buttonStyle(.plain)
+                    .accessibilityLabel("Cancel")
+            }
+            if !newTitle.isEmpty && !valid {
+                Text("Choose a unique name up to 64 characters.").font(.caption)
+            }
+        }.padding(.leading,23).padding(.trailing,9).padding(.vertical,4)
+            .onAppear { DispatchQueue.main.async {nameFocused=true} }
+    }
     @State private var collapsed=Set<String>()
 
     private var current:CADChatState { workspace.page == .assembly ? stepChat : chat }
@@ -122,21 +157,22 @@ struct WorkspaceRail: View {
         return threads
     }
 
-    private func thread(_ row:LibraryEntry, _ topic:WorkspacePanel, _ title:String, files:Bool=false) -> some View {
+    private func thread(_ row:LibraryEntry, _ topic:WorkspacePanel, _ title:String, files:Bool=false, customID:String?=nil) -> some View {
+        let id=customID ?? topic.id
         let here=row.id == snapshot.active
         let selected=here && (files ? workspace.chatView == .files :
-            workspace.chatView == .topic && (workspace.panel == topic || workspace.panel == nil && topic == .design))
-        let count=here && !files ? workspace.unread[topic.id] ?? 0 : 0
-        return Button { open(row,topic,files) } label: {
+            workspace.chatView == .topic && current.topic == id && (workspace.panel == topic || workspace.panel == nil && topic == .design))
+        let count=here && !files ? workspace.unread[id] ?? 0 : 0
+        return Button { open(row,topic,files,customID) } label: {
             HStack(spacing:8) {
                 Image(systemName:files ? "arrow.down.doc" : topic == .design ? "bubble.left" : topic.icon)
                     .foregroundStyle(selected ? OutpacePalette.teal : Color.secondary).frame(width:15)
                 Text(title).font(.system(size:13,weight:selected ? .semibold : .regular))
                     .multilineTextAlignment(.leading).lineLimit(2)
                 Spacer(minLength:0)
-                if here && !files && current.running && current.turnTopic == topic.id {
+                if here && !files && current.running && current.turnTopic == id {
                     ProgressView().controlSize(.mini)
-                } else if here && !files && !selected && current.hasDraft(in:topic) {
+                } else if here && !files && !selected && !current.history.draft(in:id).isEmpty {
                     Image(systemName:"pencil").help("Unsent draft")
                 } else if count > 0 {
                     Text(count > 99 ? "99+" : count.formatted()).font(.caption.bold()).foregroundStyle(OutpacePalette.teal)
@@ -150,7 +186,7 @@ struct WorkspaceRail: View {
                     }
                 }.contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(!here && !canChange)
-            .accessibilityIdentifier((here ? "" : row.id+"/") + (files ? "generated-files" : "panel-"+topic.id))
+            .accessibilityIdentifier((here ? "" : row.id+"/") + (files ? "generated-files" : "panel-"+id))
             .accessibilityAddTraits(selected ? .isSelected : [])
             .help(title+" · "+row.title)
     }
@@ -175,7 +211,7 @@ struct WorkspaceRail: View {
                 }
                 Button {
                     collapsed.remove(row.id)
-                    open(row,.design,false)
+                    open(row,.design,false,nil)
                 } label:{
                     HStack(spacing:6) {
                         Image(systemName:node.kind?.icon ?? (row.kind == .step ? "cube" : row.kind == .review ? "eye" : "folder"))
@@ -188,6 +224,17 @@ struct WorkspaceRail: View {
                     }.frame(maxWidth:.infinity,minHeight:32,alignment:.leading).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("file/"+row.id)
                     .help(row.title+"\n"+row.detail).disabled(!active && !canChange)
+                if active && row.kind != .review {
+                    Button {
+                        newTitle=""
+                        collapsed.remove(row.id)
+                        naming=row.id
+                    } label:{
+                        Image(systemName:"plus.bubble").frame(width:26,height:28).contentShape(Rectangle())
+                    }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
+                        .accessibilityLabel("New chat in "+row.title).help("New chat in this project")
+                        .accessibilityIdentifier("add-project-chat")
+                }
             }.padding(.trailing,8).contentShape(Rectangle())
                 .contextMenu {
                     if active && row.kind == .design {
@@ -197,9 +244,13 @@ struct WorkspaceRail: View {
                     Button("Move to Trash…",role:.destructive) { remove(row) }.disabled(!snapshot.ready)
                         .accessibilityIdentifier("delete/"+row.id)
                 }
+            if active && naming == row.id && shown { nameEditor }
             if shown && row.kind != .review {
                 VStack(alignment:.leading,spacing:1) {
                     thread(row,.design,"Design")
+                    ForEach(topics.custom) { item in
+                        thread(row,.design,item.name,customID:item.id)
+                    }
                     ForEach(topics.topics) { panel in
                         thread(row,panel,topics.labels[panel] ?? panel.threadTitle)
                     }
@@ -231,6 +282,7 @@ struct WorkspaceRail: View {
             }
             .onChange(of:snapshot.active,initial:true) { _,id in
                 guard let item=nodes.first(where:{$0.id == id}) else {return}
+                naming=nil
                 expanded=true
                 collapsed.subtract(item.ancestors+[id])
                 DispatchQueue.main.async {proxy.scrollTo(id,anchor:.top)}

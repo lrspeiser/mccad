@@ -181,6 +181,33 @@ enum ProjectChatsCheck {
             .appendingPathComponent("mccad-project-chats-" + UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: workspace) }
         try threadHistory(workspace.appendingPathComponent("threads"))
+        do {
+            let root=workspace.appendingPathComponent("custom")
+            let shared=CADChatState(workspace:root)
+            let key=shared.history.key
+            shared.draft="Design draft"
+            guard let grip=shared.addConversation(" Grip   comfort "),let edge=shared.addConversation("First bite")
+            else {preconditionFailure("Custom chat not saved")}
+            precondition(grip != edge && shared.addConversation("GRIP COMFORT") == nil)
+            precondition(shared.addConversation("Design") == nil && shared.addConversation("Order Parts") == nil)
+            shared.selectTopic(.design,customID:grip)
+            precondition(shared.draft.isEmpty && shared.topic == grip)
+            shared.draft="Grip draft"
+            shared.selectTopic(.design,customID:edge)
+            shared.draft="Edge draft"
+            precondition(shared.saveDraft())
+            let restored=CADChatState(workspace:root)
+            precondition(restored.topic == edge && restored.draft == "Edge draft")
+            restored.selectTopic(.design,customID:grip)
+            precondition(restored.history.key == key && restored.draft == "Grip draft")
+            precondition(restored.history.titleForChat(grip) == "Grip comfort")
+            restored.selectTopic(.design)
+            precondition(restored.draft == "Design draft")
+            restored.newChat()
+            restored.selectTopic(.design,customID:edge)
+            precondition(restored.history.key != key && restored.topic == "design" && restored.history.conversations.isEmpty)
+            print("Verified custom chats share one project and restore separate drafts without crossing projects.")
+        }
         let desktop = workspace.appendingPathComponent("desktop", isDirectory: true)
         try FileManager.default.createDirectory(at: desktop, withIntermediateDirectories: true)
         let question = CADDesignQuestion(prompt: "How wide?", suggestion: "80 mm", alternatives: ["60 mm"])

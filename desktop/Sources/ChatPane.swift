@@ -16,6 +16,7 @@ struct CADChatPane: View {
     let activity: [WorkflowActivityRow]
     @ObservedObject var workflow: WorkflowState
     let reviewingHistory: Bool
+    var openCustom:((String)->Void)? = nil
     var placementMode = false
     var showResult: ((ResultLink) -> Void)? = nil
     var resumeWiring: ((ResultLink) -> Void)? = nil
@@ -71,7 +72,7 @@ struct CADChatPane: View {
              || (chat.currentTopic == .make && $0.manufacturing != nil)) &&
                 (version == nil || $0.cadRun == version)
         }, activity.filter { row in
-            (row.topic == chat.currentTopic || row.origin == chat.topic) && (version == nil || row.run == version)
+            (row.topic.id == chat.topic || row.origin == chat.topic) && (version == nil || row.run == version)
         })
     }
 
@@ -101,8 +102,7 @@ struct CADChatPane: View {
         var result = thread.map { entry -> TranscriptEntry in
             switch entry {
             case .local(let message):
-                let source = WorkspacePanel.topic(message.topicID)
-                let label = fullThread ? chat.history.threadName(source) + "  ·  " : ""
+                let label = fullThread ? chat.history.titleForChat(message.topicID) + "  ·  " : ""
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
                 // Project a post into its originating conversation at the same timestamp.
                 // Its destination and All messages still contain just the original.
@@ -154,9 +154,9 @@ struct CADChatPane: View {
                     if message.topicID == chat.topic && !fullThread {
                         return TranscriptEntry(id:entry.id,author:"Outpace" + version,text:message.text)
                     }
-                    return TranscriptEntry(id:entry.id,author:"Outpace · " + chat.history.threadName(source) + version,
+                    return TranscriptEntry(id:entry.id,author:"Outpace · " + chat.history.titleForChat(message.topicID) + version,
                                            text:message.text,summary:message.excerpt,
-                                           button:"Open " + chat.history.threadName(source), buttonID:"open-thread-" + source.id)
+                                           button:"Open " + chat.history.titleForChat(message.topicID), buttonID:"open-thread-" + message.topicID)
                 }
                 var text = message.text == CADChatHistory.previousGoalCommand && chat.history.goalBrief != nil
                     ? "Compare design options using the saved goals." : message.text
@@ -209,7 +209,7 @@ struct CADChatPane: View {
                 }
                 if showResult != nil, message.resultTitle != nil, row.visual == nil, row.button == nil,
                    !message.isComparison {
-                    row.button = "Open in " + chat.history.threadName(source)
+                    row.button = "Open in " + chat.history.titleForChat(message.topicID)
                     row.buttonID = "chat-return-answer"
                 }
                 if message.role == "assistant", message.isDialogue, message.cadRun != nil,
@@ -270,6 +270,10 @@ struct CADChatPane: View {
         guard let entry = thread.first(where: { $0.id == id }) else { return }
         switch entry {
         case .local(let message):
+            if message.topicID != chat.topic, chat.history.customName(message.topicID) != nil {
+                openCustom?(message.topicID)
+                return
+            }
             if !fullThread, message.postTurn != nil, message.topicID != chat.topic, let tools {
                 tools.openTopic(.topic(message.topicID))
                 return
@@ -406,6 +410,7 @@ struct CADChatPane: View {
     }
 
     private var designHint: String {
+        if chat.customID != nil {return "This chat shares the project’s CAD and saved conversations."}
         guard let link = chat.history.designLink else { return chat.currentTopic.conversationHint }
         let parent = link.parentTitle ?? chat.projects.first(where:{ $0.id == link.parent })?.title ?? "the parent design"
         if link.kind == .final { return "Final candidate from " + parent + ". Check this version before making it." }
@@ -421,8 +426,8 @@ struct CADChatPane: View {
         guard !reviewingHistory, !fullThread, !chat.running, !workflow.busy, chat.error == nil,
               chat.history.questions?.isEmpty != false, chat.history.queue.isEmpty, chat.draft.isEmpty,
               chat.intakeTask == nil else { return nil }
-        if let pageFocus { return pageFocus }
-        if !placementMode, chat.currentTopic == .design {
+        if chat.customID == nil, let pageFocus { return pageFocus }
+        if !placementMode, chat.topic == "design" {
             if chat.history.assemblyRecord?.review != nil { return nil }
             if let option=chat.history.options.first(where:{$0.id == visibleRun}), chat.history.applied == nil {
                 if option.canApply { return nil } // approval already has its own explicit action
@@ -432,7 +437,7 @@ struct CADChatPane: View {
             }
         }
         guard let entry, let row = rows.first(where:{$0.id == entry.id}), let label = row.destination else {
-            return fallbackFocus
+            return chat.customID == nil ? fallbackFocus : nil
         }
         let go = { openAttachment(entry.id) }
         switch entry {
@@ -466,12 +471,12 @@ struct CADChatPane: View {
         let next = ChatEntry.latestDestination(in:thread,available:Set(eligible.map(\.id)),run:visibleRun)
         let focus = recommendation(next,rows:rows)
         let title = filesOnly ? "Generated files" : fullThread ? "Project transcript" :
-            chat.history.threadName(chat.currentTopic)
+            chat.history.titleForChat(chat.topic)
         let scopeID = filesOnly ? "generated-files" : fullThread ? "all" : chat.topic + (tools?.versionOnly == true ? (scope ?? "") : "")
         let identity = chat.history.project + "/" + chat.history.key.branch + "/" + scopeID
         return VStack(alignment:.leading,spacing:0) {
             HStack(spacing:8) {
-                Image(systemName:filesOnly ? "arrow.down.doc" : fullThread ? "bubble.left.and.bubble.right" : chat.currentTopic.icon)
+                Image(systemName:filesOnly ? "arrow.down.doc" : fullThread ? "bubble.left.and.bubble.right" : chat.customID != nil ? "bubble.left" : chat.currentTopic.icon)
                     .foregroundStyle(OutpacePalette.teal)
                 Text(title).font(.headline).lineLimit(1).help(title)
                 Text("\(rows.count)").foregroundStyle(.secondary).font(.callout.monospacedDigit())
@@ -492,7 +497,7 @@ struct CADChatPane: View {
                             let all=ChatEntry.thread(chat.history.messages,activity)
                             putOnClipboard(all.map { entry in
                                 switch entry {
-                                case .local(let m): return m.author + " · " + chat.history.threadName(.topic(m.topicID)) + "\n" + m.text
+                                case .local(let m): return m.author + " · " + chat.history.titleForChat(m.topicID) + "\n" + m.text
                                 case .activity(let a): return "Outpace · " + a.topic.threadTitle + "\n" + a.text
                                 }
                             }.joined(separator:"\n\n"))
@@ -514,7 +519,7 @@ struct CADChatPane: View {
                 Text(fullThread ? "This project has no messages yet." :
                      placementMode ? "What should change? Describe the result or select a part and drag an arrow." :
                      tools?.versionOnly == true ? "No messages for this version." :
-                     chat.currentTopic == .design && chat.history.designLink != nil ?
+                     (chat.customID != nil || chat.topic == "design" && chat.history.designLink != nil) ?
                         designHint : chat.currentTopic.conversationHint)
                     .padding(16).foregroundStyle(.secondary).textSelection(.enabled)
                 Spacer()
@@ -546,7 +551,7 @@ struct CADChatPane: View {
                    (chat.topic == "checks" || option.canApply && chat.history.applied == nil || chat.history.needsExport == true) {
                     optionApproval(option)
                 }
-                if !chat.running, chat.currentTopic == .design,
+                if !chat.running, chat.topic == "design",
                    chat.history.questions?.isEmpty != false, chat.history.queue.isEmpty {
                     if let review = chat.history.assemblyRecord?.review {
                         CandidateCard(chat:chat,original:review,visibleRun:visibleRun,select:select).id(review.candidate)
@@ -746,7 +751,7 @@ struct CADChatPane: View {
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
-                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : chat.canSteer ? "Reply while Outpace works…" : queueing ? "Add a follow-up…" : placementMode ? "What should be easier to use or fix?" : "Message " + chat.history.threadName(chat.currentTopic) + "…")
+                        Text(firstMessage ? "Describe your idea, ask a question or attach a reference…" : chat.canSteer ? "Reply while Outpace works…" : queueing ? "Add a follow-up…" : placementMode ? "What should be easier to use or fix?" : "Message " + chat.history.titleForChat(chat.topic) + "…")
                             .foregroundStyle(.tertiary).padding(.horizontal, 7).padding(.top, 5)
                             .allowsHitTesting(false)
                     }

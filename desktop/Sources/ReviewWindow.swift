@@ -94,22 +94,22 @@ final class OutpaceWorkspace: StudioWorkspace {
     var allMessages: Bool { chatView != .topic }
     @Published var versionOnly = false
     @Published var guideOpen = true
-    func navigate(_ destination: WorkspacePanel?, details: Bool = false) {
+    func navigate(_ destination: WorkspacePanel?, details: Bool = false, customID:String? = nil) {
         enlargedVisual = nil
         result = nil
         // Hide the drawing overlay, but keep its pad when returning to this run.
         if drawingMode { drawingMode = false }
         chatView = .topic
-        if destination != panel { versionOnly = false }
+        if destination != panel || customID != nil || sketchChat?.customID != nil { versionOnly = false }
         if destination == .make || destination == .assembly { guideOpen = true }
         if page == .design, let chat = sketchChat {
             let current = sketchReview?.active
             if current == nil || (current?.projectID == chat.history.project && current?.branch == chat.history.key.branch) {
-                chat.selectTopic(destination)
+                chat.selectTopic(destination,customID:customID)
             }
         }
         if page == .assembly, placementChat.placement != nil || assemblyID != nil {
-            placementChat.selectTopic(destination)
+            placementChat.selectTopic(destination,customID:customID)
         }
         self.details = details
         panel = destination
@@ -163,7 +163,7 @@ final class OutpaceWorkspace: StudioWorkspace {
         return CADProjectKey(project: "step-" + digest.joined())
     }
 
-    var requestedThread:(id:String,panel:WorkspacePanel)?
+    var requestedThread:(id:String,panel:WorkspacePanel,customID:String?)?
     override func openConversation(_ thread: String, title: String) {
         result = nil
         placementParts = []
@@ -174,9 +174,12 @@ final class OutpaceWorkspace: StudioWorkspace {
         stepView = [:]
         placementChat.placement = nil
         placementChat.openProject(placementKey(thread), title: title)
-        let target=requestedThread?.id == thread ? requestedThread?.panel : nil
+        let target=requestedThread?.id == thread ? requestedThread : nil
         requestedThread=nil
-        if page == .assembly {navigate(target ?? .design)}
+        if page == .assembly {
+            let id = target == nil ? placementChat.customID : target?.customID
+            navigate(target?.panel ?? .design,customID:id)
+        }
     }
 
     override func selectionChanged(_ thread: String, reference: JSONObject) {
@@ -456,7 +459,7 @@ struct ReviewWindow: View {
                 }
             } catch { state.problem = "Could not read Outpace Trash. " + error.localizedDescription }
             showChatProject()
-            if chatWorkspace, chat.history.lastTopic != nil { workspace.navigate(chat.currentTopic) }
+            if chatWorkspace, chat.history.lastTopic != nil { workspace.navigate(chat.currentTopic,customID:chat.customID) }
             else if let tab = state.active?.validationTab { openProjectSection(tab) }
         }
         .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in
@@ -692,7 +695,7 @@ struct ReviewWindow: View {
     }
 
     private var chatStart:Bool {
-        chat.currentTopic == .design && !workspace.allMessages && !workspace.details &&
+        chat.topic == "design" && !workspace.allMessages && !workspace.details &&
         standaloneResult == nil && state.active == nil && !workspace.drawingMode && !chat.running &&
         chat.history.showsFirstMessage(workflow.document)
     }
@@ -736,7 +739,7 @@ struct ReviewWindow: View {
                     CADChatPane(chat: workspace.placementChat, active: nil, part: workspace.selectedPart,
                                 edge: nil, visibleRun: nil, select: { _, _ in },
                                 engineering: engineering, openProjectSection: { _ in }, activity:workspace.placementUpdates(id),
-                                workflow: placementWorkflow, reviewingHistory: false, placementMode: true,showResult:workspace.show,
+                                workflow: placementWorkflow, reviewingHistory: false, openCustom:{ workspace.navigate(.design,customID:$0) }, placementMode: true,showResult:workspace.show,
                                 resumeWiring:{ visitWork($0,focusTrial:true) },pageFocus:placementFocus)
                         .id(id).frame(width:340).background(WorkspaceRail.chatBackground)
                     Divider()
@@ -832,7 +835,7 @@ struct ReviewWindow: View {
                                 },
                                 engineering: engineering, openProjectSection: openProjectSection,
                                 activity: conversationActivity,
-                                workflow: workflow, reviewingHistory: reviewingHistory, showResult:openWork,
+                                workflow: workflow, reviewingHistory: reviewingHistory, openCustom:{ workspace.navigate(.design,customID:$0) }, showResult:openWork,
                                 resumeWiring:{ visitWork($0,focusTrial:true) },pageFocus:pageFocus,fallbackFocus:sectionSuggestion,
                                 startMarkup:{workspace.startSketch(chat)},
                                 openAssembly: chooseCAD,
@@ -979,7 +982,7 @@ struct ReviewWindow: View {
     private func select(_ project: SidebarProject) {
         if !chat.noSelection && standaloneResult == nil && chat.history.key == project.id {
             workspace.page = .design
-            workspace.navigate(chat.currentTopic)
+            workspace.navigate(chat.currentTopic,customID:chat.customID)
             return
         }
         guard canChangeDesign else { return }
@@ -988,7 +991,7 @@ struct ReviewWindow: View {
         chat.openProject(project.id, revision: saved ? nil : project.item?.revision, title: project.item?.title)
         if chat.history.key == project.id {
             showChatProject()
-            workspace.navigate(chat.currentTopic == .design ? nil : chat.currentTopic)
+            workspace.navigate(chat.currentTopic == .design ? nil : chat.currentTopic,customID:chat.customID)
         }
     }
 
@@ -1504,7 +1507,7 @@ struct ReviewWindow: View {
         return state.active?.isFlowLayout == true ? "Blocking" : "3D CAD"
     }
 
-    private func openThread(_ entry:LibraryEntry, _ panel:WorkspacePanel, _ files:Bool) {
+    private func openThread(_ entry:LibraryEntry, _ panel:WorkspacePanel, _ files:Bool, _ customID:String?) {
         guard fileSnapshot.files.contains(where:{$0.id == entry.id}) else {return}
         let isActive = activeLibraryID == entry.id
         if !isActive {
@@ -1513,13 +1516,15 @@ struct ReviewWindow: View {
                 guard let board=workspace.recent.first(where:{LibraryEntry.board(workspace.placementKey($0.id)) == entry.id}) else {return}
                 workspace.request("resume",id:board.id)
                 if workspace.openingTitle != nil, workspace.pending?["id"] == board.id {
-                    workspace.requestedThread=(board.id,panel)
+                    workspace.requestedThread=(board.id,panel,customID)
                     return
                 }
             } else { openEntry(entry) }
         }
         guard activeLibraryID == entry.id else {return}
-        if entry.kind == .review {
+        if let customID {
+            workspace.navigate(.design,customID:customID)
+        } else if entry.kind == .review {
             workspace.navigate(.design)
         } else if entry.kind == .step {
             workspace.navigate(panel)
@@ -1539,7 +1544,11 @@ struct ReviewWindow: View {
         }
     }
 
+    @AppStorage("outpaceAutomaticSimulators") private var autoModules=false
     @ViewBuilder private var projectMenu:some View {
+        Toggle("Allow verified simulator downloads",isOn:$autoModules)
+            .help("Allow chat to install reviewed, version-pinned simulator modules locally on demand.")
+        Divider()
         Button("Open CAD…",systemImage:"folder",action:chooseCAD).disabled(!canChangeDesign)
         Button("Shared with me…",systemImage:"person.2") {
             workspace.joinShared=true

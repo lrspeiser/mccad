@@ -309,6 +309,7 @@ struct CADChatHistory: Codable {
     var composerText: String?
     var topicDrafts: [String:String]?
     var lastTopic: String?
+    var customChats: [ProjectConversation]?
 
     func singleDestination(run: String?) -> WorkspacePanel? {
         guard let turn, queue.isEmpty, questions?.isEmpty != false else { return nil }
@@ -329,7 +330,7 @@ struct CADChatHistory: Codable {
             else if message.postTurn != nil { posts.append(message) }
             else if !posts.isEmpty, message.isDialogue, message.visual == nil, message.manufacturing == nil,
                     message.topicID == posts.first?.postedFrom {
-                if message.text.count > 450 { result[message.id] = posts.map { .topic($0.topicID) } }
+                if message.text.count > 450 && !posts.contains(where:{ProjectConversation.validID($0.topicID)}) { result[message.id] = posts.map { .topic($0.topicID) } }
                 posts.removeAll()
             }
         }
@@ -525,15 +526,27 @@ final class CADChatState: ObservableObject {
     private(set) var turnTopic = "design"
 
     // Files is a temporary project picker. It must not change the destination of a draft.
-    func selectTopic(_ panel: WorkspacePanel?) {
+    func selectTopic(_ panel: WorkspacePanel?, customID:String? = nil) {
         let next = panel ?? .design
-        if running && next.id != turnTopic { leftOrigin = true }
-        guard next != .files, !noSelection, topic != next.id else { return }
+        let destination = customID.flatMap { history.customName($0) != nil ? $0 : nil } ?? next.id
+        if running && destination != turnTopic { leftOrigin = true }
+        guard next != .files, !noSelection, topic != destination else { return }
         history.saveDraft(draft, in: topic)
-        topic = next.id
+        topic = destination
         history.lastTopic = topic
         draft = history.draft(in: topic)
         persist()
+    }
+
+    var customID:String? { history.customName(topic) == nil ? nil : topic }
+
+    func addConversation(_ name:String) -> String? {
+        guard !noSelection else {return nil}
+        let id="custom-"+UUID().uuidString.lowercased().replacingOccurrences(of:"-",with:"")
+        let previous=history.customChats
+        guard history.registerChat(id:id,name:name) else {return nil}
+        guard persist() else { history.customChats=previous; return nil }
+        return id
     }
 
     var currentTopic: WorkspacePanel { WorkspacePanel.topic(topic) }
@@ -559,7 +572,7 @@ final class CADChatState: ObservableObject {
         let active = closed ? nil : library.active
         history = active ?? CADChatHistory(isDraft: true)
         projects = library.projects
-        topic = WorkspacePanel.topic(history.lastTopic).id
+        topic = history.restoredTopic
         turnTopic = history.messages.last?.topicID ?? "design"
         draft = history.draft(in: topic)
         noSelection = closed
@@ -642,7 +655,7 @@ final class CADChatState: ObservableObject {
     }
 
     func dismissSubsystems() {
-        guard !running, currentTopic == .design, let previous = history.subsystemIdeas else { return }
+        guard !running, topic == "design", let previous = history.subsystemIdeas else { return }
         history.subsystemIdeas = []
         if !persist() { history.subsystemIdeas = previous }
     }
@@ -677,7 +690,7 @@ final class CADChatState: ObservableObject {
     }
 
     func recordAssemblyCheck(_ plan: AssemblyPlan, report: AssemblyReport) throws {
-        guard history.key == plan.owner, currentTopic == .design, !running, !noSelection else {
+        guard history.key == plan.owner, topic == "design", !running, !noSelection else {
             throw ReviewError.invalid("Return to the design you checked.")
         }
         let text = plan.message(report)
@@ -800,7 +813,7 @@ final class CADChatState: ObservableObject {
         history = saved
         progress = ChatTurnProgress()
         queuePaused = true
-        topic = WorkspacePanel.topic(saved.lastTopic).id
+        topic = saved.restoredTopic
         turnTopic = saved.messages.last?.topicID ?? "design"
         draft = saved.draft(in: topic)
         presentation = nil
@@ -1044,8 +1057,12 @@ final class CADChatState: ObservableObject {
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         let origin = queuedTopic ?? topic
+        context["discussion_topic"] = origin
+        if let name=history.customName(origin) {context["chat_name"] = name}
+        if UserDefaults.standard.bool(forKey:"outpaceAutomaticSimulators") {
+            context["allow_simulator_download"] = true
+        }
         if placement == nil {
-            context["discussion_topic"] = origin
             context["offer_subsystems"] = origin == "design" && history.maySuggestSubsystems
         }
         if let goals=history.goalBrief, placement==nil {context["design_goals"]=goals.packet}
@@ -1470,12 +1487,14 @@ final class CADChatState: ObservableObject {
               event["project"] as? String == history.project,
               event["branch"] as? String == history.key.branch,
               let topic = event["topic"] as? String, topic != origin,
-              WorkspacePanel.threads.dropFirst().contains(where: { $0.id == topic }),
+              (WorkspacePanel.threads.dropFirst().contains(where: { $0.id == topic }) ||
+               ProjectConversation.validID(topic) && event["thread_title"] is String),
               let body = event["text"] as? String,
               !body.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty, body.count <= 16000,
               !history.messages.contains(where:{ $0.postTurn == turn && $0.topicID == topic })
         else { return nil }
-        let name=ProjectThreads.title(event["thread_title"] as? String,for:.topic(topic))
+        let name=ProjectConversation.validID(topic) ? event["thread_title"] as? String :
+            ProjectThreads.title(event["thread_title"] as? String,for:.topic(topic))
         return CADChatMessage(role:"assistant",text:body,cadRun:run,topic:topic,postedFrom:origin,postTurn:turn,threadTitle:name)
     }
 
@@ -1488,10 +1507,13 @@ final class CADChatState: ObservableObject {
             history.messages.append(post)
             if !persist() { history.messages.removeLast() }
         case "thread_post":
-            guard running, placement == nil,
-                  let post = Self.threadPost(message,history:history,origin:turnTopic,run:turnRun) else { return }
+            guard running, let post = Self.threadPost(message,history:history,origin:turnTopic,run:turnRun) else { return }
+            let previous=history.customChats
+            if ProjectConversation.validID(post.topicID) {
+                guard let name=post.threadTitle, history.registerChat(id:post.topicID,name:name) else {return}
+            } else if placement != nil {return}
             history.messages.append(post)
-            if !persist() { history.messages.removeLast() }
+            if !persist() { history.messages.removeLast(); history.customChats=previous }
         case "subsystem_suggestions":
             guard history.maySuggestSubsystems, turnTopic == "design",
                   let ideas = SubsystemIdea.validated(message["suggestions"]) else { return }

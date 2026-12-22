@@ -5,7 +5,7 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
-from . import goals, integration, subsystem
+from . import goals, integration, simulator_modules, subsystem
 from .agent_sessions import SessionTool, StartSession, agent_session_handoff
 from .agent_sessions import agent_session_start as start_session
 from .agent_sessions import agent_session_tool as use_session
@@ -1146,6 +1146,18 @@ def design_preview_read(request: BundleRef) -> dict[str, object]:
 def project_chat_list(request: ProjectChatList) -> dict[str, object]:
     """List local project conversations, including empty Mac drafts, in this workspace."""
     return list_project_chats(request)
+
+
+@server.tool()
+def simulator_catalog(include_research: bool = False) -> dict[str, object]:
+    """List optional simulation modules, reviewed versions, availability and limits."""
+    return simulator_modules.catalog(include_research=include_research)
+
+
+@server.tool()
+def run_simulator(request: simulator_modules.Simulation) -> dict[str, object]:
+    """Run a local numeric solver. Set allow_download only for a user-authorized pinned module installation."""
+    return simulator_modules.run_case(request.case, request.allow_download)
 
 
 @server.tool()

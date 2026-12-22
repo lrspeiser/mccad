@@ -24,6 +24,7 @@ NATIVE = frozenset(
         "iteration_preview",
         "plate_preview",
         "post_design_update",
+        "write_project_chat",
         "project_configure",
         "resolve_design_question",
         "share_design_finding",
@@ -47,6 +48,10 @@ NATIVE = frozenset(
 CONTEXT = frozenset(
     [
         "read_project_workflow",
+        "revision_read",
+        "manufacturing_parts",
+        "read_project_discussions",
+        "simulator_catalog",
         "search_project_pdf",
         "read_make_parts",
         "design_schema",
@@ -59,6 +64,7 @@ CONTEXT = frozenset(
 TITLES = dict(
     line.split(" ", 1)
     for line in """
+run_simulator Simulation result
 assembly_check_fit Assembly fit
 cad_validate_exchange CAD exchange check
 engineering_review Engineering review
@@ -108,7 +114,6 @@ harness_tree_solve Harness routing
 mcad_ecad_check Board fit
 bom_generate Bill of materials
 estimate_viewed_parts Part costs
-manufacturing_parts Manufacturing parts
 manufacturing_review Manufacturing review
 mass_properties Mass properties
 material_lookup Material properties
@@ -122,7 +127,6 @@ drawing_inspect Drawing inspection
 drawing_plan Drawing plan
 fabrication_packet Fabrication packet
 review_history Design history
-revision_read Revision details
 design_team_results Component design
 wire_assembly Electrical layout
 placement_wiring STEP wiring study

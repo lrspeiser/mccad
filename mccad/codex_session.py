@@ -171,6 +171,9 @@ def previous(request, account):
 def message(request, workflow, resuming):
     context = request.context.model_dump(exclude_none=True)
     data = {"current": context, "brief": request.brief}
+    if context.get("discussion_topic"):
+        from .project_discussions import discussion_index
+        data["project_chats"] = discussion_index(request.context)
     if workflow:
         data["project"] = workflow[0]
     if request.history and (
