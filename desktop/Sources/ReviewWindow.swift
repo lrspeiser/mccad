@@ -1546,6 +1546,11 @@ struct ReviewWindow: View {
 
     @AppStorage("outpaceAutomaticSimulators") private var autoModules=false
     @ViewBuilder private var projectMenu:some View {
+        if workspace.page == .assembly, workspace.placementChat.placement != nil {
+            Button("Attach motor logs…",systemImage:"waveform.path.ecg") {
+                AssemblyEvidence.select(for:workspace.placementChat)
+            }.disabled(workspace.placementChat.running)
+        }
         Toggle("Allow verified simulator downloads",isOn:$autoModules)
             .help("Allow chat to install reviewed, version-pinned simulator modules locally on demand.")
         Divider()

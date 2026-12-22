@@ -1,0 +1,575 @@
+{
+  "survey": {
+    "source": "b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51",
+    "rollers": [
+      {
+        "instance": "1.11.30.84:8",
+        "group": "Approach",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 1.0
+      },
+      {
+        "instance": "1.11.30.84:0",
+        "group": "Approach",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 1.0
+      },
+      {
+        "instance": "1.11.30.15:0",
+        "group": "Floor",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 1.0
+      },
+      {
+        "instance": "1.11.30.31:0",
+        "group": "Floor",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 1.0
+      },
+      {
+        "instance": "1.11.30.12:0",
+        "group": "Floor",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 1.0
+      },
+      {
+        "instance": "1.11.30.77:0",
+        "group": "Floor",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 1.0
+      },
+      {
+        "instance": "1.11.30.63:0",
+        "group": "Floor",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 1.0
+      },
+      {
+        "instance": "1.11.32:5",
+        "group": "Overhead",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": -0.85
+      },
+      {
+        "instance": "1.11.32:6",
+        "group": "Overhead",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": -0.85
+      },
+      {
+        "instance": "1.8.15:0",
+        "group": "Ramp A",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      },
+      {
+        "instance": "1.8.10:0",
+        "group": "Ramp A",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      },
+      {
+        "instance": "1.8.24:0",
+        "group": "Ramp A",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      },
+      {
+        "instance": "1.8.33:0",
+        "group": "Ramp A",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      },
+      {
+        "instance": "1.4.4:0",
+        "group": "Ramp B",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      },
+      {
+        "instance": "1.4.37:0",
+        "group": "Ramp B",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      },
+      {
+        "instance": "1.4.9:0",
+        "group": "Ramp B",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      },
+      {
+        "instance": "1.4.1:0",
+        "group": "Ramp B",
+        "diameter_mm": null,
+        "min_land_mm": 2.0,
+        "ratio": 0.82
+      }
+    ],
+    "diameter_mm": 150.114
+  },
+  "recovery": {
+    "gap_s": 7.66667,
+    "tolerance_s": 0.75,
+    "origin_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "across": [
+      -1.0,
+      0.0,
+      0.0
+    ],
+    "forward": [
+      0.0,
+      -1.0,
+      0.0
+    ],
+    "wheels": [
+      {
+        "instance": "1.11.31.21:0",
+        "hub_mm": 35.8198,
+        "ratio": -1.25,
+        "free_axis": 0.88
+      },
+      {
+        "instance": "1.11.31.71:0",
+        "hub_mm": 35.8198,
+        "ratio": 1.25,
+        "free_axis": 0.88
+      },
+      {
+        "instance": "1.11.31.85:0",
+        "hub_mm": 35.8198,
+        "ratio": -1.25,
+        "free_axis": 0.88
+      },
+      {
+        "instance": "1.11.31.107:0",
+        "hub_mm": 35.8198,
+        "ratio": 1.25,
+        "free_axis": 0.88
+      }
+    ],
+    "boundaries": [
+      "1.11.31.124:0",
+      "1.11.31.124:2",
+      "1.8.31:0",
+      "1.8.35:0",
+      "1.11.31.58:0",
+      "1.11.24.31:0",
+      "1.11.24.31:1",
+      "1.5.532:12",
+      "1.5.532:9",
+      "1.11.30.18:0",
+      "1.11.30.25:0",
+      "1.11.30.43:0"
+    ],
+    "region_mm": [
+      [
+        -365.0,
+        -355.0,
+        64.0
+      ],
+      [
+        365.0,
+        222.0,
+        620.0
+      ]
+    ],
+    "queue_mm": [
+      [
+        45.0,
+        -285.0,
+        95.0
+      ],
+      [
+        325.0,
+        142.0,
+        520.0
+      ]
+    ],
+    "gate_mm": [
+      210.0,
+      142.0,
+      48.0,
+      123.0,
+      255.0
+    ],
+    "material": {
+      "mass_kg": 0.215,
+      "force_at_ten_percent_n": 26.0,
+      "exponent": 1.45,
+      "damping_ratio": 0.45,
+      "sliding_mu": 0.402429,
+      "rolling_ratio": 0.02979
+    },
+    "drive_samples": [],
+    "layouts": [
+      {
+        "name": "One",
+        "centers_mm": [
+          [
+            -210.0,
+            236.0,
+            271.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Line",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -210.0,
+            236.0,
+            271.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Stack",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -210.0,
+            236.0,
+            271.0
+          ],
+          [
+            -210.0,
+            236.0,
+            429.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Offset",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -251.0,
+            236.0,
+            271.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Twin",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -89.0,
+            236.0,
+            271.0
+          ],
+          [
+            -246.0,
+            236.0,
+            271.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Outer",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -252.0,
+            236.0,
+            271.0
+          ],
+          [
+            -243.0,
+            236.0,
+            429.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Inside",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -90.0,
+            236.0,
+            271.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Four",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -90.0,
+            236.0,
+            271.0
+          ],
+          [
+            -247.0,
+            236.0,
+            271.0
+          ],
+          [
+            -163.0,
+            236.0,
+            420.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      },
+      {
+        "name": "Center",
+        "centers_mm": [
+          [
+            -210.0,
+            -36.0,
+            169.0
+          ],
+          [
+            -150.0,
+            236.0,
+            271.0
+          ],
+          [
+            -150.0,
+            236.0,
+            428.0
+          ]
+        ],
+        "velocity_m_s": [
+          0.0,
+          -0.15,
+          0.0
+        ],
+        "jitter_mm": [
+          2.0,
+          1.2,
+          1.0
+        ]
+      }
+    ],
+    "speeds_m_s": [
+      0.4,
+      0.55,
+      0.65,
+      0.9,
+      1.3
+    ],
+    "programs": [
+      {
+        "name": "Reverse pulse",
+        "changes": [
+          [
+            3.0,
+            -1.15
+          ],
+          [
+            3.24,
+            1.0
+          ]
+        ]
+      }
+    ],
+    "repeats": 2,
+    "seed": 600217,
+    "duration_s": 13.0,
+    "deadline_s": 10.0,
+    "step_ms": 1.0,
+    "torque_nm": 0.7,
+    "roller_mass_kg": 0.2
+  },
+  "guides": {
+    "rails": [
+      {
+        "stations_mm": [
+          [
+            -99.0,
+            327.728,
+            327.728
+          ],
+          [
+            -65.0,
+            309.999,
+            309.999
+          ],
+          [
+            -30.0,
+            283.033,
+            283.033
+          ],
+          [
+            6.0,
+            288.23,
+            288.23
+          ]
+        ]
+      },
+      {
+        "stations_mm": [
+          [
+            -332.0,
+            293.0,
+            304.0
+          ],
+          [
+            -299.0,
+            322.0,
+            341.0
+          ]
+        ]
+      }
+    ],
+    "bottom_mm": 204.0,
+    "height_mm": 26.0,
+    "thickness_mm": 4.0,
+    "clearance_mm": 2.0,
+    "candidates": 48,
+    "finalists": 1,
+    "validation_seed": 22062127,
+    "loss_penalty": 8.0,
+    "wheel_scales": [
+      1.0,
+      -1.0
+    ],
+    "training_blocks": 2,
+    "search_s": 2.8,
+    "seed": 5491,
+    "validation_blocks": 6,
+    "shifts_mm": [
+      0.0,
+      -2.0,
+      2.0
+    ]
+  },
+  "motor": {
+    "channel": "Roller Floor",
+    "team": 971,
+    "project": "971 First Bot 2026"
+  }
+}

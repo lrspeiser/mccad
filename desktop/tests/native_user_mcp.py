@@ -30,6 +30,7 @@ async def packet(**args):
                 str(root / "test"),
                 "--test-user",
                 str(root),
+                *(["-outpaceAutomaticSimulators","YES"] if "--allow-verified-simulators" in sys.argv[3:] else []),
                 env=env,
                 stdin=asyncio.subprocess.PIPE,
                 stdout=asyncio.subprocess.PIPE,
@@ -41,6 +42,12 @@ async def packet(**args):
             if line.startswith(b"OUTPACE_REPLY "):
                 return json.loads(line.split(b" ", 1)[1])
         raise RuntimeError("Outpace test window closed")
+
+
+@server.tool()
+async def user_attach_telemetry() -> dict:
+    """Use the native STEP attachment action with calibration.wpilog and holdout.wpilog staged in the test folder."""
+    return await packet(attach_telemetry=True)
 
 
 @server.tool()

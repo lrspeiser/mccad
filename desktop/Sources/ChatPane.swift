@@ -106,6 +106,11 @@ struct CADChatPane: View {
                 let version = versionTag(message.cadRun).map { "  ·  " + $0 } ?? ""
                 // Project a post into its originating conversation at the same timestamp.
                 // Its destination and All messages still contain just the original.
+                if let work = message.work, work.simulationRun != nil {
+                    let film = work.title == "Feeder comparison"
+                    return TranscriptEntry(id:entry.id,author:"Outpace · " + work.title,text:work.summary,literal:true,
+                        button:film ? "Watch guide comparison" : "Compare measured and predicted",buttonID:"chat-simulation")
+                }
                 if let work = message.work {
                     let link = ResultLink(message)
                     let stamp = message.recorded_at.map { "  ·  " + ManufacturingReceipt.timeLabel($0) } ?? ""
@@ -278,6 +283,7 @@ struct CADChatPane: View {
                 tools.openTopic(.topic(message.topicID))
                 return
             }
+            if message.work?.simulationRun != nil { simulationReview=message; return }
             if let showResult, message.work != nil || message.postTurn != nil ||
                 (message.resultTitle != nil && !message.isComparison) {
                 showResult(ResultLink(message))
@@ -348,6 +354,7 @@ struct CADChatPane: View {
                   edge: sameProjectSelection ? edge : nil)
     }
 
+    @State private var simulationReview: CADChatMessage?
     var body: some View {
         Group {
             if firstMessage && !fullThread {
@@ -356,6 +363,9 @@ struct CADChatPane: View {
                 // Keep the same transcript (and live pages) when the canvas opens.
                 conversation.frame(maxWidth:wide ? 740 : .infinity).frame(maxWidth:.infinity)
             }
+        }
+        .sheet(item:$simulationReview) { message in
+            if let work=message.work {SimulationReview(work:work,placement:chat.placement)}
         }
         .sheet(item:$goalArea) { area in
             ChatToolSheet(chat:chat,workflow:workflow,provider:provider,model:selectedModel,

@@ -1503,7 +1503,7 @@ final class CADChatState: ObservableObject {
         case "work_result":
             guard running,
                   let post = WorkResult.receive(message,history:history,origin:turnTopic,run:turnRun),
-                  placement == nil || post.work?.tool == "placement_wiring" else { return }
+                  placement == nil || post.work?.tool == "placement_wiring" || post.work?.tool == "run_simulator" else { return }
             history.messages.append(post)
             if !persist() { history.messages.removeLast() }
         case "thread_post":

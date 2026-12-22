@@ -1,0 +1,17 @@
+[
+  {
+    "name": "maple",
+    "url": "https://shenzhen-robotics-alliance.github.io/maple-sim/vendordep/repos/releases/org/ironmaple/maplesim-java/0.4.0-beta/maplesim-java-0.4.0-beta.jar",
+    "sha256": "57d57b0380e3bbdcabfb16cb93ad532294199ec775eb283a4badb445a0ff5500"
+  },
+  {
+    "name": "wpiunits",
+    "url": "https://frcmaven.wpi.edu/artifactory/api/download/release/edu/wpi/first/wpiunits/wpiunits-java/2026.2.1/wpiunits-java-2026.2.1.jar",
+    "sha256": "cb471acc34c7856e9c77cd45050e1d37ecdb20815cc9235cab7129f881aae9b8"
+  },
+  {
+    "name": "wpiutil",
+    "url": "https://frcmaven.wpi.edu/artifactory/api/download/release/edu/wpi/first/wpiutil/wpiutil-java/2026.2.1/wpiutil-java-2026.2.1.jar",
+    "sha256": "14e80d64ff01c8f00d052f93c27f119ec87dcf13433e51651ef75903761406e4"
+  }
+]

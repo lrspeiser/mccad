@@ -18,6 +18,7 @@ struct WorkResult: Codable, Equatable {
     var bedMode: String?
     var inspector: String?
     var comparison: ViewerComparisonReport?
+    var simulationRun:String?
     var wiringRun: String?
     var wiringSource: String?
     struct Conductor: Codable, Equatable {

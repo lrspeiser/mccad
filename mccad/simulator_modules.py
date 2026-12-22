@@ -18,6 +18,7 @@ from zipfile import ZipFile
 
 from pydantic import Field
 
+from .assembly_simulation import ReplayCase, RollerCase, capabilities, simulate
 from .validation import Strict
 
 
@@ -230,11 +231,17 @@ def register(server, context):
     @server.tool()
     def simulator_catalog(include_research: bool = False) -> dict[str, object]:
         """List reviewed local simulation modules, their limits and download permission. Set include_research for the wider simulator inventory and integration guide."""
-        return catalog(context.allow_simulator_download, include_research)
+        result = catalog(context.allow_simulator_download, include_research)
+        result["modules"].extend(capabilities(context.placement))
+        return result
 
     @server.tool()
-    def run_simulator(case: Lever | Line) -> dict[str, object]:
+    def run_simulator(case: Lever | Line | RollerCase | ReplayCase) -> dict[str, object]:
         """Run a reviewed solver locally with numeric inputs. Download only with the user's setting.
         Pymunk applies constant torque to a uniform pivoted lever. SimPy uses serial single-server
-        stations with unlimited waiting room. State input assumptions. Neither verifies CAD directly."""
+        stations with unlimited waiting room. State input assumptions. Neither verifies CAD directly.
+        When offered by the catalog, roller_contact and maple_motor take just engine. They use the
+        open STEP profile and attached local data. Never supply paths, packages or commands."""
+        if isinstance(case, (RollerCase, ReplayCase)):
+            return simulate(context, case)
         return run_case(case, context.allow_simulator_download)

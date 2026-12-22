@@ -214,6 +214,12 @@ import CryptoKit
             let input=try JSONSerialization.jsonObject(with:Data(line.utf8)) as! JSONObject
             var result:JSONObject=[:]
             let chat = workspace.page == .assembly ? workspace.placementChat : chat
+            if input["attach_telemetry"] as? Bool == true {
+                do {
+                    try AssemblyEvidence.attach(["calibration","holdout"].map {output.appendingPathComponent($0+".wpilog")},to:chat.placement)
+                    result["attached"]=true
+                } catch { result["rejected"]="Open a STEP and stage two different WPILOGs." }
+            }
             if let file=input["import_step"] as? String,
                file == (file as NSString).lastPathComponent, ["step","stp"].contains((file as NSString).pathExtension.lowercased()) {
                 let url=output.appendingPathComponent(file)

@@ -477,6 +477,11 @@ private final class TranscriptScroll: NSScrollView {
                     if receipt.printFile != nil { addRowControl(i,"Open in Bambu Studio","chat-open-bambu") }
                     addRowControl(i,"All files…","chat-export-formats",more:true)
                 }
+            } else if row.buttonID == "chat-simulation", let title = row.button {
+                let bar = NSMutableParagraphStyle()
+                bar.minimumLineHeight = 34
+                storage.append(NSAttributedString(string:"\n",attributes:[.paragraphStyle:bar]))
+                addRowControl(i,title,row.buttonID,more:true)
             } else if row.foldable || (row.summary != nil && row.button == nil) {
                 let bar = NSMutableParagraphStyle()
                 bar.minimumLineHeight = 34

@@ -293,6 +293,10 @@ def _estimate(value):
 def receipts(tool, value, *, destination=None, title=None):
     if (tool not in TITLES and not title) or not isinstance(value, dict):
         return
+    if tool == "run_simulator" and value.get("evidence"):
+        from .assembly_simulation import receipt
+        yield receipt(value)
+        return
     if tool in ("wire_assembly","placement_wiring") and "counts" in value:
         from .electrical import receipt
         yield receipt(tool,value)
