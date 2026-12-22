@@ -57,6 +57,34 @@ MODULES = {
 }
 
 
+PYMUNK_NATIVE = "pymunk/_chipmunk.abi3.so"
+
+
+def native_bridge(engine_root):
+    # A version bump can never accidentally pair the new bindings with an old ABI.
+    return engine_root / "solver-bridges" / MODULES["pymunk"].sha256 / PYMUNK_NATIVE
+
+
+def extract_solver(wheel, engine, folder, runtime):
+    members = [i for i in wheel.infolist() if i.filename.startswith(engine + "/")]
+    if not members or sum(i.file_size for i in members) > 40_000_000:
+        raise ValueError("Unexpected simulator archive")
+    for item in members:
+        if ".." in Path(item.filename).parts or "\\" in item.filename:
+            raise ValueError("Invalid simulator member")
+        if item.filename == PYMUNK_NATIVE and runtime is not None:
+            # The hardened interpreter only loads code signed by our team. Use the
+            # signed copy of this exact wheel's native library inside the app.
+            bridge = native_bridge(runtime)
+            if not bridge.is_file() or bridge.is_symlink():
+                raise ValueError("Missing signed Pymunk library. Reinstall Outpace.")
+            dest = Path(folder) / PYMUNK_NATIVE
+            dest.parent.mkdir(exist_ok=True)
+            dest.symlink_to(bridge)
+        else:
+            wheel.extract(item, folder)
+
+
 class Lever(Strict):
     engine: Literal["pymunk"]
     effort_arm_mm: float = Field(gt=0, le=5000)
@@ -154,13 +182,9 @@ def run_case(case, allow_download=False):
     # directory rather than modifying the bundled interpreter or trusting a mutable plugin path.
     with tempfile.TemporaryDirectory(prefix="outpace-solver-") as folder:
         with ZipFile(io.BytesIO(data)) as wheel:
-            members = [i for i in wheel.infolist() if i.filename.startswith(case.engine + "/")]
-            if not members or sum(i.file_size for i in members) > 40_000_000:
-                raise ValueError("Unexpected simulator archive")
-            for item in members:
-                if ".." in Path(item.filename).parts or "\\" in item.filename:
-                    raise ValueError("Invalid simulator member")
-                wheel.extract(item, folder)
+            root = Path(__file__).resolve().parent.parent
+            packaged = Path(sys.prefix).resolve() == root / "Python"
+            extract_solver(wheel, case.engine, folder, root if packaged else None)
         try:
             process = subprocess.run(
                 [

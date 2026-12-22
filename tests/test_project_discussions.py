@@ -155,3 +155,24 @@ def test_local_solver_matches_independent_reference(engine, monkeypatch, tmp_pat
         )
         assert modules.run_case(case.model_copy(update={"gap_mm": 0.0}))["time_ms"] == 0
     assert result["installation"] == "verified local cache"
+
+
+def test_mac_uses_only_matching_bundled_native_bridge(tmp_path):
+    from zipfile import ZipFile
+
+    root = tmp_path / "Engine"
+    bindings = tmp_path / "solver"
+    with ZipFile(tmp_path / "module.whl", "w") as wheel:
+        wheel.writestr("pymunk/__init__.py", "# bindings")
+        wheel.writestr(modules.PYMUNK_NATIVE, "wheel native")
+    with ZipFile(tmp_path / "module.whl") as wheel:
+        with pytest.raises(ValueError, match="Missing signed Pymunk"):
+            modules.extract_solver(wheel, "pymunk", bindings, root)
+        assert not (bindings / modules.PYMUNK_NATIVE).exists()
+        bridge = modules.native_bridge(root)
+        assert modules.MODULES["pymunk"].sha256 in bridge.parts
+        bridge.parent.mkdir(parents=True)
+        bridge.write_bytes(b"packaged native")
+        modules.extract_solver(wheel, "pymunk", bindings, root)
+        assert (bindings / modules.PYMUNK_NATIVE).resolve() == bridge
+        assert (bindings / "pymunk" / "__init__.py").read_text() == "# bindings"

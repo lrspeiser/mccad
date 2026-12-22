@@ -11,7 +11,7 @@ Ask in any project chat, “Which checks would distinguish these two options, an
 - **To inspect the result** open Simulation in the project or use the result in the originating chat. A direct MCP call returns its result to the calling client. Check the inputs against the active CAD revision.
 - **To remove modules** quit Outpace and remove their cached wheels from `~/Library/Caches/Outpace/Simulators`. They are separate from CAD and the signed app. Removing the cache requires another authorized download to run the module.
 
-The loader supports a fixed list of package versions. It checks the package digest against a pin in Outpace before each run. It extracts only the solver package in a temporary directory, runs a time-limited child process and caches the wheel after a successful first run. The worker receives numerical parameters. A separate process is not a security sandbox. The tool does not accept scripts, package names from outside the catalog, arbitrary URLs or uploaded plugins.
+The loader supports a fixed list of package versions. It checks the package digest against a pin in Outpace before each run. It extracts only the solver package in a temporary directory, runs a time-limited child process and caches the wheel after a successful first run. The worker receives numerical parameters. On Mac, the Pymunk bindings use the matching native library signed with Outpace. macOS library validation stays enabled. A separate process is not a security sandbox. The tool does not accept scripts, package names from outside the catalog, arbitrary URLs or uploaded plugins.
 
 ## The can-opener test
 

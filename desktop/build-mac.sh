@@ -58,6 +58,8 @@ mkdir -p "$site"
 cp -cR "$packages"/. "$site/"
 rm -f "$site/.installed"
 rsync -a --exclude '__pycache__' "$repo/mccad/" "$engine/mccad/"
+# Include the native Pymunk bridge in the same signing pass as the interpreter.
+PYTHONPATH="$engine:$site" "$python_binary" -B -P -s "$repo/desktop/pack-solver.py" "$engine"
 rsync -a --exclude "__pycache__" "$repo/grotto_sdk/" "$engine/grotto_sdk/"
 if [[ -n "${MCCAD_MAC_SIGN_ID:-}" || -n "${GROTTO_LINK_DIR:-}" ]]; then
     bash "$repo/desktop/install-sharing.sh" "$engine"
