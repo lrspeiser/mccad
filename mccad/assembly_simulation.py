@@ -315,6 +315,8 @@ def replay(pin, config, folder, allowed, *, power=False):
             reasons = (
                 "Unknown robot, match or brownout threshold",
                 "Mismatched logs",
+                "Multiple enabled matches",
+                "Missing enabled match identity",
                 "Unidentifiable sag",
                 "Incomplete enabled samples",
                 "Invalid match length",

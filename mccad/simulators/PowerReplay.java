@@ -9,6 +9,28 @@ class PowerReplay {
     record Frame(long t, int period, double volts, double current, boolean brown) {}
     record Model(double nominal, double ohms) {}
 
+    // FMS can publish transient identifiers while connecting. Use the
+    // identity at each enabled timestamp, including changes between samples.
+    record Identity(String event, int kind, int match) {}
+    static class MatchTimeline {
+        final TreeMap<Long, String> events=new TreeMap<>();
+        final TreeMap<Long, Integer> kinds=new TreeMap<>(), numbers=new TreeMap<>();
+        Identity pinned;
+
+        void check(long time) {
+            var event=events.floorEntry(time);
+            var kind=kinds.floorEntry(time);
+            var number=numbers.floorEntry(time);
+            if(event==null || kind==null || number==null || !event.getValue().matches("[A-Za-z0-9_-]{1,48}") ||
+               number.getValue()<=0 || kind.getValue()<=0)
+                throw new IllegalArgumentException("Missing enabled match identity");
+            var current=new Identity(event.getValue(),kind.getValue(),number.getValue());
+            if(pinned!=null && !pinned.equals(current))
+                throw new IllegalArgumentException("Multiple enabled matches");
+            pinned=current;
+        }
+    }
+
     static class Log {
         String team="", project="", event="";
         int match, kind, pdSamples;
@@ -21,6 +43,7 @@ class PowerReplay {
             if (!reader.isValid()) throw new IllegalArgumentException("Invalid WPILOG");
             var names=new HashMap<Integer,String>();
             var changes=new ArrayList<Update>();
+            var timeline=new MatchTimeline();
             for (var r:reader) {
                 if (r.isStart()) {
                     var e=r.getStartData();
@@ -35,17 +58,17 @@ class PowerReplay {
                     case "RealMetadata/TeamNumber" -> {team=r.getString();continue;}
                     case "RealMetadata/ProjectName" -> {project=r.getString();continue;}
                     case "DriverStation/EventName" -> {
-                        if (!r.getString().isEmpty()) event=r.getString();
-                        continue;
+                        timeline.events.put(r.getTimestamp(),r.getString());
+                        value=0;
                     }
                     case "DriverStation/MatchNumber" -> {
-                        if (r.getInteger()>0) {
-                            if(match>0 && match!=r.getInteger()) throw new IllegalArgumentException("Multiple matches");
-                            match=(int)r.getInteger();
-                        }
-                        continue;
+                        timeline.numbers.put(r.getTimestamp(),Math.toIntExact(r.getInteger()));
+                        value=0;
                     }
-                    case "DriverStation/MatchType" -> {if(r.getInteger()>0)kind=(int)r.getInteger();continue;}
+                    case "DriverStation/MatchType" -> {
+                        timeline.kinds.put(r.getTimestamp(),Math.toIntExact(r.getInteger()));
+                        value=0;
+                    }
                     case "SystemStats/BrownoutVoltage" -> {
                         if(Double.isFinite(limit) && r.getDouble()!=limit) throw new IllegalArgumentException("Threshold changed");
                         limit=r.getDouble(); continue;
@@ -65,8 +88,7 @@ class PowerReplay {
                     throw new IllegalArgumentException("Invalid telemetry");
                 changes.add(new Update(r.getTimestamp(),key,value));
             }
-            if(!team.equals(requiredTeam) || !project.equals(requiredProject) || !event.matches("[A-Za-z0-9_-]{1,48}") ||
-               match<=0 || kind<=0 || motors.isEmpty() || !(limit>=4 && limit<=10))
+            if(!team.equals(requiredTeam) || !project.equals(requiredProject) || motors.isEmpty() || !(limit>=4 && limit<=10))
                 throw new IllegalArgumentException("Unknown robot, match or brownout threshold");
             changes.sort(Comparator.comparingLong(Update::t));
             var amps=new HashMap<String,Double>();
@@ -76,10 +98,12 @@ class PowerReplay {
             long lastVoltage=-1;
             for (int i=0;i<changes.size();) {
                 long t=changes.get(i).t();
-                boolean wasEnabled=enabled, statusChange=false, freshVoltage=false;
+                boolean wasEnabled=enabled, statusChange=false, freshVoltage=false, identityChange=false;
                 do {
                     var v=changes.get(i++);
                     switch(v.key()) {
+                        case "DriverStation/EventName", "DriverStation/MatchNumber", "DriverStation/MatchType" ->
+                            identityChange=true;
                         case "DriverStation/Enabled" -> enabled=v.value()>0;
                         case "SystemStats/BrownedOut" -> {brown=v.value()>0;seenFlag=true;statusChange=true;}
                         case "SystemStats/BatteryVoltage" -> {
@@ -88,6 +112,7 @@ class PowerReplay {
                         default -> amps.put(v.key(),v.value());
                     }
                 } while(i<changes.size() && changes.get(i).t()==t);
+                if(enabled && (!wasEnabled || identityChange)) timeline.check(t);
                 if(enabled && !wasEnabled) period++;
                 if(enabled && (freshVoltage || statusChange || !wasEnabled)) {
                     if(!seenFlag || !(voltage>0 && voltage<20) || t-lastVoltage>500000 || amps.size()!=motors.size())
@@ -98,6 +123,9 @@ class PowerReplay {
                 }
             }
             if(frames.size()<500 || frames.size()>100000) throw new IllegalArgumentException("Invalid match length");
+            event=timeline.pinned.event();
+            kind=timeline.pinned.kind();
+            match=timeline.pinned.match();
         }
 
         Model fit() {

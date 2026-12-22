@@ -83,3 +83,55 @@ def test_late_alarm_scored_as_miss_preserves_evidence(tmp_path, monkeypatch):
     assert len((tmp_path / "voltage-1.csv").read_text().splitlines()) > 2
     receipt = power.card(value | {"evidence": "abc"}, [])
     assert receipt["simulationRun"] == "abc" and "1 late" in receipt["summary"]
+
+
+def test_match_metadata_is_pinned_during_enable(tmp_path):
+    """Exercise the bundled adapter if its local JDK and verified modules are present."""
+    import os
+    import subprocess
+
+    from mccad import assembly_simulation as sim
+
+    java = sim.java()
+    if not java:
+        pytest.skip("JDK 17+ not installed")
+    jars = []
+    for module in sim.packages(power=True):
+        _, verified = sim.cached_jar(module)
+        if not verified:
+            pytest.skip("WPILib adapter not installed locally")
+        jar = tmp_path / (module.name + ".jar")
+        jar.write_bytes(verified)
+        jars.append(str(jar))
+
+    test = tmp_path / "Check.java"
+    test.write_text("""
+class Check {
+    static void reject(PowerReplay.MatchTimeline data, long time) {
+        try { data.check(time); }
+        catch (IllegalArgumentException expected) { return; }
+        throw new AssertionError("Accepted invalid identity");
+    }
+    public static void main(String[] args) {
+        var data = new PowerReplay.MatchTimeline();
+        data.numbers.put(1L, 2);
+        data.kinds.put(1L, 94);
+        data.events.put(2L, "EVENT");
+        data.numbers.put(2L, 89);
+        data.kinds.put(2L, 2);
+        data.numbers.put(10L, 90);
+        reject(data, 1L);
+        data.check(3L);
+        data.check(7L);
+        if (data.pinned.match() != 89) throw new AssertionError("Transient match");
+        reject(data, 10L);
+    }
+}
+""")
+    cp = os.pathsep.join([*jars, str(tmp_path)])
+    subprocess.run(
+        [java.with_name("javac"), "-d", tmp_path, "-cp", cp, sim.ASSETS / "PowerReplay.java", test],
+        check=True,
+        timeout=30,
+    )
+    subprocess.run([java, "-cp", cp, "Check"], check=True, timeout=10)
