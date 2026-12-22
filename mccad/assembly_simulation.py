@@ -152,6 +152,17 @@ def score(trials, rows):
     }
 
 
+def drive_description(program):
+    # contact.rs starts the program clock at the first accepted passage.
+    return {
+        "trigger": "first accepted exit, never trial start. No exit means no reversal",
+        "changes": [
+            {"seconds_after_first_exit": after, "speed_multiplier": multiplier}
+            for after, multiplier in program
+        ],
+    }
+
+
 def contact(pin, config, folder):
     from .experiments import sha, upstream
     from .imports import install
@@ -223,7 +234,7 @@ def contact(pin, config, folder):
         "checked_bodies": design["summary"]["installed_bodies"],
         "invalid_solids": len(survey["summary"]["invalid_parent_solids"]),
         "rollers": survey["summary"]["measured"],
-        "reverse_program": program,
+        "reverse_program": drive_description(program),
         "limits": "Profile with assumed material, speeds and selected boundaries. Matched starts, 0.5 ms step. Static fit only. Regressed counts lost successes vs installed. No physical jam counts or attachment validation.",
     }
 
@@ -379,6 +390,11 @@ def receipt(value):
                     f"{data['passed']}/{value['objects']} through · {data['regressed']} previously clear starts failed",
                 )
             )
+        changes = value["reverse_program"]["changes"]
+        if len(changes) == 2:
+            wait, stop = [item["seconds_after_first_exit"] for item in changes]
+            summary += f"\nReverse for {(stop - wait) * 1000:.0f} ms, {wait:g} s after first exit."
+        fields.append(("Trigger", value["reverse_program"]["trigger"]))
         fields.append(
             (
                 "Static fit",

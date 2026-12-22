@@ -107,3 +107,26 @@ def test_paired_counts():
     assert sim.score(trials, rows) == {"passed": 8, "cleared": 2, "four_cleared": 1}
     with pytest.raises(ValueError):
         sim.score(trials, rows[:-1])
+
+
+def test_program_origin():
+    program = sim.drive_description([[3, -1.15], [3.24, 1]])
+    assert "No exit means no reversal" in program["trigger"]
+    assert program["changes"][0]["seconds_after_first_exit"] == 3
+    card = sim.receipt(
+        {
+            "engine": "roller_contact",
+            "installation": "local",
+            "title": "Feeder comparison",
+            "results": {},
+            "reverse_program": program,
+            "starts": 2,
+            "deadline_s": 10,
+            "guide": "A",
+            "nominal_gap_mm": 4,
+            "invalid_solids": 0,
+            "limits": "screen",
+            "evidence": "4" * 32,
+        }
+    )
+    assert "240 ms, 3 s after first exit" in card["summary"]
