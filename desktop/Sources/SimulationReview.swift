@@ -41,14 +41,14 @@ enum AssemblyEvidence {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType(filenameExtension:"wpilog") ?? .data]
         panel.allowsMultipleSelection = true
-        panel.message = "Choose two matches for the same robot. The earlier filename trains the model. The other checks it. These replace this STEP’s attached logs."
+        panel.message = "Choose two matches for the same robot. For voltage tests each match checks the other. Motor tests fit the earlier filename. These replace this STEP’s attached logs."
         guard panel.runModal() == .OK else {return}
         let urls = panel.urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         let alert = NSAlert()
         do {
             try attach(urls,to:chat.placement)
             alert.messageText = "Two match logs attached locally"
-            alert.informativeText = "Fit · " + urls[0].lastPathComponent + "\nCheck · " + urls[1].lastPathComponent + "\n\nAsk chat to simulate and check against these logs. Requires a matching motor profile."
+            alert.informativeText = "First · " + urls[0].lastPathComponent + "\nSecond · " + urls[1].lastPathComponent + "\n\nAsk chat to simulate and check against these logs. Requires a matching telemetry profile."
         } catch {
             alert.messageText = "Couldn’t attach match logs"
             alert.informativeText = "Choose two different WPILOGs up to 128 MB each for an open STEP."
@@ -103,7 +103,9 @@ struct SimulationReview: View {
                 Button("Done") {dismiss()}.keyboardShortcut(.cancelAction)
             }
             Text(work.summary).textSelection(.enabled)
-            if let player {
+            if work.title == "Brownout check", let location {
+                BrownoutReview(directory:location)
+            } else if let player {
                 EvidencePlayer(player:player).frame(height:338)
             } else if !points.isEmpty {
                 Chart(points) { p in

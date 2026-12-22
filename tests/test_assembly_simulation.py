@@ -31,7 +31,7 @@ def test_profile_and_scoping(placement):
     with pytest.raises(ValidationError):
         sim.ReplayCase(engine="maple_motor", path="/tmp/file")
     steps = sim.capabilities(pin)
-    assert {m["engine"] for m in steps} == {"maple_motor", "roller_contact"}
+    assert {m["engine"] for m in steps} == {"maple_motor", "roller_contact", "battery_sag"}
     assert not steps[1]["installed"] and not steps[1]["logs_attached"]
     path = board.folder(pin.thread) / "state.json"
     before = json.loads(path.read_bytes())
@@ -42,10 +42,12 @@ def test_profile_and_scoping(placement):
             sim.simulate(placement, sim.RollerCase(engine="roller_contact"))
 
 
-def test_replay_fails_closed(placement, tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "case", [sim.PowerCase(engine="battery_sag"), sim.ReplayCase(engine="maple_motor")]
+)
+def test_replay_fails_closed(placement, tmp_path, monkeypatch, case):
     monkeypatch.setattr(sim, "java", lambda: tmp_path / "java")
     monkeypatch.setattr(modules, "download", lambda m: pytest.fail("network attempted"))
-    case = sim.ReplayCase(engine="maple_motor")
     with pytest.raises(ValueError, match="attach"):
         sim.simulate(placement, case)
     a, b = sim.inputs(placement.placement)

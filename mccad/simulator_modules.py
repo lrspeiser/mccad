@@ -18,7 +18,7 @@ from zipfile import ZipFile
 
 from pydantic import Field
 
-from .assembly_simulation import ReplayCase, RollerCase, capabilities, simulate
+from .assembly_simulation import PowerCase, ReplayCase, RollerCase, capabilities, simulate
 from .validation import Strict
 
 
@@ -236,12 +236,16 @@ def register(server, context):
         return result
 
     @server.tool()
-    def run_simulator(case: Lever | Line | RollerCase | ReplayCase) -> dict[str, object]:
+    def run_simulator(
+        case: Lever | Line | RollerCase | ReplayCase | PowerCase,
+    ) -> dict[str, object]:
         """Run a reviewed solver locally with numeric inputs. Download only with the user's setting.
         Pymunk applies constant torque to a uniform pivoted lever. SimPy uses serial single-server
         stations with unlimited waiting room. State input assumptions. Neither verifies CAD directly.
-        When offered by the catalog, roller_contact and maple_motor take just engine. They use the
-        open STEP profile and attached local data. Never supply paths, packages or commands."""
-        if isinstance(case, (RollerCase, ReplayCase)):
+        When offered by the catalog, roller_contact, maple_motor and battery_sag take just engine. They use the
+        open STEP profile and attached local data. Results with evidence automatically appear in STEP
+        chat with a button to open the plots. Run each fixed case once per comparison.
+        Never supply paths, packages or commands."""
+        if isinstance(case, (RollerCase, ReplayCase, PowerCase)):
             return simulate(context, case)
         return run_case(case, context.allow_simulator_download)

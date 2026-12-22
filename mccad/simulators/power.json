@@ -1,0 +1,12 @@
+[
+  {
+    "name": "wpiutil",
+    "url": "https://frcmaven.wpi.edu/artifactory/api/download/release/edu/wpi/first/wpiutil/wpiutil-java/2026.2.1/wpiutil-java-2026.2.1.jar",
+    "sha256": "14e80d64ff01c8f00d052f93c27f119ec87dcf13433e51651ef75903761406e4"
+  },
+  {
+    "name": "wpilibj",
+    "sha256": "35c99b7ce0eaecf96a387902c28f0e8982cfca56789e76386b561aa460fa73cd",
+    "url": "https://frcmaven.wpi.edu/artifactory/api/download/release/edu/wpi/first/wpilibj/wpilibj-java/2026.2.1/wpilibj-java-2026.2.1.jar"
+  }
+]

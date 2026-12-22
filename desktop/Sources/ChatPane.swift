@@ -108,8 +108,10 @@ struct CADChatPane: View {
                 // Its destination and All messages still contain just the original.
                 if let work = message.work, work.simulationRun != nil {
                     let film = work.title == "Feeder comparison"
+                    let action = work.title == "Brownout check" ? "Compare match voltages" :
+                        (film ? "Watch guide comparison" : "Compare measured and predicted")
                     return TranscriptEntry(id:entry.id,author:"Outpace · " + work.title,text:work.summary,literal:true,
-                        button:film ? "Watch guide comparison" : "Compare measured and predicted",buttonID:"chat-simulation")
+                        button:action,buttonID:"chat-simulation")
                 }
                 if let work = message.work {
                     let link = ResultLink(message)

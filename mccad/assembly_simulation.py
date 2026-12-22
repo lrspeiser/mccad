@@ -25,6 +25,10 @@ class ReplayCase(Strict):
     engine: Literal["maple_motor"]
 
 
+class PowerCase(Strict):
+    engine: Literal["battery_sag"]
+
+
 def pinned(pin):
     from .studio import board
 
@@ -56,8 +60,11 @@ def inputs(pin):
     return [base / (key + ".wpilog") for key in ("calibration", "holdout")]
 
 
-def packages():
-    return [SimpleNamespace(**entry) for entry in json.loads((ASSETS / "maple.json").read_bytes())]
+def packages(power=False):
+    return [
+        SimpleNamespace(**entry)
+        for entry in json.loads((ASSETS / ("power.json" if power else "maple.json")).read_bytes())
+    ]
 
 
 def cached_jar(module):
@@ -138,6 +145,15 @@ def capabilities(pin):
             "version": "MapleSim 0.4.0-beta + WPILib 2026.2.1",
             "logs_attached": all(p.is_file() for p in inputs(pin)),
             "supports": f"Fit {config['motor']['channel']} voltage to speed on first match, test on second. Cannot observe object flow or prove a change works.",
+        },
+        {
+            "engine": "battery_sag",
+            "installed": all(cached_jar(m)[1] for m in packages(True)),
+            "available_on_host": java() is not None,
+            "requires": "JDK 17+ and two WPILOGs attached via Projects",
+            "version": "WPILib BatterySim 2026.2.1",
+            "logs_attached": all(p.is_file() for p in inputs(pin)),
+            "supports": "Test brownout risk, battery voltage sag and advance alerts in both held-out directions. Compare WPILib current replay, a causal forecast and actual controller flags. No CAD-only prediction.",
         },
     ]
 
@@ -239,7 +255,7 @@ def contact(pin, config, folder):
     }
 
 
-def replay(pin, config, folder, allowed):
+def replay(pin, config, folder, allowed, *, power=False):
     from .simulator_modules import download
 
     runtime = java()
@@ -264,12 +280,12 @@ def replay(pin, config, folder, allowed):
             raise ValueError("Select a different validation match")
         jars = []
         fresh = []
-        for module in packages():
+        for module in packages(power):
             target, data = cached_jar(module)
             if data is None:
                 if not allowed:
                     raise ValueError(
-                        "Enable Allow verified simulator downloads in Projects to install MapleSim and WPILib."
+                        "Enable Allow verified simulator downloads in Projects to install the selected WPILib adapter."
                     )
                 data = download(module)
                 fresh.append((target, data))
@@ -282,7 +298,7 @@ def replay(pin, config, folder, allowed):
                 "-Xmx256m",
                 "-cp",
                 os.pathsep.join(jars),
-                ASSETS / "RollerReplay.java",
+                ASSETS / ("PowerReplay.java" if power else "RollerReplay.java"),
                 *[p.name for p in logs],
                 motor["channel"],
                 str(motor["team"]),
@@ -295,6 +311,20 @@ def replay(pin, config, folder, allowed):
             text=True,
             timeout=60,
         )
+        if task.returncode and power:
+            reasons = (
+                "Unknown robot, match or brownout threshold",
+                "Mismatched logs",
+                "Unidentifiable sag",
+                "Incomplete enabled samples",
+                "Invalid match length",
+                "Invalid telemetry",
+            )
+            detail = next(
+                (reason for reason in reasons if reason in task.stderr),
+                "Invalid or incompatible WPILOG data",
+            )
+            raise ValueError("Power replay failed. " + detail)
         if task.returncode:
             raise ValueError(
                 "Replay failed. Check the two matches have distinct numbers, the expected team, event, project and connected motor samples."
@@ -304,17 +334,28 @@ def replay(pin, config, folder, allowed):
         json.dumps(values, allow_nan=False)
         if hashes != [hashlib.sha256(p.read_bytes()).hexdigest() for p in logs]:
             raise ValueError("Telemetry changed. Rerun with the current attachments.")
-        (folder / "trace.csv").write_text(
-            "time_s,volts,actual_rps,predicted_rps,current_a\n" + "\n".join(lines[:-1]) + "\n"
-        )
+        if power:
+            from .power_study import compare
+
+            values = compare(folder, lines[:-1], values)
+        else:
+            (folder / "trace.csv").write_text(
+                "time_s,volts,actual_rps,predicted_rps,current_a\n" + "\n".join(lines[:-1]) + "\n"
+            )
         (folder / "sources.json").write_text(
-            json.dumps({"logs": hashes, "jars": [m.sha256 for m in packages()]})
+            json.dumps({"logs": hashes, "jars": [m.sha256 for m in packages(power)]})
         )
         for target, data in fresh:
             target.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as f:
                 f.write(data)
             os.replace(f.name, target)
+    if power:
+        return values | {
+            "installation": f"downloaded and verified {len(fresh)} jars"
+            if fresh
+            else "verified local cache"
+        }
     return dict(
         engine="maple_motor",
         version="MapleSim 0.4.0-beta + WPILib 2026.2.1",
@@ -342,6 +383,8 @@ def simulate(context, case):
         folder = Path(temp)
         if isinstance(case, ReplayCase):
             result = replay(pin, config, folder, context.allow_simulator_download)
+        elif isinstance(case, PowerCase):
+            result = replay(pin, config, folder, context.allow_simulator_download, power=True)
         elif isinstance(case, RollerCase):
             result = contact(pin, config, folder)
         else:
@@ -361,6 +404,10 @@ def receipt(value):
         ("Solver", value.get("version", "3D roller contact")),
         ("Installation", value["installation"]),
     ]
+    if value["engine"] == "battery_sag":
+        from .power_study import card
+
+        return card(value, fields)
     if value["engine"] == "maple_motor":
         summary = (
             f"{value['channel']} · Fit Q{value['fit_match']} → check Q{value['check_match']}\n"
