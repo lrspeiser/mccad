@@ -1,6 +1,7 @@
 // Opt-in test host for the desktop chat. Run only in a disposable workspace.
 // Child actions delegate to the installed app including its own scoped MCP server.
 import AppKit
+import AVKit
 import SwiftUI
 import SceneKit
 import WebKit
@@ -30,6 +31,14 @@ import CryptoKit
         }
         return nil
     }
+    static func videoView(_ root:NSView) -> AVPlayerView? {
+        if let view=root as? AVPlayerView {return view}
+        for child in root.subviews {
+            if let view=videoView(child) {return view}
+        }
+        return nil
+    }
+
     static func webView(_ root:NSView) -> WKWebView? {
         if let web=root as? WKWebView {return web}
         for child in root.subviews {
@@ -429,6 +438,13 @@ import CryptoKit
                 result["customChats"]=chat.history.conversations.map { ["id":$0.id,"name":$0.name] }
                 if let sheet=win.attachedSheet?.contentView {
                     sheet.layoutSubtreeIfNeeded()
+                    // AVKit draws a separate video layer absent from cacheDisplay.
+                    if let video=videoView(sheet), let player=video.player {
+                        let seconds=player.currentTime().seconds
+                        if seconds.isFinite {result["videoSeconds"]=seconds}
+                        result["videoReady"]=video.isReadyForDisplay
+                        result["videoRate"]=player.rate
+                    }
                     let file=output.appendingPathComponent(name+"-sheet.png")
                     if let web=webView(sheet),let snapshot=try? await web.takeSnapshot(configuration:nil),
                        let data=snapshot.tiffRepresentation,let bitmap=NSBitmapImageRep(data:data) {
