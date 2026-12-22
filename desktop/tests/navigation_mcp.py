@@ -123,6 +123,8 @@ async def check(app, root, clicks):
 
         await capture("home", first.get("panel"))
         if clicks:
+            # A previous pass may have left an empty tool view active.
+            await click("rail-design", 84, 146, "design")
             home = await call("user_view", capture="project-tree")
             assert home["copyCount"] == home["transcriptCount"] > 0
             if "copyPoint" in home:
@@ -135,7 +137,6 @@ async def check(app, root, clicks):
             print("Copy", copied["clipboardBytes"], flush=True)
             # The isolated host has one project. Only saved conversations are
             # permanent rows. Additional generated results follow those chats.
-            await click("rail-design", 84, 146, "design")
             for index, panel in enumerate(home["savedTopics"]):
                 y = 180 + 34 * index
                 await click("rail-" + panel, 84, y, panel, panel == "purchasing")
