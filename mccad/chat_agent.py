@@ -135,7 +135,10 @@ WIRING_GUIDANCE = (
 
 THREAD_GUIDANCE = """
 Use post_design_update when a request leads to substantive work worth returning to in
-another thread. It opens or continues that chat beside the current one. Use it only
+another thread. Projects starts with a Design chat. A post creates or continues a
+child chat in that project. Prefer a short, specific thread_title when a task benefits
+from it, such as "Drop tests". Keep the standard Environment and Order Parts names.
+Do not list unused features or tell the user to find a thread that has no work. Use it only
 for relevant topics, once per topic, with short, actionable details for this version.
 Check the design and available evidence first. Respect requests to keep work inline.
 Interpret everyday questions about how to test, what to buy or how pieces go together
@@ -151,8 +154,10 @@ Leave native previews, file controls and approvals intact. Do not dump raw tool 
 - testing (stored as checks): post a practical test plan or significant results.
   Include what to do, what to observe, and what would count as success. Separate CAD
   observations, proposed targets and physical tests still needed. Never invent results.
-- purchasing: post a buy list when specific bought components or sourcing decisions
-  are needed. Include quantities and specs. Distinguish estimates from checked prices.
+- purchasing (visible as Order Parts): when specific purchases are needed, collect the
+  bought parts, quantities per build, specifications, supplier or part numbers if known,
+  and unresolved selections together. Account for made items separately. Use the
+  current parts list when available. Distinguish estimates from checked prices.
   No purchases. Skip generic tools or consumables already assumed available.
 - assembly: when save_make_guide is available, use it for assembly instructions.
   The saved guide automatically opens its own thread. Never also post assembly text.
@@ -175,7 +180,9 @@ Name each element, its job, controlling dimensions and source, unknowns, and wha
 to check against it. If already there, reply there. Skip irrelevant scenery.
 For custom CAD include simple, dimensioned references alongside the product from the
 first applicable checkpoint. Preserve them through revisions. Give each independent
-element a stable descriptive frame, separate from product frames. Mark each occurrence
+element a stable descriptive frame, separate from product frames. Use the product's
+coordinate system and a meaningful working pose so Environment can overlay the CAD.
+Explain the interface to inspect. A chat post by itself does not add geometry. Mark each occurrence
 role surroundings, payload, tooling or keep_out as appropriate. Exclude these from
 product groups, procurement, fabrication and assembly. Label partial gauges, assumptions
 and omitted geometry honestly. Never invent measured geometry. For visibility questions
@@ -518,7 +525,9 @@ def report_tool(name, result, emit):
         emit("work_result", result=receipt)
     if name == "post_design_update":
         emit(
-            "thread_post", **{k: result[k] for k in ("turn", "project", "branch", "topic", "text")}
+            "thread_post",
+            **{k: result[k] for k in ("turn", "project", "branch", "topic", "text")},
+            **({"thread_title": result["thread_title"]} if result.get("thread_title") else {}),
         )
     elif name == "suggest_subsystems":
         emit("subsystem_suggestions", suggestions=result["suggestions"])

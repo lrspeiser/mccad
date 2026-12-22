@@ -226,7 +226,7 @@ struct ProjectSharing: View {
                 Text("Automatic sync shares activity and offers edits directly over WireGuard. GitHub keeps the encrypted copy when the other Mac is offline.").font(.callout).foregroundStyle(.secondary)
             }
             if let conflict = details["conflict"] as? JSONObject, let branch = conflict["branch"] as? String, let rev = details["revision"] as? String {
-                Text("Edits on both Macs. Review \(branch) in Files. Both versions will be retained.").foregroundStyle(.orange)
+                Text("Edits on both Macs. Review \(branch) in Projects. Both versions will be retained.").foregroundStyle(.orange)
                 HStack {
                     Button("Keep local") { ask("Publish this Mac’s version as the shared design?","resolve",["choice":"local","revision":rev]) }
                     Button("Use incoming") { ask("Replace main with the incoming version and keep local edits on a separate branch?","resolve",["choice":"remote","revision":rev]) }

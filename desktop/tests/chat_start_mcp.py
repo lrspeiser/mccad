@@ -1,4 +1,4 @@
-"""Exercise the actual New Design command, type in the native composer and press Return."""
+"""Click + New in Projects, type in the native composer and press Return."""
 
 import argparse
 import asyncio
@@ -42,7 +42,10 @@ async def run(args):
             return d
 
         before = await call("user_view")
-        new = await call("user_new_design")
+        # Fixed-size native host. Use the visible button including its enabled state.
+        await call("user_click", x=181, y=28)
+        await asyncio.sleep(0.55)
+        new = await call("user_view")
         assert (
             before["project"] != new["project"] and new["mode"] == "agent" and not new["messages"]
         )
@@ -58,39 +61,27 @@ async def run(args):
             and not ready["messages"]
         )
         if args.tools:
-            # Exercise both focused sheets on the offscreen 1420 x 925 host.
-            for name, x, inset, y in (("goals", 647, 110, 41), ("step", 878, 84, 23)):
-                await call("user_click", x=x, y=608)
-                await asyncio.sleep(1)
-                sheet = await call("user_view", capture=name)
-                assert sheet["sheetWidth"] > 600 and sheet["inspectingSTEP"] == (name == "step")
-                await call("user_click", x=sheet["sheetWidth"] - inset, y=y)
-                await asyncio.sleep(0.4)
-                back = await call("user_view", capture="back-" + name)
-                assert not back.get("sheetWidth") and not back["inspectingSTEP"], back
-                assert back["project"] == new["project"] and not back["running"]
-                assert back["draftBytes"] == ready["draftBytes"] and not back["messages"]
-                print("Returned from", name, "with unsent draft", flush=True)
+            # Collapsing Projects or a project should never switch chats.
+            for name, y in (("projects", 75), ("project", 112)):
+                for state in ("closed", "open"):
+                    await call("user_click", x=18, y=y)
+                    await asyncio.sleep(0.4)
+                    view = await call("user_view", capture=name + "-" + state)
+                    assert view["project"] == new["project"] and view["topic"] == "design"
+                    assert view["draftBytes"] == ready["draftBytes"] and not view["running"]
             if not args.send:
-                await call("user_click", x=72, y=101)
-                files = await call("user_view", capture="draft-files")
-                assert files["panel"] == "files" and files["draftBytes"] == ready["draftBytes"]
-                await call("user_click", x=70, y=187)
+                # New projects start with Design. No empty task threads to navigate.
+                await call("user_click", x=182, y=29)
+                await asyncio.sleep(0.6)
+                other = await call("user_view", capture="other-project")
+                assert other["project"] != new["project"] and not other["draftBytes"]
+                assert not other["messages"] and other["topic"] == "design"
+                await call("user_click", x=92, y=219)
+                await asyncio.sleep(0.65)
                 back = await call("user_view", capture="draft-back")
-                assert back.get("panel") == "design" and back["draftBytes"] == ready["draftBytes"]
-                await call("user_click", x=70, y=260)
-                await call("user_click", x=70, y=373)
-                empty = await call("user_view", capture="empty-simulation")
-                assert empty["topic"] == "simulate" and empty["draftBytes"] == 0
-                await call("user_type", text="Try two loads")
-                await call("user_click", x=70, y=187)
-                back = await call("user_view")
-                assert back["topic"] == "design" and back["draftBytes"] == ready["draftBytes"]
-                await call("user_click", x=70, y=373)
-                restored = await call("user_view", capture="simulation-draft")
-                assert restored["topic"] == "simulate" and restored["draftBytes"] == 13
-                assert not restored["running"] and not restored["messages"]
-                print("Verified independent drafts through Files and thread switches", flush=True)
+                assert back["project"] == new["project"] and back["topic"] == "design"
+                assert back["draftBytes"] == ready["draftBytes"] and not back["running"]
+                print("Verified Projects, + New, Design and restoration of unsent text", flush=True)
         if not args.send:
             return
         start = time.monotonic()
@@ -141,7 +132,7 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("text")
     parser.add_argument(
-        "--tools", action="store_true", help="Check chat tools preserve unsent text"
+        "--tools", action="store_true", help="Check Projects navigation preserves unsent text"
     )
     parser.add_argument("--send", action="store_true", help="Spend a real Codex turn")
     asyncio.run(run(parser.parse_args()))

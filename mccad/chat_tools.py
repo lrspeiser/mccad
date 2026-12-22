@@ -901,9 +901,12 @@ def profile(path: Path):
         def post_design_update(
             topic: Destination,
             text: Annotated[str, Field(min_length=1, max_length=16000)],
+            thread_title: Annotated[str, Field(max_length=40)] = "",
         ) -> dict[str, str]:
             """Post a substantial answer in the relevant project conversation. Keep quick answers inline.
             Use once per relevant topic. Supply the complete concise answer for that thread.
+            Optionally name a new chat for the actual task in 2–4 words. Reuse existing topics.
+            Purchasing is shown as Order Parts. Environment contains reference geometry and fit checks.
             This only posts text. It never performs tests, places orders or changes the model.
             """
             target = TOPIC_IDS.get(topic, topic)
@@ -914,7 +917,9 @@ def profile(path: Path):
             if target in posted:
                 raise ValueError("Already posted to this thread in this turn")
             posted.add(target)
+            label = " ".join(thread_title.split())
             return {
+                **({"thread_title": label} if label else {}),
                 "turn": path.name,
                 "project": context.project,
                 "branch": context.branch,

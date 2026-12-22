@@ -108,6 +108,9 @@ final class OutpaceWorkspace: StudioWorkspace {
                 chat.selectTopic(destination)
             }
         }
+        if page == .assembly, placementChat.placement != nil || assemblyID != nil {
+            placementChat.selectTopic(destination)
+        }
         self.details = details
         panel = destination
     }
@@ -160,6 +163,7 @@ final class OutpaceWorkspace: StudioWorkspace {
         return CADProjectKey(project: "step-" + digest.joined())
     }
 
+    var requestedThread:(id:String,panel:WorkspacePanel)?
     override func openConversation(_ thread: String, title: String) {
         result = nil
         placementParts = []
@@ -170,6 +174,9 @@ final class OutpaceWorkspace: StudioWorkspace {
         stepView = [:]
         placementChat.placement = nil
         placementChat.openProject(placementKey(thread), title: title)
+        let target=requestedThread?.id == thread ? requestedThread?.panel : nil
+        requestedThread=nil
+        if page == .assembly {navigate(target ?? .design)}
     }
 
     override func selectionChanged(_ thread: String, reference: JSONObject) {
@@ -202,6 +209,7 @@ struct ReviewWindow: View {
     @State private var purging = false
     @State private var progressText: String?
     @State private var showingTrash = false
+    @State private var projectsExpanded = true
     @State private var blockView: String?
     @State private var requestedStudy: String?
     @State private var showSituation: Bool?
@@ -263,8 +271,7 @@ struct ReviewWindow: View {
     private let tick = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
 
     @ViewBuilder private func panelContents(_ panel: WorkspacePanel) -> some View {
-        if panel == .files { fileList }
-        else if workspace.page == .assembly {
+        if workspace.page == .assembly {
             PlacementPanel(workspace: workspace, panel: panel).id(workspace.assemblyID)
         } else if panel == .simulate {
             VStack(alignment:.leading,spacing:6) {
@@ -323,13 +330,13 @@ struct ReviewWindow: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 sidebar
-                if let panel = workspace.panel, panels.contains(panel), !chatWorkspace || panel == .files,
+                if let panel = workspace.panel, panels.contains(panel), !chatWorkspace, panel != .files,
                    !(workspace.page == .assembly && panel == .design),
                    !(workspace.page == .design && panel == .design && standaloneResult?.hasCableReview == true) {
                     VStack(spacing: 0) {
                         PanelHighlights(workspace: workspace)
                         panelRegion(panel)
-                    }.frame(width: panel == .files ? 212 : workspace.page == .assembly || standaloneResult != nil ? 256 : 268)
+                    }.frame(width: workspace.page == .assembly || standaloneResult != nil ? 256 : 268)
                     Divider()
                 }
                 editorRegion()
@@ -358,7 +365,7 @@ struct ReviewWindow: View {
                     showSituation = panel == .environment
                     if panel != .design { showInspector = false }
                     if panel != .options { requestedStudy = nil; blockView = nil }
-                    if panel == .files { showingTrash = false }
+                    if panel != .files { showingTrash = false }
                     if panel == .options {
                         showSituation = false
                         if comparableStudy != nil { compareLatest() }
@@ -382,7 +389,8 @@ struct ReviewWindow: View {
                 workspace.enlargedVisual = nil
                 workspace.result = nil
                 workspace.leaveDrawing()
-                if workspace.page == .assembly { workspace.navigate(.design) }
+                // A cached STEP can switch directly to a saved conversation.
+                if workspace.page == .assembly, workspace.openingTitle != nil { workspace.navigate(.design) }
                 NSApp.keyWindow?.makeFirstResponder(nil)
                 state.publishContext()
             }
@@ -541,13 +549,21 @@ struct ReviewWindow: View {
             chat.syncDecision(decision)
         }
         .onChange(of: chat.presentation?.id) { _, _ in
-            if let view = chat.presentation, state.followAgent, chat.turnTopic == chat.topic, workspace.panel != .files {
+            guard let view = chat.presentation, state.followAgent, chatWorkspace, workspace.panel != .files else { return }
+            // Reading a sibling chat during a build must not strand the viewport
+            // on a temporary checkpoint. Keep the selected thread and its draft.
+            let finishPreview = view.iteration == nil && chat.history.options.count == 1 &&
+                chat.history.options.first?.id == view.id && !reviewingHistory && workspace.result == nil &&
+                !workspace.drawingMode && !workspace.inspectingSTEP && workspace.enlargedVisual == nil &&
+                (state.active == nil || state.active?.iteration == true && state.active?.projectID == chat.history.project &&
+                    state.active?.branch == chat.history.key.branch)
+            if chat.turnTopic == chat.topic || finishPreview {
                 comparing = false
                 showSituation = false
                 reviewingHistory = false
                 state.openRun(view.id, iteration: view.iteration)
                 if (workspace.panel == .options || workspace.panel == .environment) &&
-                   chat.history.mode == .guided && chat.draft.isEmpty {
+                   chat.history.mode == .guided && chat.draft.isEmpty && chat.turnTopic == chat.topic {
                     workspace.navigate(state.active?.isFlowLayout == true ? .options : .design)
                 }
             }
@@ -705,9 +721,9 @@ struct ReviewWindow: View {
                 ContentUnavailableView {
                     Label("No design open", systemImage:"folder")
                 } description: {
-                    Text("Choose a file or open Trash to restore a design.")
+                    Text("Choose a project or use the Projects menu to restore one from Trash.")
                 } actions: {
-                    Button("New Design",action:newDesign)
+                    Button("New Project",action:newDesign)
                     Button("Open CAD…", action: chooseCAD)
                 }.frame(maxWidth:.infinity,maxHeight:.infinity)
                     .accessibilityIdentifier("no-open-design").workspacePage(workspace.page == .design)
@@ -799,7 +815,7 @@ struct ReviewWindow: View {
                     } : nil).id(item.id).frame(width:318).background(WorkspaceRail.chatBackground)
                 } else if standaloneResult != nil {
                     ContentUnavailableView("CAD result", systemImage: "doc.text.magnifyingglass",
-                        description: Text("This result has no editable project. Open a file or start a new design to chat."))
+                        description: Text("This result has no editable project. Open a project or start a new one to chat."))
                         .frame(width: 255)
                 } else {
                     CADChatPane(chat: chat, active: state.active, part: state.part,
@@ -822,7 +838,7 @@ struct ReviewWindow: View {
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
                                 firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
-                                tools:chatTools,assemblyChat:assemblyChatContext,sceneControls:sceneControls,planSubsystem:planSubsystem)
+                                tools:chatTools,threadMenu:AnyView(threadActions),assemblyChat:assemblyChatContext,sceneControls:sceneControls,planSubsystem:planSubsystem)
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)
                 }
@@ -904,7 +920,7 @@ struct ReviewWindow: View {
 
     private var currentTitle:String {
         switch workspace.page {
-        case .design: return standaloneResult?.title ?? (chat.noSelection ? "Files" : chat.history.displayName)
+        case .design: return standaloneResult?.title ?? (chat.noSelection ? "Projects" : chat.history.projectName)
         case .assembly: return workspace.openingTitle ?? workspace.assemblyName
         case .drivetrain: return "Drivetrain study"
         case .trials: return "KitBot benchmarks"
@@ -998,7 +1014,7 @@ struct ReviewWindow: View {
                 if state.active?.step != nil {
                     Button("New placement copy") { openCurrentSTEP() }.disabled(workspace.isOpening)
                 }
-                Text("Open an editable project from Files to edit the design brief.")
+                Text("Open an editable project from Projects to edit the design brief.")
             }
             Spacer()
         }.padding(12)
@@ -1007,7 +1023,7 @@ struct ReviewWindow: View {
     private var projectDrawer: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(workspace.panel == .make && workspace.details ? "Exports" : workspace.panel?.rawValue ?? "Design")
+                Text(workspace.panel == .make && workspace.details ? "Exports" : workspace.panel.map { chat.history.threadName($0) } ?? "Design")
                     .font(.headline)
                 Spacer()
                 if workflowTab == .model {
@@ -1196,7 +1212,7 @@ struct ReviewWindow: View {
                 row.id == LibraryEntry.design(.init(project:$0,branch:item.branch))
             } == true
         }) {
-            state.problem = "This design is in Outpace Trash. Restore it from Files before opening it."
+            state.problem = "This design is in Outpace Trash. Restore it from Projects before opening it."
             return
         }
         trialRun = focusTrial ? item.id : nil
@@ -1214,6 +1230,7 @@ struct ReviewWindow: View {
 
     private func newDesign() {
         showingTrash = false
+        projectsExpanded = true
         guard canChangeDesign else { state.problem = "Finish or stop the current operation before starting a new design."; return }
         let old = chat.history.key
         chat.newChat()
@@ -1221,21 +1238,6 @@ struct ReviewWindow: View {
         workspace.navigate(nil)
         workspace.page = .design
         showChatProject()
-    }
-
-    private var fileDetail: String {
-        switch workspace.page {
-        case .design:
-            if let result = standaloneResult { return "Review · " + result.id.prefix(8) }
-            if chat.noSelection { return "No design open" }
-            let branch = chat.history.key.branch
-            let revision = state.active?.revision.map { " · " + $0.prefix(8) } ?? ""
-            return "Design · " + chat.history.project + (branch == "main" ? "" : " / " + branch) + revision
-        case .assembly:
-            if workspace.openingTitle != nil { return "Opening STEP…" }
-            return "STEP · \(workspace.partCount) parts · Rev \(workspace.placementRevision) · " + String((workspace.assemblyID ?? "").suffix(5))
-        case .drivetrain, .trials: return "KitBot tool · Choose a file to return"
-        }
     }
 
     private var selectedFile: String {
@@ -1287,7 +1289,7 @@ struct ReviewWindow: View {
     private func changeFiles(_ operation: String, entry: String?, version: String) throws {
         let snapshot = fileSnapshot
         guard snapshot.ready else { throw ReviewError.invalid("Wait for the current operation to finish, then try again.") }
-        guard snapshot.version == version else { throw ReviewError.invalid("Files changed. Refresh Files and try again.") }
+        guard snapshot.version == version else { throw ReviewError.invalid("Files changed. Refresh Projects and try again.") }
         let moving = operation == "delete" || operation == "start_fresh"
         let source = moving ? snapshot.files : snapshot.trash
         let all = operation == "start_fresh" || operation == "restore_all"
@@ -1366,7 +1368,7 @@ struct ReviewWindow: View {
             let snapshot = fileSnapshot
             guard snapshot.ready, snapshot.version == version, command.created + 30 >= Date().timeIntervalSince1970,
                   let row = snapshot.files.first(where: { $0.kind == .design && $0.id == command.entry }) else {
-                throw ReviewError.invalid("Refresh Files and choose an available design.")
+                throw ReviewError.invalid("Refresh Projects and choose an available design.")
             }
             guard chat.draft.isEmpty, workspace.placementChat.draft.isEmpty, !workspace.preview,
                   !workspace.drawingMode, !state.delta.contains(where: { $0 != 0 }),
@@ -1457,124 +1459,37 @@ struct ReviewWindow: View {
         }
     }
 
-    private func fileRow(_ row: LibraryEntry) -> some View {
-        let active = !showingTrash && row.id == activeLibraryID
-        let icon = row.kind == .design ? "doc" : row.kind == .step ? "cube" : "eye"
-        let action = showingTrash ? "Restore" : "Move to Trash…"
-        let control = Button {
-            requestFiles(showingTrash ? "restore" : "delete", row)
-        } label: {
-            Image(systemName: showingTrash ? "arrow.uturn.backward.circle" : "trash")
-                .frame(width: 24, height: 28).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).foregroundStyle(.secondary)
-        .accessibilityIdentifier((showingTrash ? "restore/" : "delete/") + row.id)
-        .accessibilityLabel(action + " " + row.title).help(action + " " + row.title)
-        .disabled(!libraryReady)
-        return HStack(spacing: 1) {
-            Button {
-                if showingTrash { requestFiles("restore", row) } else { openEntry(row) }
-            } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: icon).foregroundStyle(active ? accent : .secondary).frame(width: 16)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(row.title).fontWeight(active ? .semibold : .regular).lineLimit(1).truncationMode(.middle)
-                        Text(row.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.vertical, 8).padding(.leading, 7).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).help(row.title + "\n" + row.detail)
-            .disabled(showingTrash ? !libraryReady : row.kind == .step ? workspace.isOpening : !canChangeDesign)
-            .accessibilityIdentifier("file/" + row.id)
-            .accessibilityAddTraits(active ? .isSelected : [])
-            control
-        }
-        .padding(.trailing, 3)
-        .background(active ? accent.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
-        .contextMenu {
-            Button(action) { requestFiles(showingTrash ? "restore" : "delete", row) }.disabled(!libraryReady)
-        }
-        .id(row.id)
-    }
-
-    private var fileList: some View {
-        let snapshot = fileSnapshot
-        let entries = showingTrash ? snapshot.trash : snapshot.files
-        return VStack(spacing: 8) {
+    private var trashList:some View {
+        VStack(spacing:10) {
             HStack {
-                Text(showingTrash ? "Trash" : "Files").font(.headline)
+                Text("Trash").font(.headline)
                 Spacer()
-                if showingTrash {
-                    Button("Done") { showingTrash = false }
-                } else {
-                    Button("New", systemImage: "plus", action: newDesign)
-                        .buttonStyle(.borderedProminent).tint(accent).disabled(!canChangeDesign)
-                        .accessibilityIdentifier("new-design").help("New Design (⌘N)")
+                Button("Done") {showingTrash=false}
+            }
+            ScrollView {
+                LazyVStack(alignment:.leading,spacing:6) {
+                    if trash.entries.isEmpty { Text("Trash is empty").foregroundStyle(.secondary) }
+                    ForEach(trash.entries) { row in
+                        HStack {
+                            Text(row.title).lineLimit(2).help(row.detail)
+                            Spacer()
+                            Button { requestFiles("restore",row) } label:{
+                                Image(systemName:"arrow.uturn.backward.circle")
+                            }.accessibilityLabel("Restore " + row.title).help("Restore project")
+                                .accessibilityIdentifier("restore/" + row.id)
+                                .disabled(!libraryReady)
+                        }.padding(.vertical,4)
+                    }
                 }
-            }.padding(.horizontal, 12).padding(.top, 13)
-            if showingTrash {
-                Text("Restore a file with its chat and project tabs. Original files stay on disk.")
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 12)
-            } else {
-                Button(action: chooseCAD) {
-                    Label("Open CAD…", systemImage: "folder").frame(maxWidth: .infinity)
-                }.disabled(state.operation != nil).padding(.horizontal, 12).help("Open a CAD file (⌘O)")
-                Button {
-                    workspace.joinShared = true
-                    workspace.showSharing = true
-                } label: {
-                    Label("Shared with me", systemImage:"person.2").frame(maxWidth:.infinity)
-                }.padding(.horizontal,12).disabled(!libraryReady || syncingProject).accessibilityIdentifier("shared-with-me")
             }
-            Divider()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 3) {
-                        ForEach([LibraryEntry.Kind.design, .step, .review], id: \.self) { kind in
-                            let group = entries.filter { $0.kind == kind }
-                            if !group.isEmpty {
-                                Text(kind == .design ? "Designs" : kind == .step ? "STEP files" : "Reviews")
-                                    .font(.subheadline.bold()).foregroundStyle(.secondary).padding(6)
-                                ForEach(group) { row in fileRow(row) }
-                            }
-                        }
-                    }.padding(.horizontal, 8)
-                }
-                .onChange(of: snapshot.active, initial: true) { _, key in proxy.scrollTo(key) }
-                .onChange(of: workspace.recent.map(\.id)) { _, _ in proxy.scrollTo(snapshot.active) }
-            }
-            Divider()
-            if showingTrash {
-                VStack(spacing: 8) {
-                    Button("Restore All") { requestFiles("restore_all") }
-                    Button(purging ? "Emptying…" : "Empty Trash…", role: .destructive) {
-                        do { try confirmRemoval(version: snapshot.version) }
-                        catch { state.problem = error.localizedDescription }
-                    }.accessibilityIdentifier("files-empty-trash")
-                }.disabled(!libraryReady || entries.isEmpty).padding(.bottom, 10)
-            } else {
-                HStack {
-                    Button("Trash (\(snapshot.trash.count))") { showingTrash = true }
-                        .disabled(snapshot.trash.isEmpty).accessibilityIdentifier("files-trash")
-                    Spacer()
-                    Button("Start Fresh…") { requestFiles("start_fresh") }
-                        .disabled(!libraryReady || entries.isEmpty).accessibilityIdentifier("start-fresh")
-                }.controlSize(.small).padding(.horizontal, 10).padding(.bottom, 9)
-            }
-        }
-        .background(.background.opacity(0.5))
-        .alert(item: $pendingTrash) { prompt in
-            let title = prompt.row.map { "Move “\($0.title)” to Trash?" } ?? "Start fresh with one blank design?"
-            let scope = prompt.row.map { "“\($0.detail)” and all its tabs will leave Files." }
-                ?? "All \(prompt.count) entries and their tabs will move to Outpace Trash."
-            return Alert(title: Text(title),
-                         message: Text(scope + " Restore them with their chats and history from Files → Trash. Project data stays on disk. Original files and settings stay unchanged."),
-                         primaryButton: .destructive(Text(prompt.row == nil ? "Start Fresh" : "Move to Trash")) {
-                do { try changeFiles(prompt.row == nil ? "start_fresh" : "delete",
-                                     entry: prompt.row?.id, version: prompt.version) }
-                catch { state.problem = error.localizedDescription }
-            }, secondaryButton: .cancel())
-        }
+            HStack {
+                Button("Restore All") { requestFiles("restore_all") }
+                Button(purging ? "Emptying…" : "Empty Trash…", role:.destructive) {
+                    do { try confirmRemoval(version:fileSnapshot.version) }
+                    catch { state.problem=error.localizedDescription }
+                }.accessibilityIdentifier("files-empty-trash")
+            }.disabled(!libraryReady || trash.entries.isEmpty).controlSize(.small)
+        }.padding(12)
     }
 
     private var canvasLabel:String {
@@ -1589,60 +1504,160 @@ struct ReviewWindow: View {
         return state.active?.isFlowLayout == true ? "Blocking" : "3D CAD"
     }
 
+    private func openThread(_ entry:LibraryEntry, _ panel:WorkspacePanel, _ files:Bool) {
+        guard fileSnapshot.files.contains(where:{$0.id == entry.id}) else {return}
+        let isActive = activeLibraryID == entry.id
+        if !isActive {
+            guard canChangeDesign else {return}
+            if entry.kind == .step {
+                guard let board=workspace.recent.first(where:{LibraryEntry.board(workspace.placementKey($0.id)) == entry.id}) else {return}
+                workspace.request("resume",id:board.id)
+                if workspace.openingTitle != nil, workspace.pending?["id"] == board.id {
+                    workspace.requestedThread=(board.id,panel)
+                    return
+                }
+            } else { openEntry(entry) }
+        }
+        guard activeLibraryID == entry.id else {return}
+        if entry.kind == .review {
+            workspace.navigate(.design)
+        } else if entry.kind == .step {
+            workspace.navigate(panel)
+        } else {
+            guard chatWorkspace else {return}
+            if files {
+                workspace.navigate(.make)
+                workspace.chatView = .files
+            } else if panel == .environment {
+                showEnvironment()
+            } else if panel == .options {
+                showOptions()
+            } else {
+                workspace.navigate(panel == .design && state.active == nil ? nil : panel,
+                    details:panel == .purchasing && pricingRun != nil)
+            }
+        }
+    }
+
+    @ViewBuilder private var projectMenu:some View {
+        Button("Open CAD…",systemImage:"folder",action:chooseCAD).disabled(!canChangeDesign)
+        Button("Shared with me…",systemImage:"person.2") {
+            workspace.joinShared=true
+            workspace.showSharing=true
+        }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("shared-with-me")
+        Button("Share project…",systemImage:"person.badge.plus") {
+            workspace.joinShared=false
+            workspace.showSharing=true
+        }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("project-sharing")
+        if chatWorkspace {
+            Button("Add subsystem or version…",systemImage:"square.stack.3d.up") {
+                addingDesign = .subsystem
+            }.disabled(!canSwitchProject).accessibilityIdentifier("add-design-thread")
+        }
+        Divider()
+        if !activeLibraryID.isEmpty, let entry=fileSnapshot.files.first(where:{$0.id == activeLibraryID}) {
+            Button("Move current project to Trash…") {requestFiles("delete",entry)}.disabled(!libraryReady)
+        }
+        Button("Trash (\(trash.entries.count))",systemImage:"trash") { showingTrash=true }
+            .accessibilityIdentifier("files-trash")
+        Button("Start Fresh…") { requestFiles("start_fresh") }
+            .disabled(!libraryReady || fileSnapshot.files.isEmpty).accessibilityIdentifier("start-fresh")
+        Divider()
+        Menu("Workspace settings") {
+            Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
+            Button("Engineering Libraries…") { workspace.showLibraries = true }
+            Button("Review STEP without placement…") { state.openCAD(stepReview:true) }.disabled(!canChangeDesign)
+            if !standaloneReviews.isEmpty {
+                Menu("Standalone reviews") {
+                    ForEach(standaloneReviews) { item in
+                        Button(item.title + " · " + item.subtitle) { openResult(item) }.disabled(!canChangeDesign)
+                    }
+                }
+            }
+            if workspace.page == .design {
+                Toggle("Follow agent", isOn: $state.followAgent)
+                Button("Connect agent…", systemImage: "link") { connection = true }
+            }
+        }
+    }
+
+    private var canSwitchProject:Bool {
+        canChangeDesign && chat.history.queue.isEmpty && !workspace.drawingMode &&
+            !state.delta.contains(where:{$0 != 0}) && !workspace.isOpening
+    }
+
     private var sidebar: some View {
         VStack(alignment:.leading,spacing:0) {
-            OutpaceIdentity().padding(.leading,14).frame(height:54)
-            Text(currentTitle).font(.callout.weight(.semibold)).lineLimit(2)
-                .help(currentTitle + "\n" + fileDetail).accessibilityIdentifier("active-file")
-                .padding(.horizontal,15).padding(.bottom,6)
-            ScrollView {
-                WorkspaceRail(workspace:workspace,chat:chat,panels:panels,threaded:chatWorkspace,activity:conversationActivity,
-                    pinEnvironment:hasElements,
-                    canChange:canChangeDesign && chat.history.queue.isEmpty && !workspace.drawingMode &&
-                        !state.delta.contains(where:{$0 != 0}),open:{ key in
-                        if let project = projects.first(where:{ $0.id == key }) { select(project) }
-                    },add:{ addingDesign = .subsystem })
-                if chatWorkspace && !workspace.allMessages && workspace.panel != .files {
-                    threadActions
-                }
-            }.scrollIndicators(.hidden)
+            HStack(spacing:6) {
+                OutpaceIdentity()
+                Spacer(minLength:0)
+                Button(action:newDesign) {
+                    Label("New",systemImage:"plus").font(.callout.bold())
+                        .padding(.horizontal,10).padding(.vertical,6)
+                        .foregroundStyle(OutpacePalette.surface)
+                        .background(accent,in:RoundedRectangle(cornerRadius:7))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).disabled(!canSwitchProject).help("New project (⌘N)").accessibilityIdentifier("new-design")
+            }.padding(.horizontal,13).frame(height:58)
+            if showingTrash {
+                trashList
+            } else {
+                HStack(spacing:0) {
+                    Button {
+                        withAnimation(.easeInOut(duration:0.16)) { projectsExpanded.toggle() }
+                    } label:{
+                        HStack(spacing:8) {
+                            Image(systemName:"chevron.right").font(.caption.bold()).rotationEffect(.degrees(projectsExpanded ? 90 : 0))
+                            Text("Projects").font(.headline)
+                            Spacer(minLength:0)
+                        }.frame(height:34).contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                        .accessibilityValue(projectsExpanded ? "Expanded" : "Collapsed")
+                        .accessibilityIdentifier("panel-files")
+                    Menu {projectMenu} label:{
+                        Image(systemName:syncNotice.isEmpty ? "ellipsis" : "exclamationmark.icloud")
+                            .frame(width:27,height:28).contentShape(Rectangle())
+                    }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                        .help(syncNotice.isEmpty ? "Project actions, imports and Trash" : syncNotice)
+                        .accessibilityLabel("Project actions").accessibilityIdentifier("projects-menu")
+                }.padding(.horizontal,14)
+                WorkspaceRail(workspace:workspace,chat:chat,stepChat:workspace.placementChat,
+                    snapshot:fileSnapshot,
+                    activity:workspace.page == .assembly ? workspace.placementUpdates(workspace.assemblyID ?? "") : conversationActivity,
+                    environment:hasElements,hasOptions:chatWorkspace && workflow.key == chat.history.key && workflow.document.review != nil,
+                    canChange:canSwitchProject,open:openThread,remove:{requestFiles("delete",$0)},
+                    add:{addingDesign = .subsystem},expanded:$projectsExpanded)
+            }
             if let progressText {
                 Text(progressText).font(.caption).foregroundStyle(.secondary).lineLimit(2).padding(8)
             }
-            if workspace.page != .design && chat.running {
-                Button("Chat working…") { workspace.page = .design; workspace.navigate(.topic(chat.turnTopic)) }
+        }.frame(width:232).background(OutpacePalette.surface)
+        .onChange(of:workspace.panel) { _,panel in
+            if panel == .files {projectsExpanded=true}
+        }
+
+        .alert(item: $pendingTrash) { prompt in
+            let title = prompt.row.map { "Move “\($0.title)” to Trash?" } ?? "Start fresh with one blank design?"
+            let scope = prompt.row.map { "“\($0.detail)” and all its tabs will leave Projects." }
+                ?? "All \(prompt.count) entries and their tabs will move to Outpace Trash."
+            return Alert(title: Text(title),
+                         message: Text(scope + " Restore them with their chats and history from the Projects menu → Trash. Project data stays on disk. Original files and settings stay unchanged."),
+                         primaryButton: .destructive(Text(prompt.row == nil ? "Start Fresh" : "Move to Trash")) {
+                do { try changeFiles(prompt.row == nil ? "start_fresh" : "delete",
+                                     entry: prompt.row?.id, version: prompt.version) }
+                catch { state.problem = error.localizedDescription }
+            }, secondaryButton: .cancel())
+        }
+            .sheet(item:$topicTool) { area in
+                let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
+                let current = state.active.flatMap {
+                    $0.projectID == chat.history.project && $0.branch == chat.history.key.branch ? $0 : nil
+                }
+                ChatToolSheet(chat:chat, workflow:workflow, provider:provider,
+                    model:provider == .codex ? sketchModel : chat.planModel, visible:current?.id,
+                    current:current, area:area, section:openProjectSection,
+                    sketch:{ workspace.startSketch(chat) }, environment:showEnvironment)
             }
-            HStack {
-                Button { workspace.joinShared = false; workspace.showSharing = true } label: {
-                    Label("Share", systemImage: !syncNotice.isEmpty ? "exclamationmark.icloud" : syncingProject ? "arrow.triangle.2.circlepath" : "person.2.badge.plus")
-                }.disabled(!libraryReady || syncingProject).accessibilityIdentifier("project-sharing")
-                    .help(syncNotice.isEmpty ? "Share or join a project" : syncNotice)
-                Menu {
-                    Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
-                    Button("Engineering Libraries…") { workspace.showLibraries = true }
-                    Button("Open CAD…",action:chooseCAD).disabled(!canChangeDesign)
-                    Button("Review STEP without placement…") { state.openCAD(stepReview:true) }.disabled(!canChangeDesign)
-                    if chatWorkspace {
-                        Button("Inspect STEP openings…") { workspace.inspectingSTEP = true }
-                            .disabled(!canChangeDesign || !chat.history.queue.isEmpty || reviewingHistory)
-                    }
-                    if !standaloneReviews.isEmpty {
-                        Menu("Standalone reviews") {
-                            ForEach(standaloneReviews) { item in
-                                Button(item.title + " · " + item.subtitle) { openResult(item) }.disabled(!canChangeDesign)
-                            }
-                        }
-                    }
-                    Divider()
-                    if workspace.page == .design {
-                        Toggle("Follow agent", isOn: $state.followAgent)
-                        Button("Connect agent…", systemImage: "link") { connection = true }
-                    }
-                } label: {
-                    Label("More workspace actions", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
-                }.fixedSize()
-            }.padding(12)
-        }.frame(width:192).background(OutpacePalette.surface)
         .sheet(item:$copyingGroup) { group in
             NewDesignThread(parent:chat.history,item:state.active,selection:group.title,initialKind:.subsystem,
                 existingTitles:Set(chat.projects.filter { $0.link?.parent == chat.history.key }.map(\.title)),
@@ -1752,9 +1767,9 @@ struct ReviewWindow: View {
             })
     }
 
-    private var threadActions: some View {
+    @ViewBuilder private var threadActions: some View {
         let topic = chat.currentTopic
-        return VStack(alignment:.leading,spacing:11) {
+        Group {
             Divider()
             Button(workspace.details ? "Hide tools" : topic.toolTitle,
                    systemImage:workspace.details ? "chevron.down" : "slider.horizontal.3") {
@@ -1789,18 +1804,7 @@ struct ReviewWindow: View {
                 Toggle("Only V\(index+1) messages",isOn:$workspace.versionOnly).toggleStyle(.checkbox)
                     .accessibilityIdentifier("thread-filter")
             }
-        }.font(.callout).buttonStyle(.plain).foregroundStyle(.secondary)
-            .padding(.horizontal,15).padding(.top,8)
-            .sheet(item:$topicTool) { area in
-                let provider = CADChatProvider.available.contains(sketchProvider) ? sketchProvider : .codex
-                let current = state.active.flatMap {
-                    $0.projectID == chat.history.project && $0.branch == chat.history.key.branch ? $0 : nil
-                }
-                ChatToolSheet(chat:chat, workflow:workflow, provider:provider,
-                    model:provider == .codex ? sketchModel : chat.planModel, visible:current?.id,
-                    current:current, area:area, section:openProjectSection,
-                    sketch:{ workspace.startSketch(chat) }, environment:showEnvironment)
-            }
+        }
     }
 
     private func toolButton(_ area:GoalArea) -> some View {
@@ -2248,6 +2252,22 @@ struct ReviewWindow: View {
 
     private var pageFocus:ChatFocus? {
         if let link=workspace.result { return ChatFocus(link.attention) }
+        if workspace.panel == .environment, hasElements, state.canArrange, !workspace.drawingMode {
+            if state.proximity != nil {return ChatFocus("This is a placement preview. Check actual clearances separately.")}
+            let references=state.contents.external
+            if !references.isDisjoint(with:state.hidden) {
+                return ChatFocus("Some reference geometry is hidden. Show it alongside the product to inspect fit.","Overlay environment") {
+                    state.focusProduct(nil)
+                    state.showMembers(references,visible:true)
+                    state.resetCamera()
+                }
+            }
+            if let group=state.contents.references.first {
+                return ChatFocus("The reference CAD is visible. Try a different placement without changing your design.","Place near " + group.title) {
+                    state.placeNear(group)
+                }
+            }
+        }
         guard !workspace.drawingMode, !workspace.allMessages, workspace.panel != .files,
               !reviewingHistory, workflow.key == chat.history.key else { return nil }
         let topic=chat.currentTopic
@@ -2347,6 +2367,9 @@ struct ReviewWindow: View {
             }
         }
         guard topic != .design else { return nil }
+        if topic == .purchasing && pricingRun == nil {
+            return ChatFocus("The order list can start in chat. Supplier estimates become available with a saved CAD version.")
+        }
         if [.checks,.electrical,.parts,.purchasing,.history].contains(topic), state.active != nil {
             return ChatFocus(topic.attention,topic.toolTitle) { workspace.navigate(topic,details:true) }
         }
@@ -2361,7 +2384,9 @@ struct ReviewWindow: View {
             switchTo:switchVersion,allMessages:workspace.allMessages,versionOnly:workspace.versionOnly,
             openTopic:{ target in
                 if target == .assembly { guideVisit = UUID() }
-                workspace.navigate(target)
+                if target == .environment { showEnvironment() }
+                else if target == .options { showOptions() }
+                else { workspace.navigate(target,details:target == .purchasing && pricingRun != nil) }
             }, filesOnly:workspace.chatView == .files,
             makeModel:state.model,openExport:openExport,
             viewMaterials:{ returningFile = nil; materialFocus += 1; workspace.navigate(.make) },

@@ -68,7 +68,7 @@ async def check(app, root, clicks):
             choices = schema["$defs"][choices["$ref"].split("/")[-1]]
         targets = choices["properties"]["panel"]["enum"]
         (root / "registered.json").write_text(json.dumps(sorted(tools)))
-        rail = [
+        routes = [
             "files",
             "design",
             "environment",
@@ -82,7 +82,7 @@ async def check(app, root, clicks):
             "purchasing",
             "assembly",
         ]
-        assert set(targets) == set(rail) | {"brief", "exports", "library", "testing"}
+        assert set(targets) == set(routes) | {"brief", "exports", "library", "testing"}
         events = []
 
         async def capture(name, panel, details=False):
@@ -121,48 +121,38 @@ async def check(app, root, clicks):
             await call("user_click", x=x, y=y)
             await capture(name, panel, details)
 
-        await capture("home", None)
+        await capture("home", first.get("panel"))
         if clicks:
-            home = await call("user_view")
+            home = await call("user_view", capture="project-tree")
             assert home["copyCount"] == home["transcriptCount"] > 0
             if "copyPoint" in home:
                 x, y = home["copyPoint"]
                 single = await call("user_click", x=x, y=y)
                 assert single.get("clipboardBytes", 0) > 0
-            for mode in ("thread", "all"):
-                if mode == "all":
-                    await call("user_click", x=70, y=225)
-                copied = await call("user_copy_transcript")
-                assert copied["allMessages"] == (mode == "all") and copied["selectedLength"] > 0
-                assert copied["copyCount"] == copied["transcriptCount"]
-                if mode == "all":
-                    assert copied["transcriptCount"] >= copied["messages"]
-                header = await call("user_click", x=560, y=25)
-                assert copied["clipboardHash"] == header["clipboardHash"]
-                print("Copy", mode, copied["clipboardBytes"], flush=True)
-            await call("user_click", x=70, y=187)
-            dy = 37 if home["exports"] else 0
-            if dy:
-                await call("user_click", x=70, y=262)
+            copied = await call("user_copy_transcript")
+            assert not copied["allMessages"] and copied["selectedLength"] > 0
+            assert copied["copyCount"] == copied["transcriptCount"]
+            print("Copy", copied["clipboardBytes"], flush=True)
+            # The isolated host has one project. Only saved conversations are
+            # permanent rows. Additional generated results follow those chats.
+            await click("rail-design", 84, 146, "design")
+            for index, panel in enumerate(home["savedTopics"]):
+                y = 180 + 34 * index
+                await click("rail-" + panel, 84, y, panel, panel == "purchasing")
+                await click("stay-" + panel, 84, y, panel, panel == "purchasing")
+            if home["exports"]:
+                for index in range(len(home["savedTopics"]), len(routes)):
+                    await call("user_click", x=84, y=180 + 34 * index)
+                    files = await call("user_view")
+                    if files["filesOnly"]:
+                        break
                 files = await call("user_view", capture="generated-files")
                 assert files["filesOnly"] and files["transcriptCount"] == home["exports"]
                 assert files["fileActions"].count("chat-save-export") == home["exports"]
                 receipts = [m["manufacturing"] for m in chat["messages"] if m.get("manufacturing")]
                 if any(r["process"] == "print" for r in receipts):
                     assert "chat-open-bambu" in files["fileActions"]
-                await call("user_click", x=70, y=187)
-            await call("user_click", x=70, y=259 + dy)
-            # The thread rail never goes away, including when a thread is clicked twice.
-            for index, panel in enumerate(rail):
-                y = [101, 187, 295, 334, 373, 412, 451, 490, 529, 568, 607, 646][index]
-                if index > 1:
-                    y += dy
-                await click("rail-" + panel, 70, y, panel)
-                await click("stay-" + panel, 70, y, panel)
-                if index:
-                    y_tools = 705 + dy
-                    await click("tools-" + panel, 52, y_tools, panel, True)
-                    await click("hide-" + panel, 52, y_tools, panel)
+            await click("back-to-design", 84, 146, "design")
         for name in targets:
             receipt = await call("workflow_focus", **key, panel=name)
             for _ in range(60):
@@ -206,7 +196,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--clicks",
         action="store_true",
-        help="Click each thread and its tools in the fixed-size test host",
+        help="Click the project’s saved chats in the fixed-size test host",
     )
     args = parser.parse_args()
     asyncio.run(check(args.app.resolve(), args.folder.resolve(), args.clicks))

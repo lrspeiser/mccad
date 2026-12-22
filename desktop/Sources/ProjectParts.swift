@@ -120,7 +120,7 @@ struct ProjectPartsPane: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("Make or buy").font(.headline)
+                Text(sourcing ? "Parts for one build" : "Make or buy").font(.headline)
                 Spacer()
                 if run != nil {
                     Button("Draft price refresh in Chat", systemImage: "bubble.left", action: askRefresh)
@@ -131,7 +131,9 @@ struct ProjectPartsPane: View {
             if parts.loading { ProgressView("Updating parts and prices…").controlSize(.small) }
             if let error = parts.error { Text(error).foregroundStyle(.orange) }
             if let estimate = parts.estimate, estimate.run == run {
-                if let plan = parts.plan, plan.run == run, !plan.parts.isEmpty {
+                // Default fabrication scenarios are not vendor prices. In Order
+                // Parts use the CAD quantities and explicit supplier assignments.
+                if !sourcing, let plan = parts.plan, plan.run == run, !plan.parts.isEmpty {
                     if parts.showBed {
                         BedPicker(state:parts,plan:plan,swatch:swatch)
                     } else {
@@ -185,13 +187,19 @@ struct ProjectPartsPane: View {
                     let purchase = estimate.items.filter { $0.method == "buy" }
                     let other = estimate.items.filter { $0.method != "buy" }
                     if !purchase.isEmpty {
-                        Text("Purchasing").font(.subheadline.weight(.semibold)).padding(.top, 4)
+                        Text("Buy").font(.subheadline.weight(.semibold)).padding(.top, 4)
                         ForEach(purchase) { item in
                             Divider()
                             row(item)
                         }
                     }
-                    if !other.isEmpty {
+                    if sourcing && !other.isEmpty {
+                        Text("Other CAD parts").font(.subheadline.weight(.semibold))
+                        ForEach(other) { item in
+                            Divider()
+                            row(item)
+                        }
+                    } else if !other.isEmpty {
                         DisclosureGroup("CAD parts · \(other.count)") {
                             ForEach(other) { item in
                                 Divider()

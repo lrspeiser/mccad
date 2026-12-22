@@ -139,7 +139,40 @@ enum ProjectChatsCheck {
         print("Verified product and reference roles, nested frames, visibility, placement and single-part fallback.")
     }
 
+    static func projectTree() throws {
+        var opener=CADChatHistory(project:"opener",isDraft:true,branch:"prototype")
+        precondition(ProjectThreads(opener).topics.isEmpty && opener.projectName == "New Project")
+        opener.messages=[CADChatMessage(role:"user",text:"I want to build a can opener.")]
+        precondition(opener.projectName == "Can opener")
+        var empty=ProjectThreads(opener)
+        empty.include([.init(id:"panel-history/first",text:"Saved",kind:"update",section:nil,run:"v1",panel:"history")])
+        precondition(empty.topics.isEmpty && !empty.hasFiles)
+        opener.messages.append(.init(role:"assistant",text:"One bearing",topic:"purchasing",postedFrom:"design",postTurn:"one"))
+        opener.messages.append(.init(role:"assistant",text:"Rim gauge",topic:"environment",postedFrom:"design",postTurn:"one"))
+        opener.messages.append(.init(role:"assistant",text:"Try the latch",topic:"checks",postTurn:"two",threadTitle:"Latch tests"))
+        opener.saveDraft("Check contact",in:"simulate")
+        let copy=try JSONDecoder().decode(CADChatHistory.self,from:JSONEncoder().encode(opener))
+        let saved=CADChatProject(copy)
+        precondition(Set(saved.threads.topics) == [.environment,.purchasing,.checks,.simulate])
+        precondition(copy.threadName(.purchasing) == "Order Parts" && copy.threadName(.checks) == "Latch tests")
+        precondition(saved.threads.labels[.checks] == "Latch tests" && copy.draft(in:"simulate") == "Check contact")
+        precondition(ProjectThreads.title("Order Parts",for:.checks) == nil)
+        precondition(ProjectThreads.title("All messages",for:.history) == nil)
+        precondition(ProjectThreads.title("https://untrusted.invalid",for:.make) == nil)
+        precondition(ProjectThreads.title("Other",for:.environment) == nil)
+        var child=CADChatHistory(project:"latch",title:"Latch")
+        child.designLink=DesignLink(kind:.subsystem,project:"opener",branch:"prototype",run:nil,focus:nil,parentTitle:nil)
+        let root=LibraryEntry(id:LibraryEntry.design(saved.id),kind:.design,title:saved.title,detail:"Prototype")
+        let nested=LibraryEntry(id:LibraryEntry.design(child.key),kind:.design,title:"Latch",detail:"")
+        let projects=[saved,CADChatProject(child)]
+        let tree=ProjectNode.tree([nested,root],projects:projects)
+        precondition(tree.map(\.id) == [root.id,nested.id] && tree.last?.ancestors == [root.id])
+        precondition(ProjectNode.tree([nested],projects:projects).first?.ancestors == [])
+        print("Verified project hierarchy, topic names, draft persistence and hidden empty threads.")
+    }
+
     static func main() throws {
+        try projectTree()
         sceneRoles()
         try manufacturingChoices()
         try savedWorkResults()

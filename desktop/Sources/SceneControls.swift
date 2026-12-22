@@ -96,7 +96,7 @@ struct SceneControls: View {
             HStack {
                 Text("Environmental elements").font(.headline)
                 Spacer()
-                Button(scene.external.isSubset(of:state.hidden) ? "Show all" : "Product only") {
+                Button(scene.external.isSubset(of:state.hidden) ? "Overlay environment" : "Product only") {
                     state.showMembers(scene.external,visible:scene.external.isSubset(of:state.hidden))
                     state.focusProduct(nil)
                     if !scene.external.isSubset(of:state.hidden) { state.resetCamera() }

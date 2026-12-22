@@ -419,6 +419,7 @@ import CryptoKit
                 }
             }
             if let name=input["capture"] as? String, name.range(of:"^[a-z0-9_-]{1,48}$",options:.regularExpression) != nil {
+                result["savedTopics"]=ProjectThreads(chat.history).topics.map(\.id)
                 if let sheet=win.attachedSheet?.contentView {
                     sheet.layoutSubtreeIfNeeded()
                     let file=output.appendingPathComponent(name+"-sheet.png")

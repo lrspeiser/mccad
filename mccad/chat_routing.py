@@ -3,7 +3,7 @@
 import re
 from typing import Literal
 
-# Public names match the sidebar. Preserve existing storage IDs and MCP readers.
+# Stable tool names and storage IDs. The Projects tree can use localized labels.
 Destination = Literal[
     "testing",
     "purchasing",
@@ -78,7 +78,8 @@ INTENT = {
         r"how to (?:test|verify|validate)|what (?:should (?:i|we) test|tests?)|ways? to test"
     ),
     "purchasing": (
-        r"(?:shopping|purchasing|purchase|buy|procurement|sourcing) list|"
+        r"(?:shopping|purchasing|purchase|buy|procurement|sourcing|order) list|"
+        r"(?:order|buy|source) (?:the |these |some )?(?:parts|hardware|components)|"
         r"(?:where|what|which|how) [^?!.]{0,55}?(?:buy|source|purchase|order|procure)|"
         r"what (?:parts|hardware|components|supplies) (?:will|do|would) (?:i|we) need|"
         r"(?:find|compare|recommend) (?:me |some )?(?:suppliers?|vendors?|quotes?)"
@@ -90,7 +91,10 @@ INTENT = {
     ),
     "simulation": r"simulat(?:e|ion|ing)|motion study|stress analysis|thermal analysis",
     "electrical": r"wir(?:ing|e (?:it|this|the))|pinout|electrical|circuit|schematic|power budget",
-    "environment": r"requirements|constraints|operating environment|design brief|rank (?:the )?goals",
+    "environment": (
+        r"requirements|constraints|(?:operating|its|the) environment|environment (?:cad|model|chat)|"
+        r"overlay (?:the |both )?(?:cad|models)|design brief|rank (?:the )?goals"
+    ),
     "options": r"compare (?:the |these )?(?:options|designs|alternatives)|design options|trade[- ]?offs",
     "parts": r"bill of materials|bom|parts list|cost breakdown|material comparison|make or buy",
     "make": r"how (?:do|can|should) (?:i|we) (?:print|machine|fabricate)|manufacturing (?:plan|steps)|toolpaths?|print settings",

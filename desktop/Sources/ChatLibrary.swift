@@ -15,10 +15,12 @@ struct CADChatProject: Identifiable, Equatable {
     let title: String
     let revision: String?
     let link: DesignLink?
+    let threads: ProjectThreads
 
     init(_ history: CADChatHistory) {
         id = history.key
-        title = history.displayName
+        title = history.projectName
+        threads = ProjectThreads(history)
         revision = history.revision
         link = history.designLink
     }

@@ -39,6 +39,7 @@ CHAT_TOOL_NAMES = frozenset(
         "assembly_check_fit",
         "assembly_edit",
         "assembly_review",
+        "assembly_review_status",
         "assembly_revision",
         "cad_export",
         "cad_import",
@@ -215,6 +216,8 @@ def test_chat_tools_pin_project_base_and_hide_commit(tmp_path, monkeypatch):
             ]
             for topic in ("testing", "purchasing", "assembly"):
                 args = {"topic": topic, "text": "Check this version before building."}
+                if topic == "testing":
+                    args["thread_title"] = "Drop tests"
                 result = await session.call_tool("post_design_update", args)
                 assert "closing message" in result.structuredContent.pop("next")
                 assert result.structuredContent == {
@@ -491,7 +494,7 @@ def test_thread_receipt_scope_and_topics(tmp_path, monkeypatch):
                 await tools.call_tool("post_design_update", args)
 
     asyncio.run(exercise())
-    payload = dict(key, turn="d" * 32, topic="assembly", text="Seat the pin.")
+    payload = dict(key, turn="d" * 32, topic="assembly", text="Seat the pin.", thread_title="Install hinges")
     events = []
     report_tool("post_design_update", payload, lambda event, **data: events.append((event, data)))
     assert events == [("thread_post", payload)]

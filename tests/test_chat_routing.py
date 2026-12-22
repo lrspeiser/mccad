@@ -35,6 +35,8 @@ DETAILS = (
         ("What tests would tell us whether it leaks?", "testing"),
         ("Where should I buy the bearings?", "purchasing"),
         ("What do I need to buy?", "purchasing"),
+        ("Order parts for a prototype", "purchasing"),
+        ("Overlay the CAD of the environment", "environment"),
         ("What hardware do we need?", "purchasing"),
         ("How do I put this together?", "assembly"),
         ("How do these pieces go together?", "assembly"),
@@ -209,6 +211,7 @@ def test_saved_work_uses_same_guided_and_agent_path():
 def test_cost_and_team_results_do_not_publish_polling_or_internal_graphs():
     from mccad.chat_results import receipts
 
+    assert not list(receipts("catalog_search", {"offers": [], "matches": 0}))
     assert not list(receipts("job_status", {"state": "pending"}))
     assert not list(receipts("design_team_results", {"pending": ["rail"]}))
     workers = list(

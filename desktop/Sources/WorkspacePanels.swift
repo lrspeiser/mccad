@@ -72,7 +72,15 @@ extension WorkspacePanel {
             .sorted { (latest[$0] ?? 0) > (latest[$1] ?? 0) }
     }
 
-    var threadTitle: String { self == .simulate ? "Simulation" : self == .checks ? "Testing" : rawValue }
+    var threadTitle: String {
+        switch self {
+        case .simulate: "Simulation"
+        case .checks: "Testing"
+        case .purchasing: "Order Parts"
+        case .files: "Projects"
+        default: rawValue
+        }
+    }
 
     var toolTitle: String {
         switch self {
@@ -87,7 +95,7 @@ extension WorkspacePanel {
         case .parts: "Parts & costs"
         case .make: "Exports"
         case .history: "Revisions"
-        case .files: "Files"
+        case .files: "Projects"
         }
     }
 
@@ -105,172 +113,6 @@ extension WorkspacePanel {
         case .history: "Ask what changed between versions or what led to a decision."
         default: "Describe your design or ask about a change."
         }
-    }
-}
-
-struct WorkspaceRail: View {
-    @ObservedObject var workspace: OutpaceWorkspace
-    @ObservedObject var chat: CADChatState
-    let panels: [WorkspacePanel]
-    let threaded: Bool
-    let activity: [WorkflowActivityRow]
-
-    var pinEnvironment = false
-    let canChange: Bool
-    let open: (CADProjectKey) -> Void
-    let add: () -> Void
-    @State private var more = false
-
-    static let chatBackground = Color(red:0.067,green:0.134,blue:0.153)
-
-    private var family: [DesignTreeRow] {
-        let hidden = Set(workspace.fileTrash.entries.map(\.id))
-        return DesignTreeRow.family(chat.projects.filter { !hidden.contains(LibraryEntry.design($0.id)) },
-                                    current:chat.history.key)
-    }
-
-    var body: some View {
-        VStack(alignment:.leading,spacing:4) {
-            row(.files)
-            if threaded {
-                Divider().padding(.vertical,6).padding(.trailing,12)
-                HStack {
-                    Text("DESIGNS").font(.system(size:10,weight:.bold)).tracking(1.2)
-                    Spacer()
-                    Button(action:add) { Label("Add",systemImage:"plus").font(.callout).foregroundStyle(OutpacePalette.teal).frame(height:24) }
-                        .help("Add a subsystem, prototype or final version")
-                        .accessibilityLabel("Add design thread").accessibilityIdentifier("add-design-thread")
-                        .disabled(!canChange)
-                }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal,12)
-                ForEach(family) { node in
-                    let indent = CGFloat(min(3,node.depth)) * 11
-                    let active = node.id == chat.history.key
-                    if active {
-                        row(.design).padding(.leading,indent)
-                        discussions.padding(.leading,indent+10)
-                    } else {
-                        Button { open(node.id) } label: {
-                            Label(node.project.link == nil ? "Main design" : node.project.title,
-                                  systemImage:node.project.link?.kind.icon ?? "cube")
-                                .lineLimit(2).multilineTextAlignment(.leading)
-                                .padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:36,alignment:.leading)
-                                .contentShape(Rectangle())
-                        }.buttonStyle(.plain).help(node.project.title).padding(.leading,indent)
-                            .accessibilityIdentifier("design-" + node.id.project).disabled(!canChange)
-                    }
-                }
-            } else {
-                ForEach(panels.filter { $0 != .files }) { item in row(item) }
-            }
-        }.padding(.leading,8).padding(.vertical,6)
-        .onChange(of:chat.history.key) { _,_ in more = false }
-    }
-
-    private var shownTopics: [WorkspacePanel] {
-        // The expanded directory has stable positions for finding unused tools.
-        if more { return Array(WorkspacePanel.threads.dropFirst()) }
-        let recent = WorkspacePanel.recent(messages:chat.history.messages,activity:activity)
-        let extra = WorkspacePanel.threads.dropFirst().filter { item in
-            !recent.contains(item) && ((item == .make && (chat.history.revision != nil || !chat.history.options.isEmpty)) || item == chat.currentTopic || chat.hasDraft(in:item) ||
-                (chat.running && chat.turnTopic == item.id) || (workspace.unread[item.id] ?? 0) > 0)
-        }
-        if pinEnvironment {
-            return [.environment] + (recent + extra).filter { $0 != .environment }
-        }
-        return recent + extra
-    }
-
-    private func filter(_ mode:OutpaceWorkspace.ChatView, _ title:String, _ icon:String, _ id:String) -> some View {
-        let selected = workspace.chatView == mode
-        return Button {
-            if workspace.panel == .files || workspace.details { workspace.navigate(chat.currentTopic) }
-            workspace.chatView = mode
-            workspace.versionOnly = false
-        } label: {
-            Label(title,systemImage:icon)
-                .font(.system(size:13,weight:selected ? .semibold : .regular))
-                .foregroundStyle(selected ? OutpacePalette.teal : Color.secondary)
-                .padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:34,alignment:.leading)
-                .background { highlight(selected) }.contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityIdentifier(id)
-            .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private var discussions: some View {
-        VStack(alignment:.leading,spacing:3) {
-            filter(.all,"All messages","bubble.left.and.bubble.right","all-messages")
-                .help("Read or copy every topic in this design")
-            if chat.history.messages.contains(where:{ $0.manufacturing != nil }) || activity.contains(where:{ $0.manufacturing != nil }) {
-                filter(.files,"Generated files","arrow.down.doc","generated-files")
-                    .help("Prints and manufacturing files from every version of this design")
-            }
-            Button {
-                more.toggle()
-            } label: {
-                Label(more ? "Fewer topics" : "More topics",systemImage:more ? "chevron.up" : "chevron.down")
-                    .font(.callout).padding(.horizontal,10).frame(maxWidth:.infinity,minHeight:28,alignment:.leading)
-                    .contentShape(Rectangle())
-            }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityIdentifier("more-topics")
-            ForEach(shownTopics) { item in
-                row(item)
-            }
-        }
-    }
-
-    @ViewBuilder private func highlight(_ selected:Bool) -> some View {
-        if selected {
-            UnevenRoundedRectangle(topLeadingRadius:9,bottomLeadingRadius:9)
-                .fill(Self.chatBackground)
-                .overlay(alignment:.leading) { Capsule().fill(OutpacePalette.teal).frame(width:3,height:22) }
-        }
-    }
-
-    private func row(_ item: WorkspacePanel) -> some View {
-        let active = !workspace.allMessages && (workspace.panel == item || (threaded && workspace.panel == nil && item == .design))
-        let design = threaded && item == .design
-        let title = design ? (chat.history.designLink == nil ? "Main design" : chat.history.displayName) :
-            threaded ? item.threadTitle : item.rawValue
-        let pending = threaded && chat.running && chat.turnTopic == item.id
-        let hasDraft = threaded && chat.hasDraft(in: item)
-        let count = workspace.unread[item.id] ?? 0
-        return Button {
-            // Clicking a destination twice is idempotent, including while a tool is open.
-            if !active || workspace.result != nil { workspace.navigate(item) }
-        } label: {
-            Group {
-                if threaded {
-                    HStack(spacing: 8) {
-                        Image(systemName:design ? chat.history.designLink?.kind.icon ?? item.icon : item.icon).frame(width:17)
-                            .foregroundStyle(active ? OutpacePalette.teal : Color.secondary)
-                        Text(title).font(.system(size:13,weight:active || design ? .semibold : .regular)).lineLimit(2).multilineTextAlignment(.leading)
-                        Spacer(minLength: 0)
-                        if pending {
-                            ProgressView().controlSize(.mini)
-                        } else if hasDraft && !active {
-                            Image(systemName: "pencil").foregroundStyle(.secondary).help("Unsent draft")
-                        } else if count > 0 {
-                            Text(count > 99 ? "99+" : String(count)).font(.caption.bold()).foregroundStyle(OutpacePalette.teal)
-                        }
-                    }.padding(.horizontal, 10).frame(height: 36)
-                } else {
-                    VStack(spacing: 4) {
-                        Image(systemName: item.icon).font(.system(size: 16, weight: .medium)).frame(height: 19)
-                        Text(title).font(.caption)
-                    }.frame(maxWidth: .infinity).frame(height: 49)
-                        .overlay(alignment:.topTrailing) {
-                            if count > 0 { Text("\(count)").font(.caption.bold()).foregroundStyle(OutpacePalette.teal) }
-                        }
-                }
-            }.lineLimit(1).minimumScaleFactor(0.86)
-                .foregroundStyle(active ? OutpacePalette.teal : threaded ? Color.primary : Color.secondary)
-                .background { highlight(active) }
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue("\(count) unread changes" + (hasDraft ? ", draft" : ""))
-        .accessibilityIdentifier("panel-" + item.id)
-        .accessibilityAddTraits(active ? .isSelected : [])
-        .help("Open " + title + (hasDraft ? " · Unsent draft" : ""))
     }
 }
 

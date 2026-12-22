@@ -293,6 +293,9 @@ def receipts(tool, value, *, destination=None, title=None):
         from .electrical import receipt
         yield receipt(tool,value)
         return
+    # Empty supplier lookups are intermediate research, not an order list.
+    if tool == "catalog_search" and value.get("offers") == []:
+        return
     if tool == "job_status" and value.get("state") != "complete":
         return
     topic = destination or TOOL_TOPICS[tool]

@@ -37,7 +37,7 @@ struct WorkspaceCommands: Commands {
     @Environment(\.openWindow) private var open
     var body:some Commands {
         CommandGroup(replacing:.newItem) {
-            Button("New Design") { open(id:"outpace");workspace.newFile += 1 }.keyboardShortcut("n")
+            Button("New Project") { open(id:"outpace");workspace.newFile += 1 }.keyboardShortcut("n")
             Button("Open CAD…") { open(id:"outpace");workspace.openFile += 1 }.keyboardShortcut("o")
         }
     }

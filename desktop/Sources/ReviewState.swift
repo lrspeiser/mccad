@@ -1190,7 +1190,7 @@ extension ReviewState {
             throw ReviewError.invalid("Open the matching file before focusing its sidebar.")
         }
         if let workspace, workspace.page != .design {
-            throw ReviewError.invalid("Open the target design in Files before sending a native viewer command.")
+            throw ReviewError.invalid("Open the target design in Projects before sending a native viewer command.")
         }
         func resolved(_ asset: ViewerAsset) throws -> ReviewItem {
             guard let item = live.first(where: { $0.id == asset.run }) else {
@@ -1201,7 +1201,7 @@ extension ReviewState {
         }
         switch command.action {
         case .cad_version, .make_guide, .design_preview, .production: throw ReviewError.invalid("Design preview is unavailable.")
-        case .library: throw ReviewError.invalid("Files is unavailable.")
+        case .library: throw ReviewError.invalid("Projects is unavailable.")
         case .workflow:
             throw ReviewError.invalid("Open a project before choosing a panel.")
         case .open:

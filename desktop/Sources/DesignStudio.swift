@@ -237,7 +237,7 @@ struct DesignStudio: NSViewRepresentable {
                 } else if let request = workspace.pending, request["op"] == "resume",
                           !workspace.recent.contains(where: { $0.id == request["id"] }) {
                     workspace.pending = nil
-                    workspace.failedOpening("The saved STEP is unavailable. Open it again from Files.")
+                    workspace.failedOpening("The saved STEP is unavailable. Open it again from Projects.")
                 }
                 deliver()
             }

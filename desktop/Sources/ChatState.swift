@@ -24,6 +24,7 @@ struct CADChatMessage: Codable, Identifiable {
     var topicID: String { topic ?? "design" }
     var postedFrom: String?
     var postTurn: String?
+    var threadTitle: String?
     var work: WorkResult?
     var workTurn: String?
     var progressUpdate: Bool?
@@ -61,7 +62,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, guidePosition, equipmentSaved, cadRun, topic, postedFrom, postTurn, work, workTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, threadTitle, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, guidePosition, equipmentSaved, cadRun, topic, postedFrom, postTurn, work, workTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -1474,7 +1475,8 @@ final class CADChatState: ObservableObject {
               !body.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty, body.count <= 16000,
               !history.messages.contains(where:{ $0.postTurn == turn && $0.topicID == topic })
         else { return nil }
-        return CADChatMessage(role:"assistant",text:body,cadRun:run,topic:topic,postedFrom:origin,postTurn:turn)
+        let name=ProjectThreads.title(event["thread_title"] as? String,for:.topic(topic))
+        return CADChatMessage(role:"assistant",text:body,cadRun:run,topic:topic,postedFrom:origin,postTurn:turn,threadTitle:name)
     }
 
     func receive(_ message: JSONObject) {
