@@ -508,6 +508,9 @@ import CryptoKit
                     try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+"-cad.png"))
                 }
             }
+            result["markupPinned"] = chat.pinnedSketch != nil
+            result["markupMessages"] = chat.history.messages.filter { $0.sketch != nil }.count
+            if workspace.drawingMode { result["pinNextMarkup"] = workspace.sketchPad?.pinForFollowUps }
             if let field=inputField(host) {
                 result["composerWidth"]=Int(field.enclosingScrollView?.bounds.width ?? 0)
                 result["composerFocused"]=win.firstResponder === field

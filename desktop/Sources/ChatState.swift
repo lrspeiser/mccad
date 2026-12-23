@@ -264,7 +264,17 @@ struct CADChatHistory: Codable {
     }
     var operatingReview: OperatingReview?
     var lastReview: GoalReview?
-    var sketch: String?
+    // A sketch lives on its original message. Old project-wide "sketch" fields
+    // were implicit attachments and must not migrate to explicit pins.
+    var pinnedSketches: [String:String]?
+    func sketchForTurn(_ newSketch:String?, in topic:String) -> String? {
+        newSketch ?? pinnedSketches?[topic]
+    }
+    mutating func setSketchPin(_ handle:String?, in topic:String) {
+        var pins = pinnedSketches ?? [:]
+        pins[topic] = handle
+        pinnedSketches = pins.isEmpty ? nil : pins
+    }
     var flowStudies: [GoalStudy]?
     var pending: [QueuedPrompt]?
     var queue: [QueuedPrompt] { pending ?? [] }
@@ -273,7 +283,11 @@ struct CADChatHistory: Codable {
     var title: String?
     var isDraft: Bool?
     var traceID: String?
-    var revision: String?
+    var revision: String? {
+        // Sketch handles are valid only against their original base revision.
+        // Switching between previews of that base should preserve explicit pins.
+        didSet { if revision != oldValue { pinnedSketches = nil } }
+    }
     var branch: String?
     var selection: String?
     var topology: CADTopologyReference?
@@ -770,7 +784,6 @@ final class CADChatState: ObservableObject {
         }
         if let revision, history.revision != revision {
             history.revision = revision
-            history.sketch = nil
             history.options = []
             history.optionsTurn = nil
             history.applied = nil
@@ -941,10 +954,25 @@ final class CADChatState: ObservableObject {
         return running
     }
 
-    func detachSketch() {
-        guard !running, history.queue.isEmpty else { return }
-        history.sketch = nil
-        persist()
+    var pinnedSketch: String? { history.pinnedSketches?[topic] }
+
+    func canPinSketch(_ message: CADChatMessage) -> Bool {
+        guard message.topicID == topic, let handle = message.sketch,
+              history.messages.contains(where: { $0.sketch == handle && $0.topicID == topic }),
+              let url = sketchImage(handle)?.deletingLastPathComponent().appendingPathComponent("ink.json"),
+              let data = try? Data(contentsOf:url),
+              let ink = try? JSONSerialization.jsonObject(with:data) as? JSONObject else { return false }
+        return ink["project"] as? String == history.project &&
+               ink["branch"] as? String == history.key.branch &&
+               ink["base"] as? String == history.revision
+    }
+
+    func changeSketchPin(_ message: CADChatMessage?) {
+        guard history.queue.isEmpty else { return }
+        if let message, !canPinSketch(message) { return }
+        let prior = pinnedSketch
+        history.setSketchPin(message?.sketch, in:topic)
+        if !persist() { history.setSketchPin(prior, in:topic) }
     }
 
     func sketchImage(_ handle: String) -> URL? {
@@ -952,11 +980,11 @@ final class CADChatState: ObservableObject {
         return desktopDirectory.appendingPathComponent("sketches/" + handle.prefix(32) + "/view.png")
     }
 
-    func sendSketch(_ handle: String, text: String, provider: CADChatProvider, model: String,
+    func sendSketch(_ handle: String, text: String, pin: Bool = false, provider: CADChatProvider, model: String,
                     viewing: String?, selected: String?, edge: CADTopologyReference?) -> Bool {
         guard !running, history.queue.isEmpty, placement == nil else { return false }
         send(text, provider: provider, model: model, clearDraft: true, viewing: viewing, selected: selected,
-             edge: edge, newSketch: handle)
+             edge: edge, newSketch: handle, pinSketch: pin)
         return running
     }
 
@@ -1044,7 +1072,7 @@ final class CADChatState: ObservableObject {
 
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
                       viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
-                      answering: Bool = false, newSketch: String? = nil, goalTask: GoalTask? = nil,
+                      answering: Bool = false, newSketch: String? = nil, pinSketch: Bool = false, goalTask: GoalTask? = nil,
                       advance: IntakeTask? = nil, review: WorkflowDocument? = nil, queuedTopic: String? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
@@ -1087,7 +1115,7 @@ final class CADChatState: ObservableObject {
            let document=WorkflowState.currentDocument(history.key), let concept=history.chosen(in:document) {
             context["chosen_concept"] = concept.id
         }
-        if let sketch = newSketch ?? history.sketch { context["sketch"] = sketch }
+        if let sketch = history.sketchForTurn(newSketch, in:origin) { context["sketch"] = sketch }
         let canvas = canvasContext?(history.key)
         if let canvas { context["canvas"] = canvas }
         if let placement { context["placement"] = placement }
@@ -1156,7 +1184,7 @@ final class CADChatState: ObservableObject {
         intakeTask=advance
         if !history.options.isEmpty && history.optionsTurn == nil { history.optionsTurn = history.turn }
         history.turn = turn
-        if let newSketch { history.sketch = newSketch }
+        if pinSketch, let newSketch { history.setSketchPin(newSketch, in:origin) }
         messages.append(CADChatMessage(role: "user", text: text, sketch: newSketch, intake:advance?.rawValue, cadRun:viewing, topic:origin))
         history.messages = messages
         if clearDraft { draft = "" }
@@ -1171,7 +1199,6 @@ final class CADChatState: ObservableObject {
         if let sketch = edit["sketch"] { context["sketch"] = sketch }
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of:"-",with:"")
         history.turn = turn
-        history.sketch = nil
         history.options = []
         history.optionsTurn = nil
         history.applied = nil
@@ -1785,7 +1812,6 @@ final class CADChatState: ObservableObject {
             }
             persist()
         case "accepted":
-            history.sketch = nil
             history.revision = message["revision"] as? String
             history.topology = nil
             history.applied = message["option"] as? String

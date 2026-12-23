@@ -23,6 +23,10 @@ This method approximates freehand curves with straight segments. It does not inf
 
 For an incomplete drawing use **Text** on a line or empty space, describe your intent and select **Generate with chat**. The drawing, labels, background and relevant project context go to your configured provider. Inspect the preview, answer one question at a time and verify all inferred dimensions before applying. [Earlier sketch interpretation video](../examples/milestones/92-whiteboard.mp4)
 
+**Generate with chat** sends the drawing once. Its message keeps the original sketch. When the preview appears, describe the next change in the same chat. For example, after marking a cutout you can ask “Make that scoop deeper” without attaching the old view again.
+
+To keep referring to one drawing, turn on **Pin** beside **Generate with chat**. You can also select **Open sketch** on a sent message and choose **Pin to this chat**. Select **Unpin** above the composer to stop including the drawing. A pin stays in this chat across restarts and clears when you apply a new CAD revision. An unpinned drawing takes precedence for its own message and leaves an existing pin in place for later messages.
+
 On supported native models the feature menu includes dimensions on rectangular extrusions, cylinders, polygon profiles, named linear sketch constraints and enclosure parameters. If an exposed parameter is unavailable, use the native feature inspector or chat. Use **Mark up view** for the current oblique camera. Turn off **Show model** for a clean whiteboard. Keep the current project open until you save or send your work. Switching files discards unsent strokes.
 
 [Watch MCP switch views and retrieve a STEP annotation](../examples/milestones/95-step-and-mcp.mp4). The video uses a reopened native design and a separate import of the final STEP. Both show a 120 × 45 × 15 mm part. The last frame is the annotated PNG returned by `drawing_step`.

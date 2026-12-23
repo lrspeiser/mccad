@@ -99,6 +99,7 @@ struct SketchStroke {
     @Published var showModel = true
     @Published var board: BoardImages?
     var currentBackground: Data? { markup ? png : showModel ? board?.png : nil }
+    @Published var pinForFollowUps = false
     @Published var note: String
     @Published var feature = ""
     @Published var drivers: [String:[String:Double]] = [:]
@@ -219,7 +220,7 @@ struct SketchStroke {
             }
             let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
             let fallback = currentBackground != nil ? "Preview the change marked on this design." : "Build a first CAD draft from my sketch."
-            guard chat.sendSketch(handle, text: text.isEmpty ? fallback : text, provider: provider,
+            guard chat.sendSketch(handle, text: text.isEmpty ? fallback : text, pin: pinForFollowUps, provider: provider,
                                   model: model, viewing: run, selected: state.part, edge: state.topology) else {
                 throw ReviewError.invalid(chat.error ?? "Connect your chat account and try again.")
             }

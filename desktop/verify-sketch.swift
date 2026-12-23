@@ -108,7 +108,7 @@ import ScreenCaptureKit
         }
         chat.apply(option)
         try await waitForModel(name)
-        try check(chat.history.applied == option.id && chat.history.sketch == nil && chat.history.needsExport == false,
+        try check(chat.history.applied == option.id && chat.history.pinnedSketches == nil && chat.history.needsExport == false,
                   "Applied and exported the reviewed revision, detached the drawing")
     }
 
@@ -216,7 +216,9 @@ import ScreenCaptureKit
             throw ReviewError.invalid("Expected geometry and a design question")
         }
         try check(chat.history.questions?.count == 1, question.prompt)
-        try check(CADChatState().history.sketch == chat.history.sketch && chat.history.sketch != nil, "Sketch restored with project")
+        let restored = CADChatState().history
+        try check(restored.pinnedSketches == nil && restored.messages.contains { $0.sketch != nil },
+                  "Drawing stays on the message without an automatic pin")
         chat.setQuestionAnswer(CADQuestionAnswer(choice:.custom, custom:"Make it 8 mm thick."), at:0)
         try await windowImage("06-answer")
         chat.submitDesignAnswers(provider:.codex,model:"")

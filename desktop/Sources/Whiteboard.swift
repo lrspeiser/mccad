@@ -339,6 +339,14 @@ struct SketchChatSheet: View {
                 HStack {
                     TextField("Optional note for chat",text:$pad.note,axis:.vertical)
                         .lineLimit(2...6).textFieldStyle(.roundedBorder)
+                    Toggle(isOn:$pad.pinForFollowUps) {
+                        Label(pad.pinForFollowUps ? "Pinned" : "Pin",
+                              systemImage:pad.pinForFollowUps ? "pin.fill" : "pin")
+                    }
+                    .toggleStyle(.button).fixedSize()
+                    .accessibilityLabel("Pin markup for follow-ups in this chat")
+                    .accessibilityIdentifier("pin-markup")
+                    .help("Include this drawing with later messages in this chat until you unpin or change revisions.")
                     Button("Generate with chat",action:send)
                         .disabled(pad.strokes.isEmpty || pad.note.utf8.count>4000)
                         .keyboardShortcut(.return,modifiers:.command)
@@ -351,7 +359,8 @@ struct SketchChatSheet: View {
                     pad.viewOnly ? "Review drawing · temporary annotations" :
                     pad.constrained ? (pad.newDrawing ? "First outline defines stock. Top ovals inside it cut through. Density defaults to 1 g/cm³." :
                     "Press Return to rebuild the selected feature. Apply the preview to save it.") :
-                    "Only Generate with chat shares this drawing with your model."))
+                    (pad.pinForFollowUps ? "This drawing will stay pinned in this chat." :
+                    "Sent once with Generate with chat. Pin to include in follow-ups.")))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -26,7 +26,7 @@ extension CADChatHistory {
     }
 
     func canAdvance(_ doc:WorkflowDocument) -> Bool {
-        revision == nil && options.isEmpty && viewedRun == nil && sketch == nil &&
+        revision == nil && options.isEmpty && viewedRun == nil && pinnedSketches == nil &&
         flowStudies?.isEmpty != false && doc.evidence.isEmpty && !doc.reviewNeedsUpdate &&
         !intakeGoal(doc).trimmingCharacters(in:.whitespacesAndNewlines).isEmpty
     }

@@ -5,7 +5,7 @@ extension CADChatHistory {
     static let previousGoalCommand="Use my saved goals to explore design directions. Identify the important constraints as you go. Ask only if a decision changes which designs make sense."
 
     func showsFirstMessage(_ document:WorkflowDocument) -> Bool {
-        revision == nil && messages.isEmpty && options.isEmpty && sketch == nil && queue.isEmpty &&
+        revision == nil && messages.isEmpty && options.isEmpty && pinnedSketches == nil && queue.isEmpty &&
         questions?.isEmpty != false && operatingReview == nil && flowStudies?.isEmpty != false &&
         document.review == nil && document.decision == nil && document.evidence.isEmpty &&
         document.notes.isEmpty && (brief ?? "").isEmpty

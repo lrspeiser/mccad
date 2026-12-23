@@ -182,6 +182,44 @@ enum ProjectChatsCheck {
         defer { try? FileManager.default.removeItem(at: workspace) }
         try threadHistory(workspace.appendingPathComponent("threads"))
         do {
+            let root = workspace.appendingPathComponent("markup")
+            let desktop = root.appendingPathComponent("desktop")
+            let id = String(repeating:"a", count:32)
+            let handle = id + "." + String(repeating:"b", count:64)
+            let ink = desktop.appendingPathComponent("sketches/" + id)
+            try FileManager.default.createDirectory(at:ink, withIntermediateDirectories:true)
+            let reference: JSONObject = ["project":"phone","branch":"main","base":NSNull()]
+            try JSONSerialization.data(withJSONObject:reference).write(to:ink.appendingPathComponent("ink.json"))
+            let drawing = CADChatMessage(role:"user", text:"Make room here", sketch:handle)
+            let prior = CADChatHistory(project:"phone", messages:[drawing])
+            var raw = try JSONSerialization.jsonObject(with:JSONEncoder().encode(prior)) as! JSONObject
+            raw["sketch"] = handle  // Old implicit carry-over is not an intentional pin.
+            try JSONSerialization.data(withJSONObject:raw).write(to:desktop.appendingPathComponent("chat-history.json"))
+            let chat = CADChatState(workspace:root)
+            precondition(chat.history.sketchForTurn(handle, in:"design") == handle)
+            precondition(chat.history.sketchForTurn(nil, in:"design") == nil)
+            precondition(chat.history.messages.first?.sketch == handle && chat.canPinSketch(drawing))
+            chat.changeSketchPin(drawing)
+            let next = CADChatState(workspace:root)
+            precondition(next.pinnedSketch == handle)
+            precondition(next.history.sketchForTurn(nil, in:"design") == handle)
+            precondition(next.history.sketchForTurn("other", in:"design") == "other")
+            next.selectTopic(.make)
+            precondition(next.pinnedSketch == nil && !next.canPinSketch(drawing))
+            next.selectTopic(.design)
+            precondition(next.pinnedSketch == handle)
+            var preview = next.history
+            preview.viewedRun = "alternate"
+            precondition(preview.sketchForTurn(nil, in:"design") == handle)
+            next.changeSketchPin(nil)
+            precondition(CADChatState(workspace:root).history.pinnedSketches == nil)
+            next.changeSketchPin(drawing)
+            next.openProject(prior.key,revision:String(repeating:"f",count:64))
+            precondition(next.pinnedSketch == nil && !next.canPinSketch(drawing))
+            precondition(next.history.messages.first?.sketch == handle)
+            print("Verified single-use markup, legacy history, topic pins, relaunch and revision changes.")
+        }
+        do {
             let root=workspace.appendingPathComponent("custom")
             let shared=CADChatState(workspace:root)
             let key=shared.history.key

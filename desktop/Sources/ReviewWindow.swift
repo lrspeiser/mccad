@@ -712,7 +712,7 @@ struct ReviewWindow: View {
         return (workspace.panel == .files || workspace.panel == nil) &&
             !chat.noSelection && state.active == nil && standaloneResult == nil &&
             !workspace.drawingMode && !reviewingHistory && !discovering && !comparing &&
-            chat.history.revision == nil && chat.history.options.isEmpty && chat.history.sketch == nil &&
+            chat.history.revision == nil && chat.history.options.isEmpty && chat.history.pinnedSketches == nil &&
             chat.history.operatingReview == nil && chat.history.flowStudies?.isEmpty != false &&
             chat.history.questions?.isEmpty != false && workflow.document.review == nil &&
             workflow.document.evidence.isEmpty && !chat.history.messages.contains(where:{$0.iteration != nil})

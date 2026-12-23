@@ -54,7 +54,7 @@ Use the trash icon beside a file to move just that design branch, STEP placement
 
 Choose **Files → New** and switch the canvas to **Drawing**. Draw a box in Top, add an oval inside it and choose **Dimensions**. Set width to 80 mm, depth to 45 mm, height to 8 mm and diameter to 6 mm. Click **Build solid**. The CAD engine works locally without a chat call.
 
-Change a teal dimension in any view and press Return. Outpace rebuilds the preview and redraws all three views. Choose **Apply this option** to save a revision and export STEP. Switch back to **3D CAD** to orbit the model. For rough ideas, use **Generate with chat** to share the drawing, notes and relevant project context with your configured model.
+Change a teal dimension in any view and press Return. Outpace rebuilds the preview and redraws all three views. Choose **Apply this option** to save a revision and export STEP. Switch back to **3D CAD** to orbit the model. For rough ideas, use **Generate with chat** to share the drawing, notes and relevant project context with your configured model. Each drawing stays on its message. Use **Pin** to include it in later messages in this chat.
 
 [Watch the canvas and dimension edits](examples/milestones/94-linked-dimensions.mp4) · [Open the first STEP](examples/sketch-chat/constraint-start.step) · [Open the final STEP](examples/sketch-chat/constraint-finish.step) · [Try it through MCP or HTTP](docs/sketch-chat.md)
 

@@ -387,6 +387,14 @@ struct CADChatPane: View {
                 } else if let handle = message.sketch, let url = chat.sketchImage(handle),
                           let image = NSImage(contentsOf:url) {
                     Image(nsImage:image).resizable().scaledToFit()
+                    if chat.canPinSketch(message) {
+                        let pinned = chat.pinnedSketch == handle
+                        Button(pinned ? "Unpin from this chat" : "Pin to this chat",
+                               systemImage:pinned ? "pin.slash" : "pin") {
+                            chat.changeSketchPin(pinned ? nil : message)
+                            attachment = nil
+                        }.disabled(!chat.history.queue.isEmpty)
+                    }
                 } else { Text("The attachment is unavailable.") }
                 Button("Done") { attachment = nil }.keyboardShortcut(.cancelAction)
             }.padding(20).frame(width:540,height:410)
@@ -725,11 +733,15 @@ struct CADChatPane: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if chat.history.sketch != nil {
+            if let handle = chat.pinnedSketch {
                 HStack {
-                    Label("Sketch attached to follow-ups", systemImage: "pencil.and.outline")
+                    Button("Pinned markup", systemImage:"pin.fill") {
+                        attachment = chat.history.messages.last { $0.topicID == chat.topic && $0.sketch == handle }
+                    }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
                     Spacer()
-                    Button("Detach") { chat.detachSketch() }.disabled(queueing)
+                    Button("Unpin") { chat.changeSketchPin(nil) }
+                        .disabled(!chat.history.queue.isEmpty)
+                        .accessibilityIdentifier("unpin-markup")
                 }.font(.caption).controlSize(.small)
             }
             if reviewingHistory {

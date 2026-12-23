@@ -58,7 +58,7 @@ Without **--send**, this captures the empty and filled composer without spending
 
 Start **user_record** with a fresh folder. Use **user_view** to locate the part and the right-side controls. **user_drag** takes 2–180 coordinate pairs in points from the top left of the current window or sheet. Use a path over the 3D view to orbit the part. The pointer and events stay inside the test host.
 
-Choose **Drawing → Mark up view**. Click the pen color, then use **user_drag** with a path around a feature. Verify the capture shows one model and a visible stroke. Click **Optional note for chat** and call **user_sketch_note** with the desired change. Check the note and click **Generate with chat** once. This click consumes a model turn. Verify the attached sketch and inspect the revised geometry. Stop recording with an empty folder name.
+Choose **Drawing → Mark up view**. Click the pen color, then use **user_drag** with a path around a feature. Verify the capture shows one model and a visible stroke. Click **Optional note for chat** and call **user_sketch_note** with the desired change. Check the note and click **Generate with chat** once. This click consumes a model turn. Verify that **markupMessages** increments and **markupPinned** stays false. Send a short follow-up with **user_type** and **user_return** and verify the revised geometry and absence of a fresh sketch in the new turn's context. In a separate test, turn on **Pin** and verify **pinNextMarkup** before sending. Check **markupPinned** after send, on return to this chat, and after **Unpin**. A pin only applies to this topic and revision. Stop recording with an empty folder name.
 
 ## Check conversations and selections
 
