@@ -830,7 +830,7 @@ struct CADChatPane: View {
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
                     .disabled(!canSend)
-                    .help("Send shares relevant chat, references and CAD context with OpenAI.")
+                    .help("Send shares relevant chat, references and CAD context with " + provider.title + ".")
             }.controlSize(.small)
         }.padding(12)
     }
