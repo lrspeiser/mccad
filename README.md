@@ -4,9 +4,9 @@
 
 **Describe a design, change it on the model, and get a file you can make.** Outpace is a Mac app for working on mechanical parts and assemblies in conversation. The chat and the 3D view share a project, so you can point to a feature, ask for a change and inspect the next version.
 
-**[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.35/Outpace.zip)** · Apple silicon · macOS 14 or later · [Release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.35)
+**[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.92/Outpace.zip)** · **0.19.92** · Apple silicon · macOS 14 or later
 
-The public download is 0.19.35. The source on `main` includes 0.19.92 with the new Projects menu, optional markup pins and client-specific setup instructions. The [Terminal commands](docs/connect-agent.md#terminal-alternative) also work with an existing app that supports `--mcp`.
+[Release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.92) · [SHA-256](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.92/Outpace.zip.sha256) · Apple notarized · 159 MiB
 
 [Connect your agent](docs/connect-agent.md) · [Try a sample design](examples/sensor-fixture.mccad) · [Browse the examples](EXAMPLES.md) · [Build from source](#run-the-engine-from-source)
 
@@ -15,7 +15,7 @@ The public download is 0.19.35. The source on `main` includes 0.19.92 with the n
 ## Start with a part
 
 1. Unzip **Outpace.zip**, drag **Outpace.app** into **Applications** and open it. The app downloads engineering libraries as needed, so the first solid may take longer.
-2. For built-in chat, sign in to [Codex](https://developers.openai.com/codex/cli/) with ChatGPT. Choose **+ New** (**Files → New** on older builds). Or open the sample design to explore the viewer without a model.
+2. For built-in chat, sign in to [Codex](https://developers.openai.com/codex/cli/) with ChatGPT. Choose **+ New**. Or open the sample design to explore the viewer without a model.
 3. Try this request.
 
 > My phone sits too low on a slanted charger. Make a rounded bar that lifts it 10 mm. Start with a width of 60 mm and a depth of 11 mm. Keep it flat on the bottom so I can print it.
@@ -34,12 +34,19 @@ A printed sample still needs fit, retention, temperature and charging checks. A 
 
 ## Use the agent you already have
 
-**Chat in Outpace** uses your local, signed-in Codex. **Chat from another client** uses that client’s own account. Outpace supplies the local CAD tools through MCP. Provider usage limits and charges apply.
+You bring your own account. Outpace supplies the local CAD tools through MCP. You can inspect a sample without signing in. Provider limits and charges apply when you use an agent.
 
 | Where you want to type | How to get started |
 | --- | --- |
 | Outpace | Sign in to Codex with ChatGPT, then start a design. |
 | Codex, Claude Code or Gemini in Google Antigravity | Choose **Projects → … → Connect agent…**, copy the setup instructions into that client and approve the connection. [Setup and test commands](docs/connect-agent.md) |
+| External client with API billing | [Set up your own key](docs/connect-agent.md#use-your-own-api-key) in the client, then connect it to Outpace. Keep secrets out of chat and MCP settings. |
+
+**Check the connection** in a new conversation in your external client.
+
+> Use Outpace’s viewer_context tool to tell me if the viewer is open. Leave my project unchanged.
+
+The agent can request access to read or change your designs. Review its tool requests. The app ships without provider credentials or personal projects. [How we tested installation and key handling](docs/installation-checks.md)
 
 ## Go further
 
