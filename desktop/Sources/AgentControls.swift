@@ -3,6 +3,7 @@ import WebKit
 
 struct AgentControls: View {
     @ObservedObject var chat: CADChatState
+    var provider: CADChatProvider = .codex
     @AppStorage("outpaceAgentPersonalContext") private var personal = false
     @AppStorage("outpaceQuickAnswers") private var quickAnswers = true
     @AppStorage("outpaceResearch") private var research = true
@@ -20,7 +21,7 @@ struct AgentControls: View {
                     .buttonStyle(.plain).accessibilityLabel("Conversation settings")
                     .popover(isPresented:$settings) { details }
             }
-            if agent {
+            if agent && provider == .codex {
                 Toggle("Parallel design", isOn: Binding(get: { chat.history.permitsTeam },
                                                        set: { chat.setParallelDesign($0) }))
                     .accessibilityIdentifier("outpace-parallel-design")
@@ -30,7 +31,11 @@ struct AgentControls: View {
                      : "Astra will design this project on its own.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false, vertical:true)
             }
-            Text(agent ? (chat.history.agentLink == nil ? "Codex · New project thread" : "Codex · Continuing this project") :
+            if provider != .codex && agent {
+                Text("Follow-ups queue. Switch to ChatGPT for live steering, parallel design, Luna or Codex memories and connections.")
+                    .fixedSize(horizontal:false,vertical:true).font(.caption)
+            }
+            Text(agent ? (chat.history.sessionLink(provider) == nil ? "New project thread" : "Continuing this project") :
                  "Step by step · Outpace tools only")
                 .font(.caption).foregroundStyle(agent ? OutpacePalette.teal : Color.secondary)
         }
@@ -39,20 +44,22 @@ struct AgentControls: View {
     private var details:some View {
         VStack(alignment:.leading,spacing:10) {
             Text("How chat works").font(.headline)
-            Text("Agent continues a Codex thread for this design. It can research, calculate, draw interactive views and stage CAD through Outpace. You choose what to apply.")
-            Text("Codex keeps its own history. Starting a new thread keeps your Outpace messages and design. Manage saved threads in Codex.")
+            Text("Agent continues a provider thread for this design when the account is identifiable. It can research, calculate, draw interactive views and stage CAD through Outpace. You choose what to apply.")
+            Text("Each provider can keep its own history. A new thread keeps your Outpace messages and design.")
             Text("Guided uses a fresh session for each request and walks through the design steps. You can switch back to Agent later.")
             Toggle("Research new designs on the web", isOn: $research)
                 .disabled(chat.running || !chat.history.queue.isEmpty)
-            Text("Agent searches public sources and loads reference images from their sites. Reply to change direction while it works.").foregroundStyle(.secondary)
+            Text("Search availability depends on the provider. Reference images load from the source site.").foregroundStyle(.secondary)
+            if provider == .codex {
             Toggle("Get quick answers with Luna", isOn: $quickAnswers)
                 .disabled(chat.running || !chat.history.queue.isEmpty)
             Text("In Astra Agent chats, design questions can use an extra Codex request for an early suggestion. Luna sees a short text summary and has no tools.").foregroundStyle(.secondary)
             Toggle("Use my Codex memories and connections",isOn:$personal)
                 .disabled(chat.running || !chat.history.queue.isEmpty)
             Text("Applies on this Mac, subject to Codex settings. Connections may share information with other services. Changing this setting starts a new thread.").foregroundStyle(.secondary)
-            if chat.history.agentLink != nil {
-                Button("Start new Codex thread") { _ = chat.setMode(.agent,reset:true);settings=false }
+            }
+            if chat.history.sessionLink(provider) != nil {
+                Button("Start new thread") { _ = chat.setMode(.agent,reset:true,provider:provider);settings=false }
                     .disabled(chat.running || !chat.history.queue.isEmpty)
             }
         }.font(.callout).fixedSize(horizontal:false,vertical:true).padding().frame(width:315)

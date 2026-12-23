@@ -105,6 +105,9 @@ struct WorkspaceCommands: Commands {
                 catch { fail(error.localizedDescription) }
             }
             RunLoop.main.run()
+        case "--provider-setup":
+            guard command.count == 3 else { fail("Choose a setup step and a provider.") }
+            runPython(["-m", "mccad.provider_setup"] + command.dropFirst())
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
         case "--api":

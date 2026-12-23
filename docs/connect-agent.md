@@ -2,15 +2,32 @@
 
 ## Start inside Outpace
 
-1. Drag **Outpace.app** to **Applications**, then open it. Choose ChatGPT, Claude or Gemini. If you already have projects, open **Projects → … → Connect agent…**.
-2. Install the indicated client on this Mac and sign in there. Choose **Check connection and start** in Outpace. For Codex this checks your ChatGPT login. For Claude Code and Antigravity it sends a short readiness request using your account. The check includes no project content.
-3. Type your design request in Outpace. Chat, markup, CAD and manufacturing tools stay available for all three providers. To change providers, click the provider on the start screen or use chat settings.
+### Guided setup in 0.19.95
 
-If the check fails, open the official client and verify that the account is signed in and has usage available. If the executable lives in a custom directory, choose **Locate** and select the installed `codex`, `claude` or `agy` file. Outpace remembers this selection on this Mac.
+On an Apple silicon Mac, start with your own provider account. You can finish the standard setup without Terminal or an API key. The 0.19.93 download requires a client installed and signed in separately. Use the provider links below for that version.
+
+1. Move **Outpace.app** to **Applications** and open it. **ChatGPT** is selected on first launch. If you already have projects, choose **Projects → … → Connect agent…**.
+2. Choose your provider. If the client is missing, click **Install**. Outpace downloads the pinned release from its publisher, checks the digest and Apple signing identity, and saves the client under your user account. This does not change your shell settings.
+3. Click **Sign in** and finish in the browser. If you’re already signed in, check which account your client uses before continuing.
+4. Choose **Check connection and start**. Then try asking “I’d like a lamp mounting plate with a hole in the middle. Can I see a preview?”
+
+| Choice | Sign in with | What the check does |
+| --- | --- | --- |
+| ChatGPT via Codex | ChatGPT workspace with Codex access | Checks local ChatGPT login without sending a model message |
+| Claude via Claude Code | Claude account with Claude Code access | Sends a short readiness message without any design data |
+| Gemini via Antigravity CLI | Google account with access to Antigravity | Sends the same readiness message without any design data |
+
+Provider limits and billing apply. API billing is optional and uses [separate provider settings](#use-your-own-api-key). If verification fails, check account access and quota. Click **Refresh** after changing accounts. Use **Locate** for a custom executable.
+
+### What changes with the provider
+
+All three support chat and markup inside Outpace, project history, interactive illustrations, CAD previews, checks and Make tools. Online research depends on the provider and account. You decide which CAD changes to apply. Outpace can resume the provider’s own thread when it can match the account and project. **Start new thread** keeps the Outpace project and its messages.
+
+With Claude and Gemini, new messages wait for the current task. For live steering, Luna quick answers, parallel design, or opt-in Codex memories and connections, use **Chat settings → Connect or change account…** and choose **ChatGPT**. Enable the controls you want under Agent. Changing providers shares the relevant project context with your next provider. Private provider conversations stay separate.
 
 ## Continue in your other app
 
-Outpace also runs a local [MCP server](mcp-hooks.md). You only need to register it if you want to initiate work from another app.
+Outpace also runs a local [MCP server](mcp-hooks.md). Completing an external connection checks that app separately. Finish the in-app connection check to open the workspace. You only need to register it if you want to initiate work from another app.
 
 1. Open **Projects → … → Connect agent…**. Select a provider and expand **Also work from**.
 2. Choose **Copy setup instructions**, paste into the chosen client on the same Mac and review the proposed user-level registration. Reuse an existing `outpace` or `mccad` entry if it already points at this installation.
@@ -65,7 +82,7 @@ unset outpace_key
 codex login status
 ```
 
-Type the key only at the hidden local prompt. Codex manages the credential. Then run the [Codex connection command](#codex) once and use the [test prompt](#let-your-agent-handle-setup) in a new **Codex** conversation. If already connected, only the sign-in and test are needed. To return to subscription use, sign back in with ChatGPT in Codex.
+Type the key only at the hidden local prompt. Codex manages the credential. Then run the [Codex connection command](#codex) once and use the [test prompt](#continue-in-your-other-app) in a new **Codex** conversation. If already connected, only the sign-in and test are needed. To return to subscription use, sign back in with ChatGPT in Codex.
 
 Claude Code and Antigravity users should manage authentication in those clients. A provider key is specific to that provider. Never add a secret to the Outpace command, the MCP JSON, a GitHub issue or a chat message.
 

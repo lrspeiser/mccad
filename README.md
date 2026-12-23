@@ -25,10 +25,10 @@ https://github.com/user-attachments/assets/588379bc-28c9-4f49-97e0-d5fdf22ed967
 ## Start with a part
 
 1. Unzip **Outpace.zip**, drag **Outpace.app** into **Applications** and open it. The app downloads engineering libraries as needed, so the first solid may take longer.
-2. Choose **ChatGPT**, **Claude** or **Gemini**. Sign in to the indicated client on your Mac, then click **Check connection and start**. The video begins after this step.
+2. Choose **ChatGPT**, **Claude** or **Gemini** and sign in, then click **Check connection and start**. The video begins after this step. The 0.19.93 download uses a separately installed client. [Newer builds guide you through installation and browser sign-in](docs/connect-agent.md#start-inside-outpace).
 3. Try this request.
 
-> My phone sits too low on a slanted charger. Make a rounded bar that lifts it 10 mm. Start with a width of 60 mm and a depth of 11 mm. Keep it flat on the bottom so I can print it.
+> My phone sits too low on the slanted charger in my Model Y. Can you make a little lift I can print at home? Leave room for me to scoop the phone out.
 
 <br clear="right">
 

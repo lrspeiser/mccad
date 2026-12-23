@@ -248,6 +248,10 @@ struct CADChatHistory: Codable {
     var parallelDesign: Bool?
     var permitsTeam: Bool { parallelDesign ?? false }
     var agentLink: String?
+    var providerLinks: [String:String]?
+    func sessionLink(_ provider: CADChatProvider) -> String? {
+        provider == .codex ? agentLink : providerLinks?[provider.rawValue]
+    }
     var mode: ConversationMode { conversationMode ?? .agent }
 
     var goalBrief: GoalBrief?
@@ -852,11 +856,14 @@ final class CADChatState: ObservableObject {
     }
 
     @discardableResult
-    func setMode(_ mode:ConversationMode, reset:Bool = false) -> Bool {
+    func setMode(_ mode:ConversationMode, reset:Bool = false, provider:CADChatProvider = .codex) -> Bool {
         guard !running, history.queue.isEmpty, placement == nil else {return false}
         let before=history
         history.conversationMode=mode
-        if reset { history.agentLink=nil }
+        if reset {
+            if provider == .codex { history.agentLink=nil }
+            else { history.providerLinks?[provider.rawValue] = nil }
+        }
         if !persist() {history=before;return false}
         return true
     }
@@ -1007,7 +1014,7 @@ final class CADChatState: ObservableObject {
             enqueue(provider: provider, model: model)
             return
         }
-        if (provider != .codex || history.mode == .guided), IntakeTask.isDone(draft), placement==nil, viewing==nil {
+        if (provider == .chatgpt || history.mode == .guided), IntakeTask.isDone(draft), placement==nil, viewing==nil {
             let doc=WorkflowState.currentDocument(history.key) ?? WorkflowDocument()
             if doc.review == nil && history.canAdvance(doc) {
                 advance(.concepts,provider:provider,model:model,version:doc.version,command:draft)
@@ -1098,7 +1105,7 @@ final class CADChatState: ObservableObject {
         if let goals=history.goalBrief, placement==nil {context["design_goals"]=goals.packet}
         // Dedicated review actions retain their scoped tools. Free chat is never
         // redirected into a questionnaire just because a brief was saved.
-        let agent = provider == .codex && placement == nil && history.mode == .agent &&
+        let agent = provider != .chatgpt && placement == nil && history.mode == .agent &&
             goalTask != .discover && advance == nil
         let needsDecision = !agent && placement == nil && history.goalBrief != nil && history.revision == nil &&
             history.options.isEmpty && history.flowStudies?.isEmpty != false && history.operatingReview?.decision == nil
@@ -1141,18 +1148,19 @@ final class CADChatState: ObservableObject {
         if agent {
             packet["agent_mode"]=true
             packet["research"] = UserDefaults.standard.object(forKey:"outpaceResearch") as? Bool != false
-            packet["live_input"] = goalTask == nil && !answering && newSketch == nil
-            packet["parallel_design"] = history.permitsTeam
-            if newSketch == nil, !answering, goalTask == nil, !discover,
+            packet["live_input"] = provider == .codex && goalTask == nil && !answering && newSketch == nil
+            packet["parallel_design"] = provider == .codex && history.permitsTeam
+            if provider == .codex, newSketch == nil, !answering, goalTask == nil, !discover,
                model.isEmpty || model == "gpt-6.3-astra",
                UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {
                 let visible = history.options.first { $0.id == viewing }
                 let subject = [history.displayName, visible?.design_title, visible?.label].compactMap { $0 }
                 packet["quick_subject"] = String(subject.joined(separator: " · ").unicodeScalars.prefix(340))
             }
-            packet["continued_turn"]=history.agentLink != nil && history.agentLink == history.turn
-            packet["agent_link"]=history.agentLink
-            packet["personal_context"]=UserDefaults.standard.bool(forKey:"outpaceAgentPersonalContext")
+            let link=history.sessionLink(provider)
+            packet["continued_turn"]=link != nil && link == history.turn
+            packet["agent_link"]=link
+            packet["personal_context"]=provider == .codex && UserDefaults.standard.bool(forKey:"outpaceAgentPersonalContext")
         }
         if let link = history.designLink {
             let focus = link.focus.map { " Focus on occurrence " + $0 + "." } ?? ""
@@ -1599,7 +1607,13 @@ final class CADChatState: ObservableObject {
             persist()
         case "agent_session":
             if let token=message["link"] as? String, token == history.turn {
-                history.agentLink=token
+                if let name=message["provider"] as? String, ["claude","gemini"].contains(name) {
+                    var links=history.providerLinks ?? [:]
+                    links[name]=token
+                    history.providerLinks=links
+                } else {
+                    history.agentLink=token
+                }
                 persist()
             }
         case "equipment_proposal":

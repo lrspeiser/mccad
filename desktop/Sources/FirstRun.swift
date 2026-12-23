@@ -14,6 +14,34 @@ enum ChatDestination: String, CaseIterable {
         case .gemini: "sparkles"
         }
     }
+    var signInTitle: String {
+        switch self {
+        case .codex: return "Sign in with ChatGPT"
+        case .claude: return "Sign in with Claude"
+        case .gemini: return "Sign in with Google"
+        }
+    }
+    var accountHint: String {
+        switch self {
+        case .codex: return "Choose a ChatGPT workspace with Codex access in your browser."
+        case .claude: return "Choose your Claude plan with Claude Code access in the browser."
+        case .gemini: return "Choose your Google account and an eligible Antigravity plan."
+        }
+    }
+    var billingHint: String {
+        switch self {
+        case .codex: return "Outpace chat requires ChatGPT sign-in. For API billing, use an external client with the Outpace connection below."
+        case .claude: return "For metered billing, sign in to Claude Console through Claude Code, then return and refresh. Usage is billed to that account."
+        case .gemini: return "For metered billing, configure Antigravity with a Google Cloud project. A Gemini API key alone does not sign you in. For key-only use, follow Google’s CLI instructions and connect externally below."
+        }
+    }
+    var billingURL: URL {
+        switch self {
+        case .codex: return URL(string:"https://developers.openai.com/codex/auth/")!
+        case .claude: return URL(string:"https://code.claude.com/docs/en/authentication")!
+        case .gemini: return URL(string:"https://antigravity.google/docs/install/?tab=cli")!
+        }
+    }
     static var providerKey: String {
         // Keep isolated workspaces from changing the main app’s chat setting.
         if ProcessInfo.processInfo.environment["MCCAD_OUT"] != nil {
@@ -56,6 +84,74 @@ enum ChatDestination: String, CaseIterable {
     @Published private(set) var checking = false
     @Published private(set) var error: String?
     @Published var copied = ""
+    @Published private(set) var state = "detecting"
+    @Published private(set) var job: String?
+    @Published private(set) var linked = false
+    private var process: Process?
+    private var generation = UUID()
+    var busy: Bool { checking || job != nil }
+    var installed: Bool { ["ready", "signedOut", "api", "unknown"].contains(state) }
+    var canCheck: Bool { state == "ready" || state == "unknown" }
+    var ready: Bool { state == "ready" }
+
+    func stopJob() {
+        generation = UUID()
+        if process?.isRunning == true { process?.terminate() }
+        process = nil
+        job = nil
+    }
+
+    func run(_ action: String) {
+        guard !busy, let binary = Bundle.main.executableURL else { return }
+        let token = UUID()
+        generation = token
+        job = action
+        error = nil
+        copied = ""
+        let child = Process()
+        child.executableURL = binary
+        child.arguments = ["--provider-setup",action,destination.rawValue]
+        child.environment = ChatDestination.clientEnvironment()
+        child.standardInput = FileHandle.nullDevice
+        child.standardError = FileHandle.nullDevice
+        let pipe = Pipe()
+        // Provider login opens its own browser and may print a one-time link.
+        // Do not capture, persist or forward any of that output.
+        if action == "login" { child.standardOutput = FileHandle.nullDevice }
+        else { child.standardOutput = pipe }
+        process = child
+        child.terminationHandler = { [weak self] child in
+            let ok = child.terminationStatus == 0
+            var next = "failed"
+            if action != "login", ok, let bytes = try? pipe.fileHandleForReading.readToEnd(),
+               let obj = try? JSONSerialization.jsonObject(with:bytes) as? JSONObject {
+                next = obj["state"] as? String ?? "failed"
+            }
+            let result = next
+            Task { @MainActor in
+                guard let self, self.generation == token else { return }
+                self.process = nil
+                self.job = nil
+                if action == "login" {
+                    if ok { self.run("status") }
+                    else { self.error = "Sign-in did not finish. Try again or sign in with the provider and refresh." }
+                } else {
+                    self.state = result
+                    if result == "failed" {
+                        self.error = "Couldn’t verify the client. Retry, or get the official app and select its executable."
+                    }
+                }
+            }
+        }
+        do { try child.run() }
+        catch {
+            process = nil
+            job = nil
+            state = "failed"
+            self.error = "Couldn’t start setup. Please retry."
+        }
+    }
+
     private var expiry = Date.distantPast
     private var directory: URL { ChatDestination.record.deletingLastPathComponent() }
     private var request: URL { directory.appendingPathComponent("connection-request.json") }
@@ -64,17 +160,21 @@ enum ChatDestination: String, CaseIterable {
     func select(_ value: ChatDestination) {
         cancel()
         destination = value
+        linked = false
+        state = "detecting"
         copied = ""
         error = nil
         prepare()
+        run("status")
     }
 
     func cancel() {
+        stopJob()
+        checking = false
         guard !code.isEmpty else { return }
         if json(request)["code"] as? String == code { try? FileManager.default.removeItem(at: request) }
         try? FileManager.default.removeItem(at: receipt(code))
         code = ""
-        checking = false
     }
 
     private func prepare(local: Bool = false) {
@@ -105,12 +205,11 @@ enum ChatDestination: String, CaseIterable {
             return
         }
         UserDefaults.standard.set(url.path,forKey:destination.binaryKey)
-        copied = "Selected " + destination.program + ". Check the connection again."
-        error = nil
+        run("status")
     }
 
     func checkNative() async {
-        guard !checking else { return }
+        guard !busy, canCheck else { return }
         prepare(local:true)
         guard !code.isEmpty else { return }
         let id = code
@@ -123,7 +222,7 @@ enum ChatDestination: String, CaseIterable {
             let message = error.localizedDescription.replacingOccurrences(
                 of: "Error executing tool outpace_connect: ", with: ""
             )
-            self.error = message.hasPrefix("Sign into")
+            self.error = destination == .codex && message.hasPrefix("Sign into")
                 ? "You’re signed out. Sign in with ChatGPT in Codex, then check again."
                 : message
         }
@@ -132,8 +231,7 @@ enum ChatDestination: String, CaseIterable {
     func finishIfVerified() -> ChatDestination? {
         guard !code.isEmpty else { return nil }
         guard expiry > Date() else {
-            cancel()
-            error = "This check expired. Start a fresh connection check."
+            if !busy { prepare() }
             return nil
         }
         let path = receipt(code)
@@ -141,6 +239,12 @@ enum ChatDestination: String, CaseIterable {
         let data = json(path)
         guard data["code"] as? String == code, data["client"] as? String == destination.rawValue,
               json(request)["code"] as? String == code else { return nil }
+        if json(request)["local"] as? Bool != true {
+            linked = true
+            prepare()
+            run("status")
+            return nil
+        }
         do {
             try JSONEncoder().encode(["client":destination.rawValue]).write(to: ChatDestination.record, options: .atomic)
             UserDefaults.standard.set(destination.rawValue,forKey: ChatDestination.providerKey)
@@ -171,63 +275,78 @@ struct FirstRunScreen: View {
     let connected: (ChatDestination) -> Void
     var dismiss: (() -> Void)? = nil
     var initial: ChatDestination? = nil
-    @StateObject private var setup = FirstRunConnection()
+    @StateObject var setup = FirstRunConnection()
     @State private var advanced = false
     private let accent = OutpacePalette.teal
 
+    @State private var billing = false
+
     var body: some View {
-        VStack(spacing:18) {
-            HStack(spacing:10) {
-                Image(nsImage:NSApplication.shared.applicationIconImage)
-                    .resizable().scaledToFit().frame(width:46,height:46)
-                Text("Outpace").font(.system(size:25,weight:.semibold))
-            }
-            VStack(spacing:9) {
-                Text("Which AI should power Outpace?").font(.system(size:33,weight:.semibold))
-                Text("Chat here, or connect your other app to work on the same designs.")
-                    .font(.system(size:15)).foregroundStyle(.secondary)
-            }
-            HStack(spacing:10) {
-                ForEach(ChatDestination.allCases, id:\.self) { choice in
-                    choiceButton(choice)
-                }
-            }
-            VStack(alignment:.leading,spacing:12) {
-                local(setup.destination)
-                if !setup.checking {
-                    DisclosureGroup("Also work from " + setup.destination.detail, isExpanded:$advanced) {
-                        external(setup.destination.client)
+        ScrollView {
+            VStack(alignment:.leading,spacing:15) {
+                HStack {
+                    Image(nsImage:NSApplication.shared.applicationIconImage)
+                        .resizable().scaledToFit().frame(width:40,height:40)
+                    VStack(alignment:.leading,spacing:2) {
+                        Text("Connect your AI to Outpace").font(.system(size:25,weight:.semibold))
+                        Text("Use your own account. No API key or Terminal needed.").foregroundStyle(.secondary)
                     }
+                    Spacer()
+                    if let dismiss { Button("Done",action:dismiss).keyboardShortcut(.cancelAction) }
                 }
-                if let message = setup.error {
-                    Text(message).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
-                    if setup.code.isEmpty {
-                        Button("Start a new check") { setup.select(setup.destination) }
+                HStack(spacing:10) {
+                    ForEach(ChatDestination.allCases, id:\.self) { choice in choiceButton(choice) }
+                }
+                features
+                VStack(alignment:.leading,spacing:12) {
+                    steps
+                    if let message = setup.error {
+                        Text(message).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
+                        if setup.code.isEmpty { Button("Start a new check") { setup.select(setup.destination) } }
                     }
+                    if setup.linked { Text("External app connected. Verify chat here to continue.").foregroundStyle(accent) }
+                }.padding(18).frame(maxWidth:.infinity,alignment:.leading)
+                    .background(.white.opacity(0.05),in:RoundedRectangle(cornerRadius:16))
+                DisclosureGroup("API billing and other sign-in options",isExpanded:$billing) {
+                    VStack(alignment:.leading,spacing:6) {
+                        Text(setup.destination.billingHint + " Keep keys in your provider’s app.")
+                        Link("Account instructions ↗",destination:setup.destination.billingURL)
+                    }.padding(.vertical,6).frame(maxWidth:.infinity,alignment:.leading)
                 }
-            }.padding(20).frame(maxWidth:.infinity,alignment:.leading)
-                .background(.white.opacity(0.05),in:RoundedRectangle(cornerRadius:16))
-            HStack {
-                Text("Your agent can read and edit designs. Provider limits and charges apply.")
+                DisclosureGroup("Also work from " + setup.destination.detail,isExpanded:$advanced) {
+                    external(setup.destination.client)
+                    if !setup.copied.isEmpty { Text(setup.copied).foregroundStyle(accent) }
+                }.disabled(setup.busy)
+                Text("Provider limits and charges apply. You review CAD before applying changes.")
                     .font(.callout).foregroundStyle(.secondary)
-                Spacer()
-                if let dismiss { Button("Done",action:dismiss).keyboardShortcut(.cancelAction) }
-            }
-        }.frame(width:700).padding(22)
-            .frame(maxWidth:.infinity,maxHeight:.infinity)
-            .background(RadialGradient(colors:[accent.opacity(0.065),.clear],center:.top,startRadius:0,endRadius:570))
-            .background(OutpacePalette.surface)
-            .onAppear { setup.select(initial ?? .codex) }
-            .onDisappear { setup.cancel() }
-            .onReceive(Timer.publish(every:0.55,on:.main,in:.common).autoconnect()) { _ in
-                if let client = setup.finishIfVerified() { connected(client) }
-            }
+            }.frame(width:710).padding(.vertical,24).frame(maxWidth:.infinity)
+        }
+        .background(RadialGradient(colors:[accent.opacity(0.065),.clear],center:.top,startRadius:0,endRadius:570))
+        .background(OutpacePalette.surface)
+        .onAppear { setup.select(initial ?? .codex) }
+        .onDisappear { setup.cancel() }
+        .onReceive(Timer.publish(every:0.55,on:.main,in:.common).autoconnect()) { _ in
+            if let client = setup.finishIfVerified() { connected(client) }
+        }
+    }
+
+    private var features: some View {
+        let codex = setup.destination == .codex
+        return VStack(alignment:.leading,spacing:4) {
+            Text(codex ? "Recommended · Full Agent controls" : "Chat, project history, research, CAD, motion and Make")
+                .font(.headline).foregroundStyle(accent)
+            Text(codex
+                 ? "Chat, research, CAD, motion and Make. Steer a running task, get quick answers with Luna or let Astra split complex work."
+                 : "Follow-ups wait for the current task. Switch to ChatGPT in chat settings for live steering, Luna quick answers, parallel design or Codex memories and connections. Your project stays here.")
+                .fixedSize(horizontal:false,vertical:true).foregroundStyle(.secondary)
+        }
     }
 
     private func choiceButton(_ choice:ChatDestination) -> some View {
         let selected = choice == setup.destination
         return Button {
             advanced = false
+            billing = false
             if !selected { setup.select(choice) }
         } label: {
             VStack(alignment:.leading, spacing:6) {
@@ -243,36 +362,73 @@ struct FirstRunScreen: View {
                 .background(selected ? accent.opacity(0.1) : Color.white.opacity(0.03),in:RoundedRectangle(cornerRadius:13))
                 .overlay(RoundedRectangle(cornerRadius:13).stroke(selected ? accent : Color.white.opacity(0.13)))
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).disabled(setup.checking).accessibilityIdentifier("setup-" + choice.rawValue)
+        }.buttonStyle(.plain).disabled(setup.busy).accessibilityIdentifier("setup-" + choice.rawValue)
             .accessibilityValue(selected ? "Selected" : "")
     }
 
-    @ViewBuilder private func local(_ choice: ChatDestination) -> some View {
-        Text("Chat in Outpace with " + choice.title).font(.title3.bold())
-        Text(choice == .codex
-            ? "Sign in with ChatGPT in Codex on this Mac. We’ll check the sign-in without sending a message."
-            : "Sign in to " + choice.detail + " on this Mac. We’ll send a short connection test using its account. No design is shared.")
-            .fixedSize(horizontal:false,vertical:true)
-        HStack(spacing:14) {
-            Button(setup.checking ? "Checking…" : "Check connection and start") {
-                advanced = false
-                Task { await setup.checkNative() }
-            }.buttonStyle(.borderedProminent).controlSize(.large).tint(accent)
-                .disabled(setup.checking).accessibilityIdentifier("check-provider")
-            if setup.checking { ProgressView().controlSize(.small) }
-            Link("Get " + choice.detail + " ↗",destination:choice.client.instructionsURL)
-            if setup.error != nil {
-                Button("Locate " + choice.program + "…") { setup.locate() }
+    private func row<Actions: View>(_ number: Int, done: Bool, _ title: String, _ text: String,
+                                            @ViewBuilder actions: () -> Actions) -> some View {
+        HStack(spacing:12) {
+            Image(systemName:done ? "checkmark.circle.fill" : String(number)+".circle")
+                .font(.title2).foregroundStyle(done ? accent : .secondary)
+            VStack(alignment:.leading,spacing:4) {
+                Text(title).font(.headline)
+                Text(text).foregroundStyle(.secondary).font(.callout).fixedSize(horizontal:false,vertical:true)
             }
-            if setup.error != nil && choice == .codex {
-                Button("Copy login command") { copy("codex login","Login command copied") }
+            Spacer(minLength:6)
+            actions()
+        }
+    }
+
+    private var steps: some View {
+        let choice = setup.destination
+        let login = setup.job == "login"
+        let verify = choice == .codex
+            ? "Check your ChatGPT sign-in. No message is sent."
+            : "Send one short test using your account. No design is shared."
+        return VStack(alignment:.leading,spacing:13) {
+            row(1,done:setup.installed,choice.detail,
+                setup.installed ? "Installed on this Mac." : setup.job == "install" ? "Downloading and verifying the official client…" :
+                    setup.job == "status" ? "Looking for the client on this Mac…" : "Outpace will download and verify the official client.") {
+                if setup.job == "install" || setup.job == "status" { ProgressView().controlSize(.small) }
+                else if !setup.installed {
+                    Button("Install " + choice.detail) { setup.run("install") }
+                        .buttonStyle(.borderedProminent).accessibilityIdentifier("install-provider")
+                } else {
+                    Button("Refresh") { setup.run("status") }.disabled(setup.busy)
+                        .accessibilityIdentifier("refresh-provider")
+                }
+            }
+            Divider()
+            row(2,done:setup.ready,setup.ready ? "Signed in" : choice.signInTitle,
+                setup.ready ? "Using the account in " + choice.detail + "." :
+                    login ? "Finish sign-in in your browser, then return here." :
+                    setup.state == "api" ? "Codex is using API billing. Switching changes the account used by Codex on this Mac." :
+                    setup.state == "unknown" ? "Couldn’t read the account. Try the connection check." : choice.accountHint) {
+                if !setup.ready && !login {
+                    Button(choice.signInTitle) { setup.run("login") }
+                        .buttonStyle(.borderedProminent).disabled(!setup.installed || setup.busy)
+                        .accessibilityIdentifier("signin-provider")
+                }
+            }
+            Divider()
+            row(3,done:false,"Verify Outpace chat",verify) {
+                if setup.checking { ProgressView().controlSize(.small) }
+                Button(setup.checking ? "Checking…" : "Check connection and start") {
+                    advanced = false
+                    Task { await setup.checkNative() }
+                }.buttonStyle(.borderedProminent).controlSize(.large).tint(accent)
+                    .disabled(!setup.canCheck || setup.busy).accessibilityIdentifier("check-provider")
+            }
+            if login || setup.job == "install" {
+                Button("Cancel") { setup.stopJob(); setup.run("status") }
+            } else if !setup.busy && (!setup.installed || setup.error != nil || setup.state == "unknown") {
+                HStack {
+                    Button("Locate " + choice.program + "…") { setup.locate() }
+                    Link("Get " + choice.detail + " from the provider ↗",destination:choice.client.instructionsURL)
+                }
             }
         }
-        if choice != .codex {
-            Text("If you use API billing, configure it in " + choice.detail + ". Keep keys out of chat.")
-                .font(.callout).foregroundStyle(.secondary)
-        }
-        if !setup.copied.isEmpty { Text(setup.copied).foregroundStyle(accent).font(.callout) }
     }
 
     private func external(_ client: AgentConnection) -> some View {

@@ -173,6 +173,7 @@ def message(request, workflow, resuming):
     data = {"current": context, "brief": request.brief}
     if context.get("discussion_topic"):
         from .project_discussions import discussion_index
+
         data["project_chats"] = discussion_index(request.context)
     if workflow:
         data["project"] = workflow[0]
@@ -260,26 +261,30 @@ def item_event(method, item, emit):
                     except ValueError:
                         continue
         if isinstance(value, dict):
-            if tool == "design_team_preview":
-                report_tool(
-                    "iteration_preview" if value.get("phase") else "change_preview", value, emit
-                )
-            elif tool == "propose_equipment":
-                emit("equipment_proposal", machines=value["machines"])
-            elif tool == "save_material_review":
-                emit("material_review", run=value["run"], count=value["count"])
-            elif tool == "plan_manufacturing":
-                emit("make_plan", plan=value)
-            elif tool == "manufacturing_export":
-                emit("manufacturing_files", receipt=value)
-            elif tool == "share_design_finding":
-                emit("research_finding", card=value, key=item["id"])
-                emit("result_published", **key)
-            elif tool == "show_interactive_view":
-                emit("agent_visual", title=value["title"], html=value["html"])
-            else:
-                report_tool(tool, value, emit)
+            publish_result(tool, value, item["id"], emit)
     emit("status", text="Codex · Reviewing results")
+
+
+def publish_result(tool, value, call_id, emit):
+    """Map a successful Outpace result to the same chat cards for every client."""
+    key = {"tool": tool, "call_id": call_id}
+    if tool == "design_team_preview":
+        report_tool("iteration_preview" if value.get("phase") else "change_preview", value, emit)
+    elif tool == "propose_equipment":
+        emit("equipment_proposal", machines=value["machines"])
+    elif tool == "save_material_review":
+        emit("material_review", run=value["run"], count=value["count"])
+    elif tool == "plan_manufacturing":
+        emit("make_plan", plan=value)
+    elif tool == "manufacturing_export":
+        emit("manufacturing_files", receipt=value)
+    elif tool == "share_design_finding":
+        emit("research_finding", card=value, key=call_id)
+        emit("result_published", **key)
+    elif tool == "show_interactive_view":
+        emit("agent_visual", title=value["title"], html=value["html"])
+    else:
+        report_tool(tool, value, emit)
 
 
 class Server:

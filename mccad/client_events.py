@@ -15,7 +15,8 @@ class ChatServer(FastMCP):
         turn = os.getenv("OUTPACE_CHAT_EVENTS")
         if not turn:
             return await super().call_tool(name, arguments)
-        from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS, report_tool
+        from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS
+        from .codex_session import AGENT_TOOLS, publish_result
 
         path = turn_path(turn) / "client-events"
         path.mkdir(exist_ok=True)
@@ -29,7 +30,9 @@ class ChatServer(FastMCP):
         record("tool_start", tool=name, call_id=call)
         record(
             "status",
-            text=(LABELS | DISCOVERY_LABELS | PLACEMENT_LABELS).get(name, "Checking the design"),
+            text=(LABELS | DISCOVERY_LABELS | PLACEMENT_LABELS | AGENT_TOOLS).get(
+                name, "Checking the design"
+            ),
         )
         try:
             result = await super().call_tool(name, arguments)
@@ -37,8 +40,21 @@ class ChatServer(FastMCP):
             record("tool_finish", tool=name, call_id=call, outcome="failed")
             raise
         record("tool_finish", tool=name, call_id=call, outcome="completed")
-        if isinstance(result, tuple) and len(result) == 2 and isinstance(result[1], dict):
-            report_tool(name, result[1], record)
+        # FastMCP returns untyped dicts (including research cards) as JSON
+        # text blocks and typed dicts as a content/structuredContent pair.
+        value = result[1] if isinstance(result, tuple) and len(result) == 2 else None
+        if (
+            value is None
+            and isinstance(result, list)
+            and len(result) == 1
+            and getattr(result[0], "type", None) == "text"
+        ):
+            try:
+                value = json.loads(result[0].text)
+            except ValueError:
+                pass
+        if isinstance(value, dict):
+            publish_result(name, value, call, record)
         return result
 
 

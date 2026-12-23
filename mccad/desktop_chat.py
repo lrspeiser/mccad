@@ -452,13 +452,13 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         isinstance(request, Prompt)
         and request.agent_mode
         and (
-            request.provider != "codex"
+            not local_cli
             or request.workflow_review
             or request.context.placement
             or request.context.goal_task in {"discover", "concepts", "draft"}
         )
     ):
-        raise ValueError("Use Agent mode with a Codex design chat.")
+        raise ValueError("Use Agent mode in a connected design chat.")
     discovery = request.context.goal_task == "discover"
     if discovery and (
         not agent or request.context.placement or request.workflow_review or request.answer_question

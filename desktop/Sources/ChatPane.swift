@@ -632,7 +632,7 @@ struct CADChatPane: View {
                 }.disabled(chat.running)
             }
             if !placementMode {
-                if provider == .codex { AgentControls(chat:chat) }
+                if provider != .chatgpt { AgentControls(chat:chat,provider:provider) }
                 Button(chat.history.proposedGoals == nil ? "Edit goals" : "Review proposed goals") {
                     settings = false; goalArea = .goals
                 }.disabled(reviewingHistory)
