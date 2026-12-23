@@ -708,7 +708,7 @@ struct ReviewWindow: View {
     private var chatStart:Bool {
         chat.topic == "design" && !workspace.allMessages && !workspace.details &&
         standaloneResult == nil && state.active == nil && !workspace.drawingMode && !chat.running &&
-        chat.history.showsFirstMessage(workflow.document)
+        chat.history.showsFirstMessage(workflow.document, activity:conversationActivity)
     }
 
     // Leave the conversation in the center until a requested panel or visual needs the canvas.
@@ -717,7 +717,7 @@ struct ReviewWindow: View {
         if chatStart {return true}
         if workspace.details { return false }
         if chatWorkspace, state.active == nil, !workspace.drawingMode, !discovering, !comparing,
-           !reviewingHistory, chat.history.showsFirstMessage(workflow.document) { return true }
+           !reviewingHistory, chat.history.showsFirstMessage(workflow.document, activity:conversationActivity) { return true }
         if chatWorkspace, (workspace.panel == .files || workspace.panel == nil), state.active == nil,
            !workspace.drawingMode, !discovering, !comparing, !reviewingHistory { return true }
         return (workspace.panel == .files || workspace.panel == nil) &&

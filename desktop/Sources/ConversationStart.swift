@@ -4,11 +4,12 @@ extension CADChatHistory {
     // Build 71 displayed a generated instruction under the user's name.
     static let previousGoalCommand="Use my saved goals to explore design directions. Identify the important constraints as you go. Ask only if a decision changes which designs make sense."
 
-    func showsFirstMessage(_ document:WorkflowDocument) -> Bool {
+    func showsFirstMessage(_ document:WorkflowDocument, activity: [WorkflowActivityRow]? = nil) -> Bool {
         revision == nil && messages.isEmpty && options.isEmpty && pinnedSketches == nil && queue.isEmpty &&
         questions?.isEmpty != false && operatingReview == nil && flowStudies?.isEmpty != false &&
         document.review == nil && document.decision == nil && document.evidence.isEmpty &&
-        document.notes.isEmpty && (brief ?? "").isEmpty
+        document.notes.isEmpty && (brief ?? "").isEmpty &&
+        !(activity ?? document.activity ?? []).contains { $0.topic == .design || $0.origin == "design" }
     }
 
     var openingRequest:String? {

@@ -164,6 +164,11 @@ import SceneKit
         var mock=CADChatHistory()
         precondition(mock.showsFirstMessage(WorkflowDocument()))
         precondition(!mock.showsFirstMessage(doc))
+        let incoming = WorkflowActivityRow(id:"other",text:"Design update",kind:"agent",section:nil,run:nil)
+        var shared = WorkflowDocument()
+        shared.activity = [incoming]
+        precondition(!mock.showsFirstMessage(shared))
+        precondition(!mock.showsFirstMessage(WorkflowDocument(), activity:[incoming]))
         mock.messages=[CADChatMessage(role:"user",text:source)]
         precondition(mock.openingRequest == source && !mock.showsFirstMessage(WorkflowDocument()))
         mock.messages=[]
