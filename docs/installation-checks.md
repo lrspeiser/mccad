@@ -4,6 +4,9 @@ Build 114 was tested on one Apple silicon Mac with separate workspaces. See the 
 
 | Check | Result |
 | --- | --- |
+| Public download | The signed-out download matched the local ZIP and checksum byte for byte. The extracted app passed signature, stapled ticket and Gatekeeper checks. |
+| Registration | Three disposable profiles registered the local app. Each returned 248 tools, a structured connection response and a viewer status. Expired or reused checks failed. |
+| Credentials | An empty Codex home started signed out. A disposable API key worked against the local test endpoint. No provider key, account file or personal project was found in the release archive. Some compiled dependencies retain build-machine paths. |
 | First launch | With an empty Codex home, a failed check kept setup open. Claude Code opened the in-app composer. Switching to Gemini kept chat and the viewer available. |
 | Project handoff | An external MCP request supplied the plate dimensions. Each in-app client received the same follow-up without numbers and used the scoped MCP tools to build one preview. |
 | CAD | Codex, Claude Code and Gemini produced identical STEP geometry after removing the export timestamp. The plate measured 80 × 45 × 8 mm with a centered 6 mm through-hole. |
