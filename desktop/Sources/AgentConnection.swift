@@ -13,14 +13,6 @@ enum AgentConnection: String, CaseIterable {
         }
     }
 
-    var signIn: String {
-        switch self {
-        case .codex: "Open Codex and sign in with ChatGPT. Outpace’s own chat already uses local Codex. Connect below to work from Codex too."
-        case .claude: "Open Claude Code and sign in with your Claude account. Use Claude Code for the conversation and Outpace to inspect the design."
-        case .gemini: "Sign in to Google Antigravity CLI (agy) with your Google account. Select a Gemini model there and inspect the design in Outpace."
-        }
-    }
-
     var instructionsURL: URL {
         switch self {
         case .codex: URL(string: "https://developers.openai.com/codex/cli/")!
@@ -53,6 +45,4 @@ enum AgentConnection: String, CaseIterable {
         \(command)
         """
     }
-
-
 }

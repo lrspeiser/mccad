@@ -91,7 +91,12 @@ enum ChatDestination: String, CaseIterable {
         } catch {
             guard id == code else { return }
             cancel()
-            self.error = error.localizedDescription
+            let message = error.localizedDescription.replacingOccurrences(
+                of: "Error executing tool outpace_connect: ", with: ""
+            )
+            self.error = message.hasPrefix("Sign into")
+                ? "You’re signed out. Sign in with ChatGPT in Codex, then check again."
+                : message
         }
     }
 
@@ -124,7 +129,7 @@ enum ChatDestination: String, CaseIterable {
 
     var setupPrompt: String {
         guard let client = destination.client else { return "" }
-        return client.registration + "\nIf the server is available, call" + testPrompt.dropFirst(4) +
+        return client.registration + "\nOnce the server is available, follow this step. " + testPrompt +
             " Otherwise ask me to start a new chat and paste the connection check there."
     }
 }
@@ -178,7 +183,6 @@ struct FirstRunScreen: View {
             .frame(maxWidth:.infinity,maxHeight:.infinity)
             .background(RadialGradient(colors:[accent.opacity(0.065),.clear],center:.top,startRadius:0,endRadius:570))
             .background(OutpacePalette.surface)
-            .accessibilityIdentifier("first-run")
             .onAppear { if let initial { setup.select(initial) } }
             .onDisappear { setup.cancel() }
             .onReceive(Timer.publish(every:0.55,on:.main,in:.common).autoconnect()) { _ in
