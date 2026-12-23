@@ -290,6 +290,25 @@ def _estimate(value):
     return detail
 
 
+def _goal_summary(item):
+    """Distinguish a measured contact from a general wall or path warning."""
+    access = item.get("access")
+    if not isinstance(access, dict) or access.get("status") not in ("blocked", "clear"):
+        return None
+    data = access.get("input")
+    summary = "Probe touched part" if access["status"] == "blocked" else "Probe path clear"
+    if isinstance(data, dict):
+        origin = data.get("start_mm")
+        if isinstance(origin, list) and len(origin) == 3 and all(type(x) in (int, float) for x in origin):
+            summary += " from (" + ", ".join(f"{x:g}" for x in origin) + ") mm"
+        length = data.get("length_mm")
+        if type(length) in (int, float):
+            summary += f" · {length:g} mm travel"
+    if item.get("flags"):
+        summary += " · Review flags"
+    return summary
+
+
 def receipts(tool, value, *, destination=None, title=None):
     if (tool not in TITLES and not title) or not isinstance(value, dict):
         return
@@ -341,6 +360,8 @@ def receipts(tool, value, *, destination=None, title=None):
         summary = (
             lead["value"] if lead["label"] == "Summary" else lead["label"] + " · " + lead["value"]
         )
+        if tool == "inspect_design_goals":
+            summary = _goal_summary(item) or summary
         yield {
             "tool": tool,
             "title": title,

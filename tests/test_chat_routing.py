@@ -325,3 +325,24 @@ def test_desktop_results_inventory_and_owner(tmp_path, monkeypatch):
     assert not load("main")
     (row,) = load("alternate")
     assert "7.5" in row["text"] and row["topic"] == "design" and row["result_id"].startswith("mcp-")
+
+
+def test_goal_receipt_distinguishes_probe_travel_from_empty_wall_flags():
+    from mccad.chat_results import receipts
+
+    result = {
+        "flags": [],
+        "access": {
+            "status": "blocked",
+            "input": {"start_mm": [0.0, 5.0, 12.0], "length_mm": 6.01},
+        },
+    }
+    (blocked,) = receipts("inspect_design_goals", result)
+    assert blocked["summary"] == "Probe touched part from (0, 5, 12) mm · 6.01 mm travel"
+    result["access"]["status"] = "clear"
+    result["access"]["input"]["length_mm"] = 5.99
+    result["flags"] = [{"detail": "Thin wall"}]
+    (clear,) = receipts("inspect_design_goals", result)
+    assert clear["summary"].startswith("Probe path clear")
+    assert "5.99 mm travel" in clear["summary"] and "Review flags" in clear["summary"]
+    assert any(row["value"] == "Thin wall" for row in clear["fields"])
