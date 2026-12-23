@@ -288,6 +288,9 @@ def run(root):
         return json.loads(file.read_bytes()) if file.is_file() else {}
 
     values = metrics(read)
+    if valid:
+        # The contract concerns this STEP export. Generic parts have no vendor report.
+        values.setdefault("step_verified_solids", (len(solids), step.name))
     engineering = screens(read, values)
     checks.extend(engineering)
     if not contract or not any(

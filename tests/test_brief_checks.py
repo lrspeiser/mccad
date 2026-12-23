@@ -118,6 +118,13 @@ def test_general_cad_contract_measures_actual_size_and_bore(monkeypatch, tmp_pat
     }
     scope = scope_for(["An 80 × 45 × 8 mm plate with a centered 6 mm through hole"])
     checks = [
+        {
+            "kind": "engineering",
+            "label": "One printable solid",
+            "metric": "step_verified_solids",
+            "operator": "==",
+            "limit": 1,
+        },
         {"kind": "span", "label": "Width", "axis": "x", "minimum": 79.99, "maximum": 80.01},
         {
             "kind": "through_bore",
@@ -130,6 +137,13 @@ def test_general_cad_contract_measures_actual_size_and_bore(monkeypatch, tmp_pat
     turn, option = stage(tmp_path, scope, checks, plate)
     assert option["ready"] is True
     assert option["brief_checks"]["status"] == "passed"
+
+    count = option["brief_checks"]["checks"][1]
+    assert count["label"] == "One printable solid"
+    assert "1 == 1" in count["detail"] and ".step" in count["detail"]
+    _, mismatch = stage(tmp_path, scope, [checks[0] | {"limit": 2}], plate)
+    assert mismatch["ready"] is False
+    assert mismatch["brief_checks"]["checks"][1]["status"] == "failed"
 
     _, wrong = stage(tmp_path, scope, checks, plate | {"hole_mm": 8})
     assert wrong["ready"] is False
