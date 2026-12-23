@@ -153,6 +153,20 @@ async def user_open(project: str, branch: str = "main") -> dict:
 
 
 @server.tool()
+async def user_sketch_note(text: str) -> dict:
+    """Type into the focused empty Drawing note. Does not submit or change the chat composer."""
+    return await packet(sketch_note=text)
+
+
+@server.tool()
+async def user_drag(points: list[list[float]]) -> dict:
+    """Drag the left mouse along 2–180 [x,y] points in the current test window or sheet. For CAD orbit or freehand markup. Never moves the system pointer."""
+    if not 2 <= len(points) <= 180 or any(len(pair) != 2 for pair in points):
+        raise ValueError("Provide 2 to 180 coordinate pairs")
+    return await packet(drag=points)
+
+
+@server.tool()
 async def user_click(x: float, y: float) -> dict:
     """Click inside the current sheet or 1420 × 925 test window in points from its top left."""
     return await packet(click_x=x, click_y=y)

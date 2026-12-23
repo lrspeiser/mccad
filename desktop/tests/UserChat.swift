@@ -75,7 +75,8 @@ import CryptoKit
     static var displayed=false
     static var heldWindow:NSWindow?
     static var currentChat:CADChatState?
-    static func snapshot(_ host:NSView,studio:Bool) async -> NSBitmapImageRep? {
+    static func snapshot(_ host:NSView,workspace:OutpaceWorkspace) async -> NSBitmapImageRep? {
+        let studio=workspace.page == .assembly && workspace.result == nil && !workspace.drawingMode
         host.layoutSubtreeIfNeeded()
         if let bmp=host.bitmapImageRepForCachingDisplay(in:host.bounds) {
             host.cacheDisplay(in:host.bounds,to:bmp)
@@ -102,7 +103,9 @@ import CryptoKit
                 }
             }
             // AppKit's cache omits the native SceneKit Metal layer.
-            if !studio, let view=partView(host), let context=NSGraphicsContext(bitmapImageRep:bmp),
+            // Drawing already contains its own frozen image. Overlaying the live
+            // scene on top would hide the user's strokes and whiteboard controls.
+            if !studio, !workspace.drawingMode, let view=partView(host), let context=NSGraphicsContext(bitmapImageRep:bmp),
                let image=view.snapshot().cgImage(forProposedRect:nil,context:nil,hints:nil) {
                 var rect=view.convert(view.bounds,to:host)
                 if host.isFlipped { rect.origin.y=host.bounds.height-rect.maxY }
@@ -135,7 +138,7 @@ import CryptoKit
                     let start = clock
                     let point = location
                     let pulse = start - pressed
-                    if let bmp = await snapshot(host,studio:workspace.page == .assembly && workspace.result == nil) {
+                    if let bmp = await snapshot(host,workspace:workspace) {
                         autoreleasepool {
                             let sx = CGFloat(bmp.pixelsWide)/host.bounds.width
                             let sy = CGFloat(bmp.pixelsHigh)/host.bounds.height
@@ -168,6 +171,15 @@ import CryptoKit
                     try? await Task.sleep(nanoseconds:UInt64(max(0.012,0.135-(clock-start))*1e9))
                 }
             }
+        }
+        func type(_ typing:String,in field:NSTextView) async throws {
+            if task != nil && typing.count < 500 {
+                for i in stride(from:0,to:typing.count,by:4) {
+                    field.insertText(String(typing.dropFirst(i).prefix(4)),replacementRange:NSRange(location:field.string.utf16.count,length:0))
+                    try await Task.sleep(nanoseconds:85_000_000)
+                }
+            } else { field.insertText(typing,replacementRange:NSRange(location:0,length:0)) }
+            try await Task.sleep(nanoseconds:230_000_000)
         }
         func move(to end:NSPoint,in surface:NSView,window:NSWindow) async throws {
             guard task != nil else {return}
@@ -256,6 +268,27 @@ import CryptoKit
                 try await recording.move(to:NSPoint(x:x,y:y),in:target.contentView ?? host,window:target)
             }
             let surface = target.contentView ?? host
+            if let pairs = input["drag"] as? [[Double]] {
+                if (2...180).contains(pairs.count), pairs.allSatisfy({
+                    $0.count == 2 && $0[0] >= 0 && $0[1] >= 0 &&
+                    $0[0] < surface.bounds.width && $0[1] < surface.bounds.height
+                }) {
+                    let points = pairs.map { NSPoint(x:$0[0],y:$0[1]) }
+                    try await recording.move(to:points[0],in:surface,window:target)
+                    recording.pressed=recording.clock
+                    for (i,p) in (points + [points.last!]).enumerated() {
+                        let kind:NSEvent.EventType = i == 0 ? .leftMouseDown :
+                            (i == points.count ? .leftMouseUp : .leftMouseDragged)
+                        recording.location=p
+                        let local = NSPoint(x:p.x,y:surface.isFlipped ? p.y : surface.bounds.height-p.y)
+                        guard let event=NSEvent.mouseEvent(with:kind,location:surface.convert(local,to:nil),
+                            modifierFlags:[],timestamp:recording.clock,windowNumber:target.windowNumber,
+                            context:nil,eventNumber:1,clickCount:1,pressure:1) else {throw CocoaError(.fileReadUnknown)}
+                        target.sendEvent(event)
+                        try await Task.sleep(nanoseconds:32_000_000)
+                    }
+                } else { result["rejected"]="Expected 2–180 points inside the current test surface" }
+            }
             if let x = input["click_x"] as? Double, let y = input["click_y"] as? Double,
                x >= 0, y >= 0, x < surface.bounds.width, y < surface.bounds.height {
                 try await recording.move(to:NSPoint(x:x,y:y),in:surface,window:target)
@@ -305,6 +338,17 @@ import CryptoKit
                     if before == chat.history.key {result["rejected"]="New Design did not open"}
                 }
             }
+            if let text = input["sketch_note"] as? String {
+                if workspace.drawingMode, let pad=workspace.sketchPad, !chat.running,
+                   pad.note.isEmpty, !pad.viewOnly, !pad.busy, win.attachedSheet == nil,
+                   !text.isEmpty, text.utf8.count <= 4000,
+                   let field=win.firstResponder as? NSTextView, field.isEditable,
+                   field.string.isEmpty, field !== inputField(host) {
+                    try await recording.type(text, in:field)
+                    result["noteBytes"]=pad.note.utf8.count
+                    if pad.note.isEmpty { result["rejected"]="Drawing note did not receive input" }
+                } else { result["rejected"]="Focus the empty Drawing note first" }
+            }
             if let name = input["design_name"] as? String {
                 if let field = target.firstResponder as? NSTextView, field.isEditable, field.string.isEmpty,
                    win.attachedSheet != nil || field.isFieldEditor {
@@ -319,13 +363,7 @@ import CryptoKit
                     fflush(stdout)
                     continue
                 }
-                if recording.task != nil && typing.count < 500 {
-                    for i in stride(from:0,to:typing.count,by:4) {
-                        field.insertText(String(typing.dropFirst(i).prefix(4)),replacementRange:NSRange(location:field.string.utf16.count,length:0))
-                        try await Task.sleep(nanoseconds:85_000_000)
-                    }
-                } else { field.insertText(typing,replacementRange:NSRange(location:0,length:0)) }
-                try await Task.sleep(nanoseconds:230_000_000)
+                try await recording.type(typing,in:field)
             }
             if input["return"] as? Bool == true {
                 if let field=inputField(host),(!chat.running || chat.canSteer),!chat.draft.isEmpty,field.string==chat.draft,
@@ -463,7 +501,7 @@ import CryptoKit
                         try bitmap.representation(using:.png,properties:[:])!.write(to:file)
                     }
                 }
-                if let bmp=await snapshot(host,studio:workspace.page == .assembly && workspace.result == nil) {
+                if let bmp=await snapshot(host,workspace:workspace) {
                     try bmp.representation(using:.png,properties:[:])!.write(to:output.appendingPathComponent(name+".png"))
                 }
                 if let view=partView(host),let tiff=view.snapshot().tiffRepresentation,let bmp=NSBitmapImageRep(data:tiff) {
