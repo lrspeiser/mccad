@@ -1417,11 +1417,11 @@ final class CADChatState: ObservableObject {
         let child = Process()
         child.executableURL = executable
         child.arguments = ["--chat"]
+        var environment = ChatDestination.clientEnvironment()
         if placement != nil {
-            var environment = ProcessInfo.processInfo.environment
             environment["MCCAD_STUDIO_DIR"] = DesignStudio.Bridge.storageLocation.path
-            child.environment = environment
         }
+        child.environment = environment
         let input = Pipe()
         let output = Pipe()
         child.standardInput = input

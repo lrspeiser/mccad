@@ -25,7 +25,11 @@ def locate(provider):
         home / ".npm-global/bin",
     ]
     paths.extend(sorted((home / ".nvm/versions/node").glob("*/bin"), reverse=True))
-    for path in [shutil.which(program), *(folder / program for folder in paths)]:
+    for path in [
+        os.getenv("OUTPACE_CLI_" + provider.upper()),
+        shutil.which(program),
+        *(folder / program for folder in paths),
+    ]:
         if path and Path(path).is_file() and os.access(path, os.X_OK):
             return str(path)
     raise ValueError(

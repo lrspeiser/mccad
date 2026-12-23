@@ -12,6 +12,7 @@ from pathlib import Path
 def codex_binary():
     embedded = "ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
     candidates = (
+        os.getenv("OUTPACE_CLI_CODEX"),
         shutil.which("codex"),
         "/opt/homebrew/bin/codex",
         "/usr/local/bin/codex",

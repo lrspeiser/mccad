@@ -105,6 +105,7 @@ actor GoalMCP {
     let output = Pipe()
     proc.executableURL = binary
     proc.arguments = arguments
+    proc.environment = ChatDestination.clientEnvironment()
     proc.standardInput = input
     proc.standardOutput = output
     proc.standardError = FileHandle.standardError

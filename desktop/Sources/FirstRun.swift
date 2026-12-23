@@ -21,6 +21,19 @@ enum ChatDestination: String, CaseIterable {
         }
         return "cadChatProvider"
     }
+    var program: String { self == .gemini ? "agy" : rawValue }
+    var binaryKey: String { Self.providerKey + ".executable." + program }
+    static func clientEnvironment() -> [String:String] {
+        var env = ProcessInfo.processInfo.environment
+        for choice in allCases {
+            if let path = UserDefaults.standard.string(forKey:choice.binaryKey),
+               URL(fileURLWithPath:path).lastPathComponent == choice.program,
+               FileManager.default.isExecutableFile(atPath:path) {
+                env["OUTPACE_CLI_" + choice.rawValue.uppercased()] = path
+            }
+        }
+        return env
+    }
     static var record: URL { AppPaths.workspace.appendingPathComponent("desktop/agent-choice.json") }
     static var saved: Self? {
         guard let value = json(record)["client"] as? String else { return nil }
@@ -77,6 +90,23 @@ enum ChatDestination: String, CaseIterable {
         } catch {
             self.error = "Could not save setup. Check that Outpace can write to its workspace."
         }
+    }
+
+    func locate() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose the " + destination.program + " executable you installed"
+        panel.prompt = "Use " + destination.program
+        panel.showsHiddenFiles = true
+        panel.resolvesAliases = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard url.lastPathComponent == destination.program,
+              FileManager.default.isExecutableFile(atPath:url.path) else {
+            error = "Select the executable named " + destination.program + "."
+            return
+        }
+        UserDefaults.standard.set(url.path,forKey:destination.binaryKey)
+        copied = "Selected " + destination.program + ". Check the connection again."
+        error = nil
     }
 
     func checkNative() async {
@@ -231,6 +261,9 @@ struct FirstRunScreen: View {
                 .disabled(setup.checking).accessibilityIdentifier("check-provider")
             if setup.checking { ProgressView().controlSize(.small) }
             Link("Get " + choice.detail + " ↗",destination:choice.client.instructionsURL)
+            if setup.error != nil {
+                Button("Locate " + choice.program + "…") { setup.locate() }
+            }
             if setup.error != nil && choice == .codex {
                 Button("Copy login command") { copy("codex login","Login command copied") }
             }
