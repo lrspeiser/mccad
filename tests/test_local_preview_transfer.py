@@ -19,7 +19,13 @@ def preview(tmp_path):
         temp.mkdir()
         (temp / "assembly.step").write_bytes(b"example")
         receipt = publish_files(
-            temp, {"status": "preview", "project": project.project, "branch": "main"}
+            temp,
+            {
+                "status": "preview",
+                "project": project.project,
+                "branch": "main",
+                "revision": "f" * 64,
+            },
         )
         run = receipt["run"]
         turn = "9" * 32
@@ -75,3 +81,105 @@ def test_reject_changed_preview_without_installing(tmp_path):
     with pytest.raises(ValueError, match="digest mismatch"):
         copy_project(plan, apply=True)
     assert not (plan.destination / "desktop" / "conversations" / plan.project).exists()
+
+
+def with_drawing_and_print(plan):
+    import hashlib
+
+    from mccad.sketch_chat import SketchInput, sketch_submit
+
+    with workspace(plan.source):
+        root = plan.source / "desktop"
+        ref = sketch_submit(
+            SketchInput(
+                project=plan.project,
+                width=500,
+                height=300,
+                strokes=[{"tool": "box", "points": [[20, 20], [80, 80]]}],
+            )
+        )["sketch"]
+        path = root / "conversations" / plan.project / "main.json"
+        chat = json.loads(path.read_bytes())
+        chat["pinnedSketches"] = {"design": ref}
+        chat["messages"][0]["sketch"] = ref
+        context = root / "chats" / chat["turn"]
+        save(context, "context.json", {"project": plan.project, "sketch": ref})
+        group = "a" * 32
+        folder = root / "manufacturing" / group
+        folder.mkdir(parents=True)
+        plate = folder / "plate.3mf"
+        plate.write_bytes(b"sample")
+        (folder / "extra.3mf").write_bytes(b"unrelated")
+        manifest = json.loads((plan.source / "v2" / plan.selected / "manifest.json").read_bytes())
+        chat["messages"].append(
+            {
+                "role": "assistant",
+                "manufacturing": {
+                    "run": plan.selected,
+                    "revision": manifest["revision"],
+                    "folder": group,
+                    "files": [
+                        {
+                            "filename": plate.name,
+                            "bytes": 6,
+                            "sha256": hashlib.sha256(plate.read_bytes()).hexdigest(),
+                        }
+                    ],
+                },
+            }
+        )
+        save(path.parent, path.name, chat)
+    return ref, plate
+
+
+def test_transfer_rebinds_drawings_and_checks_exports(tmp_path):
+    from mccad.sketch_chat import SketchRef, sketch_read
+
+    plan = preview(tmp_path)
+    original, plate = with_drawing_and_print(plan)
+    result = copy_project(plan, apply=True)
+    assert result["drawings"] == result["exports"] == 1
+    with workspace(plan.destination):
+        chat = saved_project_chat(ProjectChatLocation(project=plan.project))
+        handle = chat["messages"][0]["sketch"]
+        assert original != handle == chat["pinnedSketches"]["design"]
+        assert sketch_read(SketchRef(project=plan.project, sketch=handle))
+        context = plan.destination / "desktop/chats" / chat["turn"] / "context.json"
+        assert json.loads(context.read_bytes())["sketch"] == handle
+        output = plan.destination / plate.relative_to(plan.source)
+        assert output.read_bytes() == plate.read_bytes()
+        assert not (output.parent / "extra.3mf").exists()
+
+
+def test_reject_damaged_plate(tmp_path):
+    plan = preview(tmp_path)
+    _, plate = with_drawing_and_print(plan)
+    plate.write_bytes(b"change")
+    with pytest.raises(ValueError, match="Export digest"):
+        copy_project(plan, apply=True)
+    assert not (plan.destination / "desktop/conversations").exists()
+
+
+def test_older_option_stays_available_from_message(tmp_path):
+    plan = preview(tmp_path)
+    with workspace(plan.source):
+        scratch = plan.source / "prior"
+        scratch.mkdir()
+        (scratch / "assembly.step").write_bytes(b"older")
+        prior = publish_files(
+            scratch, {"status": "preview", "project": plan.project, "branch": "main"}
+        )
+        run = prior["run"]
+        file = plan.source / "desktop/conversations" / plan.project / "main.json"
+        chat = json.loads(file.read_bytes())
+        folder = plan.source / "desktop/chats" / chat["turn"]
+        save(folder, f"option-{run}.json", {"id": run, "handle": prior["handle"]})
+        with pytest.raises(ValueError, match="Unexpected chat artifact"):
+            copy_project(plan, apply=True)
+        chat["messages"][0]["cadRun"] = run
+        save(file.parent, file.name, chat)
+    assert copy_project(plan, apply=True)["previews"] == 2
+    with workspace(plan.destination):
+        receipt = plan.destination / "desktop/chats" / chat["turn"] / f"option-{run}.json"
+        path, *_ = verified_manifest(json.loads(receipt.read_bytes())["handle"])
+        assert (path / "assembly.step").read_bytes() == b"older"

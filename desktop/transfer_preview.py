@@ -26,6 +26,7 @@ from mccad.design_workflow import FORMATS, WorkflowProject, empty, store
 from mccad.packages import sha, verified_manifest
 from mccad.project_chat import ProjectChatList, list_project_chats
 from mccad.revisions import ledger
+from mccad.sketch_chat import SketchRef, _handle, reference
 from mccad.validation import Strict
 
 
@@ -93,6 +94,81 @@ def copy_project(plan, apply=False):
         return dict(report, installed=apply)
 
 
+def stage_extras(key, chat, previews, folder, stage):
+    """Only transfer markup and outputs named by a verified project conversation."""
+    pins = chat.get("pinnedSketches") or {}
+    sketches = set(pins.values())
+    exports = {}
+    for message in chat["messages"]:
+        if handle := message.get("sketch"):
+            sketches.add(handle)
+        if item := message.get("manufacturing"):
+            run = run_id(item["run"])
+            require(
+                run in previews
+                and item["revision"] == load(stage / "v2" / run / "manifest.json")["revision"],
+                "Export belongs to a different preview",
+            )
+            group = run_id(item["folder"])
+            for entry in item["files"]:
+                name = entry["filename"]
+                require(
+                    name
+                    and Path(name).name == name
+                    and name not in {".", ".."}
+                    and "\\" not in name,
+                    "Unexpected export name",
+                )
+                rel = Path("manufacturing") / group / name
+                path = folder / rel
+                require(path.resolve() == path and path.is_file(), "Expected a local export")
+                dest = stage / "desktop" / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                if rel not in exports:
+                    shutil.copy2(path, dest)
+                require(
+                    dest.stat().st_size == entry["bytes"] and sha(dest) == entry["sha256"],
+                    "Export digest mismatch",
+                )
+                exports[rel] = entry["sha256"]
+    for handle in sketches:
+        request = SketchRef(project=key.project, branch=key.branch, sketch=handle)
+        data, image = reference(request)
+        require(
+            not data.get("viewed_run") or data["viewed_run"] in previews, "Wrong sketch preview"
+        )
+        dest = stage / "desktop/sketches" / run_id(image.parent.name)
+        dest.mkdir(parents=True)
+        for src in (image, image.with_name("ink.json")):
+            require(src.resolve() == src, "Expected a local drawing")
+            shutil.copy2(src, dest / src.name)
+        require(_handle(dest) == handle, "Drawing changed during transfer")
+    return len(sketches), len(exports)
+
+
+def bind_sketches(stage, chat_file):
+    """The destination workspace signs its own references. No keys move."""
+    handles = {p.name: _handle(p) for p in (stage / "desktop/sketches").glob("*")}
+    if not handles:
+        return
+
+    def rebind(handle):
+        return handles[handle.split(".")[0]]
+
+    chat = load(chat_file)
+    for message in chat["messages"]:
+        if message.get("sketch"):
+            message["sketch"] = rebind(message["sketch"])
+    if pins := chat.get("pinnedSketches"):
+        chat["pinnedSketches"] = {topic: rebind(handle) for topic, handle in pins.items()}
+    dump(chat_file, chat)
+    for file in (stage / "desktop/chats").glob("*/context.json"):
+        context = load(file)
+        if context.get("sketch"):
+            context["sketch"] = rebind(context["sketch"])
+            dump(file, context)
+
+
 def prepare(plan, key, source, stage):
     folder = source / "desktop"
     project, branch = key.project, key.branch
@@ -125,6 +201,9 @@ def prepare(plan, key, source, stage):
     messages = chat["messages"]
     previews = {run_id(o["id"]) for o in chat.get("options", [])}
     previews.update(run_id(m["iteration"]["id"]) for m in messages if m.get("iteration"))
+    # After a follow-up, only the latest choices remain in chat.options.
+    # Earlier versions still have signed option receipts and message links.
+    linked_runs = {run_id(m["cadRun"]) for m in messages if m.get("cadRun")}
     require(
         plan.selected in previews and plan.selected == chat["viewedRun"],
         "Check the active CAD version",
@@ -154,6 +233,8 @@ def prepare(plan, key, source, stage):
             obj = load(file)
             if file.name.startswith(("option-", "iteration-")):
                 run = run_id(obj["id"])
+                if run in linked_runs and file.name.startswith("option-"):
+                    previews.add(run)
                 require(
                     run in previews and run == file.stem.split("-", 1)[1],
                     "Unexpected chat artifact",
@@ -295,6 +376,7 @@ def prepare(plan, key, source, stage):
     (stage / chat_file).parent.mkdir(parents=True)
     dump(stage / chat_file, chat)
     require(sha(original) == digest, "Source chat changed during transfer")
+    drawings, exports = stage_extras(key, chat, previews, folder, stage)
     guide = state.get("make_guides", {}).get(plan.selected, {})
     return (
         {
@@ -302,6 +384,8 @@ def prepare(plan, key, source, stage):
             "original_messages": old_count,
             "visible_messages": len(messages),
             "previews": len(previews),
+            "drawings": drawings,
+            "exports": exports,
             "motions": len(motions),
             "studies": len(plan.studies),
             "pages": len(guide.get("guide", {}).get("steps", [])),
@@ -346,6 +430,8 @@ def install(plan, key, dest, stage, state, links, apply):
             "desktop/traces",
             "desktop/briefs",
             "desktop/panel-activity",
+            "desktop/sketches",
+            "desktop/manufacturing",
         ]
         for p in (stage / name).glob("*")
     ]
@@ -369,6 +455,7 @@ def install(plan, key, dest, stage, state, links, apply):
         require(existing == empty(key), "Existing workflow")
     if not apply:
         return
+    bind_sketches(stage, stage / chat / (key.branch + ".json"))
     moved = []
     try:
         with store(key, write=True) as row:

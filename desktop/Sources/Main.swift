@@ -105,7 +105,13 @@ struct WorkspaceCommands: Commands {
         case "--engine-check":
             runPython(["-m", "mccad.desktop_check"])
         case "--mcp-config":
-            print(AppPaths.agentConfig)
+            if command.count == 1 {
+                print(AppPaths.agentConfig)
+            } else if command.count == 2, let client = AgentConnection(rawValue: command[1]) {
+                print(client.command)
+            } else {
+                fail("Choose codex, claude or gemini, or omit the client for JSON.")
+            }
         case "--evidence-check":
             do {
                 guard command.count == 2, let item = ReviewItem.load(folder: URL(fileURLWithPath: command[1]), sample: false),

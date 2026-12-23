@@ -628,7 +628,7 @@ struct ReviewWindow: View {
         }
         .sheet(isPresented: $workspace.showLibraries) { LibraryManager() }
         .sheet(item: $workspace.removal) { EmptyTrashConfirmation(removal: $0) }
-        .sheet(isPresented: $connection) { connectionSheet }
+        .sheet(isPresented: $connection) { AgentConnectionSheet() }
         .sheet(item: $dimensionEdit) { edit in
             PositionEditor(title: "Edit " + edit.dimension.title, detail: "Feature " + edit.feature,
                            current: edit.dimension.value, unit: edit.dimension.unit) { value in
@@ -1577,6 +1577,7 @@ struct ReviewWindow: View {
         Button("Start Fresh…") { requestFiles("start_fresh") }
             .disabled(!libraryReady || fileSnapshot.files.isEmpty).accessibilityIdentifier("start-fresh")
         Divider()
+        Button("Connect agent…", systemImage: "link") { connection = true }
         Menu("Workspace settings") {
             Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
             Button("Engineering Libraries…") { workspace.showLibraries = true }
@@ -1590,7 +1591,6 @@ struct ReviewWindow: View {
             }
             if workspace.page == .design {
                 Toggle("Follow agent", isOn: $state.followAgent)
-                Button("Connect agent…", systemImage: "link") { connection = true }
             }
         }
     }
@@ -4115,25 +4115,7 @@ struct ReviewWindow: View {
             .padding(.horizontal, 15).padding(.vertical, 8)
     }
 
-    private var connectionSheet: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Connect your agent").font(.title2.weight(.semibold))
-            Text("Add this local MCP server to your chat client. Your agent and this window will use the same Outpace workspace.")
-                .foregroundStyle(.secondary)
-            ScrollView {
-                Text(AppPaths.agentConfig).font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(12)
-            }.frame(height: 145).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-            Text("Describe a part or assembly, or open a CAD file. Use Follow agent to open new results automatically.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            HStack {
-                Button("Copy configuration") { putOnClipboard(AppPaths.agentConfig) }
-                    .buttonStyle(.borderedProminent).tint(accent)
-                Spacer()
-                Button("Done") { connection = false }.keyboardShortcut(.defaultAction)
-            }
-        }.padding(24).frame(width: 510)
-    }
+
 }
 
 private struct SketchDimensionEdit: Identifiable {

@@ -4,7 +4,7 @@ Outpace for Mac is a native review window for the local CAD engine and an MCP-ca
 
 ## Start with a drawing or manual
 
-Choose **Files → New** and switch to **Drawing**. Use the pen, lines, boxes and ovals. Choose **Dimensions** to build a dimensioned solid, or **Generate with chat** for an interpretation of your drawing and notes. Edit a teal dimension and press Return, inspect the new views and choose **Apply this option** to save the revision. Switch back to **3D CAD** to inspect it. STEP assemblies support **Save markup** with read-only overall spans. [Drawing guide and examples](sketch-chat.md)
+Choose **+ New** and switch to **Drawing**. Use the pen, lines, boxes and ovals. Choose **Dimensions** to build a dimensioned solid, or **Generate with chat** for an interpretation of your drawing and notes. Edit a teal dimension and press Return, inspect the new views and choose **Apply this option** to save the revision. Switch back to **3D CAD** to inspect it. STEP assemblies support **Save markup** with read-only overall spans. [Drawing guide and examples](sketch-chat.md)
 
 Use the paperclip under chat → **Attach reference…** to add a PDF. Ask about a page or rule. The app runs OCR on pages without embedded text and reports blank pages separately. [Document limits and page search](sketch-chat.md#search-a-reference-document)
 
@@ -24,9 +24,9 @@ Use the trash icon on a file to move that project and its local tabs to Trash. O
 
 ## Work in CAD Chat
 
-Choose **Files → New**. Outpace adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation. Outpace remembers the last viewed option and checks its project, branch, base and revision before reopening it with a **Preview** label. Viewing a draft leaves the accepted design in History.
+Choose **+ New**. Outpace adds **New Design**, clears the viewport, and opens its chat. The first checked CAD preview supplies the design name. Click a project to reopen its CAD and local conversation. Outpace remembers the last viewed option and checks its project, branch, base and revision before reopening it with a **Preview** label. Viewing a draft leaves the accepted design in History.
 
-Your messages appear on the right in teal. Outpace replies and agent updates appear on the left. Right-click a message to copy it, or choose **Edit and resend…** on one of yours when the composer is empty. Review the text and press Return to send it. Shift-Return starts a new line. Old agent activity without timestamps appears above the conversation.
+Your messages appear beside the CAD view. Outpace replies and agent updates appear on the left. Right-click a message to copy it, or choose **Edit and resend…** on one of yours when the composer is empty. Review the text and press Return to send it. Shift-Return starts a new line. Old agent activity without timestamps appears above the conversation.
 
 While Outpace works, the strip above the composer shows elapsed time, the current operation and completed or failed tool calls. Its dots stay still with Reduce Motion. You can scroll back without losing the strip. A saved brief, a preview and an accepted revision are separate outcomes. **Stop** ends the turn and leaves an entry in the conversation. **Review open checks** opens Options, where **Requirement checks** expands the evidence for each draft. The **Checks** section shows the assembly fit for the model in view.
 
@@ -52,7 +52,7 @@ Ask Chat for up to six variants. **Project → Options** shows the current CAD a
 
 ## Connect your chat
 
-Open **More workspace actions → Connect agent** to copy the local MCP configuration for an external chat client. It launches the app executable with the `--mcp` argument. Outpace's native window opens results automatically while **Follow agent** is on.
+Choose **Projects → … → Connect agent…**. Select Codex, Claude Code or Gemini and copy the setup instructions into your client. For a manual connection, copy the command or open **Other MCP clients** for JSON. [Connect, test or remove the local server](connect-agent.md). Outpace’s built-in chat uses Codex. External chat stays in the client you selected.
 
 An [opt-in ChatGPT plan pilot](chat-providers.md#try-the-private-local-chatgpt-pilot) adds browser sign-in and plan-backed model selection for an eligible local build. Live account verification remains open. The [primary CAD roadmap](roadmap.md) covers the viewer and editor features needed for daily use.
 
