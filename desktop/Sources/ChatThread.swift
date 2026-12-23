@@ -21,7 +21,14 @@ enum ChatEntry: Identifiable {
     }
 
     static func thread(_ messages: [CADChatMessage], _ events: [WorkflowActivityRow]) -> [Self] {
-        (events.map(Self.activity) + messages.map(Self.local)).sorted { $0.date < $1.date }
+        // The local save and the MCP activity feed both report a Make export.
+        // Prefer the local receipt with the user's setup, retaining activity-only files.
+        let folders = Set(messages.compactMap { $0.manufacturing?.folder })
+        let additional = events.filter { event in
+            guard let folder = event.manufacturing?.folder, !folder.isEmpty else { return true }
+            return !folders.contains(folder)
+        }
+        return (additional.map(Self.activity) + messages.map(Self.local)).sorted { $0.date < $1.date }
     }
 }
 

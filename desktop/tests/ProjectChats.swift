@@ -580,6 +580,14 @@ enum ProjectChatsCheck {
             process:"router",warning:"Check",part:"part:shelf",files:[archive,
               .init(filename:"shelf.dxf",sha256:"",bytes:0),.init(filename:"shelf.step",sha256:"",bytes:0)],
             setup:.init(equipment:machine,copies:["right"],material:"Oak"))
+        let feedback = WorkflowActivityRow(id:"plate",text:receipt.summary,kind:"update",
+            section:nil,run:receipt.run,manufacturing:receipt)
+        let secondExport = WorkflowActivityRow(id:"router",text:routed.summary,kind:"update",
+            section:nil,run:routed.run,manufacturing:routed)
+        let savedRow = CADChatMessage.export(receipt,from:"make")
+        let thread = ChatEntry.thread([savedRow], [feedback,secondExport])
+        precondition(Set(thread.map(\.id)) == ["chat-" + savedRow.id,"activity-router"])
+        precondition(ChatEntry.thread([], [feedback]).map(\.id) == ["activity-plate"])
         let guideJSON = """
         {"run":"model","revision":"version","status":"preview","stale":false,"items":[
         {"id":"part:shelf","item":"Shelf","method":"unassigned","quantity":2,"occurrences":["left","right"]}]}
