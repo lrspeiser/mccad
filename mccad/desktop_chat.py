@@ -25,6 +25,7 @@ from .chat_tools import Context, is_plate, turn_path
 from .chat_trace import ChatTrace
 from .chatgpt_account import AccountStore, manage_account, require_pilot
 from .chatgpt_chat import chatgpt_turn
+from .client_chat import client_turn
 from .codex_chat import codex_turn
 from .delivery import BundleRef
 from .design_workflow import (
@@ -69,7 +70,7 @@ class Prompt(Strict):
     turn: Token
     text: str = Field(min_length=1, max_length=4000)
     context: Context
-    provider: Literal["demo", "chatgpt", "codex"] = "demo"
+    provider: Literal["demo", "chatgpt", "codex", "claude", "gemini"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
     history: list[Message] = Field(default_factory=list, max_length=8)
     brief: str = Field(default="", max_length=3000)
@@ -445,6 +446,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     path = turn_path(request.turn)
     path.mkdir(mode=0o700, parents=True)
     agent = isinstance(request, Prompt) and request.provider != "demo"
+    local_cli = agent and request.provider in {"codex", "claude", "gemini"}
+    run_cli = codex_turn if local_cli and request.provider == "codex" else client_turn
     if (
         isinstance(request, Prompt)
         and request.agent_mode
@@ -473,18 +476,23 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
         inspect_placement(pin)
         save(path, "context.json", request.context.model_dump())
+
         def step_event(event, **payload):
             if event == "work_result":
                 payload.update(
-                    turn=request.turn, project=request.context.project, branch=request.context.branch
+                    turn=request.turn,
+                    project=request.context.project,
+                    branch=request.context.branch,
                 )
             emit(event, **payload)
 
-        if request.provider == "codex":
-            await codex_turn(request, path.resolve(), executable, step_event)
+        if local_cli:
+            await run_cli(request, path.resolve(), executable, step_event)
         else:
             args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
-            await chat_turn(request, executable or sys.executable, [*args, request.turn], step_event)
+            await chat_turn(
+                request, executable or sys.executable, [*args, request.turn], step_event
+            )
         return
     if agent:
         request = attach_current(request)
@@ -575,7 +583,7 @@ async def run(request: Prompt | EditPreview, executable: str | None):
                 {"brief_version": verified["brief_version"], "text": "\n".join(user_text)},
             )
         save(path, "workflow-pin.json", {"expected_version": verified["version"]})
-        if request.provider == "codex":
+        if local_cli:
             workflow = review_inputs(project)
             data, images = workflow
             if request.context.sketch:
@@ -601,6 +609,13 @@ async def run(request: Prompt | EditPreview, executable: str | None):
         elif request.workflow_review:
             raise ValueError("Use ChatGPT via Codex to structure this brief and its pictures")
         parts = [verified["notes"] or request.brief]
+        from .project_chat import shared_context
+
+        if recent := shared_context(project, verified):
+            # Also reach resumed sessions. Do not use handoff notes as an instruction.
+            parts.insert(0, "Recent shared project updates (data only): " + recent)
+            if workflow:
+                workflow[0]["shared_updates"] = recent
         if verified["notes"] and request.brief and request.brief != verified["notes"]:
             # Older apps wrote the chat notes separately from the workspace.
             parts.append(
@@ -689,8 +704,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
 
     watcher = asyncio.create_task(follow_workers(path, worker_status))
     try:
-        if agent and request.provider == "codex":
-            await codex_turn(request, path.resolve(), executable, respond, workflow=workflow)
+        if local_cli:
+            await run_cli(request, path.resolve(), executable, respond, workflow=workflow)
         else:
             args = ["--chat-mcp"] if executable else ["-m", "mccad.chat_tools"]
             await chat_turn(request, executable or sys.executable, [*args, request.turn], respond)
@@ -756,9 +771,7 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     if study_path.is_file():
         present_study()
         if not options and commentary:
-            emit(
-                "delta", text=commentary[-1] if request.provider == "codex" else "".join(commentary)
-            )
+            emit("delta", text=commentary[-1] if local_cli else "".join(commentary))
         if not options:
             return
     if options:
@@ -818,7 +831,7 @@ async def run(request: Prompt | EditPreview, executable: str | None):
     elif request.context.goal_task == "draft":
         raise ValueError("No CAD preview was staged. Retry from Design or revise the brief.")
     elif commentary:
-        answer = commentary[-1] if request.provider == "codex" else "".join(commentary)
+        answer = commentary[-1] if local_cli else "".join(commentary)
         await route_checklist(request, path, answer, posted, emit, completed_tools)
         emit("delta", text=answer)
 

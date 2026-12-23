@@ -3,29 +3,28 @@ import Foundation
 import SwiftUI
 
 enum ChatDestination: String, CaseIterable {
-    case native, codex, claude, gemini
-    var client: AgentConnection? { AgentConnection(rawValue: rawValue) }
-    var title: String { client?.name ?? "Outpace" }
-    var detail: String {
-        switch self {
-        case .native: "ChatGPT via Codex"
-        case .codex: "ChatGPT or API"
-        case .claude: "Anthropic"
-        case .gemini: "Antigravity"
-        }
-    }
+    case codex, claude, gemini
+    var client: AgentConnection { AgentConnection(rawValue:rawValue)! }
+    var title: String { self == .codex ? "ChatGPT" : self == .claude ? "Claude" : "Gemini" }
+    var detail: String { self == .gemini ? "Antigravity CLI" : client.name }
     var symbol: String {
         switch self {
-        case .native: "bubble.left.and.text.bubble.right"
-        case .codex: "terminal"
+        case .codex: "bubble.left.and.text.bubble.right"
         case .claude: "chevron.left.forwardslash.chevron.right"
         case .gemini: "sparkles"
         }
     }
+    static var providerKey: String {
+        // Keep isolated workspaces from changing the main app’s chat setting.
+        if ProcessInfo.processInfo.environment["MCCAD_OUT"] != nil {
+            return "cadChatProvider." + AppPaths.workspace.path
+        }
+        return "cadChatProvider"
+    }
     static var record: URL { AppPaths.workspace.appendingPathComponent("desktop/agent-choice.json") }
     static var saved: Self? {
         guard let value = json(record)["client"] as? String else { return nil }
-        return Self(rawValue: value)
+        return value == "native" ? .codex : Self(rawValue: value)
     }
     static var returning: Bool {
         // Never strand existing work behind setup after an upgrade. MCP startup alone
@@ -39,7 +38,7 @@ enum ChatDestination: String, CaseIterable {
 }
 
 @MainActor final class FirstRunConnection: ObservableObject {
-    @Published private(set) var destination = ChatDestination.native
+    @Published private(set) var destination = ChatDestination.codex
     @Published private(set) var code = ""
     @Published private(set) var checking = false
     @Published private(set) var error: String?
@@ -54,7 +53,7 @@ enum ChatDestination: String, CaseIterable {
         destination = value
         copied = ""
         error = nil
-        if value != .native { prepare() }
+        prepare()
     }
 
     func cancel() {
@@ -65,14 +64,14 @@ enum ChatDestination: String, CaseIterable {
         checking = false
     }
 
-    private func prepare() {
+    private func prepare(local: Bool = false) {
         cancel()
         error = nil
         let id = String(UUID().uuidString.lowercased().replacingOccurrences(of:"-",with:"").prefix(12))
         expiry = Date().addingTimeInterval(1800)
         do {
             try AppPaths.ensureWorkspace()
-            let payload: JSONObject = ["code":id,"client":destination.rawValue,"expires":expiry.timeIntervalSince1970]
+            let payload: JSONObject = ["code":id,"client":destination.rawValue,"local":local,"expires":expiry.timeIntervalSince1970]
             try JSONSerialization.data(withJSONObject: payload).write(to: request, options: .atomic)
             code = id
         } catch {
@@ -81,8 +80,8 @@ enum ChatDestination: String, CaseIterable {
     }
 
     func checkNative() async {
-        guard destination == .native, !checking else { return }
-        prepare()
+        guard !checking else { return }
+        prepare(local:true)
         guard !code.isEmpty else { return }
         let id = code
         checking = true
@@ -90,7 +89,7 @@ enum ChatDestination: String, CaseIterable {
             try await GoalMCP().checkSignIn(id)
         } catch {
             guard id == code else { return }
-            cancel()
+            prepare()
             let message = error.localizedDescription.replacingOccurrences(
                 of: "Error executing tool outpace_connect: ", with: ""
             )
@@ -114,6 +113,7 @@ enum ChatDestination: String, CaseIterable {
               json(request)["code"] as? String == code else { return nil }
         do {
             try JSONEncoder().encode(["client":destination.rawValue]).write(to: ChatDestination.record, options: .atomic)
+            UserDefaults.standard.set(destination.rawValue,forKey: ChatDestination.providerKey)
             cancel()
             return destination
         } catch {
@@ -127,10 +127,13 @@ enum ChatDestination: String, CaseIterable {
         "Call the Outpace MCP tool outpace_connect with code \"" + code + "\" on this Mac. Report the result. Do not open or modify any design."
     }
 
+    var handoff: String {
+        "Use the Outpace MCP tools for my current project. Check viewer_context and project_chat_read with include_activity=true before continuing. After working, use workflow_activity_append to record the request and a concise result with the relevant CAD handle. Keep unrelated messages private."
+    }
     var setupPrompt: String {
-        guard let client = destination.client else { return "" }
+        let client = destination.client
         return client.registration + "\nOnce the server is available, follow this step. " + testPrompt +
-            " Otherwise ask me to start a new chat and paste the connection check there."
+            " Otherwise ask me to start a new chat and paste the connection check there. For future design requests, " + handoff
     }
 }
 
@@ -143,15 +146,15 @@ struct FirstRunScreen: View {
     private let accent = OutpacePalette.teal
 
     var body: some View {
-        VStack(spacing:24) {
+        VStack(spacing:18) {
             HStack(spacing:10) {
                 Image(nsImage:NSApplication.shared.applicationIconImage)
                     .resizable().scaledToFit().frame(width:46,height:46)
                 Text("Outpace").font(.system(size:25,weight:.semibold))
             }
             VStack(spacing:9) {
-                Text("Where do you want to chat?").font(.system(size:33,weight:.semibold))
-                Text("Connect your own account. Outpace will show your designs here.")
+                Text("Which AI should power Outpace?").font(.system(size:33,weight:.semibold))
+                Text("Chat here, or connect your other app to work on the same designs.")
                     .font(.system(size:15)).foregroundStyle(.secondary)
             }
             HStack(spacing:10) {
@@ -160,14 +163,15 @@ struct FirstRunScreen: View {
                 }
             }
             VStack(alignment:.leading,spacing:12) {
-                if let client = setup.destination.client {
-                    external(client)
-                } else {
-                    native
+                local(setup.destination)
+                if !setup.checking {
+                    DisclosureGroup("Also work from " + setup.destination.detail, isExpanded:$advanced) {
+                        external(setup.destination.client)
+                    }
                 }
                 if let message = setup.error {
                     Text(message).foregroundStyle(.orange).textSelection(.enabled).fixedSize(horizontal:false,vertical:true)
-                    if let _ = setup.destination.client {
+                    if setup.code.isEmpty {
                         Button("Start a new check") { setup.select(setup.destination) }
                     }
                 }
@@ -179,11 +183,11 @@ struct FirstRunScreen: View {
                 Spacer()
                 if let dismiss { Button("Done",action:dismiss).keyboardShortcut(.cancelAction) }
             }
-        }.frame(width:700).padding(32)
+        }.frame(width:700).padding(22)
             .frame(maxWidth:.infinity,maxHeight:.infinity)
             .background(RadialGradient(colors:[accent.opacity(0.065),.clear],center:.top,startRadius:0,endRadius:570))
             .background(OutpacePalette.surface)
-            .onAppear { if let initial { setup.select(initial) } }
+            .onAppear { setup.select(initial ?? .codex) }
             .onDisappear { setup.cancel() }
             .onReceive(Timer.publish(every:0.55,on:.main,in:.common).autoconnect()) { _ in
                 if let client = setup.finishIfVerified() { connected(client) }
@@ -209,60 +213,54 @@ struct FirstRunScreen: View {
                 .background(selected ? accent.opacity(0.1) : Color.white.opacity(0.03),in:RoundedRectangle(cornerRadius:13))
                 .overlay(RoundedRectangle(cornerRadius:13).stroke(selected ? accent : Color.white.opacity(0.13)))
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityIdentifier("setup-" + choice.rawValue)
+        }.buttonStyle(.plain).disabled(setup.checking).accessibilityIdentifier("setup-" + choice.rawValue)
             .accessibilityValue(selected ? "Selected" : "")
     }
 
-    private var native: some View {
-        Group {
-            Text("Use chat inside Outpace").font(.title3.bold())
-            Text("Open Codex and sign in with ChatGPT. If you’re already signed in, just check the connection.")
-                .fixedSize(horizontal:false,vertical:true)
-            HStack(spacing:14) {
-                Button(setup.checking ? "Checking…" : "Check connection and start") {
-                    Task { await setup.checkNative() }
-                }.buttonStyle(.borderedProminent).controlSize(.large).tint(accent)
-                    .disabled(setup.checking).accessibilityIdentifier("check-codex")
-                if setup.checking { ProgressView().controlSize(.small) }
-                Link("Get Codex ↗",destination:AgentConnection.codex.instructionsURL)
-                if setup.error != nil {
-                    Button("Copy login command") { copy("codex login","Login command copied") }
-                }
+    @ViewBuilder private func local(_ choice: ChatDestination) -> some View {
+        Text("Chat in Outpace with " + choice.title).font(.title3.bold())
+        Text(choice == .codex
+            ? "Sign in with ChatGPT in Codex on this Mac. We’ll check the sign-in without sending a message."
+            : "Sign in to " + choice.detail + " on this Mac. We’ll send a short connection test using its account. No design is shared.")
+            .fixedSize(horizontal:false,vertical:true)
+        HStack(spacing:14) {
+            Button(setup.checking ? "Checking…" : "Check connection and start") {
+                advanced = false
+                Task { await setup.checkNative() }
+            }.buttonStyle(.borderedProminent).controlSize(.large).tint(accent)
+                .disabled(setup.checking).accessibilityIdentifier("check-provider")
+            if setup.checking { ProgressView().controlSize(.small) }
+            Link("Get " + choice.detail + " ↗",destination:choice.client.instructionsURL)
+            if setup.error != nil && choice == .codex {
+                Button("Copy login command") { copy("codex login","Login command copied") }
             }
-            Text(setup.copied.isEmpty ? "Using an API key? Select Codex above to chat from your own client." : setup.copied)
+        }
+        if choice != .codex {
+            Text("If you use API billing, configure it in " + choice.detail + ". Keep keys out of chat.")
                 .font(.callout).foregroundStyle(.secondary)
         }
+        if !setup.copied.isEmpty { Text(setup.copied).foregroundStyle(accent).font(.callout) }
     }
 
-    @ViewBuilder private func external(_ client: AgentConnection) -> some View {
-        HStack {
-            Text("Chat in " + client.name).font(.title3.bold())
-            Spacer()
-            Link("Get " + (client == .gemini ? "Antigravity CLI" : client.name) + " ↗",destination:client.instructionsURL)
-        }
-        Text("Sign in there, paste the setup instructions and approve the connection. If asked to restart, paste the connection check in a new chat.")
-            .fixedSize(horizontal:false,vertical:true)
-        HStack {
-            Button("Copy setup instructions") { copy(setup.setupPrompt,"Instructions copied") }
-                .buttonStyle(.borderedProminent).controlSize(.large).tint(accent)
-                .accessibilityIdentifier("copy-setup")
-            Button("Copy connection check") { copy(setup.testPrompt,"Check copied") }
-                .controlSize(.large).accessibilityIdentifier("copy-connection-check")
-            Spacer()
-            Text(setup.copied).font(.caption).foregroundStyle(.secondary)
-        }.disabled(setup.code.isEmpty)
-        if !setup.code.isEmpty {
-            Label("Waiting for " + client.name + " · " + setup.code,systemImage:"clock")
-                .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
-        }
-        DisclosureGroup("Connect using Terminal",isExpanded:$advanced) {
+    private func external(_ client: AgentConnection) -> some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text("Paste these instructions in " + setup.destination.detail + " and approve the MCP connection. If you restart that app, paste the check in a new chat. Outpace shows shared updates and results. Private conversations stay in the other app.")
+                .fixedSize(horizontal:false,vertical:true)
             HStack {
-                Text(client.command).font(.system(.caption,design:.monospaced)).textSelection(.enabled)
-                Spacer()
-                Button("Copy command") { copy(client.command,"Command copied") }
-                Button("Copy JSON") { copy(AppPaths.agentConfig,"Configuration copied") }
-            }.padding(.top,6)
-        }
+                Button("Copy setup instructions") { copy(setup.setupPrompt,"Instructions copied") }
+                    .accessibilityIdentifier("copy-setup")
+                Button("Copy connection check") { copy(setup.testPrompt,"Check copied") }
+                    .accessibilityIdentifier("copy-connection-check")
+                Menu("More") {
+                    Button("Copy Terminal command") { copy(client.command,"Command copied") }
+                    Button("Copy JSON") { copy(AppPaths.agentConfig,"Configuration copied") }
+                }.fixedSize()
+            }.disabled(setup.code.isEmpty)
+            if !setup.code.isEmpty {
+                Label("Waiting for " + client.name + " · " + setup.code,systemImage:"clock")
+                    .font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+        }.padding(.top,8)
     }
     private func copy(_ text:String, _ status:String) {
         putOnClipboard(text)

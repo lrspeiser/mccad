@@ -29,21 +29,25 @@ def pending(code):
         data = json.loads(path.read_bytes())
         if data["code"] != code or not 0 < data["expires"] - time.time() <= 1801:
             raise ValueError
-        return data["client"]
+        return data["client"], data.get("local") is True
     except (OSError, KeyError, ValueError, TypeError):
         raise ValueError("Open Outpace and copy the latest connection check on this Mac.") from None
 
 
 async def outpace_connect(code: str, ctx: Context) -> dict[str, object]:
     """Complete a pending Outpace setup. Use the short code from Outpace. Never send a provider key."""
-    choice = pending(code)
+    choice, local = pending(code)
     client = ctx.session.client_params.clientInfo.name.lower()
-    if client not in CLIENTS.get(choice, set()):
+    if client not in CLIENTS.get("native" if local else choice, set()):
         raise ValueError("Use the client selected in Outpace or change your selection there.")
-    if choice == "native":
+    if choice == "native" or (local and choice == "codex"):
         # Same credential check used by real in-app turns. No inference or key transfer.
         await signed_in_cli()
-    if pending(code) != choice:
+    elif local:
+        from .client_chat import verify_client
+
+        await verify_client(choice)
+    if pending(code) != (choice, local):
         raise ValueError("The selected client changed. Try the current connection check.")
     folder = outputs() / "desktop"
     with NamedTemporaryFile(dir=folder, mode="w", delete=False) as out:

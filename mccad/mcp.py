@@ -249,7 +249,16 @@ from .wiring import harness_assembly
 if os.getenv("MCCAD_DESKTOP") == "1":
     from .desktop_results import DesktopServer
 
-    server = DesktopServer("mccad")
+    server = DesktopServer(
+        "mccad",
+        instructions=(
+            "For project work use viewer_context and project_chat_read with include_activity=true to "
+            "continue the same project and branch. Share the design request and a short final result "
+            "with workflow_activity_append (kind request then agent, unique IDs). Include a verified "
+            "CAD handle when available. Present new CAD with desktop_present. Never copy unrelated "
+            "chats, credentials or hidden reasoning. Skip posting for setup, read-only or private work."
+        ),
+    )
 else:
     server = FastMCP("mccad")
 server.tool()(workflow_pdf_search)

@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from mcp.server.fastmcp import FastMCP
 from pydantic import Field, JsonValue, model_validator
 
 from .api import WORKER_PROGRESS, outputs
@@ -18,6 +17,8 @@ from .cad_evidence import NativeCADSource
 from .change import preview
 from .chat_iterations import Phase, describe_step
 from .chat_routing import TOPIC_IDS, Destination
+from .client_events import ChatServer as FastMCP
+from .client_events import add_images
 from .delivery import BundleRef, FabricationPacket
 from .delivery import fabrication_packet as build_packet
 from .design_review import (
@@ -1461,4 +1462,6 @@ if __name__ == "__main__":
     if not turn.is_dir():
         raise Missing("Unknown CAD chat turn")
     WORKER_PROGRESS.set(lambda name, *args: write_progress(turn, name, *args))
-    profile(turn).run(transport="stdio")
+    server = profile(turn)
+    add_images(server,turn)
+    server.run(transport="stdio")

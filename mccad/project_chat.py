@@ -132,6 +132,10 @@ def read_project_chat(request: ProjectChatRead):
             for entry in saved
             if isinstance(entry, dict) and {"panel", "id", "text"} <= entry.keys()
         ]
+        from .design_workflow import WorkflowProject, workflow_read
+
+        doc = workflow_read(WorkflowProject(project=request.project, branch=request.branch))
+        extra.extend(activity_rows(doc))
         folder = path.with_suffix(".results")
         for file in folder.glob("*.json"):
             row = read_saved(file)
@@ -172,3 +176,30 @@ def read_project_chat(request: ProjectChatRead):
             if key in chat
         },
     }
+
+
+def activity_rows(doc):
+    for row in doc.get("activity", []):
+        if row.get("kind") in {"request", "agent"}:
+            yield {
+                "role": "user" if row["kind"] == "request" else "assistant",
+                "topic": "design",
+                "text": row["text"],
+                "recorded_at": row.get("recorded_at", 0),
+                "result_id": row["id"],
+                **({"cadRun": row["run"]} if row.get("run") else {}),
+            }
+
+
+def shared_context(project, doc):
+    """Use only messages deliberately shared with this project and its tool receipts."""
+    from .desktop_results import result_folder
+
+    items = list(activity_rows(doc))[-6:]
+    folder = result_folder(project.project, project.branch)
+    for file in sorted(folder.glob("*.json"), key=lambda f: f.stat().st_mtime)[-5:]:
+        row = read_saved(file)
+        if row and row.get("id") == "mcp-" + file.stem and row.get("text"):
+            items.append(row)
+    rows = sorted(items, key=lambda r: r.get("recorded_at", 0))[-5:]
+    return "\n".join((row.get("role") or "tool") + ": " + row["text"][:260] for row in rows)

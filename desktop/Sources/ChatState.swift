@@ -411,18 +411,20 @@ struct CADChatHistory: Codable {
 }
 
 enum CADChatProvider: String, CaseIterable, Identifiable {
-    case codex, chatgpt
+    case codex, claude, gemini, chatgpt
     var id: String { rawValue }
     var title: String {
         switch self {
         case .codex: return "ChatGPT via Codex"
+        case .claude: return "Claude via Claude Code"
+        case .gemini: return "Gemini via Antigravity"
         case .chatgpt: return "ChatGPT plan"
         }
     }
 
     static var available: [CADChatProvider] {
         ProcessInfo.processInfo.environment["MCCAD_CHATGPT_LOCAL_PILOT"] == "1"
-            ? allCases : [.codex]
+            ? allCases : [.codex, .claude, .gemini]
     }
 }
 
@@ -1159,7 +1161,7 @@ final class CADChatState: ObservableObject {
             packet["brief"] = String((scope + " Work only in this independent design. Preserve interfaces with the parent. Parent context at creation:\n" + (history.brief ?? "")).prefix(3000))
         } else if let brief = history.brief { packet["brief"] = String(brief.prefix(3000)) }
         if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
-        if !model.isEmpty { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
+        if (provider == .codex || provider == .chatgpt) && !model.isEmpty { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
         if history.applied == nil, let previous = history.proposalTurn {
             if let choice = history.pendingOption(viewing: viewing ?? history.viewedRun),
                choice.kind != "electromechanical", choice.kind != "restore" {
