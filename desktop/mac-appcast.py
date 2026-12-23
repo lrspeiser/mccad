@@ -12,7 +12,7 @@ from zipfile import ZipFile
 
 BUNDLE = "com.mccad.desktop"
 FEED_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
-RELEASE_URL = "https://github.com/lrspeiser/mccad/releases"
+RELEASE_URL = "https://github.com/lrspeiser/outpace/releases"
 DESKTOP = Path(__file__).resolve().parent
 
 

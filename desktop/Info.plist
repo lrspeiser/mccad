@@ -8,12 +8,12 @@
     <key>CFBundleDisplayName</key><string>Outpace</string>
     <key>CFBundleIconFile</key><string>OutpaceCAD.icns</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.19.92</string>
-    <key>CFBundleVersion</key><string>113</string>
+    <key>CFBundleShortVersionString</key><string>0.19.93</string>
+    <key>CFBundleVersion</key><string>114</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
     <key>NSHighResolutionCapable</key><true/>
-    <key>SUFeedURL</key><string>https://raw.githubusercontent.com/lrspeiser/mccad/main/desktop/updates/appcast.xml</string>
+    <key>SUFeedURL</key><string>https://raw.githubusercontent.com/lrspeiser/outpace/main/desktop/updates/appcast.xml</string>
     <key>SUPublicEDKey</key><string>pnkg7pYMg+cfAHJE8w4uqi3KRgZWw7mh/xdIpFy/a3c=</string>
     <key>SUEnableAutomaticChecks</key><true/>
     <key>SUAutomaticallyUpdate</key><true/>

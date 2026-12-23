@@ -27,6 +27,8 @@ struct CADChatPane: View {
     var openAssembly: (() -> Void)? = nil
     var environment: (() -> Void)? = nil
     var firstMessage=false
+    var connectedClient: ChatDestination? = nil
+    var switchClient: (() -> Void)? = nil
     var wide=false
     var inspectSTEP:(()->Void)? = nil
     var tools: ChatWorkspace? = nil
@@ -410,19 +412,42 @@ struct CADChatPane: View {
         .onChange(of: provider) { _, value in if value == .chatgpt { chat.checkChatGPT() } }
     }
 
+    @State private var starterCopied = false
     private var opening:some View {
-        VStack(spacing:18) {
+        let external = connectedClient?.client
+        return VStack(spacing:18) {
             Spacer(minLength:8)
-            Image(systemName:"bubble.left.and.text.bubble.right")
-                .font(.system(size:32,weight:.medium)).foregroundStyle(OutpacePalette.teal)
+            if let connection = connectedClient {
+                Button { switchClient?() } label: {
+                    Label(connection == .native ? "ChatGPT via Codex" : connection.title + " connected",systemImage:"checkmark.circle.fill")
+                        .font(.callout.weight(.medium)).foregroundStyle(OutpacePalette.teal)
+                }.buttonStyle(.plain).help("Change connection").accessibilityIdentifier("connected-client")
+            }
             Text("What do you want to build?").font(.system(size:29,weight:.semibold))
-            Text("Start with one message. Environment keeps track of your goals and constraints as we go.")
-                .font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            VStack(spacing:0) {
-                if let error=chat.error {Text(error).foregroundStyle(.orange).textSelection(.enabled).padding(8)}
-                composer
-            }.background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:16))
-                .overlay(RoundedRectangle(cornerRadius:16).stroke(OutpacePalette.teal.opacity(0.32)))
+            if let client = external {
+                Text("Start the conversation in " + client.name + ". Ask it to show the CAD in Outpace, then inspect the result here.")
+                    .multilineTextAlignment(.center).foregroundStyle(.secondary)
+                Button(starterCopied ? "Example copied" : "Copy a first project for " + client.name) {
+                    putOnClipboard("Use Outpace MCP to preview a phone lift. Make a rounded bar 60 mm wide, 10 mm tall and 11 mm deep. Keep the bottom flat. Show it in the Outpace viewer with desktop_present and tell me what to check before printing.")
+                    starterCopied = true
+                }.controlSize(.large).buttonStyle(.borderedProminent).tint(OutpacePalette.teal)
+                Button("Change chat connection…") { switchClient?() }.buttonStyle(.link)
+            } else {
+                Text("Describe the goal. Compare ideas, check the fit and prepare parts to make.")
+                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                VStack(spacing:0) {
+                    if let error=chat.error {Text(error).foregroundStyle(.orange).textSelection(.enabled).padding(8)}
+                    composer
+                }.background(Color.white.opacity(0.045),in:RoundedRectangle(cornerRadius:16))
+                    .overlay(RoundedRectangle(cornerRadius:16).stroke(OutpacePalette.teal.opacity(0.32)))
+            }
+            HStack(spacing:18) {
+                if let openAssembly { Button("Open CAD",systemImage:"folder",action:openAssembly) }
+                if let startMarkup { Button("Sketch",systemImage:"pencil",action:startMarkup) }
+                Link(destination:URL(string:"https://github.com/lrspeiser/outpace#watch-the-tutorial")!) {
+                    Label("Watch tutorial",systemImage:"play.circle")
+                }
+            }.buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
             Spacer(minLength:16)
         }.frame(maxWidth:630).padding(28)
             .frame(maxWidth:.infinity,maxHeight:.infinity)
@@ -733,6 +758,9 @@ struct CADChatPane: View {
 
     private var composer: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let external = connectedClient?.client {
+                Text("Continue in " + external.name + ". This box uses ChatGPT via Codex.").font(.caption).foregroundStyle(.secondary)
+            }
             if let handle = chat.pinnedSketch {
                 HStack {
                     Button("Pinned markup", systemImage:"pin.fill") {

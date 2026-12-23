@@ -121,6 +121,13 @@ actor GoalMCP {
     try send(["jsonrpc": "2.0", "method": "notifications/initialized"])
   }
 
+  func checkSignIn(_ code:String) throws {
+    defer { close() }
+    try launch(["--mcp"])
+    let result = try call("outpace_connect", ["code":code])
+    guard result["connected"] as? Bool == true else { throw ReviewError.invalid("Check your Codex sign-in and retry.") }
+  }
+
   func buildGuide(_ project: CADProjectKey, run: String) throws -> BuildGuideReport {
     defer { close() }
     try launch(["--mcp"])

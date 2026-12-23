@@ -68,6 +68,7 @@ PASSIVE = frozenset(
         "viewer_cad_version",
         "viewer_compare",
         "viewer_context",
+        "outpace_connect",
         "viewer_design_preview",
         "viewer_files",
         "viewer_highlight",

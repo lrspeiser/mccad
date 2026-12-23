@@ -15,7 +15,7 @@ from importlib.machinery import PathFinder
 from pathlib import Path
 
 MANIFEST = Path(__file__).resolve().parent.parent / "components.json"
-GITHUB = "https://github.com/lrspeiser/mccad/releases/download"
+GITHUB = "https://github.com/lrspeiser/outpace/releases/download"
 loader = None
 
 

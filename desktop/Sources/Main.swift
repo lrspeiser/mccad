@@ -3,9 +3,25 @@ import Darwin
 import Foundation
 import SwiftUI
 
+@MainActor final class DesignSession {
+    let chat = CADChatState()
+    let workspace = OutpaceWorkspace()
+}
+
+@MainActor final class DesktopLaunch: ObservableObject {
+    @Published var session: DesignSession? = ChatDestination.returning ? DesignSession() : nil
+    var pendingFile: URL?
+
+    func start() {
+        let next = DesignSession()
+        next.workspace.startupFile = pendingFile
+        pendingFile = nil
+        session = next
+    }
+}
+
 struct DesktopApp: App {
-    @StateObject private var chat = CADChatState()
-    @StateObject private var workspace = OutpaceWorkspace()
+    @StateObject private var launch = DesktopLaunch()
     #if canImport(Sparkle)
     @StateObject private var updates = AppUpdates.shared
     #endif
@@ -25,10 +41,22 @@ struct DesktopApp: App {
     }
 
     @SceneBuilder private var designWindow: some Scene {
-        Window("Outpace", id: "outpace") { ReviewWindow(chat: chat, workspace:workspace)
-            .preferredColorScheme(.dark).tint(OutpacePalette.teal).accentColor(OutpacePalette.teal) }
-            .defaultSize(width: 1360, height: 865)
-            .commands { WorkspaceCommands(workspace:workspace) }
+        Window("Outpace", id: "outpace") {
+            Group {
+                if let current = launch.session {
+                    ReviewWindow(chat:current.chat,workspace:current.workspace)
+                } else {
+                    FirstRunScreen(connected:{ _ in launch.start() })
+                        .frame(minWidth: 860,minHeight: 690)
+                        .onOpenURL { if $0.isFileURL { launch.pendingFile = $0 } }
+                }
+            }.preferredColorScheme(.dark).tint(OutpacePalette.teal).accentColor(OutpacePalette.teal)
+        }
+        .defaultSize(width: 1360, height: 865)
+        .commands {
+            if let current = launch.session { WorkspaceCommands(workspace:current.workspace) }
+            else { CommandGroup(replacing:.newItem) {} }
+        }
     }
 }
 

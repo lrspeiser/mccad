@@ -18,6 +18,8 @@ private struct SidebarProject: Identifiable {
 }
 
 final class OutpaceWorkspace: StudioWorkspace {
+    var startupFile: URL?
+    @Published var connectedClient = ChatDestination.saved
     @Published var sketchPad: SketchPad?
     @Published var drawingMode = false
     var nextFeature = ""
@@ -461,6 +463,10 @@ struct ReviewWindow: View {
             showChatProject()
             if chatWorkspace, chat.history.lastTopic != nil { workspace.navigate(chat.currentTopic,customID:chat.customID) }
             else if let tab = state.active?.validationTab { openProjectSection(tab) }
+            if let file = workspace.startupFile {
+                workspace.startupFile = nil
+                routeCAD(file)
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for:NSApplication.willTerminateNotification)) { _ in
             _ = chat.saveDraft()
@@ -628,7 +634,13 @@ struct ReviewWindow: View {
         }
         .sheet(isPresented: $workspace.showLibraries) { LibraryManager() }
         .sheet(item: $workspace.removal) { EmptyTrashConfirmation(removal: $0) }
-        .sheet(isPresented: $connection) { AgentConnectionSheet() }
+        .sheet(isPresented: $connection) {
+            FirstRunScreen(connected:{ client in
+                workspace.connectedClient = client
+                connection = false
+            },dismiss:{ connection = false },initial:workspace.connectedClient)
+            .frame(width:800,height:680).preferredColorScheme(.dark)
+        }
         .sheet(item: $dimensionEdit) { edit in
             PositionEditor(title: "Edit " + edit.dimension.title, detail: "Feature " + edit.feature,
                            current: edit.dimension.value, unit: edit.dimension.unit) { value in
@@ -840,7 +852,7 @@ struct ReviewWindow: View {
                                 startMarkup:{workspace.startSketch(chat)},
                                 openAssembly: chooseCAD,
                                 environment: situation == nil && earlyDecisions == nil && chat.history.openingRequest == nil ? nil : showEnvironment,
-                                firstMessage:chatStart,wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
+                                firstMessage:chatStart,connectedClient:workspace.connectedClient,switchClient:{connection=true},wide:wideChat,inspectSTEP:{workspace.inspectingSTEP = true},
                                 tools:chatTools,threadMenu:AnyView(threadActions),assemblyChat:assemblyChatContext,sceneControls:sceneControls,planSubsystem:planSubsystem)
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)

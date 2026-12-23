@@ -1231,6 +1231,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     server.tool()(desktop_context)
     server.tool()(desktop_present)
     server.tool()(viewer_measure_selection)
+    from .first_run import outpace_connect
     from .goal_compare import viewer_goal_compare
     from .guide_plate import prepare_make_plate, prepare_print_step
     from .make_guide import make_guide_read, viewer_cad_version, viewer_make_guide
@@ -1250,6 +1251,7 @@ if os.getenv("MCCAD_DESKTOP") == "1":
     from .workshop import prepare_make_layout, workshop_read, workshop_save
 
     for viewer_tool in (
+        outpace_connect,
         workshop_read,
         workshop_save,
         prepare_make_layout,
