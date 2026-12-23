@@ -34,7 +34,7 @@ def pending(code):
         raise ValueError("Open Outpace and copy the latest connection check on this Mac.") from None
 
 
-async def outpace_connect(code: str, ctx: Context) -> dict:
+async def outpace_connect(code: str, ctx: Context) -> dict[str, object]:
     """Complete a pending Outpace setup. Use the short code from Outpace. Never send a provider key."""
     choice = pending(code)
     client = ctx.session.client_params.clientInfo.name.lower()
