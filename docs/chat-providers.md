@@ -1,20 +1,16 @@
-# In-app chat using a subscription
+# In-app chat on Mac
 
-**Setting up the Mac download?** See [Connect your agent](connect-agent.md) for Codex, Claude Code, Gemini in Antigravity and API billing in an external client. Outpace 0.19.92 uses Codex signed in with ChatGPT for its built-in composer. The proposals below describe additional in-app integrations.
+[Connect your client](connect-agent.md) before starting a project. Outpace 0.19.93 offers three in-app choices. Use the client installed on your Mac with your own account and billing settings.
 
-The [Mac app pilot](mac-app.md#work-in-cad-chat) has an in-app pane with a ChatGPT-backed Codex adapter. A turn streams CAD checkpoints and stages signed options through a project-pinned MCP profile. The user applies a selected option in the viewer. The external MCP connection is also available.
+| Provider | How the conversation runs |
+| --- | --- |
+| ChatGPT | The [Codex CLI](https://developers.openai.com/codex/cli/) checks for ChatGPT sign-in. Agent mode supports project sessions and steering a running turn. |
+| Claude | The unmodified [Claude Code CLI](https://code.claude.com/docs/en/headless) runs one turn with project-specific Outpace MCP tools. See Anthropic’s [integration terms](https://code.claude.com/docs/en/legal-and-compliance). |
+| Gemini | The [Antigravity CLI](https://antigravity.google/docs/cli/headless/) runs the request using its configured model. Select Gemini in that client. See Google’s [runtime terms](https://antigravity.google/terms/). |
 
-The desktop **ChatGPT via Codex** engine uses the official local CLI and its existing subscription sign-in. The CAD tools are scoped to the turn's project, branch and base revision. The user approves a preview in McCAD before applying it. The separate **ChatGPT plan** adapter is for an eligible private local pilot. The registration, streamed tool calls, renewal and sign-out paths have controlled integration tests. Live entitlement, inference, renewal and distribution checks are open work. Google and Claude plan routes remain planned. Provider documentation checked December 13, 2026.
+All three routes keep the Outpace composer open. CAD previews, tool progress and submitted project updates appear in Outpace. Applying a preview remains a separate decision. Claude and Gemini start a fresh client task with the current brief, recent messages, shared updates and relevant project references each turn. Their desktop apps do not automatically mirror private chat transcripts. A queued message on these clients waits for the current turn to finish.
 
-## Provider routes
-
-| User account | In-app route | Release conditions |
-|---|---|---|
-| ChatGPT Plus or Pro | Use OpenAI's Sign in with ChatGPT in the system browser. McCAD gets the account's model list and streams plan-authorized Responses calls to the same scoped MCP tools as local chat. | Verify the eligible account and build type, granted plan usage, real CAD tool calls and token renewal. OpenAI uses its Responses API behind the plan route. Its guide covers open-source tools, locally run personal projects and selected private clients. Confirm McCAD's distribution and license eligibility before advertising this option. Paid or remotely hosted distribution requires provider access. [OpenAI eligibility and usage](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) · [Plan inference documentation](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference) |
-| Google AI plan | Connect to the unmodified local Antigravity runtime as an Agent Client Protocol (ACP) client with Google sign-in. Configure McCAD with Antigravity's supported MCP setup. | Google permits third-party UIs over the official runtime. Validate auth, actual MCP calls and per-plan limits on the supported installed version. Users keep their existing Google account, quota and overage settings. [Google ACP interface](https://antigravity.google/docs/ide/extensions/acp/) · [MCP setup](https://antigravity.google/docs/cli/mcp/) · [Wrapper terms and restrictions](https://antigravity.google/docs/faq/) · [Plan quotas](https://antigravity.google/docs/plans/) |
-| Claude subscription | External Claude Code setup is available. Investigate running the published, unmodified local Claude Code binary from the pane with its supported streaming interface. Sign-in stays in Claude Code and usage stays on the user's account. | Anthropic permits products to run the unmodified binary under its Commercial Terms and stated conditions, with its authentication options intact. A native Claude account login managed by McCAD and a standalone plan-backed Agent SDK integration are outside the documented third-party route. Confirm the specific wrapper and distribution arrangement, test subscription usage with a CAD call, and keep external handoff available. [Anthropic integration terms](https://code.claude.com/docs/en/legal-and-compliance) · [Claude Code streaming](https://code.claude.com/docs/en/headless) · [Subscription sign-in](https://support.claude.com/en/articles/11145838-use-claude-code-with-your-pro-max-or-ultra-plan) |
-
-Implement billing through a user-configured API or enterprise provider as a separate opt-in connection where useful. Show the selected account and billing mode before sending. A quota, login or eligibility error pauses that adapter and leaves the design open for inspection or an external client.
+The selected provider receives relevant chat and CAD context when you send. Review sensitive project material before switching providers. Keep account tokens and API keys out of chat and project files. The separate experimental ChatGPT plan adapter below is disabled by default.
 
 ## Try the private local ChatGPT pilot
 

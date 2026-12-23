@@ -1,23 +1,29 @@
-# Connect Outpace to an agent on your Mac
+# Connect Outpace on your Mac
 
-**Want to type in Outpace?** Sign in to [Codex](https://developers.openai.com/codex/auth/) with ChatGPT and choose **+ New**. Outpace finds the local Codex executable, including the one bundled with ChatGPT for Mac. You can skip external setup. Model availability and usage depend on your account. You can also open an existing design without a model.
+## Start inside Outpace
 
-**Want to type in a different app?** The installed Outpace application is also a local [MCP server](mcp-hooks.md). The agent calls its CAD tools and can present results in the Mac window. Keep using the chosen client to chat. Its conversation history stays in that client. Connecting Claude or Gemini does not change the model behind Outpace’s own composer.
+1. Drag **Outpace.app** to **Applications**, then open it. Choose ChatGPT, Claude or Gemini. If you already have projects, open **Projects → … → Connect agent…**.
+2. Install the indicated client on this Mac and sign in there. Choose **Check connection and start** in Outpace. For Codex this checks your ChatGPT login. For Claude Code and Antigravity it sends a short readiness request using your account. The check includes no project content.
+3. Type your design request in Outpace. Chat, markup, CAD and manufacturing tools stay available for all three providers. To change providers, click the provider on the start screen or use chat settings.
 
-## Let your agent handle setup
+If the check fails, open the official client and verify that the account is signed in and has usage available. If the executable lives in a custom directory, choose **Locate** and select the installed `codex`, `claude` or `agy` file. Outpace remembers this selection on this Mac.
 
-1. Move **Outpace.app** to **Applications** first. Open it, then sign in to your preferred agent using its official client.
-2. In Outpace 0.19.92 or later, choose **Projects → … → Connect agent…**. Select your client and click **Copy setup instructions**. Paste into the agent on the same Mac.
-3. Review the proposed command. It adds a user-level server, available across projects. If you already have an entry named `mccad` or `outpace` pointing to the same app, reuse it. Check before replacing a different entry.
-4. Start a new agent conversation. Paste the test below and approve the read when prompted. If you used an existing server name, substitute that name.
+## Continue in your other app
 
-> Use only the Outpace MCP tool viewer_context with an empty request. Tell me whether the viewer is open. Don’t change anything.
+Outpace also runs a local [MCP server](mcp-hooks.md). You only need to register it if you want to initiate work from another app.
 
-A successful call returns `viewer_open`. A value of `false` means the server responded but there is no live viewer in that workspace. Open Outpace and try again. If you get “tool unavailable,” check the client’s MCP list and restart the client.
+1. Open **Projects → … → Connect agent…**. Select a provider and expand **Also work from**.
+2. Choose **Copy setup instructions**, paste into the chosen client on the same Mac and review the proposed user-level registration. Reuse an existing `outpace` or `mccad` entry if it already points at this installation.
+3. If the client needs a new conversation, choose **Copy connection check** and paste it there. The check is specific to the selected client and expires after 30 minutes. For a new one, reopen setup.
+4. Open your design in Outpace. In chat settings choose **Copy project for another chat** and paste into the connected agent. This names the current project and branch and asks the agent to read the latest project history and post its results.
 
-### Copy this into your agent without opening the setup sheet
+An external client can read the project conversation, view CAD and post design updates. Outpace shows those updates and supported tool results. Messages the client never posts, unrelated chats and its private session state stay outside the project. If a result seems missing, ask the client to use `workflow_activity_append` for its summary and `desktop_present` for its CAD.
 
-> Connect the installed Outpace Mac app as a local stdio MCP server in this client. First check for an existing outpace or mccad entry. Reuse a matching connection and stop if another app owns the name. The executable is /Applications/Outpace.app/Contents/MacOS/McCAD and its only argument is --mcp. Show me the one change before applying it. Preserve my other servers and permissions. Tell me if I need to reopen this conversation. Test only viewer_context with {"request":{}}.
+To check the connection without changing a design, send this in the external client.
+
+> Use only the Outpace MCP tool viewer_context with an empty request. Tell me whether the viewer is open. Leave the project unchanged.
+
+A value of `false` means the server answered but found no live viewer in its workspace.
 
 ## Terminal alternative
 
@@ -49,7 +55,7 @@ agy mcp add outpace -- '/Applications/Outpace.app/Contents/MacOS/McCAD' --mcp
 
 ## Use your own API key
 
-For API billing, use an **external client**. The Outpace chat box requires a Codex login with ChatGPT. Registering an MCP server does not sign you in, copy anyone’s credentials, transfer a subscription or configure billing.
+Keep credentials in the official client. Outpace uses the account configured in Claude Code or Antigravity. To use API billing, first set it up in that client and check which account will be billed. The in-app Codex route checks for a ChatGPT login. To use an OpenAI API key, use external Codex with MCP. Registering the server does not change billing.
 
 For example, a new user with an OpenAI API key and [Codex CLI](https://developers.openai.com/codex/auth/) can run the following in the default macOS Terminal shell (zsh). This changes the active Codex login. Skip it if you want to keep using your ChatGPT sign-in. API usage is billed separately.
 

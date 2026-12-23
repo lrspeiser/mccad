@@ -2,6 +2,10 @@
 
 Outpace for Mac is a native review window for the local CAD engine and an MCP-capable chat client. Install one app on an Apple silicon Mac. The app bundles the Rust model compiler, Python, OCCT/CadQuery, MuJoCo, structural meshing and solver tools, and the MCP server. The included robot designs work offline. The vendor-detail option uses the separately pinned WCP STEP.
 
+## Connect chat
+
+Choose **ChatGPT**, **Claude** or **Gemini** and verify your own installed client. Then type a request in Outpace. To continue from another app, [connect it to the same project](connect-agent.md). Use **Projects → … → Connect agent…** to change the connection later.
+
 ## Start with a drawing or manual
 
 Choose **+ New** and switch to **Drawing**. Use the pen, lines, boxes and ovals. Choose **Dimensions** to build a dimensioned solid, or **Generate with chat** for an interpretation of your drawing and notes. Edit a teal dimension and press Return, inspect the new views and choose **Apply this option** to save the revision. Switch back to **3D CAD** to inspect it. STEP assemblies support **Save markup** with read-only overall spans. [Drawing guide and examples](sketch-chat.md)

@@ -1,4 +1,24 @@
-# Outpace 0.19.92 installation checks
+# Outpace 0.19.93 installation checks
+
+Build 114 was tested on one Apple silicon Mac with separate workspaces. See the [connection guide](connect-agent.md).
+
+| Check | Result |
+| --- | --- |
+| First launch | With an empty Codex home, a failed check kept setup open. Claude Code opened the in-app composer. Switching to Gemini kept chat and the viewer available. |
+| Project handoff | An external MCP request supplied the plate dimensions. Each in-app client received the same follow-up without numbers and used the scoped MCP tools to build one preview. |
+| CAD | Codex, Claude Code and Gemini produced identical STEP geometry after removing the export timestamp. The plate measured 80 × 45 × 8 mm with a centered 6 mm through-hole. |
+| Timing | These single parallel trials used Codex Terra, Claude Code and Antigravity. Trace durations were 22 s, 23 s and 84 s respectively. Gemini retried three failed calls. A single trial cannot establish typical speed. |
+| Scope | A second project and a different branch stayed out of shared context in the regression tests. |
+
+To repeat the handoff, run the following from the checkout with the installed clients signed in. This uses live provider calls and can incur charges. The script creates a temporary project for each client, sends the dimensions through MCP and calls the same chat process as the composer. It reports elapsed time and compares the STEP files after removing timestamps.
+
+```sh
+python desktop/tests/provider_handoff.py /Applications/Outpace.app --live codex claude gemini
+```
+
+The checks below describe the preceding release. This machine used existing accounts. No new paid account was created.
+
+## Outpace 0.19.92 installation checks
 
 Build 113 was tested on one Apple silicon Mac. The [setup guide](connect-agent.md) explains how to connect your own client.
 
