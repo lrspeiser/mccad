@@ -47,6 +47,22 @@ Install [Antigravity CLI](https://antigravity.google/cli), sign in with Google, 
 agy mcp add outpace -- '/Applications/Outpace.app/Contents/MacOS/McCAD' --mcp
 ```
 
+## Use your own API key
+
+For API billing, use an **external client**. The Outpace chat box requires a Codex login with ChatGPT. Registering an MCP server does not sign you in, copy anyone’s credentials, transfer a subscription or configure billing.
+
+For example, a new user with an OpenAI API key and [Codex CLI](https://developers.openai.com/codex/auth/) can run the following in the default macOS Terminal shell (zsh). This changes the active Codex login. Skip it if you want to keep using your ChatGPT sign-in. API usage is billed separately.
+
+```zsh
+read -rs 'outpace_key?OpenAI API key (hidden): ' && printf '%s\n' "$outpace_key" | codex login --with-api-key
+unset outpace_key
+codex login status
+```
+
+Type the key only at the hidden local prompt. Codex manages the credential. Then run the [Codex connection command](#codex) once and use the [test prompt](#let-your-agent-handle-setup) in a new **Codex** conversation. If already connected, only the sign-in and test are needed. To return to subscription use, sign back in with ChatGPT in Codex.
+
+Claude Code and Antigravity users should manage authentication in those clients. A provider key is specific to that provider. Never add a secret to the Outpace command, the MCP JSON, a GitHub issue or a chat message.
+
 ## Make the first design appear
 
 > Use Outpace to create a small mounting plate for a sensor. Make it 80 × 45 × 8 mm with one centered 6 mm through hole. Show the result in the open Outpace window and report the measured dimensions. Keep my existing designs unchanged.
