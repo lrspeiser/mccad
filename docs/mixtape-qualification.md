@@ -13,7 +13,7 @@ The release decision is **hold**. McCAD generated and reopened a 26-solid casset
 
 The three full-frame native Onshape views and McCAD renders now have 98.1% front, 94.6% right and 95.7% top silhouette overlap after registration. An independent GLB audit checks occurrence placement, fallback appearances and sampled exact BREP surface distances. The full-frame evidence covers the stock source. [Full-frame comparison](../examples/qualification/results/full-frame-comparison.png) · [Surface samples](../examples/qualification/results/mixtape-display-samples.json)
 
-The [hosted fixture workflow](https://github.com/lrspeiser/mccad/actions/runs/49079933166) passed. The private full-size regression is scheduled locally for 2:15 a.m. The first replay reopened 1,499 placements and 1,495 solids without adding local or installed validity failures. [Private replay summary](../examples/qualification/results/private-regression-pass.json)
+The [hosted fixture workflow](https://github.com/lrspeiser/outpace/actions/runs/49079933166) passed. The private full-size regression is scheduled locally for 2:15 a.m. The first replay reopened 1,499 placements and 1,495 solids without adding local or installed validity failures. [Private replay summary](../examples/qualification/results/private-regression-pass.json)
 
 ## Mechanical review packet
 

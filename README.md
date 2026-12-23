@@ -4,11 +4,21 @@
 
 **Describe a design, change it on the model, and get a file you can make.** Outpace is a Mac app for working on mechanical parts and assemblies in conversation. The chat and the 3D view share a project, so you can point to a feature, ask for a change and inspect the next version.
 
-**[Download Outpace for Mac ↓](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.92/Outpace.zip)** · **0.19.92** · Apple silicon · macOS 14 or later
+**[Download Outpace for Mac ↓](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace.zip)** · **0.19.92** · Apple silicon · macOS 14 or later
 
-[Release notes](https://github.com/lrspeiser/mccad/releases/tag/mac-v0.19.92) · [SHA-256](https://github.com/lrspeiser/mccad/releases/download/mac-v0.19.92/Outpace.zip.sha256) · Apple notarized · 159 MiB
+[Release notes](https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.92) · [SHA-256](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace.zip.sha256) · Apple notarized · 159 MiB
 
-[Connect your agent](docs/connect-agent.md) · [Try a sample design](examples/sensor-fixture.mccad) · [Browse the examples](EXAMPLES.md) · [Build from source](#run-the-engine-from-source)
+[Watch the tutorial](#watch-the-tutorial) · [Connect your agent](docs/connect-agent.md) · [Try a sample design](examples/sensor-fixture.mccad) · [Browse the examples](EXAMPLES.md) · [Build from source](#run-the-engine-from-source)
+
+## Watch the tutorial
+
+**From a chat message to a sliced part in 2 minutes 54 seconds.** Make a lift for a folding iPhone on a Model Y charger. Circle the edge, ask for a deeper scoop, compare the two versions, then check the layers in Bambu Studio.
+
+https://github.com/user-attachments/assets/588379bc-28c9-4f49-97e0-d5fdf22ed967
+
+[Download the full-resolution video](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace-Phone-Lift.mp4) · [English subtitles](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace-Phone-Lift.srt)
+
+**0:10** Start in chat · **0:38** Mark up the model · **1:20** Compare scoops · **1:50** Review the slice · **2:28** Pin a drawing
 
 <img align="right" width="40%" src="website/assets/robot-assembly.png" alt="Example robot chassis showing the frame, wheel modules, battery and electronics">
 

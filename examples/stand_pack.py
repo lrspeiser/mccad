@@ -14,7 +14,7 @@ def assemble(results, output):
     report = json.loads((results / "comparison.json").read_bytes())
     with ZipFile(output, "w", compression=ZIP_DEFLATED, compresslevel=9) as out:
         guide = (BASE.parent / "docs" / "stand.md").read_text()
-        base = "https://github.com/lrspeiser/mccad/blob/main/"
+        base = "https://github.com/lrspeiser/outpace/blob/main/"
         guide = (
             guide.replace("](../", "](" + base)
             .replace("](revisions.md)", "](" + base + "docs/revisions.md)")

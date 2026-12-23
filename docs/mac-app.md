@@ -143,7 +143,7 @@ codesign --verify --deep --strict "/absolute/path/Outpace.app"
 uv run --locked python desktop/smoke.py "/absolute/path/Outpace.app" /absolute/path/smoke-workspace
 ```
 
-[Mac releases](https://github.com/lrspeiser/mccad/releases) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside Outpace. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
+[Mac releases](https://github.com/lrspeiser/outpace/releases) · [0.19.0 pilot evidence](mac-0.19.md). This build targets macOS 14. Open a saved `.mccad` archive from Finder or use **Open CAD** inside Outpace. Use the [Mac pilot qualification](mac-qualification.md) to notarize the signed build, verify the ZIP, and repeat the offline, project recovery and MCP checks. Multi-Mac and accessibility acceptance are open.
 
 
 ## Review native motion

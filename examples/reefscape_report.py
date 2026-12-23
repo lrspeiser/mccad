@@ -105,7 +105,7 @@ async def report(out, exe, destination):
         b"Width, height and span refer to a pair of proposed support rails. Empty field cells mean no route was run.\n"
         b"The field and alternate files contain the route, inputs and events for the two pickup strategies.\n"
         b"Estimates use assumed loads and mechanisms. No mounting or handoff was validated.\n"
-        b"Replay guide at https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/reefscape.md\n"
+        b"Replay guide at https://github.com/lrspeiser/outpace/blob/mccad-workspace-cost/docs/reefscape.md\n"
     )
     with ZipFile(destination, "w", compression=ZIP_DEFLATED) as archive:
         for name, data in sorted(files.items()):

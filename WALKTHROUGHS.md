@@ -130,7 +130,7 @@ Give the agent dimensions, units, intended loads and fixed interfaces when you k
 
 **The Mac download** includes the local engine, viewer, project chat, editable previews, STEP export and an MCP connector. Open **Connect agent** to copy the configuration for an external chat client. Turn on **Follow agent** to see new CAD in the window. [Mac guide](docs/mac-app.md) · [Troubleshooting chat](docs/chat-providers.md)
 
-**The project sidebar** brings the brief, options, checks, vendor pricing and history together. This build also supports queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. [See the X2i design and its limitations](https://github.com/lrspeiser/mccad/blob/main/docs/x2i-workspace-qualification.md)
+**The project sidebar** brings the brief, options, checks, vendor pricing and history together. This build also supports queued follow-ups, a GPT model selector, before-and-after review, retained failed fit checks, dimensioned motor clearance and electrical planning. [See the X2i design and its limitations](https://github.com/lrspeiser/outpace/blob/main/docs/x2i-workspace-qualification.md)
 
 ### Review a change
 
@@ -142,7 +142,7 @@ While Outpace works, send another message with **Queue**. Choose **Stop** to end
 
 > Keep the design unchanged. Review the saved power and CAN plan, list any missing inputs for voltage drop, and ask me for the first one.
 
-For a review question, asking Outpace to use the saved result can save more time than switching models. [See the model timings, a worked voltage-drop example and the MCP requests](https://github.com/lrspeiser/mccad/blob/main/docs/engineering-review.md).
+For a review question, asking Outpace to use the saved result can save more time than switching models. [See the model timings, a worked voltage-drop example and the MCP requests](https://github.com/lrspeiser/outpace/blob/main/docs/engineering-review.md).
 
 ## Work with other people or an agent
 

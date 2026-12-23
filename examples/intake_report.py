@@ -48,7 +48,7 @@ async def report(out, exe, dest):
         b"motion.json links sampled poses to pairs. handoff.json contains prescribed pipe trials and optional rocker travel.\n"
         b"Open bridge-1.step and bridge-2.step together at the origin. These are concepts, not fabrication releases.\n"
         b"Fixed and adjusted deny unverified pickups. Conditional assumes perfect handoff. No hardware outcomes measured.\n"
-        b"Guide at https://github.com/lrspeiser/mccad/blob/mccad-workspace-cost/docs/intake-motion.md\n"
+        b"Guide at https://github.com/lrspeiser/outpace/blob/mccad-workspace-cost/docs/intake-motion.md\n"
     )
     if any(
         re.search(rb"/Users/|[a-f0-9]{32}\.[a-f0-9]{64}", payload) for payload in files.values()
