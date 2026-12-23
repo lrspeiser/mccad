@@ -397,8 +397,19 @@ def instructions(request):
             "Manual wires are layout notes. The original STEP is always unchanged."
             + (f" Active canvas: {canvas.model_dump_json()}" if canvas else "")
         )
+    from .design_research import RESEARCH_BRIEF
+
+    # Scoped clients may lack web search and the Agent's inline finding tool.
+    research = (
+        RESEARCH_BRIEF
+        + "Use only available tools and permitted sources. If search is unavailable, "
+        "use supplied references, identify gaps and never claim to have looked them up.\n"
+        if getattr(request, "research", True) and request.context.goal_task is None
+        else ""
+    )
     return (
         guidance
+        + research
         + CHECKPOINT_GUIDANCE
         + THREAD_GUIDANCE
         + routing_hint(request.text)

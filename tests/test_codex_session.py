@@ -92,8 +92,10 @@ class Stub:
         return 0
 
 
-def test_resume_rebinds_mcp_and_filters_events(monkeypatch, tmp_path):
+@pytest.mark.parametrize("research", [True, False])
+def test_resume_rebinds_mcp_and_filters_events(monkeypatch, tmp_path, research):
     monkeypatch.setenv("MCCAD_OUT", str(tmp_path))
+    monkeypatch.setenv("OUTPACE_COMPONENT_CACHE", str(tmp_path / "packs"))
     calls = []
     events = []
 
@@ -121,10 +123,10 @@ def test_resume_rebinds_mcp_and_filters_events(monkeypatch, tmp_path):
         )
         return path
 
-    one = prompt()
+    one = prompt(research=research)
     path = run(one)
     assert "test@example.invalid" not in (path / "agent-session.json").read_text()
-    two = prompt(agent_link=one.turn, continued_turn=True)
+    two = prompt(agent_link=one.turn, continued_turn=True, research=research)
     run(two)
     for index, (child, flags, kwargs) in enumerate(calls):
         req = [one, two][index]
@@ -134,6 +136,13 @@ def test_resume_rebinds_mcp_and_filters_events(monkeypatch, tmp_path):
         packets = {p.get("method"): p.get("params") for p in child.packets}
         method = "thread/resume" if index else "thread/start"
         servers = packets[method]["config"]["mcp_servers"]
+        developer = packets[method]["developerInstructions"]
+        assert (agent.design_research.GUIDANCE in developer) == research
+        assert ("share_design_finding" in servers["mccad"]["enabled_tools"]) == research
+        assert servers["mccad"]["env"]["OUTPACE_COMPONENT_CACHE"] == str(tmp_path / "packs")
+        assert req.text not in developer
+        assert req.text in packets["turn/start"]["input"][0]["text"]
+        assert 'web_search="{}"'.format("live" if research else "disabled") in flags
         assert servers["unrelated"] == {"enabled": False}
         assert servers["mccad"]["args"] == ["--chat-mcp", req.turn]
         assert (

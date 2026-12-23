@@ -64,6 +64,10 @@ def cli_arguments(
         # A detailed drivetrain reimport alone can exceed a minute.
         "mcp_servers.mccad.tool_timeout_sec": 1200,
     }
+    # Codex starts MCP with a filtered environment. Keep isolated design tests
+    # from installing libraries into the user's default first-run cache.
+    if cache := os.getenv("OUTPACE_COMPONENT_CACHE"):
+        config["mcp_servers.mccad.env.OUTPACE_COMPONENT_CACHE"] = cache
     if discovery:
         config["mcp_servers.mccad.enabled_tools"] = list(DISCOVERY_LABELS)
     if placement:
