@@ -103,6 +103,8 @@ def test_visible_iteration_preserves_signed_checks_and_editable_candidate(monkey
                     "request": metadata | {"key": "final", "source": source(12)},
                 },
             )
+            independent=await call("assembly_verify",{"run":final["id"]})
+            assert independent["assembly_check"]==final["assembly_check"]
             return first, second, final
 
     first, second, final = asyncio.run(exercise())
@@ -114,6 +116,11 @@ def test_visible_iteration_preserves_signed_checks_and_editable_candidate(monkey
     ]
     assert second["interference_count"] == 0
     assert final["ready"]
+    check=final["assembly_check"]
+    assert check["status"]=="review" and check["contact_groups"]==2
+    assert check["labels"]=="occurrence"
+    assert check["small_gaps_mm"][0][2]==pytest.approx(2)
+    assert (tmp_path/"v2"/final["id"]/"assembly-verification.json").is_file()
     from mccad.chat_iterations import ChatPreview, project_chat_preview
     from mccad.project_chat import conversation_folder
 

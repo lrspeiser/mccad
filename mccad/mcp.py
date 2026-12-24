@@ -22,6 +22,7 @@ from .assembly_edit import (
     read_revision,
     validate_exchange,
 )
+from .assembly_inspection import InspectAssembly, inspect_bundle
 from .assembly_jobs import Job, SubmitJob, cancel, submit
 from .assembly_jobs import job_status as assembly_status
 from .assembly_layout import AssemblyLayout, layout
@@ -544,6 +545,12 @@ async def assembly_compose_preview(request: AssemblyChoice) -> dict[str, object]
 def assembly_mate_plan(request: Write) -> dict[str, object]:
     """Solve native mates and return a signed STEP and GLB preview with exact interference checks."""
     return preview(request)
+
+
+@server.tool()
+def assembly_verify(request: InspectAssembly) -> dict[str, object]:
+    """Independently inspect a signed assembly STEP without reference CAD. Check contact groups, interference, possible axis offsets and ambiguous seats. Verify any correction against drawing or mate evidence and recheck the new preview. Read only."""
+    return inspect_bundle(request)
 
 
 @server.tool()

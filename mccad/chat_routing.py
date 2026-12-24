@@ -23,7 +23,7 @@ TOPIC_IDS = {"testing": "checks", "simulation": "simulate"}
 # preview, export, decision controls or progress into another chat.
 TOOL_GROUPS = {
     "testing": """
-        assembly_check_fit cad_validate_exchange engineering_review inspect_design_goals
+        assembly_check_fit assembly_verify cad_validate_exchange engineering_review inspect_design_goals
         joint_check release_preflight revision_recheck tolerance_evaluate
     """,
     "purchasing": "catalog_search catalog_part_get catalog_lock",

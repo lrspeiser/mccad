@@ -787,6 +787,8 @@ async def run(request: Prompt | EditPreview, executable: str | None):
             for option in options
         ]
         for option in options:
+            if check := option.get("assembly_check"):
+                status.append(f"{option['label']} · {check['headline']}")
             if option.get("plate_grade"):
                 status.append("The plate uses 6061-T6 aluminum, the default grade for this tool.")
             if ground := option.get("ground"):

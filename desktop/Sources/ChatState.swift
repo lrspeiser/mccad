@@ -119,6 +119,11 @@ struct CADChatPresentation: Identifiable {
     let iteration: CADIteration?
 }
 
+struct AssemblyCheck: Codable {
+    let status: String
+    let headline: String
+}
+
 struct CADChatOption: Codable, Identifiable {
     struct Tradeoffs: Codable {
         let pros: [String]
@@ -140,6 +145,7 @@ struct CADChatOption: Codable, Identifiable {
     var ranked_goals: GoalBrief? = nil
     var goal_evidence: [GoalEvidence]? = nil
     var geometry_review: GoalReview? = nil
+    var assembly_check: AssemblyCheck? = nil
     var review_unavailable: String? = nil
     let mass_g: Double
     let issues: [Issue]

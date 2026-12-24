@@ -25,6 +25,7 @@ LABELS = {
     **PROJECT_TOOLS,
     **EXTRA_LABELS,
     "propose_design_goals": "Drafting priorities and acceptance tests",
+    "assembly_verify": "Reopening the assembly and checking how parts fit",
     "inspect_design_goals": "Checking internal paths, clearances and drawing views",
     **GOAL_LABELS,
     "geometry_query": "Finding geometry on the model",
@@ -335,6 +336,15 @@ def instructions(request):
             "missing, compare qualitatively now and list what needs checking before CAD. "
             "Do not assign arbitrary dimensions, simulate or build until inputs are confirmed.\n"
         )
+    guidance += (
+        " For assemblies, read assembly_check on every preview. For existing assemblies use assembly_verify on the visible run, then inspect_design_goals for drawing crops. "
+        "Check flagged pairs, hole alignment, seating direction and repeated patterns against explicit "
+        "dimensions, drawing details or mates. Axis shifts are hypotheses. Intentional gaps and press "
+        "fits can be valid. Preserve functional symmetry. If asked to build or fix the design, stage "
+        "the smallest supported correction, recheck the new preview, compare old and new measurements "
+        "and show any regressions. Preserve prior versions and leave applying changes to the user. "
+        "An incomplete check, unresolved orientation or missing motion test is not a pass. "
+    )
     if getattr(request.context, "design_goals", None):
         guidance += request.context.design_goals.guidance() + (
             " Use G1, G2, etc. as the first word in each set_brief_checks label to map it to the ranked objective. "

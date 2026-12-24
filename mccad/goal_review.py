@@ -131,8 +131,7 @@ def render_review(shape, path, run, wall=1.0, access=None, overlay=None):
     return data
 
 
-def inspect(context, path, run, wall=1.0, access=None, window=None):
-    from .delivery import signed_bytes
+def _scope(context, path, run):
     from .design_review import project
     from .project_parts import stored_result
 
@@ -149,6 +148,13 @@ def inspect(context, path, run, wall=1.0, access=None, window=None):
     )
     if revision != context.base:
         raise ValueError("Reopen the current revision before reviewing")
+    return root, manifest
+
+
+def inspect(context, path, run, wall=1.0, access=None, window=None):
+    from .delivery import signed_bytes
+
+    root, manifest = _scope(context, path, run)
     overlay = None
     if window:
         from .design_workflow import WorkflowProject, review_inputs
@@ -170,7 +176,23 @@ def inspect(context, path, run, wall=1.0, access=None, window=None):
         file = Path(work) / "assembly.step"
         file.write_bytes(signed_bytes(root, manifest, "assembly.step"))
         shape = cq.Compound.makeCompound(cq.importers.importStep(str(file)).vals())
-    return render_review(shape, path, run, wall, access, overlay)
+    review = render_review(shape, path, run, wall, access, overlay)
+    if review["solids"] > 1:
+        from .assembly_inspection import inspect_solids
+        from .project_parts import json_file
+
+        # A signed preview already has a measured receipt. For older published
+        # models use the verified STEP read above, never caller-supplied bodies.
+        if "assembly-verification.json" in manifest["sha256"]:
+            result = json_file(root, manifest, "assembly-verification.json")
+            if result["summary"]["step_sha256"] != manifest["sha256"]["assembly.step"]:
+                raise ValueError("Assembly verification belongs to a different STEP")
+        else:
+            result = inspect_solids(
+                shape.Solids(), json_file(root, manifest, "properties.json", {})
+            )
+        review["assembly_check"] = result["summary"]
+    return review
 
 
 def register(server, context, path):
@@ -180,11 +202,23 @@ def register(server, context, path):
         return {"proposal": goals.model_dump(), "status": "awaiting user review"}
 
     @server.tool()
+    def assembly_verify(run: RunID) -> dict[str, object]:
+        """Reopen the visible assembly or this turn's staged preview and independently check static fit, contact groups, overlaps, ambiguous seats and potential alignment offsets. Confirm hypotheses with dimensions or mates. Never applies edits."""
+        from .assembly_inspection import InspectAssembly, inspect_bundle
+        from .design_review import local_handle
+
+        _, manifest = _scope(context, path, run)
+        result = inspect_bundle(InspectAssembly(handle=local_handle(run)))
+        if result["assembly_check"]["step_sha256"] != manifest["sha256"]["assembly.step"]:
+            raise ValueError("Reopen the selected assembly and try again")
+        return result
+
+    @server.tool()
     def inspect_design_goals(
         run: RunID,
         review_below_mm: Annotated[float, Field(gt=0, le=1000)] = 1.0,
         access: AccessTest | None = None,
         drawing: DrawingWindow | None = None,
     ) -> dict[str, object]:
-        """Screen a current or just-staged signed STEP for open paths and thin partitions. Optionally sweep a tool cylinder and compare a tight orthographic image crop in original pixels (left,top,right,bottom). Return measurements, not approval."""
+        """Independently screen the current or staged signed STEP for assembly fit, orientation, open paths and thin partitions. Optionally sweep a tool cylinder and compare a tight orthographic image crop in original pixels (left,top,right,bottom). Return measurements, not approval."""
         return inspect(context, path, run, review_below_mm, access, drawing)

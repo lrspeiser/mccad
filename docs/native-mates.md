@@ -37,3 +37,13 @@ uv run --locked python -m examples.native_mates out/sensor-guard
 .tools/film/bin/python -m examples.film.native_mates \
   out/sensor-guard out/sensor-guard/replay.mp4
 ```
+
+## Independent assembly review
+
+Outpace screens multi-part previews by reopening the exported STEP. In chat, ask “Does everything fit?” or select **Check and preview a fix** on a flagged preview. A correction is a separate proposal. Apply it only after reviewing the evidence and remaining uncertainties.
+
+For an external MCP client, call `assembly_verify` with `{"request":{"handle":"<signed CAD handle>"}}`. This read-only tool measures the exported solids and reports the STEP digest, contact groups, positive-volume intersections, possible alignment offsets and orientation questions. It needs no reference model. The app also exposes the result to the design agent through `inspect_design_goals`. New native previews include a signed `assembly-verification.json` with pair measurements.
+
+- Check a proposed shift against the dimensioned view, datum or mate. Multiple concentric features may fit more than one location. A symmetric race can appear reversed without changing the mating surface.
+- The contact graph uses 0.05 mm proximity. The screen bounds work to 96 solids, 16,000 faces and 480 nearby pairs. A skipped or unresolved intersection does not count as clear. Small gaps, deliberate fits and environment objects can require review.
+- Rerun on the new handle. Compare the same named pairs through `assembly_check_fit` when a native revision is available. Verify motion and manufacturing tolerances separately.

@@ -109,6 +109,8 @@ def test_scoped_mcp_preview(tmp_path, monkeypatch, require_second):
         assert r["status"] == "awaiting user review"
         with pytest.raises(Exception, match="Select current CAD"):
             await invoke("inspect_design_goals", run="d" * 32)
+        with pytest.raises(Exception, match="Select current CAD"):
+            await invoke("assembly_verify", run="d" * 32)
         await invoke(
             "set_brief_checks",
             contract={

@@ -15,6 +15,7 @@ assembly_promote,available,Current,Assembly,write,TEAM-01,"Approve the checked a
 assembly_compose_preview,available,Current,Assembly,preview,CAD-07,Combine saved subsystem variations and check fit and sampled motion in an isolated preview.
 assembly_mate_plan,available,Current,Assembly,preview,CAD-07,Build a signed native assembly preview from explicit connector and mate edits.
 assembly_solve,available,Current,Assembly,preview,CAD-07 CAD-08,Solve draft native mates with joint coordinates and contradiction diagnostics.
+assembly_verify,available,Current,Assembly,read,CAD-08,"Reopen signed STEP independently and flag gaps, overlaps, offset axes and ambiguous mounting orientation."
 assembly_check_fit,available,Current,Assembly,artifact,CAD-08,Check exact distances and solid interference for named pairs at a pinned native pose.
 assembly_sweep,available,Current,Assembly,artifact,CAD-08,Compute swept envelopes against registered keep-outs.
 assembly_job_start,available,Current,Jobs,job,OPT-02,"Submit an idempotent, cancellable assembly edit."

@@ -37,6 +37,7 @@ CHAT_TOOL_NAMES = frozenset(
         "joint_compare",
         "four_bar_solve",
         "assembly_check_fit",
+        "assembly_verify",
         "assembly_edit",
         "assembly_review",
         "assembly_review_status",

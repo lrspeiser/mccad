@@ -1131,6 +1131,8 @@ def profile(path: Path):
             label = result["label"]
         if phase:
             checkpoint = describe_step(result, phase, label)
+            if "assembly_check" in result:
+                checkpoint["assembly_check"] = result["assembly_check"]
             if "profile_walls" in result:
                 checkpoint["profile_walls"] = result["profile_walls"]
             if result.get("rejected"):
@@ -1157,7 +1159,7 @@ def profile(path: Path):
             "mass_g": result["mass_g"],
             "issues": result["issues"],
             "ready": result["can_commit"],
-            **{k: result[k] for k in ("profile_walls", "impact", "image_check") if k in result},
+            **{k: result[k] for k in ("profile_walls", "impact", "image_check", "assembly_check") if k in result},
             "review_mode": result["review_mode"],
             "brief_version": checked_brief_version,
             **({"kind": "restore"} if restoring else {}),

@@ -257,6 +257,23 @@ def preview(
             checks.append(evidence("Picture comparison", match["status"], detail))
             verification = report(checks, match["step_sha256"])
             save(root, "brief-checks.json", verification)
+        if (
+            len(model["occurrences"]) > 1
+            and phase in (None, "fit")
+            and (root / "assembly.step").is_file()
+        ):
+            from .assembly_inspection import inspect_folder
+
+            # Only named, rebuilt STEP geometry can supply this receipt.
+            # An advisory observation is never a mate or approval.
+            try:
+                result["assembly_check"] = inspect_folder(root)
+            except (RuntimeError, ValueError, OSError, KeyError, TypeError):
+                (root / "assembly-verification.json").unlink(missing_ok=True)
+                result["assembly_check"] = {
+                    "status": "incomplete",
+                    "headline": "Independent fit check unavailable · inspect a smaller assembly",
+                }
         save(root, "command.json", request.model_dump())
         lineage = {key: record[key] for key in ("merge_parent", "restored_from") if key in record}
         return publish(

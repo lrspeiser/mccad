@@ -742,6 +742,19 @@ struct CADChatPane: View {
         let stale = !restoring && (option.ranked_goals != chat.history.goalBrief || option.brief_version.map { $0 != workflow.document.brief_version } == true)
         return VStack(alignment: .leading, spacing: 6) {
             Text(option.label).font(.callout.weight(.semibold))
+            if let fit = option.assembly_check, option.id == visibleRun {
+                Label(fit.headline, systemImage: fit.status == "screened" ? "ruler" : "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(fit.status == "screened" ? Color.secondary : Color.orange)
+                    .textSelection(.enabled)
+                if fit.status != "screened", !stale, !restoring, chat.history.applied != option.id {
+                    Button("Check and preview a fix", systemImage: "wrench.and.screwdriver") {
+                        _ = chat.goalTurn(.revise, text: "Check how the parts fit in this preview against the drawings and design goals. Explain any mismatch. If there’s evidence for a fix, show me a separate corrected preview and recheck it. Keep my current version.",
+                                          provider: provider, model: selectedModel, viewing: option.id)
+                    }.controlSize(.small)
+                     .accessibilityIdentifier("outpace-assembly-recheck")
+                     .disabled(!canStartTurn || queueing || workflow.busy || reviewingHistory || chat.placement != nil)
+                }
+            }
             if chat.topic == "checks", option.id == visibleRun, let review=option.geometry_review,!review.flags.isEmpty {
                 Button("Review "+String(review.flags.count)+" flagged openings or walls",systemImage:"exclamationmark.triangle"){goalArea = .inspection}
                     .buttonStyle(.link).foregroundStyle(.orange)

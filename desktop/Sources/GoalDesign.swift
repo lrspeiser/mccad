@@ -63,6 +63,7 @@ struct GoalReview: Codable {
     let partial: Bool
     let access: Access?
     let overlay: Overlay?
+    var assembly_check: AssemblyCheck? = nil
     var turn: String?
 }
 
@@ -268,6 +269,9 @@ struct ChatToolSheet: View {
 
     @ViewBuilder private func inspection(_ r:GoalReview,turn:String?)->some View {
         VStack(alignment:.leading,spacing:8) {
+            if let fit = r.assembly_check {
+                Label(fit.headline, systemImage: "ruler").font(.callout).textSelection(.enabled)
+            }
             Text("Section review · XZ / YZ / XY").font(.headline)
             if let url=chat.reviewImage(turn:turn,run:r.run),let im=NSImage(contentsOf:url) {
                 Button { NSWorkspace.shared.open(url) } label:{

@@ -66,6 +66,7 @@ TITLES = dict(
     for line in """
 run_simulator Simulation result
 assembly_check_fit Assembly fit
+assembly_verify Independent assembly check
 cad_validate_exchange CAD exchange check
 engineering_review Engineering review
 inspect_design_goals Design goal check
@@ -292,6 +293,8 @@ def _estimate(value):
 
 def _goal_summary(item):
     """Distinguish a measured contact from a general wall or path warning."""
+    if not item.get("access") and isinstance(item.get("assembly_check"), dict):
+        return item["assembly_check"].get("headline")
     access = item.get("access")
     if not isinstance(access, dict) or access.get("status") not in ("blocked", "clear"):
         return None
@@ -360,7 +363,7 @@ def receipts(tool, value, *, destination=None, title=None):
         summary = (
             lead["value"] if lead["label"] == "Summary" else lead["label"] + " · " + lead["value"]
         )
-        if tool == "inspect_design_goals":
+        if tool in ("inspect_design_goals", "assembly_verify"):
             summary = _goal_summary(item) or summary
         yield {
             "tool": tool,
