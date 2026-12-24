@@ -45,3 +45,17 @@ def test_no_duplicate_or_incomplete_step_fees(report, tmp_path):
         "".join(json.dumps({"step_update": row}) + "\n" for row in rows) + "{"
     )
     assert report.completed_usage(tmp_path) == usage
+
+
+def test_blind_comparison_separates_retry_and_repair(report):
+    from blind_report import compare
+
+    missing = {"assembled": False, "score": 0}
+    bad = {"assembled": True, "score": 0.99, "flagged": 1}
+    corrected = {"assembled": True, "score": 0.99, "flagged": 0, "misses": [], "extra": []}
+    assert compare(missing, corrected) == "Recovered"
+    assert compare(missing, missing) == "No export"
+    assert compare(bad, corrected) == "Gap cleared"
+    assert compare(corrected, bad) == "New gap"
+    assert compare(bad, bad) == "Still flagged"
+    assert compare(bad, {"score": None}) == "Incomplete"

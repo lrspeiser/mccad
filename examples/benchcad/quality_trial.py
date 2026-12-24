@@ -75,7 +75,9 @@ def turn(src, folder, text, provider):
     if spec["images"] != ["drawing.png"] or not (folder / "source/bom.json").exists():
         raise ValueError("Expected a single-sheet T2 assembly")
     (folder / "attach-drawing").touch()
-    prompt += ATTACHMENT
+    from blind_trial import attach
+
+    prompt += ATTACHMENT + attach(src, folder, provider)
     (folder / "prompt.txt").write_text(prompt)
     client = folder / "client"
     client.mkdir()

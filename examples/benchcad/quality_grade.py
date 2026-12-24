@@ -76,6 +76,8 @@ def grade(d):
 
 
 if __name__ == "__main__":
+    if Path("blind-review").exists() and not Path("sealed.json").is_file():
+        raise RuntimeError("Seal all correction turns before scoring")
     if sys.argv[1:]:
         grade(Path(sys.argv[1]))
     else:

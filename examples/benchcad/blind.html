@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outpace · Blind assembly review</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#08131d;color:#ecf2f5;font:15px/1.4 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+body{margin:0 auto;max-width:1870px;font-variant-numeric:tabular-nums}
+main,footer{padding:28px 2.3vw 12px}
+h1,h2,h3,p{margin:0}h1{letter-spacing:-.8px;font-size:32px;line-height:1.25}h2{font-size:21px}h3{font-size:17px}
+a{color:#68e8d0;text-underline-offset:4px}small{font-size:13px;color:#a3bdcb}b{font-weight:630}
+.kicker{font-size:12px;color:#73e1cc;font-weight:700;letter-spacing:2.3px;margin-bottom:7px}
+header,.row,.bar,.stats{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin:0 0 21px}p,.muted{color:#a7bfcc}
+.mint{color:#66e8ca}.warn{color:#ffaf90}.grid{display:grid;grid-template-columns:1.11fr repeat(3,2fr);gap:9px;margin-bottom:9px}
+.panel{min-width:0;background:#122432;border:1px solid #253d4e;border-radius:12px;padding:12px 16px}
+.lead{background:#102e34;border-color:#234f56}.left{background:#0b1a26}
+.stats .value{font-size:24px;font-weight:650;letter-spacing:-.3px}
+.stats{margin:5px 0 2px;align-items:baseline}
+label{font-size:11px;font-weight:700;letter-spacing:1.3px;color:#acc6d3}
+.block{display:flex;flex-direction:column;justify-content:space-between;gap:3px}
+.name{min-height:44px}.block .mint{font-weight:700;letter-spacing:.6px}.twins{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;align-content:center}
+.side{display:flex;flex-direction:column}.side+.side{border-left:1px solid #29404e;padding-left:12px}
+figure{display:grid;place-items:center;margin:0;width:100%;height:150px}
+figure img{width:100%;height:150px;object-fit:contain;display:block}
+figure a{display:block;width:100%;min-width:0}
+.score{font-size:18px;font-weight:650}
+.measure{font-size:14px;color:#bbd3dd}
+.outcome{font-size:13px;padding:2px 9px;border-radius:8px;background:#1e3949;color:#c8dbe6;font-weight:650}
+.good{background:#163c38;color:#76ead3}.bad{background:#492e2c;color:#ffbb9f}
+.final{min-height:24px;margin-top:8px}.case .panel{display:flex;flex-direction:column;justify-content:space-between}
+.case .panel:hover{border-color:#529890}details{overflow-wrap:anywhere}summary{cursor:pointer;color:#82e7d7} .details{display:none;font-size:14px;margin-top:8px;padding-top:9px;border-top:1px solid #345160;color:#bcd1dc}
+.expanded .details{display:block}.details p{margin:6px 0}
+#tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+#tools a,button{border-radius:7px;font:inherit;background:#122e39;border:1px solid #32505c;color:#ceeee7;padding:6px 11px;cursor:pointer;text-decoration:none}
+button:hover,#tools a:hover{background:#1f4544}aside{margin:15px 0 4px;line-height:1.65;color:#b4ced9}footer{padding-top:6px;max-width:1150px}footer p{margin:0 0 11px}
+@media(max-width:1180px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:16px}}
+@media(max-width:700px){.grid{grid-template-columns:1fr}figure,figure img{height:143px}.name{min-height:0}}
+@media print{body,html{print-color-adjust:exact;-webkit-print-color-adjust:exact}footer,#tools,.details{display:none!important}.grid{grid-template-columns:1.11fr repeat(3,2fr)}}
+</style>
+<main id="sheet">
+<header><div><div class="kicker">OUTPACE &nbsp; / &nbsp; BENCHCAD T2 &nbsp; / &nbsp; PRIVATE EVALUATION</div>
+<h1>Can a second pass fix the assembly?</h1></div>
+<p>5 drawings · 3 models at maximum effort<br><span id="counts"></span> · Reference withheld</p></header>
+<nav id="tools"><button id="toggle" aria-pressed="false">Show verification details</button>
+<a href="before/Assemblies.html">Inspect originals in 3D ↗</a><a href="Assemblies.html">Inspect reviewed CAD in 3D ↗</a>
+<!--closeups--><a href="paired.csv">Measurements ↓</a></nav>
+<div id="grid"></div>
+<aside><b>Each pair shows the original and the final saved assembly.</b> Scores are out of 100. Time and USD under each image are for that pass alone.<br>
+Coral marks the largest sampled surface gap above 0.1 mm after alignment. Gaps compare the result to the withheld reference during grading. A difference can be functionally harmless.<br>
+Both passes allowed up to 15 minutes and 24 CAD calls each. A deadline with no saved assembly scores zero. Dollar figures are API equivalents for the recorded token usage.</aside>
+</main>
+<footer>
+<h2>How to read the results</h2>
+<p>Click a model to open the corresponding STEP. Open either 3D viewer to isolate parts and overlay the reference. The initial and final checks use only the proposal. Center offsets and surface gaps come from later scoring against the withheld reference. The revision notes are the models’ own explanations. Timings include inspection and revisions. A clock stops at the budget even if client cleanup continued.</p>
+<p>The second pass starts in a clean session with the same supplied components, bill of materials, drawing and that model’s prior transforms. It receives no previous score, corrections or other model outputs. An absent proposal requires a fresh first build. All outputs are frozen before the scorer reads the references. These are repeat evaluations on known cases, with extra compute and no unassisted second-pass control.</p>
+<p>The geometric screen tests proximity, possible coaxial seats, orientation ambiguity and interference. A contact group uses 0.05 mm proximity. Missing fasteners and intentional clearances can disconnect groups. An uncertain intersection needs inspection. Sampled gaps and BenchCAD volume scores are separate diagnostics. Neither validates operation, motion or manufacturing tolerances.</p>
+<p>Rates use <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a>, <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> and <a href="https://aistudio.google.com/docs/pricing#gemini-4-neon">Google</a> standard API prices, including cache discounts. They exclude long-context surcharges, subscription fees and local compute. See the 3D report for rates. Only priced runs count in totals.</p></footer>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+const {rows,totals}=JSON.parse(document.getElementById('data').textContent);
+document.getElementById('counts').textContent=rows.flatMap(r=>r.items).filter(x=>x.before.saved).length+' proposals reviewed · '+rows.flatMap(r=>r.items).filter(x=>!x.before.saved).length+' fresh retries';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tm=v=>Math.floor(Math.round(v)/60)+'m '+String(Math.round(v)%60).padStart(2,'0')+'s';
+const usd=v=>v==null?'Unknown':'$'+v.toFixed(2);
+const score=v=>v==null?'—':(100*v).toFixed(2);
+const titles=['ChatGPT','Claude','Gemini'], models=['Astra 6.3 · Max','Fable 5.2 · Max','Neon · XHigh'];
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><span>'+b+'</span></div>';
+const fig=(image,path)=>'<figure>'+(image?'<a href="'+esc(path)+'"><img alt="STEP preview" src="data:image/png;base64,'+image+'"></a>':'<span class="muted">No export</span>')+'</figure>';
+const cost=t=>t.priced===rows.length?usd(t.usd)+' total':t.priced?usd(t.usd)+' for '+t.priced+' runs':'Unknown';
+function lead(t,i){
+ const l=t.before,r=t.after;
+ return '<div class="panel lead"><h2>'+row(titles[i],'<small>'+models[i]+'</small>')+'</h2><div class="stats"><div class="value">'+score(l.score)+' → <span class="mint">'+score(r.score)+'</span></div><span>'+l.saved+' → '+r.saved+' saved</span></div><p>'+row('First pass · '+tm(l.time)+' avg',cost(l))+row('Review · '+tm(r.time)+' avg',cost(r))+'</p></div>';
+}
+function view(x,side){
+ const after=side==='after', v=x[side];
+ return '<div class="side">'+row('<label>'+(after?(x.decision==='retry'?'RETRY':'AFTER'):'BEFORE')+'</label>','<span class="score">'+score(v.score)+'</span>')+fig(x.images[after?1:0],v.step)+
+ '<div class="measure">'+row(tm(v.time)+(v.deadline?' *':''),usd(v.usd))+'</div></div>';
+}
+function detail(x){
+ const s=x.scan, t=x.post_scan;
+ const tracked=x.reviewed_center_mm!=null?'<p><b>Original largest gap · '+esc(x.rechecked_instance)+'</b><br>'+
+    'Center offset · '+x.original_center_mm.toFixed(2)+' → '+x.reviewed_center_mm.toFixed(2)+' mm<br>'+
+    'Surface gap · '+x.original_surface_mm.toFixed(2)+' → '+x.reviewed_surface_mm.toFixed(2)+' mm</p>':'';
+ const note=x.explanation?'<details><summary>Model’s revision note</summary><p>'+esc(x.explanation)+'</p></details>':'';
+ function describe(q){
+   if(!q)return 'No check recorded';
+   let text=q.positive_volume_pairs+' overlaps · '+q.contact_groups+' contact groups';
+   if(q.unresolved.length)text+=' · '+q.unresolved.length+' unresolved';
+   if(q.unmeasured_pairs)text+=' · '+q.unmeasured_pairs+' unmeasured';
+   const d=q.direction_sensitive_check_ends_against_drawing.map(y=>y.part).concat(q.check_side_or_phase_not_resolved_by_concentric_fit);
+   if(d.length)text+=' · Inspect orientation of '+d.slice(0,4).join(', ')+(d.length>4?' and others':'');
+   return esc(text);
+ }
+ return '<div class="details"><b>'+esc(models[totals.findIndex(t=>t.provider===x.provider)])+'</b><p>'+
+ (s?'Initial screen · '+x.scan_seconds.toFixed(2)+' s<br>'+describe(s):'No proposal to inspect. Fresh attempt.')+'</p>'+
+ (t?'<p>'+(x.post_deadline_s?'After cutoff (no feedback) · '+x.post_deadline_s.toFixed(1)+' s · ':'Final screen · ')+describe(t)+'</p>':'')+'<p>Original vs reference · '+esc(x.before.note)+'<br>Final vs reference · '+esc(x.after.note)+'</p>'+
+ tracked+note+row('Combined · '+tm(x.total_seconds),usd(x.total_usd))+
+ '<p>'+x.after.calls+' calls · '+({kept:'Original placements retained',retry:'Fresh trial',saved:'New transforms saved'})[x.decision]+'</p></div>';
+}
+function cell(x){
+ const c=['Recovered','Gap cleared','Score up'].includes(x.outcome)?'good':['New gap','Lost export','Score down','No export','Still flagged'].includes(x.outcome)?'bad':'';
+ return '<div class="panel"><div class="twins">'+view(x,'before')+view(x,'after')+'</div><div class="final">'+row('<span class="outcome '+c+'">'+esc(x.outcome)+'</span>','<span class="measure">'+esc(x.after.note)+'</span>')+'</div>'+detail(x)+'</div>';
+}
+document.getElementById('grid').innerHTML='<section class="grid"><div class="panel left block"><h3>Mean score</h3><p>Original → Review</p><small>Times per case<br>Costs for all five<br>* Time limit</small></div>'+totals.map(lead).join('')+'</section>'+
+rows.map(r=>'<section class="grid case"><div class="panel left block"><div class="name"><b class="mint">'+r.id+' · REFERENCE</b><h3>'+esc(r.name)+'</h3></div>'+fig(r.reference,'public/task2/cases/'+r.case.slice(3)+'/gt/gt.step')+'<small>Withheld until scoring</small></div>'+r.items.map(cell).join('')+'</section>').join('');
+document.getElementById('toggle').onclick=e=>{
+ const expanded=document.body.classList.toggle('expanded');
+ e.target.setAttribute('aria-pressed',expanded);e.target.textContent=expanded?'Hide verification details':'Show verification details';
+};
+</script></html>

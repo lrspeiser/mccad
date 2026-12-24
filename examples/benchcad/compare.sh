@@ -25,6 +25,40 @@ case "${1:-help}" in
         "$PY" "$BENCH/holdout.py" "${1#prepare-}" prepare
     fi
     ;;
+ verify)
+    export NODE_PATH="$PWD/view_lib/node_modules${NODE_PATH:+:$NODE_PATH}"
+    case "${2:-}" in
+      seed)
+        prior=$(cd "${3:?Supply the path of a previous quality lab}" && pwd)
+        [[ ! -e runs && ! -e tools && -f "$prior/results.json" ]] || { echo 'Use a new private folder and a complete quality run'; exit 1; }
+        ln -s "$prior/tools" tools
+        ln -s "$prior/staged" staged
+        ln -s "$prior/view_lib" view_lib
+        "$PY" "$BENCH/blind_trial.py" "$prior"
+        ;;
+      run)
+        test -f blind-review
+        "$PY" "$BENCH/quality_trial.py"
+        ;;
+      grade)
+        test -f blind-review
+        "$PY" "$BENCH/blind_freeze.py"
+        "$PY" "$BENCH/blind_post.py"
+        prior=$(cd "${3:?Supply the same prior lab}" && pwd)
+        if [[ ! -e public ]];then ln -s "$prior/public" public;fi
+        if [[ ! -e before ]];then ln -s "$prior" before;fi
+        if [[ -f "$prior/labels.json" ]];then cp "$prior/labels.json" labels.json;fi
+        "$PY" "$BENCH/quality_grade.py"
+        ;;
+      report)
+        test -f sealed.json
+        bash "$BENCH/compare.sh" quality report
+        "$PY" "$BENCH/blind_report.py"
+        node "$BENCH/blind_shots.cjs"
+        ;;
+      *) echo 'Specify seed, run, grade or report'; exit 1;;
+    esac
+    ;;
  quality)
     export NODE_PATH="$PWD/view_lib/node_modules${NODE_PATH:+:$NODE_PATH}"
     case "${2:-}" in
@@ -85,5 +119,5 @@ case "${1:-help}" in
     NODE_PATH="$PWD/view_lib/node_modules" view_lib/node_modules/.bin/esbuild "$BENCH/viewer.js" --bundle --minify --outfile=viewer.min.js
     "$PY" "$BENCH/report.py"
     ;;
- *) echo "Usage: bash $BENCH/compare.sh prepare|run|status|grade|audit|report|previews|quality";;
+ *) echo "Usage: bash $BENCH/compare.sh prepare|run|status|grade|audit|report|previews|quality|verify";;
 esac

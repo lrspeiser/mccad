@@ -86,7 +86,9 @@ def metrics(d, provider):
         assert (init.get("init") or init)["model"] == meta["model"]
     calls = read(d / "calls.json", [])
     entries = sorted((float(p.read_text()), p.parent.name) for p in d.glob("v*/elapsed"))
-    if meta["answer"]:
+    if meta["answer"] == "v00":
+        assert (d / "verify").is_file() and not entries
+    elif meta["answer"]:
         assert entries and entries[-1][0] <= 900 and entries[-1][1] == meta["answer"]
     info = read(d / "geometry.json", {})
     score = read(d / "evaluation/grade.json", {})
@@ -176,7 +178,13 @@ def generate():
         run = root / name
         identifier = "A" + name[-2:]
         ref = read(run / "reference/geometry.json")
-        assert len({digest(run / p / "prompt.txt") for p in PROVIDERS}) == 1
+        for seeded in (True, False):
+            hashes = {
+                digest(run / p / "prompt.txt")
+                for p in PROVIDERS
+                if (run / p / "v00").exists() == seeded
+            }
+            assert len(hashes) <= 1
         row = {
             "id": identifier,
             "name": labels.get(identifier, name),
@@ -255,6 +263,21 @@ def generate():
         .replace("/*DATA*/", json.dumps(data, separators=(",", ":")).replace("<", "\\u003c"))
         .replace("/*SCRIPT*/", script)
     )
+    if Path("blind-review").exists():
+        html = (
+            html.replace(
+                "Assembling five mechanisms from drawings",
+                "Final assemblies after independent review",
+            )
+            .replace("15 minutes · 24 CAD calls", "15 extra minutes · 24 CAD calls")
+            .replace(
+                "One independent attempt per model and case in isolated Outpace MCP chats.",
+                "One extra turn per model and case in isolated Outpace MCP chats. "
+                "Each model started from its own previous placements when available, "
+                "or retried from scratch if the first pass had no export. "
+                "Time and cost cover only this additional turn.",
+            )
+        )
     Path("Assemblies.html").write_text(html)
     print(json.dumps(summary, indent=2))
 

@@ -108,3 +108,23 @@ open Assemblies.html
 Each invocation of the isolated Outpace MCP chat gets 900 seconds and up to 24 calls, plus the drawing attachment. This tests model placement using the shared quality policy and the private evaluation tools. The desktop UI is outside the timer. The final saved submission counts even when a turn reaches its deadline. A timeout without one scores zero. Review service errors separately. Avoid reusing a lab for new comparisons. A retry of the run command skips existing folders.
 
 Select a row to rotate the aligned results, overlay the reference or isolate one part. The 0.1 mm highlight is a diagnostic on sampled surfaces. It is independent of the official assembly metric. The report links to local STEP files and includes a CSV with seconds and estimated API equivalents. Keep the canary, report and source folders together. Review the dated pricing assumptions before interpreting costs. A partial price covers only completed steps with counters. A missing price is unknown.
+
+## Blind correction pass
+
+Use the completed quality lab above as the original. The same restrictions on private evaluation and provider use apply. Run from the repository root. The correction pass consumes up to 15 additional subscription turns. The timed attempts are separate from the earlier build budget.
+
+```sh
+trial="$PWD/examples/benchcad/compare.sh"
+prior="$HOME/outpace-quality"
+mkdir -m 700 "$HOME/outpace-corrections"
+cd "$HOME/outpace-corrections"
+bash "$trial" verify seed "$prior"
+TRIALS=3 bash "$trial" verify run
+bash "$trial" verify grade "$prior"
+bash "$trial" verify report
+open Review.html
+```
+
+Each provider starts with only its own prior instance transforms, the drawing, parts list and original unplaced parts. No prior answers from chat, source code, grades, comparisons or references are copied to its workspace. If there was no saved submission the trial starts fresh. An untouched original remains the final candidate unless a successful save supersedes it. Every save reruns the geometric checks. Inspect the last verification receipt to confirm the screen finished before the deadline.
+
+The grader starts after all fifteen turns are sealed. It rechecks original input hashes and grades the final answers at fixed scale. The before/after report shows the additional review time, cost and whether geometry differences above 0.1 mm remain. Scores on these known cases do not establish an effect independent of extra time or generalization to unseen designs. Keep both lab directories in place for local links. Do not distribute reports, drawings or meshes.

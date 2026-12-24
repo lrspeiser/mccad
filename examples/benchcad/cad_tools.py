@@ -122,16 +122,25 @@ def review(folder, assembly):
             for r in bom["items"]
             if counts[r["part_id"]] != r["quantity"]
         }
-        try:
-            hits = sorted(collisions(bodies), key=lambda r: -r["volume_mm3"])
-            data.update(
-                overlap_count=len(hits),
-                largest_overlaps_mm3=[
-                    [r["a"], r["b"], round(r["volume_mm3"], 4)] for r in hits[:25]
-                ],
-            )
-        except (RuntimeError, ValueError, OSError, KeyError, TypeError, ArithmeticError) as err:
-            data["overlap_unknown"] = str(err)
+        if (folder.parent / "verify").is_file():
+            from mccad.assembly_verifier import verify
+
+            t0 = time.monotonic()
+            checks = verify(bodies)
+            checks["seconds"] = round(time.monotonic() - t0, 3)
+            (folder / "verification.json").write_text(json.dumps(checks))
+            data["independent_check"] = checks["summary"]
+        else:
+            try:
+                hits = sorted(collisions(bodies), key=lambda r: -r["volume_mm3"])
+                data.update(
+                    overlap_count=len(hits),
+                    largest_overlaps_mm3=[
+                        [r["a"], r["b"], round(r["volume_mm3"], 4)] for r in hits[:25]
+                    ],
+                )
+            except (RuntimeError, ValueError, OSError, KeyError, TypeError, ArithmeticError) as err:
+                data["overlap_unknown"] = str(err)
     else:
         data.update(
             faces=len(all_bodies.Faces()),
@@ -216,6 +225,20 @@ def serve(root, arm):
                 raise ValueError("Time limit reached.")
             image = Image(path=str(source / "drawing.png")).to_image_content()
             (root / "drawing-read").touch()
+            if (root / "v00").is_dir():
+                before = root / "v00"
+                if not (before / "checks.json").exists():
+                    review(before, True)
+                report = json.loads((before / "checks.json").read_bytes())
+                return [
+                    image,
+                    TextContent(
+                        type="text",
+                        text="Outpace independent check of proposal.json (mm). XZ / YZ / XY views. "
+                        + json.dumps(report)[:7800],
+                    ),
+                    Image(path=str(before / "views.png")).to_image_content(),
+                ]
             return [image]
 
     def record(name):
