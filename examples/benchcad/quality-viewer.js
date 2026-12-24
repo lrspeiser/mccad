@@ -96,11 +96,16 @@ function inspect(reset=true){
   paint();
 }
 const colors=[0x93b2c8,0x5ec6bc,0xe8ede6,0x7d96ab,0xdcc39b,0xbacfe3,0x63a4af];
+function overlaps(b){
+  if(b.overlaps!=null) return b.overlaps+' overlapping pairs';
+  const ids=b.overlap_error?.match(/part_\d+/g);
+  return '<span class="down">Overlap unresolved'+(ids?' · '+ids.map(part).join(' and '):'')+'</span>';
+}
 function details(b){
   const differences=b.wrong.map(p=>`<p class="gap"><span class="down">${part(p.ref)} · instance ${p.ref.split('_i')[1]}</span> <button class="isolate" data-part="${part(p.ref)}">Isolate</button><br>${p.mm.toFixed(2)} mm center shift · ${p.angle.toFixed(1)}° rotation<br>${p.gap.toFixed(2)} mm sampled gap</p>`).join('');
   return stat(b)+note(b)+
     `<p class="gap">First save ${time(b.first)} · ${b.saved} saves<br>${b.calls} CAD calls · ${b.effort.toUpperCase()} effort</p>`+
-    (b.assembled?`<p>${b.count} instances · ${b.overlaps} overlapping pairs<br>${b.valid?'Valid solids':'Check geometry'} · ${b.wrong.length} flagged<br>Largest sampled gap ${b.max_gap_mm.toFixed(4)} mm</p><a href="${b.path}">Open STEP</a>`:'')+differences;
+    (b.assembled?`<p>${b.count} instances · ${overlaps(b)}<br>${b.valid?'Valid solids':'Check geometry'} · ${b.wrong.length} flagged<br>Largest sampled gap ${b.max_gap_mm.toFixed(4)} mm</p><a href="${b.path}">Open STEP</a>`:'')+differences;
 }
 async function show(k){
   const version=++serial;
@@ -117,11 +122,14 @@ async function show(k){
       for(const el of document.querySelectorAll('.bar button,.bar select'))el.disabled=true;
     }
   }
-  $('info0').innerHTML=`<h3>${row.count} instances</h3><p>${row.spans.join(' × ')} mm<br>${row.overlaps} overlapping pairs</p><a href="${row.drawing}">Drawing</a><a href="${row.path}">Reference STEP</a>`;
+  $('info0').innerHTML=`<h3>${row.count} instances</h3><p>${row.spans.join(' × ')} mm<br>${overlaps(row)}</p><a href="${row.drawing}">Drawing</a><a href="${row.path}">Reference STEP</a>`;
   row.builds.forEach((b,i)=>$('info'+(i+1)).innerHTML=details(b));
   for(const b of document.querySelectorAll('.isolate')){
     b.disabled=!views;
     b.onclick=()=>{$('part').value=b.dataset.part;inspect();window.scrollTo(0,0);};
+  }
+  for(const [i,b] of row.builds.entries()){
+    $('stage'+(i+1)).classList.toggle('empty',!b.assembled);
   }
   if(views){
     const objects=await Promise.all(row.meshes.map(a=>Promise.all(a.map(unpack))));

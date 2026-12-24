@@ -20,12 +20,12 @@ button,select{font:inherit;background:#122b39;color:#cae1ed;border:1px solid #36
 footer{margin:18px 0 8px;color:#aec6d4;line-height:1.6}footer strong{color:#dae8ed}
 #board .cell{padding:15px}.stage{height:clamp(260px,29vw,480px);position:relative;display:grid;place-items:center;touch-action:none;cursor:grab}
 .stage canvas,.stage img{display:block;max-width:100%;max-height:100%;position:absolute;inset:0;margin:auto;object-fit:contain}
-.stage:active{cursor:grabbing}.bar{justify-content:flex-start;margin:16px 0}.gap{margin-top:9px}
+.stage.empty::after{content:'No STEP export';color:#8daebd}.stage:active{cursor:grabbing}.bar{justify-content:flex-start;margin:16px 0}.gap{margin-top:9px}
 #board a{display:inline-block;margin:12px 10px 0 0}details{margin:18px 0;max-width:1200px}
 details p{margin:10px 0}summary{cursor:pointer}.muted{color:#8daebd}.legend{font-size:14px}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.head h3{font-size:16px}.stat{font-size:15px}}
 @media(max-width:600px){.cell,#board .cell{padding:10px}body{font-size:13px}.thumb,.thumb img{height:130px}.stage{height:185px}h3{font-size:15px}.line{gap:3px}}
-@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}#review,details{display:none}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}main:not(#overview){display:none}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 <main id="overview">
 <header><div><div class="eyebrow">OUTPACE &nbsp; / &nbsp; BENCHCAD T2 &nbsp; / &nbsp; LOCAL EVALUATION</div><h1>Assembling five mechanisms from drawings</h1></div>
@@ -43,7 +43,7 @@ Times include inspection and revisions. Prices estimate standard API usage in US
 </main>
 <main style="padding-top:0">
 <details><summary>Method, limitations and pricing</summary>
-<p>One independent attempt per model and case in isolated Outpace MCP chats. Runs overlapped in time. Each received a drawing attachment and the same CAD tools. The reference was withheld from each solver. The last saved assembly within budget went to the BenchCAD asm_v1 grader. A timeout with no submission scores zero. A provider failure is excluded. Descriptive case names are local labels.</p>
+<p>One independent attempt per model and case in isolated Outpace MCP chats. Runs overlapped in time. Each received a drawing attachment and the same CAD tools. The reference was withheld from each solver. The last saved assembly within budget went to the BenchCAD asm_v1 grader. A timeout with no submission scores zero. An unresolved intersection means the solid modeler could not determine an overlap volume for the listed pair. A provider failure is excluded. Descriptive case names are local labels.</p>
 <p>Mean score and elapsed time include time limits. The clock stops at 900 seconds and excludes process cleanup. First save measures time to an exported assembly, which can still be incorrect. Matching surfaces and valid STEP solids do not establish a working mechanism, correct tolerances, manufacturability or safety.</p>
 <p>Subscription runs. Equivalent API costs use client token counters and standard rates per million ordinary input / cache read / output tokens.
 <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a> $8 / $0.40 / $40,
