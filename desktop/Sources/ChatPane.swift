@@ -331,6 +331,7 @@ struct CADChatPane: View {
     }
 
     @AppStorage("codexModelChoice") private var codexModel = ""
+    @AppStorage(ChatQuality.key) private var quality: ChatQuality = .auto
     private var selectedModel: String { provider == .codex ? codexModel : (provider == .chatgpt ? chat.planModel : "") }
     private var queueing: Bool { chat.running || !chat.history.queue.isEmpty }
 
@@ -613,6 +614,31 @@ struct CADChatPane: View {
 
     private var modelPicker: some View {
         Group {
+            if provider == .chatgpt {
+                Text(provider.title).font(.caption)
+            } else {
+                Menu {
+                    Picker("Quality",selection:$quality) {
+                        ForEach(ChatQuality.allCases,id:\.rawValue) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }.pickerStyle(.inline)
+                    Divider()
+                    Text(quality.detail(provider))
+                } label: {
+                    Text(quality.title)
+                }
+                .fixedSize().controlSize(.small)
+                .help(provider.title + " · " + quality.detail(provider))
+                .disabled(chat.running)
+                .accessibilityIdentifier("outpace-chat-quality")
+                .accessibilityLabel("Quality · " + quality.title)
+            }
+        }
+    }
+
+    private var manualModelPicker: some View {
+        Group {
             if provider == .codex {
                 Picker("ChatGPT via Codex", selection: $codexModel) {
                     Text("Astra 6.3 · extra high").tag("")
@@ -630,6 +656,11 @@ struct CADChatPane: View {
                 Picker("Engine", selection: providerSelection) {
                     ForEach(CADChatProvider.available) { option in Text(option.title).tag(option) }
                 }.disabled(chat.running)
+            }
+            if provider != .chatgpt {
+                Text(quality.detail(provider)).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal:false,vertical:true)
+                if provider == .codex && quality == .client { manualModelPicker }
             }
             if !placementMode {
                 if provider != .chatgpt { AgentControls(chat:chat,provider:provider) }

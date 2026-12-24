@@ -29,7 +29,7 @@ def command_for(thread, token):
     }
 
 
-def launch(provider, model, mcp, cwd, env):
+def launch(provider, model, mcp, cwd, env, *, effort=None):
     name = {"claude": "claude", "gemini": "gemini", "gpt": "codex"}[provider]
     exe = shutil.which(name, path=env["PATH"])
     if not exe:
@@ -39,7 +39,7 @@ def launch(provider, model, mcp, cwd, env):
         options.update({"mcp_servers.mccad.env." + k: v for k, v in mcp["env"].items()})
         options.update(
             {
-                "model_reasoning_effort": DEFAULT_EFFORT if model == DEFAULT_MODEL else "high",
+                "model_reasoning_effort": effort or (DEFAULT_EFFORT if model == DEFAULT_MODEL else "high"),
                 "approval_policy": "never",
                 "web_search": "disabled",
                 "mcp_servers.mccad.default_tools_approval_mode": "approve",

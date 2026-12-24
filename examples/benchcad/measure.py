@@ -116,7 +116,7 @@ def assembly(folder, reference):
     return ret
 
 
-def process(case, run):
+def process(case, run, arms=("stock", "outpace")):
     asm = (case / "input/bom.json").exists()
     ref = assembly(case, True) if asm else {"Body": load(case / "gt/gt.step")}
     (run / "reference").mkdir(parents=True, exist_ok=True)
@@ -124,7 +124,7 @@ def process(case, run):
         (run / "reference" / "CANARY.txt").write_bytes(
             (case.parents[1] / "CANARY.txt").read_bytes()
         )
-    for arm in ("reference", "stock", "outpace"):
+    for arm in ("reference", *arms):
         folder = run / arm
         if (folder / "geometry.json").exists():
             continue

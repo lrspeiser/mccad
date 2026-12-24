@@ -19,6 +19,18 @@ On an Apple silicon Mac, start with your own provider account. You can finish th
 
 Provider limits and billing apply. API billing is optional and uses [separate provider settings](#use-your-own-api-key). If verification fails, check account access and quota. Click **Refresh** after changing accounts. Use **Locate** for a custom executable.
 
+### Choose the effort for a design
+
+In the Mac app from 0.19.96, the chat composer starts on **Auto · Best for CAD**. Builds, edits, fit checks and unclear requests use Best. Research and comparisons can use Balanced. Simple navigation can use Fast. Select **Best** to use the deepest single-model setting even for research. It can take longer and use more of your plan.
+
+| Provider | Fast | Balanced | Best |
+| --- | --- | --- | --- |
+| ChatGPT | Terra 6.1 Low | Astra 6.3 High | Astra 6.3 Max |
+| Claude | Fable 5.2 Low | Fable 5.2 High | Fable 5.2 Max |
+| Gemini | Neon Low | Neon High | Neon Extra high |
+
+The menu remembers your choice. Queued messages keep the setting they had when you sent them. If your account lacks access to the requested model, select **Provider default** to use your client settings. For ChatGPT this also makes the manual Codex model picker available in Chat settings. An external client driving Outpace over MCP controls its own reasoning level.
+
 ### What changes with the provider
 
 All three support chat and markup inside Outpace, project history, interactive illustrations, CAD previews, checks and Make tools. Online research depends on the provider and account. You decide which CAD changes to apply. Outpace can resume the provider’s own thread when it can match the account and project. **Start new thread** keeps the Outpace project and its messages.

@@ -39,6 +39,7 @@ from .desktop_bridge import Present, desktop_present
 from .drawing import DrawingEdit
 from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
+from .model_quality import configured, selection
 from .packages import materialize, save, verified_manifest
 from .revisions import (
     Dimension,
@@ -72,6 +73,7 @@ class Prompt(Strict):
     context: Context
     provider: Literal["demo", "chatgpt", "codex", "claude", "gemini"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
+    quality: Literal["auto", "fast", "balanced", "best", "client"] | None = None
     history: list[Message] = Field(default_factory=list, max_length=8)
     brief: str = Field(default="", max_length=3000)
     candidate: Candidate | None = None
@@ -898,6 +900,8 @@ if __name__ == "__main__":
         if len(line) > 65536:
             raise ValueError("CAD chat request is too large")
         request = Request.validate_json(line)
+        if isinstance(request, Prompt):
+            request = configured(request)
         if isinstance(request, Prompt) and request.provider == "chatgpt":
             require_pilot()
         if not isinstance(request, AccountAction):
@@ -908,6 +912,12 @@ if __name__ == "__main__":
                 action=request.action,
                 provider=getattr(request, "provider", None),
                 model=getattr(request, "model", None),
+                quality=getattr(request, "quality", None),
+                effort=selection(request.provider, request.quality).effort
+                if isinstance(request, Prompt)
+                and request.quality
+                and request.provider in {"codex", "claude", "gemini"}
+                else None,
                 project=context.project if context else None,
                 branch=context.branch if context else None,
                 base=context.base if context else None,

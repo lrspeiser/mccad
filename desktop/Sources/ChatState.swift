@@ -202,11 +202,44 @@ struct CADQuestionAnswer: Codable, Equatable {
     }
 }
 
+enum ChatQuality: String, CaseIterable {
+    case auto, fast, balanced, best, client
+    static var key: String { ChatDestination.providerKey + ".quality" }
+    static var current: Self {
+        Self(rawValue: UserDefaults.standard.string(forKey:key) ?? "") ?? .auto
+    }
+    var title: String {
+        switch self {
+        case .auto: return "Auto · Best for CAD"
+        case .fast: return "Fast"
+        case .balanced: return "Balanced"
+        case .best: return "Best"
+        case .client: return "Provider default"
+        }
+    }
+
+    func detail(_ provider: CADChatProvider) -> String {
+        if self == .client {
+            return provider == .codex ? "Uses your manual Codex model choice." : "Uses the model and effort configured in your provider’s app."
+        }
+        let name = provider == .claude ? "Fable 5.2" : provider == .gemini ? "Gemini Neon" : "Astra 6.3"
+        let maximum = provider == .gemini ? "Extra high" : "Max"
+        switch self {
+        case .auto: return "CAD and verification use " + name + " · " + maximum + ". Research and comparisons use Balanced. Simple navigation uses Fast."
+        case .fast: return (provider == .codex ? "Terra 6.1" : name) + " · Low"
+        case .balanced: return name + " · High"
+        case .best: return name + " · " + maximum + " for every request. May take longer and use more of your plan."
+        case .client: return ""
+        }
+    }
+}
+
 struct QueuedPrompt: Codable, Identifiable {
     var id = UUID()
     let text: String
     let provider: String
     let model: String
+    var quality: String?
     var topic: String?
     var topicID: String { topic ?? "design" }
 }
@@ -1034,7 +1067,7 @@ final class CADChatState: ObservableObject {
     private func queueReply(_ text:String, provider:CADChatProvider, model:String, clearDraft:Bool) {
         let live = canSteer && provider == .codex
         if history.queue.isEmpty { queuePaused = !running || stopRequested }
-        let row = QueuedPrompt(text: text, provider: provider.rawValue, model: model, topic: topic)
+        let row = QueuedPrompt(text: text, provider: provider.rawValue, model: model, quality: ChatQuality.current.rawValue, topic: topic)
         history.pending = history.queue + [row]
         if clearDraft { draft = "" }
         if !persist() { queuePaused = true }
@@ -1070,7 +1103,7 @@ final class CADChatState: ObservableObject {
         // Resolve the new candidate after the preceding turn. Never re-use a transient part pick.
         let prior = history.pending
         history.pending = Array(history.queue.dropFirst())
-        send(row.text, provider: provider, model: row.model, clearDraft: false, viewing: history.viewedRun, queuedTopic: row.topicID)
+        send(row.text, provider: provider, model: row.model, clearDraft: false, viewing: history.viewedRun, queuedTopic: row.topicID, queuedQuality: row.quality)
         if !running {
             history.pending = prior
             queuePaused = true
@@ -1082,7 +1115,7 @@ final class CADChatState: ObservableObject {
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
                       viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
                       answering: Bool = false, newSketch: String? = nil, pinSketch: Bool = false, goalTask: GoalTask? = nil,
-                      advance: IntakeTask? = nil, review: WorkflowDocument? = nil, queuedTopic: String? = nil) {
+                      advance: IntakeTask? = nil, review: WorkflowDocument? = nil, queuedTopic: String? = nil, queuedQuality: String? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
         if provider == .chatgpt {
@@ -1143,6 +1176,7 @@ final class CADChatState: ObservableObject {
         let recent = messages.filter { $0.isDialogue && $0.topicID == origin }.suffix(advance == nil ? 6 : 8).map {
             ["role": $0.role, "content": String($0.text.prefix(800))]
         }
+        let quality = queuedQuality.flatMap(ChatQuality.init(rawValue:)) ?? ChatQuality.current
         var packet: JSONObject = ["action": "prompt", "turn": turn, "text": text, "context": context,
                                    "provider": provider.rawValue, "history": recent]
         if agent {
@@ -1151,7 +1185,7 @@ final class CADChatState: ObservableObject {
             packet["live_input"] = provider == .codex && goalTask == nil && !answering && newSketch == nil
             packet["parallel_design"] = provider == .codex && history.permitsTeam
             if provider == .codex, newSketch == nil, !answering, goalTask == nil, !discover,
-               model.isEmpty || model == "gpt-6.3-astra",
+               quality != .fast, quality != .client || model.isEmpty || model == "gpt-6.3-astra",
                UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {
                 let visible = history.options.first { $0.id == viewing }
                 let subject = [history.displayName, visible?.design_title, visible?.label].compactMap { $0 }
@@ -1169,7 +1203,10 @@ final class CADChatState: ObservableObject {
             packet["brief"] = String((scope + " Work only in this independent design. Preserve interfaces with the parent. Parent context at creation:\n" + (history.brief ?? "")).prefix(3000))
         } else if let brief = history.brief { packet["brief"] = String(brief.prefix(3000)) }
         if answering, let question = history.questions?.first { packet["answer_question"] = question.prompt }
-        if (provider == .codex || provider == .chatgpt) && !model.isEmpty { packet["model"] = model.trimmingCharacters(in: .whitespaces) }
+        if provider != .chatgpt { packet["quality"] = quality.rawValue }
+        if (provider == .chatgpt || (provider == .codex && quality == .client)) && !model.isEmpty {
+            packet["model"] = model.trimmingCharacters(in: .whitespaces)
+        }
         if history.applied == nil, let previous = history.proposalTurn {
             if let choice = history.pendingOption(viewing: viewing ?? history.viewedRun),
                choice.kind != "electromechanical", choice.kind != "restore" {

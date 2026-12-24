@@ -111,6 +111,15 @@ async def user_mode(mode: Literal["agent", "guided"]) -> dict:
 
 
 @server.tool()
+async def user_quality(
+    quality: Literal["auto", "fast", "balanced", "best", "client"],
+    engine: Literal["codex", "claude", "gemini"] | None = None,
+) -> dict:
+    """Choose a quality preset and optional connected provider in the isolated chat."""
+    return await packet(quality=quality, engine=engine)
+
+
+@server.tool()
 async def user_parallel_design(enabled: bool) -> dict:
     """Choose whether the current Agent project permits parallel design."""
     return await packet(parallel_design=enabled)

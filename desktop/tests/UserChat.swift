@@ -432,6 +432,16 @@ import CryptoKit
                 if !chat.viewChatPreview(run) {result["rejected"]="No such chat preview in this project"}
                 else {try await Task.sleep(nanoseconds:1_300_000_000)}
             }
+            if let value = input["quality"] as? String, let quality = ChatQuality(rawValue:value) {
+                if chat.running { result["rejected"]="Wait for the current task to finish" }
+                else { UserDefaults.standard.set(quality.rawValue,forKey:ChatQuality.key) }
+            }
+            if let value = input["engine"] as? String, let engine = ChatDestination(rawValue:value) {
+                if chat.running { result["rejected"]="Wait for the current task to finish" }
+                else { UserDefaults.standard.set(engine.rawValue,forKey:ChatDestination.providerKey) }
+            }
+            let chosen = UserDefaults.standard.string(forKey:ChatDestination.providerKey) ?? "codex"
+            let testProvider = CADChatProvider(rawValue:chosen) ?? .codex
             if let enabled = input["parallel_design"] as? Bool {
                 if !chat.setParallelDesign(enabled) { result["rejected"]="Unavailable in this conversation" }
             }
@@ -464,7 +474,7 @@ import CryptoKit
             } else if let action=input["advance"] as? String,let task=IntakeTask(rawValue:action) {
                 if input["project"] as? String != chat.history.project ||
                     (task == .draft && workspace.panel != .design) ||
-                    !chat.advance(task,provider:.codex,model:"",version:input["version"] as? Int) {
+                    !chat.advance(task,provider:testProvider,model:"",version:input["version"] as? Int) {
                     result["rejected"]="Review changed, wrong panel or busy"
                 }
             } else if let text=input["text"] as? String {
@@ -473,11 +483,11 @@ import CryptoKit
                 } else if let prompt=input["answer"] as? String {
                     if chat.history.questions?.first?.prompt == prompt {
                         chat.setQuestionAnswer(CADQuestionAnswer(choice:.custom,custom:text),at:0)
-                        chat.submitDesignAnswers(provider:.codex,model:"")
+                        chat.submitDesignAnswers(provider:testProvider,model:"")
                     } else { result["rejected"]="Question changed" }
                 } else {
                     chat.draft=text
-                    chat.send(provider:.codex,model:"",viewing:chat.history.viewedRun)
+                    chat.send(provider:testProvider,model:"",viewing:chat.history.viewedRun)
                 }
             }
             if let name=input["capture"] as? String, name.range(of:"^[a-z0-9_-]{1,48}$",options:.regularExpression) != nil {
@@ -559,6 +569,8 @@ import CryptoKit
             result["versions"]=ChatWorkspace.versions(workspace.sketchReview?.options ?? [], key:chat.history.key).count
             result["topic"]=chat.topic
             result["topicMessages"]=chat.history.messages.filter { $0.topicID == chat.topic }.count
+            result["quality"]=ChatQuality.current.rawValue
+            result["engine"]=testProvider.rawValue
             result["mode"]=chat.history.mode.rawValue
             result["parallel_design"]=chat.history.permitsTeam
             result["visibleCAD"]=partView(host) != nil

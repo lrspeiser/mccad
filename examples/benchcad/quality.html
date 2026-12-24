@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outpace · Five assembly trials</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0 auto;max-width:1900px;background:#09131c;color:#ecf4f7;font:15px/1.42 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{padding:25px 2.4vw}h1,h2,h3,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:23px}h3{font-size:18px}
+small,.sub,p,summary{color:#abc2d0}small{font-size:13px}strong,.a,a{color:#69e1cd}a{text-underline-offset:3px}
+header,.line,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{margin-bottom:19px}.eyebrow{font-size:12px;letter-spacing:2.1px;font-weight:700;color:#6ce3d1;margin-bottom:5px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:9px}
+.cell{background:#122331;border:1px solid #263946;border-radius:12px;padding:13px 16px;min-width:0}
+.head{background:#102d32;border-color:#235055}.head h3{margin-bottom:4px}.head b{font-size:23px}.ref{background:#0d1c27}
+.down{color:#ffaf8f}.stat{font-variant-numeric:tabular-nums;font-weight:600;font-size:17px}
+button,select{font:inherit;background:#122b39;color:#cae1ed;border:1px solid #365160;border-radius:7px;padding:6px 12px;cursor:pointer}
+.isolate{padding:2px 7px;font-size:12px}button:hover,button[aria-pressed=true]{background:#104443;color:#89ffec;border-color:#489b90}
+.case,.case button{cursor:pointer}.case:hover .cell{border-color:#438178}.case .cell{display:flex;flex-direction:column}
+.thumb{height:228px;display:grid;place-items:center;margin:4px 0}.thumb img{width:100%;height:228px;object-fit:contain}
+.tag{background:#173d40;color:#79ead7;padding:3px 8px;border-radius:6px;font-weight:650;font-size:13px}
+footer{margin:18px 0 8px;color:#aec6d4;line-height:1.6}footer strong{color:#dae8ed}
+#board .cell{padding:15px}.stage{height:clamp(260px,29vw,480px);position:relative;display:grid;place-items:center;touch-action:none;cursor:grab}
+.stage canvas,.stage img{display:block;max-width:100%;max-height:100%;position:absolute;inset:0;margin:auto;object-fit:contain}
+.stage:active{cursor:grabbing}.bar{justify-content:flex-start;margin:16px 0}.gap{margin-top:9px}
+#board a{display:inline-block;margin:12px 10px 0 0}details{margin:18px 0;max-width:1200px}
+details p{margin:10px 0}summary{cursor:pointer}.muted{color:#8daebd}.legend{font-size:14px}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.head h3{font-size:16px}.stat{font-size:15px}}
+@media(max-width:600px){.cell,#board .cell{padding:10px}body{font-size:13px}.thumb,.thumb img{height:130px}.stage{height:185px}h3{font-size:15px}.line{gap:3px}}
+@media print{html,body{print-color-adjust:exact;-webkit-print-color-adjust:exact}#review,details{display:none}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<main id="overview">
+<header><div><div class="eyebrow">OUTPACE &nbsp; / &nbsp; BENCHCAD T2 &nbsp; / &nbsp; LOCAL EVALUATION</div><h1>Assembling five mechanisms from drawings</h1></div>
+<p>Same loose parts, drawing and bill of materials<br>15 minutes · 24 CAD calls · maximum reasoning</p></header>
+<div id="table"></div>
+<footer><strong>Read each row from left to right.</strong> Scores are out of 100. Coral marks the part with the largest sampled gap when it exceeds 0.1 mm after alignment.<br>
+Times include inspection and revisions. Prices estimate standard API usage in USD. ≥ counts only completed steps when the final usage total was missing. Unpriced means no reliable total.</footer>
+</main>
+<main id="review" hidden>
+<header><button id="back">← All assemblies</button><h2 id="title"></h2><div id="tabs"></div></header>
+<div class="bar"><button id="color" aria-pressed="true">Highlight · Largest gap</button><button id="ghost" aria-pressed="false">Overlay reference</button>
+<select aria-label="Isolate a part" id="part"></select><button id="reset">Reset view</button><span class="sub" id="hint">Drag any model to orbit all four · Scroll to zoom</span></div>
+<section class="grid" id="board"></section>
+<footer>Click Highlight to cycle between the worst mismatch, all flagged parts and original colors. Part numbers follow the supplied bill of materials. The center offset and rotation compare matched instances after alignment. Symmetric rotations can leave a part in the same physical position. Overlapping pairs also occur in the references.</footer>
+</main>
+<main style="padding-top:0">
+<details><summary>Method, limitations and pricing</summary>
+<p>One independent attempt per model and case in isolated Outpace MCP chats. Runs overlapped in time. Each received a drawing attachment and the same CAD tools. The reference was withheld from each solver. The last saved assembly within budget went to the BenchCAD asm_v1 grader. A timeout with no submission scores zero. A provider failure is excluded. Descriptive case names are local labels.</p>
+<p>Mean score and elapsed time include time limits. The clock stops at 900 seconds and excludes process cleanup. First save measures time to an exported assembly, which can still be incorrect. Matching surfaces and valid STEP solids do not establish a working mechanism, correct tolerances, manufacturability or safety.</p>
+<p>Subscription runs. Equivalent API costs use client token counters and standard rates per million ordinary input / cache read / output tokens.
+<a href="https://developers.openai.com/api/docs/pricing">OpenAI</a> $8 / $0.40 / $40,
+<a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> $8 / $0.20 / $40 and
+<a href="https://aistudio.google.com/docs/pricing#gemini-4-neon">Google</a> $3 / $0.15 / $15. Claude writes use $10 for five minutes or $16 for one hour. No long-context surcharge, subscription fees, local resources or negotiated discounts included. Partial sums use only unique completed steps with usage reports. They exclude any unfinished work.</p>
+<p>Private evaluation only. Keep this report beside its data folders for the drawing and STEP links. <a href="comparison.csv">Download measurements</a></p>
+</details>
+</main>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*SCRIPT*/</script></html>

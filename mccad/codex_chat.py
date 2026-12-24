@@ -45,10 +45,13 @@ def cli_arguments(
     placement=False,
     discovery=False,
     session=False,
+    quality=None,
 ):
     from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS
+    from .model_quality import selection
 
-    model = model or DEFAULT_MODEL
+    chosen = selection("codex", quality) if quality else None
+    model = chosen.model if chosen else model or DEFAULT_MODEL
     if model != DEFAULT_MODEL and model not in FAST_MODELS:
         raise ValueError("Choose a supported Codex model or use the Outpace default.")
     command = executable or sys.executable
@@ -77,7 +80,9 @@ def cli_arguments(
         config["mcp_servers.mccad.enabled_tools"] = list(PLACEMENT_LABELS)
         if directory := os.environ.get("MCCAD_STUDIO_DIR"):
             config["mcp_servers.mccad.env.MCCAD_STUDIO_DIR"] = directory
-    config["model_reasoning_effort"] = DEFAULT_EFFORT if model == DEFAULT_MODEL else "low"
+    config["model_reasoning_effort"] = (
+        chosen.effort if chosen else (DEFAULT_EFFORT if model == DEFAULT_MODEL else "low")
+    )
     if executable is None:
         config["mcp_servers.mccad.env.PYTHONPATH"] = str(Path(__file__).resolve().parent.parent)
     if session:
@@ -188,14 +193,32 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
     from .chat_agent import instructions
 
     workspace = path.parents[2].resolve()
+    from .model_quality import selection
+
     binary, env = await signed_in_cli()
+    quality = getattr(request, "quality", None)
+    label = (
+        (request.model or DEFAULT_MODEL)
+        + " · "
+        + (
+            selection("codex", quality).effort
+            if quality
+            else (DEFAULT_EFFORT if request.model in (None, DEFAULT_MODEL) else "low")
+        )
+    )
     if request.agent_mode:
         from .codex_session import run_session
 
         config = cli_arguments(
-            path, request.turn, executable, workspace, model=request.model, session=True
+            path,
+            request.turn,
+            executable,
+            workspace,
+            model=request.model,
+            session=True,
+            quality=quality,
         )
-        emit("status", text=f"Starting {request.model or DEFAULT_MODEL} · Agent")
+        emit("status", text=f"Starting {label} · Agent")
         from .quick_answer import eligible, first_answer
 
         if not eligible(request):
@@ -236,7 +259,7 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
             "in acceptance criteria when those sources establish them. Saved input follows.\n"
             + json.dumps(inputs, ensure_ascii=False)
         )
-    emit("status", text="Starting " + (request.model or f"{DEFAULT_MODEL} · {DEFAULT_EFFORT}"))
+    emit("status", text="Starting " + label)
     child = await asyncio.create_subprocess_exec(
         binary,
         *cli_arguments(
@@ -246,6 +269,7 @@ async def codex_turn(request, path, executable, emit, *, workflow=None):
             workspace,
             images,
             workflow_only=request.workflow_review,
+            quality=quality,
             model=request.model,
             placement=request.context.placement is not None,
             discovery=request.context.goal_task == "discover",

@@ -87,3 +87,24 @@ The **build** group uses the first three numbered T5 assemblies. The model sees 
 Run grade after the MCP turns close. Grading records hashes of the final exports, checks the reference hash, and refuses changes to frozen answers. Report verifies input hashes and drawing arguments. It expects an exported model from each turn. Keep the generated HTML in place for its local drawing and STEP links. Select an assembly, drag to rotate, then choose a part or show the reference outline. Center offsets use nearest matches within each part type after rigid alignment. A missing match is excluded from the maximum. The supplied CAD can itself contain intersecting solids.
 
 These public cases are held out of this workflow's inputs and tuning. Vendor pretraining exposure is unknown. A score measures geometric reconstruction. It cannot establish mechanical performance or ability to invent a design from an open brief. Keep the canary, all files and all derived artifacts local and private.
+
+## Compare all three providers on five assemblies
+
+Use a fresh private directory for this experiment. The same evaluation terms above apply. Sign in to Codex, Claude Code and Antigravity CLI with access to the models listed under [Best](../../docs/connect-agent.md#choose-the-effort-for-a-design). The run uses 15 model turns from your accounts. The local CAD tools receive only the supplied components, drawing, bill of materials and project context. The grader alone receives the references.
+
+```sh
+trial="$PWD/examples/benchcad/compare.sh"
+mkdir -m 700 "$HOME/outpace-quality"
+cd "$HOME/outpace-quality"
+bash "$trial" prepare
+npm install --prefix view_lib --ignore-scripts --no-fund --no-audit playwright
+view_lib/node_modules/.bin/playwright install chromium
+TRIALS=3 bash "$trial" quality run
+bash "$trial" quality grade
+bash "$trial" quality report
+open Assemblies.html
+```
+
+Each invocation of the isolated Outpace MCP chat gets 900 seconds and up to 24 calls, plus the drawing attachment. This tests model placement using the shared quality policy and the private evaluation tools. The desktop UI is outside the timer. The final saved submission counts even when a turn reaches its deadline. A timeout without one scores zero. Review service errors separately. Avoid reusing a lab for new comparisons. A retry of the run command skips existing folders.
+
+Select a row to rotate the aligned results, overlay the reference or isolate one part. The 0.1 mm highlight is a diagnostic on sampled surfaces. It is independent of the official assembly metric. The report links to local STEP files and includes a CSV with seconds and estimated API equivalents. Keep the canary, report and source folders together. Review the dated pricing assumptions before interpreting costs. A partial price covers only completed steps with counters. A missing price is unknown.

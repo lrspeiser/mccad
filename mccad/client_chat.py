@@ -44,12 +44,16 @@ def locate(provider):
     )
 
 
-def command(provider, folder, config, tools, *, session=None, research=False):
+def command(provider, folder, config, tools, *, session=None, research=False, quality=None):
+    from .model_quality import selection
+
+    flags = selection(provider, quality).flags() if quality else []
     binary = locate(provider)
     servers = {"mcpServers": {"outpace": config} if config else {}}
     if provider == "claude":
         args = [
             binary,
+            *flags,
             "-p",
             "--verbose",
             "--output-format",
@@ -84,6 +88,7 @@ def command(provider, folder, config, tools, *, session=None, research=False):
         permissions["deny"] += ["search_web(*)", "read_url_content(*)"]
     return [
         binary,
+        *flags,
         *(["--conversation", session["thread"]] if session and session.get("thread") else []),
         "--sandbox",
         "--disable-slash-commands",
@@ -167,10 +172,13 @@ async def run_client(
     session=None,
     path=None,
     research=False,
+    quality=None,
 ):
     title = CLIENTS[provider][1]
     with client_workspace(session, path) as folder:
-        args = command(provider, folder, config, tools, session=session, research=research)
+        args = command(
+            provider, folder, config, tools, session=session, research=research, quality=quality
+        )
         env = provider_setup.client_env(args[0])
         child = await asyncio.create_subprocess_exec(
             *args,
@@ -219,7 +227,7 @@ async def run_client(
                         f"{title} could not continue this turn. Check your account, or choose Start new thread in Chat settings. Outpace keeps your project."
                     )
                 raise ValueError(
-                    f"{title} didn’t finish. Check sign-in, the selected model and your usage limit in {title}, then retry."
+                    f"{title} didn’t finish. Check sign-in and usage, or select Provider default in the quality menu and retry."
                 )
         except TimeoutError as exc:
             raise ValueError(
@@ -249,6 +257,12 @@ async def verify_client(provider):
 
 async def client_turn(request, path, executable, emit, *, workflow=None):
     title = CLIENTS[request.provider][1]
+    from .model_quality import selection
+
+    quality = getattr(request, "quality", None)
+    if quality:
+        choice = selection(request.provider, quality)
+        title = f"{title} · {choice.model} · {choice.effort}"
     emit("status", text=f"Starting {title}")
     tools = list(LABELS)
     if request.context.placement:
@@ -329,7 +343,14 @@ async def client_turn(request, path, executable, emit, *, workflow=None):
         config["env"]["MCCAD_STUDIO_DIR"] = os.environ["MCCAD_STUDIO_DIR"]
     task = asyncio.create_task(
         run_client(
-            request.provider, prompt, config, tools, session=session, path=path, research=research
+            request.provider,
+            prompt,
+            config,
+            tools,
+            session=session,
+            path=path,
+            research=research,
+            quality=quality,
         )
     )
     images_in_flight = []

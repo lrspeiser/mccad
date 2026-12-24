@@ -205,6 +205,18 @@ def serve(root, arm):
     assembly = (source / "bom.json").is_file()
     start = json.loads((root / "start.json").read_text())["clock"]
     calls = []
+    # In the multi-client trial every client gets the same initial attachment via
+    # MCP. Reading it is equivalent to the paired test's pre-attached --image.
+    if (root / "attach-drawing").is_file():
+
+        @mcp.tool(structured_output=False)
+        def source_drawing():
+            """Read the supplied full-resolution assembly drawing before solving."""
+            if time.monotonic() - start > SECONDS:
+                raise ValueError("Time limit reached.")
+            image = Image(path=str(source / "drawing.png")).to_image_content()
+            (root / "drawing-read").touch()
+            return [image]
 
     def record(name):
         elapsed = time.monotonic() - start

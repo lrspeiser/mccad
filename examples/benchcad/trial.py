@@ -18,7 +18,7 @@ from mccad.codex_chat import DEFAULT_EFFORT, DEFAULT_MODEL, codex_binary
 from mccad.studio.providers import launch
 
 
-def turn(src, dest, arm, text):
+def prepare_turn(src, dest, arm, text):
     spec = json.loads((src / "inputs.json").read_text())
     assert all(
         hashlib.sha256((src / "input" / p).read_bytes()).hexdigest() == digest
@@ -60,6 +60,11 @@ Budget: {CALLS} tool calls and {SECONDS} wall seconds TOTAL. Aim to save a compl
         "args": ["-B", str(HERE / "cad_tools.py"), str(dest), arm],
         "env": {"PYTHONPATH": os.environ["PYTHONPATH"], "PYTHONDONTWRITEBYTECODE": "1"},
     }
+    return spec, prompt, env, mcp
+
+
+def turn(src, dest, arm, text):
+    spec, prompt, env, mcp = prepare_turn(src, dest, arm, text)
     cmd = launch("gpt", DEFAULT_MODEL, mcp, dest, env)
     for img in spec["images"]:
         cmd[-1:-1] = ["--image", str(dest / "source" / img)]

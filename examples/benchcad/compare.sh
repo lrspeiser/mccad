@@ -25,6 +25,28 @@ case "${1:-help}" in
         "$PY" "$BENCH/holdout.py" "${1#prepare-}" prepare
     fi
     ;;
+ quality)
+    export NODE_PATH="$PWD/view_lib/node_modules${NODE_PATH:+:$NODE_PATH}"
+    case "${2:-}" in
+      run)
+        "$PY" "$BENCH/quality_trial.py"
+        ;;
+      grade)
+        for d in runs/T2-case00{1..5}/{codex,claude,gemini}; do
+            [[ -f "$d/chat.json" ]] || { echo "Missing completed turn in $d"; exit 1; }
+        done
+        "$PY" "$BENCH/quality_grade.py"
+        ;;
+      report)
+        view_lib/node_modules/.bin/esbuild "$BENCH/quality-viewer.js" --bundle --minify --outfile=quality.min.js
+        "$PY" "$BENCH/quality_report.py"
+        node "$BENCH/quality_shots.cjs"
+        "$PY" "$BENCH/quality_report.py"
+        node "$BENCH/quality_shots.cjs" summary
+        ;;
+      *) echo "Specify run, grade or report"; exit 1;;
+    esac
+    ;;
  build|placement)
     case "${2:-}" in
       run)
@@ -63,5 +85,5 @@ case "${1:-help}" in
     NODE_PATH="$PWD/view_lib/node_modules" view_lib/node_modules/.bin/esbuild "$BENCH/viewer.js" --bundle --minify --outfile=viewer.min.js
     "$PY" "$BENCH/report.py"
     ;;
- *) echo "Usage: bash $BENCH/compare.sh prepare|run|status|grade|audit|report|previews";;
+ *) echo "Usage: bash $BENCH/compare.sh prepare|run|status|grade|audit|report|previews|quality";;
 esac

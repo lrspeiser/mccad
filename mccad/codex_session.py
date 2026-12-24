@@ -576,7 +576,10 @@ async def run_session(request, path, binary, env, config, workflow, emit):
                     threadId=thread,
                     input=message(request, workflow, bool(prior)),
                     model=model,
-                    effort=DEFAULT_EFFORT if model == DEFAULT_MODEL else "low",
+                    effort=config.get(
+                        "model_reasoning_effort",
+                        DEFAULT_EFFORT if model == DEFAULT_MODEL else "low",
+                    ),
                 )
             )["turn"]["id"]
             if not parallel:
