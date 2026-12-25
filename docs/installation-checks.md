@@ -1,4 +1,18 @@
-# Outpace 0.19.93 installation checks
+# Outpace 0.19.98 installation checks
+
+Build 119 was tested on an Apple silicon Mac. See the [connection guide](connect-agent.md). Use your own account and check its usage and overage settings.
+
+| Check | Result |
+| --- | --- |
+| Download | The public ZIP and checksum matched the notarized package byte for byte. Code signing, ticket stapling and Gatekeeper checks passed on the extracted app. |
+| Setup | From separate temporary home directories, the built-in installer installed Codex, Claude Code and Antigravity CLI. Each managed client reported signed out. |
+| Engineering libraries | From an empty cache, the engine loaded its libraries, compiled a feature graph, measured a 24 mm³ test solid and opened a MuJoCo model. The viewer check processed two 212-part examples. |
+| Existing Mac | Updating one copy from 0.19.97 reopened the setup screen. All three provider profiles remained signed out. |
+| Privacy | A package scan found no personal project or provider login. Flagged strings were checked against the vendor GitHub CLI, an encoded demo and a library key-format marker. |
+
+These checks used isolated profiles on one Mac. They did not test sign-in by a new paying subscriber, measure a specific starter plan's quota or validate a physical design.
+
+## Earlier tester build 0.19.93
 
 Build 114 was tested on one Apple silicon Mac with separate workspaces. See the [connection guide](connect-agent.md).
 

@@ -4,9 +4,9 @@
 
 **Describe a design, change it on the model, and get a file you can make.** Outpace is a Mac app for working on mechanical parts and assemblies in conversation. The chat and the 3D view share a project, so you can point to a feature, ask for a change and inspect the next version.
 
-**[Download Outpace for Mac ↓](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.93/Outpace.zip)** · **0.19.93** · Apple silicon · macOS 14 or later
+**[Download Outpace for Mac ↓](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.98/Outpace.zip)** · **0.19.98** · Apple silicon · macOS 14 or later
 
-[Release notes](https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.93) · [SHA-256](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.93/Outpace.zip.sha256) · Apple notarized · 159 MiB
+[Release notes](https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.98) · [SHA-256](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.98/Outpace.zip.sha256) · Apple notarized · 160 MiB
 
 [Watch the tutorial](#watch-the-tutorial) · [Connect your agent](docs/connect-agent.md) · [Try a sample design](examples/sensor-fixture.mccad) · [Browse the examples](EXAMPLES.md) · [Build from source](#run-the-engine-from-source)
 
@@ -25,12 +25,14 @@ https://github.com/user-attachments/assets/588379bc-28c9-4f49-97e0-d5fdf22ed967
 ## Start with a part
 
 1. Unzip **Outpace.zip**, drag **Outpace.app** into **Applications** and open it. The app downloads engineering libraries as needed, so the first solid may take longer.
-2. Choose **ChatGPT**, **Claude** or **Gemini** and sign in, then click **Check connection and start**. The video begins after this step. The 0.19.93 download uses a separately installed client. [Newer builds guide you through installation and browser sign-in](docs/connect-agent.md#start-inside-outpace).
+2. Choose **ChatGPT**, **Claude** or **Gemini**. If Outpace offers **Install**, use it to add the provider's client. Sign in with your own account and click **Check connection and start**. [Setup guide](docs/connect-agent.md#start-inside-outpace)
 3. Try this request.
 
 > My phone sits too low on the slanted charger in my Model Y. Can you make a little lift I can print at home? Leave room for me to scoop the phone out.
 
 <br clear="right">
+
+For a personal subscription, try **Optimize for plan** in the chat quality menu. It uses lighter models for routine work and higher effort for design checks. [How usage and model choices work](docs/connect-agent.md#choose-the-effort-for-a-design)
 
 ## Change the design in context
 

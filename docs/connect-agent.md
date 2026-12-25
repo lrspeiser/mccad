@@ -2,9 +2,9 @@
 
 ## Start inside Outpace
 
-### Guided setup in 0.19.95
+### Guided setup
 
-On an Apple silicon Mac, start with your own provider account. You can finish the standard setup without Terminal or an API key. The 0.19.93 download requires a client installed and signed in separately. Use the provider links below for that version.
+On an Apple silicon Mac, start with your own provider account. You can finish the standard setup without Terminal or an API key.
 
 1. Move **Outpace.app** to **Applications** and open it. **ChatGPT** is selected on first launch. If you already have projects, choose **Projects → … → Connect agent…**.
 2. Choose your provider. If the client is missing, click **Install**. Outpace downloads the pinned release from its publisher, checks the digest and Apple signing identity, and saves the client under your user account. This does not change your shell settings.
