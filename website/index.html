@@ -3,60 +3,231 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Outpace — Electromechanical CAD for Mac</title>
-  <meta name="description" content="Design parts and assemblies with an AI agent, inspect each revision in a native Mac app, and export STEP files.">
+  <title>Outpace — Design in chat. Refine in 3D. | CAD for Mac</title>
+  <meta name="description" content="Design mechanical parts and assemblies with ChatGPT, Claude or Gemini in Outpace for Mac. Mark up the 3D model, check fit and motion, and prepare files for printing or machining.">
   <link rel="canonical" href="https://outpace.is/">
+  <meta property="og:title" content="Outpace — CAD for Mac">
+  <meta property="og:description" content="Go from a conversation to a part you can make. Watch a phone lift take shape, from the first sketch to the sliced plate.">
+  <meta property="og:image" content="https://outpace.is/assets/robot-assembly.png">
+  <meta property="og:image:alt" content="A robot chassis with four drive modules, a battery and red bumpers">
+  <meta property="og:url" content="https://outpace.is/">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#071215">
   <link rel="icon" href="/assets/outpace-icon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/outpace-icon.png">
   <link rel="stylesheet" href="/style.css">
+  <noscript><style>.chapters { display: none }</style></noscript>
+  <script src="/site.js" defer></script>
 </head>
 <body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 3.9a1 1 0 0 1 1.5-.86l14 8.1a1 1 0 0 1 0 1.72l-14 8.1A1 1 0 0 1 6 20.1Z" fill="currentColor"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></symbol>
+  </svg>
+  <a class="skip" href="#main">Skip to content</a>
   <header class="shell">
-    <a class="brand" href="/">
-      <img src="/assets/outpace-icon.png" alt="" width="36" height="36">
-      Outpace
-    </a>
-    <nav aria-label="Resources">
-      <a href="https://github.com/lrspeiser/outpace/blob/main/docs/mac-app.md">Mac guide</a>
-      <a href="https://github.com/lrspeiser/outpace">GitHub ↗</a>
+    <a class="brand" href="/"><img src="/assets/outpace-icon.png" alt="" width="40" height="40">Outpace</a>
+    <nav aria-label="Main">
+      <a href="#tutorials">Videos</a>
+      <a href="#workflow">Workflow</a>
+      <a href="#setup">Get started</a>
+      <a class="external" href="https://github.com/lrspeiser/outpace">GitHub <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
-  <main class="shell">
-    <section class="hero">
-      <div>
-        <h1>Go from design brief to STEP.</h1>
-        <p class="intro">Rank your design goals, compare two options and mark up the change you want. Review the geometry before you approve a new STEP file.</p>
+  <main id="main">
+    <section class="hero shell" aria-labelledby="title">
+      <div class="pitch">
+        <p class="eyebrow">AI-assisted CAD for Mac</p>
+        <h1 id="title">Design in chat.<br><span>Refine in 3D.</span></h1>
+        <p class="intro">Design with ChatGPT, Claude or Gemini in Outpace. Circle a change on the model, check how parts fit, and prepare files for your printer or machine shop.</p>
         <div class="actions">
-          <a class="button" href="https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.98/Outpace.zip">Download for Mac</a>
-          <a class="text-link" href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md">See examples ↗</a>
+          <a class="button" href="https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.98/Outpace.zip"><svg aria-hidden="true"><use href="#download"/></svg>Download for Mac</a>
+          <a class="watch" href="#tutorials" data-film="lift"><svg aria-hidden="true"><use href="#play"/></svg>Watch tutorial <span>2:54</span></a>
         </div>
-        <p class="requirements">Version 0.19.98 · Apple silicon · macOS 14 or later</p>
+        <p class="requirements"><a href="https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.98">Preview 0.19.98</a> · Apple silicon · macOS 14 or later</p>
       </div>
-      <figure>
-        <div class="viewport">
-          <img src="/assets/robot-assembly.png" alt="CAD model of a robot chassis with a central battery, controllers and four drive modules" width="1040" height="672">
+      <figure class="showcase">
+        <div class="model">
+          <img src="/assets/robot-assembly.png" alt="A fitted swerve chassis with four drive modules, a strapped battery and removable bumpers" width="1040" height="672" fetchpriority="high">
+          <svg class="leaders" viewBox="0 0 1040 672" aria-hidden="true">
+            <path d="M279 304 164 189H92M530 270 726 74h156M780 438l132 132h67"/>
+            <circle cx="279" cy="304" r="7"/><circle cx="530" cy="270" r="7"/><circle cx="780" cy="438" r="7"/>
+          </svg>
+          <a class="pin drive" href="/assets/chassis.mp4#t=5" data-film="chassis" data-time="5"><svg aria-hidden="true"><use href="#play"/></svg>Drive modules</a>
+          <a class="pin straps" href="/assets/chassis.mp4#t=15" data-film="chassis" data-time="15"><svg aria-hidden="true"><use href="#play"/></svg>Battery straps</a>
+          <a class="pin bumper" href="/assets/chassis.mp4#t=27" data-film="chassis" data-time="27"><svg aria-hidden="true"><use href="#play"/></svg>Bumpers</a>
         </div>
-        <figcaption><a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Example assembly · Fitted swerve chassis ↗</a></figcaption>
+        <figcaption><a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Swerve chassis · View example files ↗</a></figcaption>
       </figure>
     </section>
-    <section class="features" aria-label="Workflows">
+
+    <section class="band" id="tutorials" aria-labelledby="videos-title">
+      <div class="shell section">
+        <p class="eyebrow">Video walkthroughs</p>
+        <h2 id="videos-title">See Outpace in action.</h2>
+        <div class="cinema">
+          <div class="screen">
+            <article data-player="lift">
+              <video controls playsinline preload="none" poster="/assets/phone-lift.jpg" aria-label="From a phone lift idea to a sliced plate" src="/assets/phone-lift.mp4">
+                <track kind="captions" src="/assets/phone-lift.vtt" srclang="en" label="English">
+                <a href="/assets/phone-lift.mp4">Open the phone lift video</a>
+              </video>
+              <div class="chapters" role="group" aria-label="Phone lift chapters">
+                <button data-seek="10">0:10 Chat</button>
+                <button data-seek="38">0:38 Mark up</button>
+                <button data-seek="80">1:20 Compare</button>
+                <button data-seek="90">1:30 Print it</button>
+                <button data-seek="110">1:50 Slice</button>
+                <button data-seek="148">2:28 Pin</button>
+              </div>
+              <p>Raise a folding phone on a Model Y charger. Follow the change from a pen mark to a deeper scoop, then inspect the layers in Bambu Studio. Recorded in Outpace 0.19.92. <a href="https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace-Phone-Lift.mp4">Full resolution ↗</a></p>
+            </article>
+            <article data-player="chassis" hidden>
+              <video controls playsinline preload="none" poster="/assets/chassis.jpg" aria-label="How the swerve chassis fits together" src="/assets/chassis.mp4"></video>
+              <div class="chapters" role="group" aria-label="Chassis chapters">
+                <button data-seek="0">0:00 Frame</button>
+                <button data-seek="5">0:05 Drive modules</button>
+                <button data-seek="15">0:15 Strap collision</button>
+                <button data-seek="21">0:21 Controls</button>
+                <button data-seek="27">0:27 Bumpers</button>
+              </div>
+              <p>The braces cut through both battery straps. See the collision, the revised spacing and the rest of the assembly. Earlier McCAD engine demo with on-screen notes. <a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Explore the files ↗</a></p>
+            </article>
+            <article data-player="fixture" hidden>
+              <video controls playsinline preload="none" poster="/assets/fixture.jpg" aria-label="A sensor fixture collision and correction" src="/assets/fixture.mp4"></video>
+              <div class="chapters" role="group" aria-label="Fixture chapters">
+                <button data-seek="0">0:00 Layouts</button>
+                <button data-seek="4.5">0:04 Overlap</button>
+                <button data-seek="9">0:09 Move the plate</button>
+                <button data-seek="13.5">0:13 Results</button>
+              </div>
+              <p>Two plates overlap by 4 mm. Moving one plate 10 mm leaves a 6 mm gap. See the change in a study of 640 layouts. Earlier McCAD engine demo with on-screen notes. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/agent-studies.md">See the study ↗</a></p>
+            </article>
+            <article data-player="motion" hidden>
+              <video controls playsinline preload="none" poster="/assets/motion.jpg" aria-label="Robot intake motion and handoff study" src="/assets/motion.mp4"></video>
+              <div class="chapters" role="group" aria-label="Motion chapters">
+                <button data-seek="0">0:00 Pickup</button>
+                <button data-seek="5">0:05 Roller travel</button>
+                <button data-seek="10">0:10 Shorter swing</button>
+                <button data-seek="15">0:15 Swap intakes</button>
+              </div>
+              <p>Trace a game piece through two robots. A shorter swing improves contact in the model, but a swapped intake leaves a gap. This earlier McCAD study illustrates motion, without measuring grip or motor force. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/intake-motion.md">Read the checks ↗</a></p>
+            </article>
+          </div>
+          <nav class="playlist" aria-label="Choose a walkthrough">
+            <a href="/assets/phone-lift.mp4" data-film="lift" aria-current="true">
+              <img src="/assets/phone-lift.jpg" alt="" width="128" height="80">
+              <span><b>Print a phone lift</b><small>2:54 · Narrated · CC</small></span>
+            </a>
+            <a href="/assets/chassis.mp4" data-film="chassis">
+              <img src="/assets/chassis.jpg" alt="" width="128" height="80">
+              <span><b>Assemble a robot base</b><small>0:33 · Assembly</small></span>
+            </a>
+            <a href="/assets/fixture.mp4" data-film="fixture">
+              <img src="/assets/fixture.jpg" alt="" width="128" height="80">
+              <span><b>Catch a collision</b><small>0:18 · Clearance</small></span>
+            </a>
+            <a href="/assets/motion.mp4" data-film="motion">
+              <img src="/assets/motion.jpg" alt="" width="128" height="80">
+              <span><b>Check a moving arm</b><small>0:25 · Motion</small></span>
+            </a>
+          </nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section" id="workflow" aria-labelledby="workflow-heading">
+      <p class="eyebrow">Inside the workspace</p>
+      <h2 id="workflow-heading">One conversation, three versions.</h2>
+      <p class="lead">Start with a goal, a sketch or an existing STEP file. Outpace can research constraints and compare options while you decide what matters most.</p>
+      <div class="steps">
+        <article>
+          <a href="/assets/phone-lift.mp4#t=38" data-film="lift" data-time="38"><img src="/assets/markup.jpg" alt="Watch the user circle the front edge of the solid in red" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
+          <h3>“Add a scoop here.”</h3>
+          <p>Circle the edge in <strong>Drawing → Mark up view</strong>. The sketch goes with one message. Pin it to keep using it as you chat.</p>
+        </article>
+        <article>
+          <a href="/assets/phone-lift.mp4#t=80" data-film="lift" data-time="80"><img src="/assets/versions.jpg" alt="Watch the two scoops compared side by side" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
+          <h3>“Make that scoop deeper.”</h3>
+          <p>Compare the new solid with the previous one in <strong>Versions</strong>. The center is deeper and both ends still support the phone at the same height.</p>
+        </article>
+        <article>
+          <a href="/assets/phone-lift.mp4#t=110" data-film="lift" data-time="110"><img src="/assets/slice.jpg" alt="Watch the slice with infill and support surfaces visible" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
+          <h3>“Print it.”</h3>
+          <p>Open <strong>Make</strong> in the reply. Check the printer, material and plate layout. Review the 3MF in Bambu Studio before you send the job.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="band" id="setup" aria-labelledby="setup-heading">
+      <div class="shell section setup">
+        <div>
+          <p class="eyebrow">Get started</p>
+          <h2 id="setup-heading">Your first design.</h2>
+          <p class="lead">Use your own ChatGPT, Claude or Gemini account. Guided setup works without Terminal.</p>
+          <a class="button" href="https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.98/Outpace.zip"><svg aria-hidden="true"><use href="#download"/></svg>Download for Mac</a>
+          <p class="requirements">Apple notarized · 160 MiB · <a href="https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.98/Outpace.zip.sha256">SHA-256</a></p>
+        </div>
+        <ol class="onboarding">
+          <li><h3>Open Outpace</h3><p>Unzip the download, drag Outpace to Applications and launch it on an Apple silicon Mac running macOS 14 or later.</p></li>
+          <li><h3>Connect your account</h3><p>Start with ChatGPT via Codex, or choose Claude Code or Gemini via Antigravity. You need access to the client you choose. Click <strong>Install</strong> if offered, sign in through your browser, then click <strong>Check connection and start</strong>. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/connect-agent.md#start-inside-outpace">Setup guide ↗</a></p></li>
+          <li><h3>Click + New and try this</h3>
+            <div class="prompt">
+              <p>My phone sits too low on the slanted charger in my Model Y. Can you make a little lift I can print at home? Leave room to scoop the phone out.</p>
+              <button class="copy" hidden><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy prompt</span></button>
+            </div>
+            <p class="hint">The first model can take longer while engineering libraries download.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="shell section faq" aria-labelledby="faq-title">
       <div>
-        <h2>Design inside chat</h2>
-        <p>Describe a part, set dimensions and constraints, and compare proposed changes.</p>
+        <p class="eyebrow">Beyond the first part</p>
+        <h2 id="faq-title">Working with Outpace.</h2>
       </div>
       <div>
-        <h2>Inspect before applying</h2>
-        <p>View exact geometry, check interference and browse each design revision.</p>
-      </div>
-      <div>
-        <h2>Connect your agent</h2>
-        <p>Run the local CAD engine through MCP or HTTP. Export STEP or save an editable project.</p>
+        <details>
+          <summary>What changes with my AI provider or plan?</summary>
+          <p>All three providers support in-app chat, markup, CAD and Make. ChatGPT is preselected and supports steering a task while it runs. Claude and Gemini queue follow-ups. Web research depends on account access.</p>
+          <p><strong>Auto · Best for CAD</strong> uses the most reasoning for building and checking. <strong>Optimize for plan</strong> saves effort on simpler tasks. Provider limits and charges apply. Neither setting caps spending. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/connect-agent.md#choose-the-effort-for-a-design">Compare settings ↗</a></p>
+        </details>
+        <details>
+          <summary>Can I work with an existing assembly?</summary>
+          <p>Import STEP, pick a part and measure its clearances. Ask for separate project chats for subsystems, wiring or testing. You can explore a change, compare revisions and decide which edits to apply. Editing an imported solid depends on its geometry. <a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md">Browse examples ↗</a></p>
+        </details>
+        <details>
+          <summary>How do I check that it works?</summary>
+          <p>Ask for an independent assembly review, a collision check or a motion study. Review the assumptions, missing evidence and failures. A model can show that a roller reaches a part. You still need to measure whether it grips. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/prototype-studies.md">Compare with a prototype ↗</a></p>
+        </details>
+        <details>
+          <summary>What can I take to the shop?</summary>
+          <p>Ask which parts to make or buy, compare estimated costs at different quantities and request illustrated assembly steps. Export STEP for CAD, DXF for flat work, or STL and 3MF for printing. Check dimensions, materials and machine settings before fabrication. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/shop-release.md">Shop files ↗</a></p>
+        </details>
+        <details>
+          <summary>Can teammates use different plans?</summary>
+          <p>Yes. On the main branch of a saved native design, open <strong>Projects → … → Share project</strong>. Review the history and attachments, create a private GitHub project, invite each person and approve their Mac. Each person connects their own account. Review competing edits together before integrating them. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/distribution-sharing.md#invite-someone">Sharing guide ↗</a></p>
+        </details>
+        <details>
+          <summary>Can I use my agent outside Outpace?</summary>
+          <p>After setup, choose <strong>Projects → … → Connect agent → Also work from</strong>. A local MCP connection lets another client inspect and update your project. Project updates appear in Outpace. Private conversations in the other app stay there unless you post them to the project. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/connect-agent.md#continue-in-your-other-app">Connect over MCP ↗</a></p>
+        </details>
+        <details>
+          <summary>Where does my design data go?</summary>
+          <p>Outpace generates CAD locally. Relevant project context goes to the AI provider you choose. Connecting a different provider can share that context with it too. Review tool access and any attachments before sharing. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/connect-agent.md#access-and-removal">Manage access ↗</a></p>
+        </details>
       </div>
     </section>
   </main>
   <footer class="shell">
-    <span>Outpace</span>
-    <a href="https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.98">Release notes ↗</a>
+    <a class="brand" href="/"><img src="/assets/outpace-icon.png" alt="" width="32" height="32">Outpace</a>
+    <nav aria-label="More resources">
+      <a href="https://github.com/lrspeiser/outpace/blob/main/WALKTHROUGHS.md">More demos ↗</a>
+      <a href="https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.98">Release notes ↗</a>
+      <a href="https://github.com/lrspeiser/outpace/issues">Give feedback on GitHub ↗</a>
+    </nav>
   </footer>
 </body>
 </html>
