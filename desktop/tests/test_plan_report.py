@@ -86,3 +86,26 @@ def test_interrupted_runs_include_failed_work_and_separate_pauses(tmp_path):
     assert data["spent"] == pytest.approx(0.0021)
     assert not data["phases"][0]["complete"]
     assert data["phases"][1]["start"] == 30
+
+
+def test_gemini_resumed_session_does_not_reprice_previous_work():
+    from plan_report import gemini_turn
+
+    def sample(n):
+        return {
+            "event": "model_usage",
+            "name": "Lead",
+            "counts": {"input": n * 10, "cached": n * 9, "output": n},
+        }
+
+    initial = sample(13)["counts"]
+    interrupted = [sample(1), sample(3), sample(16)]
+    rows, prior, changed = gemini_turn(interrupted, initial, False)
+    assert changed and rows[-1] == sample(3) and prior == sample(16)["counts"]
+    assert interrupted[-1] == sample(16)
+    resumed = [sample(3), sample(20)]
+    rows, _, changed = gemini_turn(resumed, prior, True)
+    assert changed and rows[-1] == sample(4)
+    rows, _, changed = gemini_turn(resumed, prior, False)
+    assert not changed and rows[-1] == sample(20)
+    assert not gemini_turn([sample(4), sample(5)], prior, True)[2]

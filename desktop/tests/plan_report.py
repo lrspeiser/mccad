@@ -42,6 +42,42 @@ def lines(p):
     return [json.loads(line) for line in p.read_text().splitlines() if line.endswith("}")]
 
 
+def gemini_turn(events, previous, linked):
+    """agy reports per-turn progress but a thread total in the terminal event.
+
+    An interrupted turn need not leave a session receipt. Subtract only when
+    the session matches or the exact preceding counter appears in the total.
+    Keep raw input immutable. Do not include provider session IDs in the report.
+    """
+    usage = [x for x in events if x["event"] == "model_usage" and x.get("name") == "Lead"]
+    if not usage:
+        return events, None, False
+    final = usage[-1]["counts"]
+    if not previous:
+        return events, final, False
+    before = usage[-2]["counts"] if len(usage) > 1 else {}
+    fields = ("input", "cached", "output")
+    adjusted = {k: v - previous.get(k, 0) for k, v in final.items()}
+    adjusted.setdefault("cached", 0)
+    exact = bool(before) and all(adjusted[k] == before.get(k, 0) for k in fields)
+    consistent = (
+        all(adjusted[k] >= before.get(k, 0) for k in fields)
+        and adjusted["input"] >= adjusted["cached"]
+    )
+    if consistent and (linked or exact):
+        revised = [{**row, "counts": adjusted} if row is usage[-1] else row for row in events]
+        return revised, final, True
+    return events, final, False
+
+
+def gemini_thread(root, events):
+    turn = events[0].get("turn", "")
+    if len(turn) != 32 or not turn.isalnum():
+        return None
+    path = root / "workspace" / "desktop" / "chats" / turn / "client-session.json"
+    return read(path, {}).get("thread")
+
+
 def phase(events, index, start, step):
     request = events[0]
     model = next((x["model"] for x in events if x["event"] == "provider_model"), request["model"])
@@ -100,6 +136,7 @@ def one(root):
     stages = []
     pauses = []
     pause = 0
+    previous = thread = None
     for i, t in enumerate(traces):
         step = history[i] if i < len(history) else {}
         if i and i <= len(history) and history[i - 1]["error"]:
@@ -107,7 +144,13 @@ def one(root):
             resumed = step.get("started", datetime.fromisoformat(t[0]["time"]).timestamp())
             pause += max(0, resumed - prior["started"] - prior["seconds"])
         pauses.append(pause)
-        stages.append(phase(t, i, t0 + pause, step))
+        adjusted = False
+        if src["provider"] == "gemini" and step:
+            current = gemini_thread(root, t)
+            linked = bool(current and current == thread)
+            t, previous, adjusted = gemini_turn(t, previous, linked)
+            thread = current or (thread if adjusted else None)
+        stages.append({**phase(t, i, t0 + pause, step), "subtracted_prior": adjusted})
     total = (
         sum(p["usd"] for p in stages)
         if stages and all(p["usd"] is not None for p in stages)

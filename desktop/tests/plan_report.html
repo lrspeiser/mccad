@@ -34,7 +34,7 @@ code{overflow-wrap:anywhere;color:#bcd4d6;font-size:13px}.body{white-space:pre-l
 <div class="flex between"><strong>Observed work on the connected accounts</strong><span class="sand">Estimated $20 cutoffs</span></div>
 <p class="deck">ChatGPT Pro, Claude Max and a Google account of unconfirmed tier. The last two columns model a fresh allowance. The providers did not supply these cutoffs.</p>
 <div class="scroll"><table><thead><tr><th>Provider</th><th>Mode</th><th>Strategy</th><th>First CAD</th><th>Elapsed</th><th>API value*</th><th>5h / week</th><th>Estimated stopping point</th></tr></thead><tbody id="rows"></tbody></table></div>
-<small>* Standard API value of the recorded tokens. No API invoices are inferred. Times are cumulative. † A client stopped. Times include failed turns and exclude pauses before resuming. Counts can be incomplete.</small>
+<small>* Standard API value of the recorded tokens. No API invoices are inferred. Times are cumulative. † An interruption occurred. ≥ marks a lower bound with a missing turn. Times include failed turns and exclude pauses before resuming. Counts can be incomplete.</small>
 </section>
 <details id="assumptions" open><summary>Change the allowance assumptions</summary>
 <p>One round means building and independently reviewing a small assembly. Adjust these percentages to match a round you have measured on an entry plan. The default is an illustrative stress test.</p>
@@ -50,8 +50,8 @@ code{overflow-wrap:anywhere;color:#bcd4d6;font-size:13px}.body{white-space:pre-l
 <section id="cases"></section>
 <details><summary>Exact user messages and source</summary><div id="prompts"></div></details>
 <details><summary>How to read the results</summary>
-<p>First CAD means the first native visible CAD event, sampled about every two seconds. The timer includes the strategy and the switch to the build prompt. Following an interruption, the test user can reopen the same project and send only the next scheduled message. Waiting for this restart is excluded. The original interruption remains in the measurements. Elapsed includes any unsuccessful attempts within this project. The real account meter is sampled when exposed. It includes other activity. A missing counter, a rounded value or an unchanged percentage cannot establish zero consumption. No provider reset was requested.</p>
-<p>For every turn, the calculator prices the last cumulative lead-model counts once. Cached reads and writes are removed from total input before repricing. Reported output includes reasoning. Claude cache writes assume one hour. These are approximate standard prices, without separate tool costs, storage, other workers, discounts, long-context surcharges or the local Mac. Usage from failed turns can be incomplete.</p>
+<p>First CAD means the first native visible CAD event, sampled about every two seconds. The timer includes the strategy and the switch to the build prompt. Following an interruption, the test user can reopen the same project and send only the next scheduled message. The current test user reopens into the Parts view. These recovery turns are useful evidence, but differ from uninterrupted Design chats. Waiting for this restart is excluded. The original interruption remains in the measurements. Elapsed includes any unsuccessful attempts within this project. The real account meter is sampled when exposed. It includes other activity. A missing counter, a rounded value or an unchanged percentage cannot establish zero consumption. No provider reset was requested.</p>
+<p>For every turn, the calculator prices the last cumulative lead-model counts once. Cached reads and writes are removed from total input before repricing. Reported output includes reasoning. Claude cache writes assume one hour. Gemini reports per-turn progress and can return a conversation total at the end. The calculator subtracts earlier counts when the saved session matches or the counter delta matches the last progress reading exactly. These are approximate standard prices, without separate tool costs, storage, other workers, discounts, long-context surcharges or the local Mac. Usage from failed turns can be incomplete.</p>
 <div class="scroll"><table><thead><tr><th>Model</th><th>Input</th><th>Cached</th><th>Write</th><th>Output</th></tr></thead><tbody id="rates"></tbody></table></div>
 <p>USD per million tokens. See pricing for <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a>, <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> and <a href="https://aistudio.google.com/docs/pricing#gemini-4-neon">Google</a>.</p>
 <p>The workload index divides token value by the historical mean for five small assembly and review pairs on the same service. The units are $3.51 for ChatGPT, $4.04 for Claude and $4.84 for Gemini. Claude's older Fable token counts are repriced at Opus rates. This assumes usage scales linearly with standard API value within a provider. No provider guarantees that relationship. It is a sensitivity analysis, unsuitable for ranking plans by capacity.</p>
@@ -73,7 +73,10 @@ function update(){
    const error=t.phases.some(p=>p.error);
    let sum=0,stop='',k=0;
    for(const p of t.phases){
-    if(p.usd==null){stop='Missing counts';break}
+    if(p.usd==null){
+      stop=t.known>budget*t.round?'Uncertain by '+['strategy','build','review'][Math.max(0,t.phases.length-1)]:'Missing counts';
+      break
+    }
     sum+=p.usd;
     if(sum>budget*t.round){
       const cap=budget*t.round-sum+p.usd;
@@ -86,8 +89,8 @@ function update(){
     k++;
    }
    const fits=!stop&&t.finished&&!error;
-   const pct=t.spent==null?null:t.spent/t.round;
-   const bar=pct==null?'—':Math.round(pct*h)+'% / '+Math.round(pct*w)+'%<span class="meter"><i style="width:'+Math.min(100,pct*100/budget)+'%"></i></span>';
+   const pct=t.known?t.known/t.round:null;
+   const bar=pct==null?'—':(t.spent==null?'≥':'')+Math.round(pct*h)+'% / '+(t.spent==null?'≥':'')+Math.round(pct*w)+'%<span class="meter"><i style="width:'+Math.min(100,pct*100/budget)+'%"></i></span>';
    return '<tr><td><b>'+providers[t.provider]+'</b></td><td>'+modes[t.mode]+'</td><td class="num">'+(t.phases[0]?.complete?clock(t.phases[0].duration):'—')+'</td><td class="num">'+clock(t.cad)+'</td><td class="num">'+(t.finished?clock(t.seconds):'Running')+(error?' †':'')+'</td><td>'+(t.spent==null&&t.known?'≥'+money(t.known):money(t.spent))+'</td><td class="'+(fits?'sea':'sand')+'">'+bar+'</td><td class="'+(fits?'sea':'sand')+'">'+(stop||(error?'Fits recorded work †':fits?'Fits recorded work':'In progress'))+'</td></tr>';
  }).join('');
 }
@@ -100,7 +103,7 @@ function view(key){
  if(!t)return '<article>'+label+' · Waiting</article>';
  const count=t.phases.reduce((s,a)=>s+a.iterations.length,0);
  const name=key==='cad'?t.files.find(f=>/^first-\d.png$/.test(f)):'phase-'+key+'.png';
- const p=t.phases.at(-1),monitor=t.phases.find(a=>a.before)?.before,latest=t.phases.filter(a=>a.after).at(-1)?.after;
+ const monitor=t.phases.find(a=>a.before)?.before,latest=t.phases.filter(a=>a.after).at(-1)?.after;
  const note=data.notes[t.id]||'';
  return '<article><div class="flex between"><h3>'+label+'</h3><span class="tag">'+count+' CAD checkpoints</span></div>'+
  (t.files.includes(name)?'<figure><a target="_blank" rel="noopener" href="'+t.id+'/'+name+'"><img alt="'+title+' '+label+' '+tabs[key]+'" src="'+t.id+'/'+name+'"></a></figure>':'<p>'+esc(t.finished?'No capture at this milestone.':'Awaiting capture.')+'</p>')+
@@ -115,5 +118,5 @@ get('prompts').innerHTML=data.prompts.map((s,i)=>'<p>'+(i+1)+'. '+esc(s)+'</p>')
 get('rates').innerHTML=Object.entries(data.prices).map(([k,values])=>'<tr><td>'+esc(k.replace(/-$/,''))+'</td>'+values.map(n=>'<td>'+(n?'$'+n:'—')+'</td>').join('')+'</tr>').join('');
 get('reset').onclick=()=>{for(const id of ['h','w','r'])get(id).value=get(id).defaultValue;update()};
 document.querySelectorAll('input').forEach(input=>input.oninput=update);
-update();view('2');
+update();view(all.length===6 && all.every(t=>t.phases.length===3 && t.finished)?'3':'2');
 </script></html>
