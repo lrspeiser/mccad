@@ -67,6 +67,12 @@ def phase(events, index, start, step):
         "error": step.get("error"),
         "attempted": len(tools),
         "failed": sum(x["outcome"] != "completed" for x in tools),
+        "iterations": [
+            {"time": timestamp(x), "overlaps": x.get("interference_count")}
+            for x in events
+            if x["event"] == "iteration"
+        ],
+        "sweeps": sum(x["tool"] == "preview_sweep" and x["outcome"] == "completed" for x in tools),
         "lookups": sum(x["tool"] == "search_project_pdf" for x in tools),
         "before": meter(readings[0]) if readings else None,
         "after": meter(readings[-1]) if readings else None,
@@ -89,7 +95,19 @@ def one(root):
         t[0]["project"] != src["project"] or t[0]["provider"] != src["provider"] for t in traces
     ):
         raise ValueError(f"Mixed test projects in {root.name}")
-    stages = [phase(t, i, t0, history[i] if i < len(history) else {}) for i, t in enumerate(traces)]
+    # Preserve wall-clock readings separately. Exclude waiting to restart the test
+    # after an error from active times, while charging the entire failed turn.
+    stages = []
+    pauses = []
+    pause = 0
+    for i, t in enumerate(traces):
+        step = history[i] if i < len(history) else {}
+        if i and i <= len(history) and history[i - 1]["error"]:
+            prior = history[i - 1]
+            resumed = step.get("started", datetime.fromisoformat(t[0]["time"]).timestamp())
+            pause += max(0, resumed - prior["started"] - prior["seconds"])
+        pauses.append(pause)
+        stages.append(phase(t, i, t0 + pause, step))
     total = (
         sum(p["usd"] for p in stages)
         if stages and all(p["usd"] is not None for p in stages)
@@ -97,17 +115,22 @@ def one(root):
     )
     cad = next((x for x in timeline if x["visibleCAD"]), None)
     end = read(root / "finish.json")
+    wall = round(end[-1]["started"] - t0 + end[-1]["seconds"], 2) if end else None
     return {
         "id": root.name,
         "provider": src["provider"],
         "mode": src["quality"],
         "phases": stages,
-        "cad": cad["seconds"] if cad else None,
+        "cad": round(cad["seconds"] - pauses[cad["phase"] - 1], 2) if cad else None,
+        "wall_cad": cad["seconds"] if cad else None,
+        "wall": wall,
+        "paused": round(pause, 2),
         "versions": timeline[-1]["versions"],
         "files": [p.name for p in root.glob("*.png") if p.name.startswith(("phase-", "first-"))],
         "chats": [p.name for p in root.glob("chat-*.json")],
         "finished": bool(end),
-        "seconds": round(end[-1]["started"] - t0 + end[-1]["seconds"], 2) if end else None,
+        "seconds": round(wall - pause, 2) if wall is not None else None,
+        "known": sum(p["usd"] or 0 for p in stages),
         "spent": total,
         "round": ROUND[src["provider"]],
         "sha": src["sha256"],

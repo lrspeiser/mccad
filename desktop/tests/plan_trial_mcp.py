@@ -27,12 +27,42 @@ def save(path, obj):
     tmp.replace(path)
 
 
+async def transcript(call, key):
+    pages = await call("project_chat_read", **key, limit=100, include_activity=True)
+    while (offset := pages["next_offset"]) is not None:
+        more = await call(
+            "project_chat_read", **key, limit=100, offset=offset, include_activity=True
+        )
+        pages["messages"].extend(more["messages"])
+        pages["next_offset"] = more["next_offset"]
+    return pages
+
+
 async def trial(opts, quality):
     name = opts.provider + "-" + quality
     root = opts.output / name
-    root.mkdir(mode=0o700)
-    (root / "test").symlink_to(opts.host)
-    (root / "Engine").symlink_to(opts.app / "Contents/Resources/Engine")
+    history = []
+    if opts.continue_after_error:
+        src = json.loads((root / "source.json").read_bytes())
+        params = json.loads((root / "start.json").read_bytes())
+        history = json.loads((root / "finish.json").read_bytes())
+        if (
+            not opts.live
+            or src["provider"] != opts.provider
+            or src["quality"] != quality
+            or params["prompts"] != PROMPTS
+            or not history
+            or not history[-1]["error"]
+            or len(history) >= len(PROMPTS)
+            or len(list(root.glob("workspace/desktop/traces/*.jsonl"))) != len(history)
+            or (root / "test").resolve() != opts.host
+            or (root / "Engine").resolve() != (opts.app / "Contents/Resources/Engine").resolve()
+        ):
+            raise ValueError("Only continue a stopped live project with an unsent next prompt.")
+    else:
+        root.mkdir(mode=0o700)
+        (root / "test").symlink_to(opts.host)
+        (root / "Engine").symlink_to(opts.app / "Contents/Resources/Engine")
     env = {
         k: v
         for k, v in os.environ.items()
@@ -79,9 +109,14 @@ async def trial(opts, quality):
                 raise ValueError(data["rejected"])
             return data
 
-        state = await call("user_new_design")
-        assert not state["running"] and not state["messages"] and state["mode"] == "agent"
-        key = {"project": state["project"], "branch": "main"}
+        if history:
+            key = {"project": src["project"], "branch": "main"}
+            state = await call("user_open", **key)
+            assert state["project"] == key["project"] and state["mode"] == "agent"
+        else:
+            state = await call("user_new_design")
+            assert not state["running"] and not state["messages"] and state["mode"] == "agent"
+            key = {"project": state["project"], "branch": "main"}
         state = await call("user_quality", quality=quality, engine=opts.provider)
         assert state["research"] is False
         assert state["engine"] == opts.provider and state["quality"] == quality
@@ -91,29 +126,34 @@ async def trial(opts, quality):
         ref = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
         if ref["sha256"] != "dc6aa9ddbeba25c679c58bae746bde14dba2af79a61a65d8c5f575ca6cdfd523":
             raise ValueError("Use the original 2025 manual")
-        upload = await call("artifact_register", format="evidence", **ref)
-        while (offset := upload["next_offset"]) is not None:
-            chunk = base64.b64encode(data[offset : offset + 46080]).decode()
-            upload = await call(
-                "artifact_register", format="evidence", offset=offset, data_base64=chunk, **ref
+        if history:
+            doc = await call("workflow_read", **key)
+            assert [x["id"] for x in doc["attachments"]] == [ref["sha256"]]
+            start = params["start"]
+            (root / "finish.json").rename(root / f"interrupted-{len(history)}.json")
+        else:
+            upload = await call("artifact_register", format="evidence", **ref)
+            while (offset := upload["next_offset"]) is not None:
+                chunk = base64.b64encode(data[offset : offset + 46080]).decode()
+                upload = await call(
+                    "artifact_register", format="evidence", offset=offset, data_base64=chunk, **ref
+                )
+            await call("workflow_attach_registered", **key, filename="2025GameManual.pdf", **ref)
+            doc = await call("workflow_read", **key)
+            assert (
+                len(doc["attachments"]) == 1
+                and doc["attachments"][0]["id"] == ref["sha256"]
+                and not doc["notes"]
             )
-        await call("workflow_attach_registered", **key, filename="2025GameManual.pdf", **ref)
-        doc = await call("workflow_read", **key)
-        assert (
-            len(doc["attachments"]) == 1
-            and doc["attachments"][0]["id"] == ref["sha256"]
-            and not doc["notes"]
-        )
-        save(root / "source.json", dict(**key, **ref, quality=quality, provider=opts.provider))
-        print(name, "ready", flush=True)
-        if not opts.live:
-            return
-        start = time.time()
-        save(root / "start.json", {"start": start, "prompts": PROMPTS})
-        history = []
+            save(root / "source.json", dict(**key, **ref, quality=quality, provider=opts.provider))
+            print(name, "ready", flush=True)
+            if not opts.live:
+                return
+            start = time.time()
+            save(root / "start.json", {"start": start, "prompts": PROMPTS})
         last = None
-        for n, text in enumerate(PROMPTS, 1):
-            chat = await call("project_chat_read", **key, limit=100, include_activity=True)
+        for n, text in enumerate(PROMPTS[len(history) :], len(history) + 1):
+            chat = await transcript(call, key)
             question = next(iter(chat.get("questions") or []), {})
             state = await call("user_view")
             assert (
@@ -157,7 +197,7 @@ async def trial(opts, quality):
                     break
                 await asyncio.sleep(2)
             await call("user_view", capture=f"phase-{n}")
-            chat = await call("project_chat_read", **key, limit=100, include_activity=True)
+            chat = await transcript(call, key)
             save(root / f"chat-{n}.json", chat)
             save(root / f"workflow-{n}.json", await call("workflow_read", **key))
             history.append(dict(phase=n, started=at, seconds=round(time.time() - at, 2), **record))
@@ -188,6 +228,11 @@ async def main():
         "--live",
         action="store_true",
         help="Consume subscription usage. A dry run only imports the PDF.",
+    )
+    parser.add_argument(
+        "--continue-after-error",
+        action="store_true",
+        help="Reopen a stopped trial and send only remaining prompts. Requires --live.",
     )
     opts = parser.parse_args()
     opts.output.mkdir(mode=0o700, parents=True, exist_ok=True)
