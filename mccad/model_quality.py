@@ -3,7 +3,52 @@
 from dataclasses import dataclass
 from typing import Literal
 
-Quality = Literal["fast", "balanced", "best"]
+Quality = Literal[
+    "fast", "balanced", "best", "includedMax", "economy", "economy_light", "economy_routine"
+]
+
+# Subscription mode keeps the provider's own credentials, MCP tools and project.
+# Run local geometry first, then ask the agent for a targeted change.
+GUIDANCE = """
+Conserve this person's subscription. Use only the context needed for this step.
+Read the project summary and relevant pages before requesting larger documents.
+Show a small useful editable checkpoint early. Reuse unchanged geometry, evidence
+and saved checks on the same revision. Use local Outpace calculations, fit tools
+and simulations for repetitive work. Focus on the most consequential unresolved
+interface. Make at most one targeted repair per attempt, then show the remaining
+issues and suggest a next action. Avoid duplicate tool calls. Never omit a required
+check, silently relax a goal or call untested geometry verified to save usage.
+"""
+
+
+def economy_level(request):
+    import re
+
+    if request.context.placement or request.context.sketch:
+        return "economy"
+    if request.context.goal_task in ("make", "discover", "plan", "compare", "concepts"):
+        return "economy_routine"
+    if request.context.goal_task or request.workflow_review:
+        return "economy"
+    level = automatic(request)
+    if level == "fast":
+        return "economy_light"
+    text = request.text.lower().strip()
+    if re.search(
+        r"\b(build|create|design|modify|revise|change|fit|clearance|check|test|simulate|verify|motion|collision|fix|strength|load)\b",
+        text,
+    ):
+        return "economy"
+    if level == "balanced" or re.search(
+        r"\b(assembly guide|instructions|shopping list|bill of materials|summarize|explain|compare|research)\b",
+        text,
+    ):
+        return "economy_routine"
+    return "economy"
+
+
+def extra_guidance(request):
+    return GUIDANCE if (getattr(request, "quality", None) or "").startswith("economy") else ""
 
 
 @dataclass(frozen=True)
@@ -17,6 +62,22 @@ class Selection:
 
 def selection(provider: str, quality: Quality) -> Selection:
     # Max is the deepest single-model setting. Ultra delegates additional work.
+    if quality in ("includedMax", "economy", "economy_light", "economy_routine"):
+        routine = quality in ("economy_light", "economy_routine")
+        effort = {
+            "includedMax": "max",
+            "economy": "high",
+            "economy_light": "low",
+            "economy_routine": "medium",
+        }[quality]
+        if provider == "codex":
+            return Selection("gpt-6.2-sol" if routine else "gpt-6.3-astra", effort)
+        if provider == "claude":
+            return Selection("sonnet" if routine else "opus", effort)
+        if provider == "gemini":
+            level = "xhigh" if effort == "max" else effort
+            return Selection(("gemini-helium-" if routine else "gemini-4-neon-") + level, level)
+        raise ValueError("Unknown provider")
     if quality not in ("fast", "balanced", "best"):
         raise ValueError("Choose Fast, Balanced or Best.")
     effort = {"fast": "low", "balanced": "high", "best": "max"}[quality]
@@ -73,5 +134,30 @@ def configured(request):
     if request.quality == "client" or (request.model and request.quality is None):
         return request.model_copy(update={"quality": None})
     quality = automatic(request) if request.quality in (None, "auto") else request.quality
+    if quality in ("economy", "includedMax"):
+        if quality == "economy":
+            quality = economy_level(request)
+        request = request.model_copy(update={"parallel_design": False, "quick_subject": None})
     chosen = selection(request.provider, quality)
     return request.model_copy(update={"quality": quality, "model": chosen.model})
+
+
+def desktop_selection(request):
+    """Resolve the signed-in Claude tier only for Outpace-managed Fable requests."""
+    request = configured(request)
+    if (
+        request.provider == "claude"
+        and request.quality in {"fast", "balanced", "best"}
+        and request.model == "claude-fable-5-2"
+    ):
+        from .client_chat import locate
+        from .plan_usage import claude_eligible
+
+        if not claude_eligible(locate("claude")):
+            quality = {"fast": "economy_light", "balanced": "economy", "best": "includedMax"}[
+                request.quality
+            ]
+            request = request.model_copy(
+                update={"quality": quality, "model": selection("claude", quality).model}
+            )
+    return request

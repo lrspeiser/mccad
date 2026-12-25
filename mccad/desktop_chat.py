@@ -39,7 +39,7 @@ from .desktop_bridge import Present, desktop_present
 from .drawing import DrawingEdit
 from .electromechanical import electromechanical_commit
 from .mate_inputs import DriveMate
-from .model_quality import configured, selection
+from .model_quality import desktop_selection, selection
 from .packages import materialize, save, verified_manifest
 from .revisions import (
     Dimension,
@@ -73,7 +73,9 @@ class Prompt(Strict):
     context: Context
     provider: Literal["demo", "chatgpt", "codex", "claude", "gemini"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
-    quality: Literal["auto", "fast", "balanced", "best", "client"] | None = None
+    quality: (
+        Literal["auto", "fast", "balanced", "best", "client", "economy", "includedMax"] | None
+    ) = None
     history: list[Message] = Field(default_factory=list, max_length=8)
     brief: str = Field(default="", max_length=3000)
     candidate: Candidate | None = None
@@ -147,6 +149,8 @@ def emit(event, **payload):
             "error",
             "provider_error",
             "provider_result",
+            "plan_usage",
+            "provider_model",
             "model_usage",
             "design_worker",
             "cancelled",
@@ -903,7 +907,7 @@ if __name__ == "__main__":
             raise ValueError("CAD chat request is too large")
         request = Request.validate_json(line)
         if isinstance(request, Prompt):
-            request = configured(request)
+            request = desktop_selection(request)
         if isinstance(request, Prompt) and request.provider == "chatgpt":
             require_pilot()
         if not isinstance(request, AccountAction):

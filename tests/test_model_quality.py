@@ -85,3 +85,57 @@ def test_quality_on_resumed_clients(tmp_path, provider, quality, monkeypatch):
     assert args[args.index("--effort") + 1] == expected.effort
     assert session["thread"] in args
     assert "--model" not in client_chat.command(provider, tmp_path, {}, [])
+
+
+@pytest.mark.parametrize(
+    "provider,routine,design,highest",
+    [
+        ("codex", "gpt-6.2-sol", "gpt-6.3-astra", "gpt-6.3-astra"),
+        ("claude", "sonnet", "opus", "opus"),
+        ("gemini", "gemini-helium-medium", "gemini-4-neon-high", "gemini-4-neon-xhigh"),
+    ],
+)
+def test_same_project_two_modes(provider, routine, design, highest):
+    opts = {"quick_subject": "Project", "parallel_design": True}
+    first = request(provider, text="Compare options for our project", quality="economy", **opts)
+    assert first.model == routine
+    assert (
+        request(provider, text="How do I use Outpace?", quality="economy").quality
+        == "economy_light"
+    )
+    mixed = request(
+        provider, text="Compare options and check for collisions", quality="economy", **opts
+    )
+    assert mixed.model == design
+    assert request(provider, text="Does it fit?", quality="economy").model == design
+    peak = request(provider, text="Show my files", quality="includedMax", **opts)
+    assert peak.model == highest
+    for turn in (first, mixed, peak):
+        assert turn.quick_subject is None and turn.parallel_design is False
+
+
+def test_claude_pro_and_unavailable_tier(monkeypatch):
+    from mccad import plan_usage
+    from mccad.model_quality import desktop_selection
+
+    monkeypatch.setattr(client_chat, "locate", lambda name: name)
+    prompt = Prompt(
+        action="prompt",
+        provider="claude",
+        context={"project": "desk"},
+        text="Design a part",
+        turn=uuid4().hex,
+    )
+    monkeypatch.setattr(plan_usage, "claude_eligible", lambda binary: False)
+    assert desktop_selection(prompt).model == "opus"
+    assert desktop_selection(prompt.model_copy(update={"quality": "fast"})).model == "sonnet"
+    assert desktop_selection(prompt.model_copy(update={"quality": "client"})).model is None
+    monkeypatch.setattr(plan_usage, "claude_eligible", lambda binary: True)
+    assert desktop_selection(prompt).model == "claude-fable-5-2"
+    assert desktop_selection(prompt.model_copy(update={"quality": "includedMax"})).model == "opus"
+
+
+def test_gemini_subscription_does_not_enable_extra_credits(monkeypatch, tmp_path):
+    monkeypatch.setattr(client_chat, "locate", lambda name: name)
+    args = client_chat.command("gemini", tmp_path, {}, [], quality="economy_routine")
+    assert json.loads(args[args.index("--settings") + 1])["useG1Credits"] is False

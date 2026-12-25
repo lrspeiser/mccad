@@ -209,13 +209,15 @@ struct CADQuestionAnswer: Codable, Equatable {
 }
 
 enum ChatQuality: String, CaseIterable {
-    case auto, fast, balanced, best, client
+    case auto, economy, includedMax, fast, balanced, best, client
     static var key: String { ChatDestination.providerKey + ".quality" }
     static var current: Self {
         Self(rawValue: UserDefaults.standard.string(forKey:key) ?? "") ?? .auto
     }
     var title: String {
         switch self {
+        case .economy: return "Optimize for plan"
+        case .includedMax: return "Max · $20 plan"
         case .auto: return "Auto · Best for CAD"
         case .fast: return "Fast"
         case .balanced: return "Balanced"
@@ -228,11 +230,16 @@ enum ChatQuality: String, CaseIterable {
         if self == .client {
             return provider == .codex ? "Uses your manual Codex model choice." : "Uses the model and effort configured in your provider’s app."
         }
-        let name = provider == .claude ? "Fable 5.2" : provider == .gemini ? "Gemini Neon" : "Astra 6.3"
+        let name = provider == .claude ? "Fable on Max/Ultra, Opus on Pro" : provider == .gemini ? "Gemini Neon" : "Astra 6.3"
         let maximum = provider == .gemini ? "Extra high" : "Max"
         switch self {
+        case .economy:
+            let route = provider == .claude ? "Sonnet for routine work, Opus for CAD" : provider == .gemini ? "Helium for routine work, Neon for CAD" : "Sol for routine work, Astra for CAD"
+            return route + ". Skips parallel work and quick replies. Your account limits and billing still apply."
+        case .includedMax:
+            return (provider == .claude ? "Opus" : name) + " · " + maximum + " every turn. A single agent uses the entry plan model. Your account limits and billing still apply."
         case .auto: return "CAD and verification use " + name + " · " + maximum + ". Research and comparisons use Balanced. Simple navigation uses Fast."
-        case .fast: return (provider == .codex ? "Terra 6.1" : name) + " · Low"
+        case .fast: return (provider == .codex ? "Terra 6.1" : provider == .claude ? "Fable on Max/Ultra, Sonnet on Pro" : name) + " · Low"
         case .balanced: return name + " · High"
         case .best: return name + " · " + maximum + " for every request. May take longer and use more of your plan."
         case .client: return ""
@@ -517,6 +524,8 @@ final class CADChatState: ObservableObject {
     }
 
     @Published private(set) var reviewedEstimate: ProjectEstimate?
+    // Current device only. Never write account quotas into the project or its messages.
+    @Published private(set) var allowance = [String:PlanReading]()
     @Published private(set) var status: String?
     @Published private(set) var engineeringRefresh = ""
     @Published private(set) var progress = ChatTurnProgress()
@@ -1189,9 +1198,9 @@ final class CADChatState: ObservableObject {
             packet["agent_mode"]=true
             packet["research"] = UserDefaults.standard.object(forKey:"outpaceResearch") as? Bool != false
             packet["live_input"] = provider == .codex && goalTask == nil && !answering && newSketch == nil
-            packet["parallel_design"] = provider == .codex && history.permitsTeam
+            packet["parallel_design"] = provider == .codex && quality != .economy && quality != .includedMax && history.permitsTeam
             if provider == .codex, newSketch == nil, !answering, goalTask == nil, !discover,
-               quality != .fast, quality != .client || model.isEmpty || model == "gpt-6.3-astra",
+               quality != .economy, quality != .includedMax, quality != .fast, quality != .client || model.isEmpty || model == "gpt-6.3-astra",
                UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {
                 let visible = history.options.first { $0.id == viewing }
                 let subject = [history.displayName, visible?.design_title, visible?.label].compactMap { $0 }
@@ -1645,6 +1654,8 @@ final class CADChatState: ObservableObject {
                let activity = try? JSONDecoder().decode(ChatActivity.self, from: bytes) {
                 progress.activity = activity
             }
+        case "plan_usage":
+            if let reading = PlanReading(message) { allowance[reading.provider] = reading }
         case "trace":
             history.traceID = message["id"] as? String
             persist()
@@ -1891,5 +1902,23 @@ final class CADChatState: ObservableObject {
         default:
             break
         }
+    }
+}
+
+struct PlanReading {
+    let provider: String
+    let summary: String
+    let detail: String
+    let when = Date()
+    var shortLabel: String {
+        if Date().timeIntervalSince(when) > 900 { return "Last reading in settings" }
+        return summary.contains("%") ? summary + " left" : summary
+    }
+    init?(_ message: JSONObject) {
+        guard let name=message["provider"] as? String, let text=message["summary"] as? String,
+              let more=message["detail"] as? String, !text.isEmpty else { return nil }
+        provider = name
+        summary = text
+        detail = more
     }
 }

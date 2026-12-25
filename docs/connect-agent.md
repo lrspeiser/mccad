@@ -26,8 +26,20 @@ In the Mac app from 0.19.96, the chat composer starts on **Auto · Best for CAD*
 | Provider | Fast | Balanced | Best |
 | --- | --- | --- | --- |
 | ChatGPT | Terra 6.1 Low | Astra 6.3 High | Astra 6.3 Max |
-| Claude | Fable 5.2 Low | Fable 5.2 High | Fable 5.2 Max |
+| Claude Max or Ultra | Fable 5.2 Low | Fable 5.2 High | Fable 5.2 Max |
+| Claude Pro or unknown tier | Sonnet Low | Opus High | Opus Max |
 | Gemini | Neon Low | Neon High | Neon Extra high |
+
+From 0.19.98 you can also choose a single agent for a personal subscription.
+
+| Quality | Research and comparison | Design and verification |
+| --- | --- | --- |
+| Optimize for plan | Sol, Sonnet or Helium at medium effort | Astra, Opus or Neon at high effort |
+| Max · $20 plan | Astra Max, Opus Max or Neon Extra high | Same throughout |
+
+**Optimize for plan** also uses low effort for simple navigation. It asks the agent to start with relevant context, reuse saved checks on unchanged geometry and make one targeted repair per attempt. Both modes skip parallel design and quick replies. They work with the connected account. Choosing a model does not change your plan or enforce a dollar cap. Before a long run, check overage settings in the provider account. Outpace blocks known API environment overrides in these modes for Claude Code and Antigravity and requests no Google credit fallback. Other provider settings and simultaneous use can affect charges and available capacity.
+
+Open the quality menu or **Chat settings** during a session to see the latest available personal allowance. A missing window means the client did not supply it. The percentage is for the account across its activities. If every reported window moved at least two points during a turn without resetting, Outpace divides each remaining percentage by the observed drop and shows the smaller number of similar turns. A design or verification turn can use much more than a short question. Opening a teammate's project keeps your own settings and allowance.
 
 The menu remembers your choice. Queued messages keep the setting they had when you sent them. If your account lacks access to the requested model, select **Provider default** to use your client settings. For ChatGPT this also makes the manual Codex model picker available in Chat settings. An external client driving Outpace over MCP controls its own reasoning level.
 

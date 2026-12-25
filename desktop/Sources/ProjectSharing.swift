@@ -156,7 +156,7 @@ struct ProjectSharing: View {
 
     @ViewBuilder private var createPanel: some View {
         if let revision, key.branch == "main" {
-            Text("Create a private GitHub repository for the saved design, its revision history and brief notes. Approved Macs can edit it. Chat and settings stay on this Mac.")
+            Text("Share the saved main design, revision history and brief notes in a new private GitHub repository. Each teammate uses their own AI provider and plan. Chats, quotas and draft branches stay on each Mac.")
             Toggle("Include brief attachments, including future uploads",isOn:$include)
             Text("This shares the original documents. Removing access later cannot recall copies already downloaded.").font(.caption).foregroundStyle(.secondary)
             syncOption
@@ -253,6 +253,7 @@ struct ProjectSharing: View {
     @ViewBuilder private var accessPanel: some View {
         Divider()
         Text("Access").font(.headline)
+        Text("Invite each GitHub username here, then approve their Mac. Membership in a different repository doesn’t grant access.").font(.caption).foregroundStyle(.secondary)
         HStack {
             TextField("GitHub username",text:$username).textFieldStyle(.roundedBorder)
                 .onChange(of:username) { _,_ in profile = [:] }

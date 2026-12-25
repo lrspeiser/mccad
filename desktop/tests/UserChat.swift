@@ -204,6 +204,12 @@ import CryptoKit
         precondition(AppPaths.workspace.standardizedFileURL == output.appendingPathComponent("workspace",isDirectory:true).standardizedFileURL)
         OutpaceClipboard.board = .withUniqueName()
         defer { OutpaceClipboard.board.releaseGlobally() }
+        if CommandLine.arguments.contains("--attachments-only") {
+            // Supply real booleans in the isolated test process without persisting defaults.
+            var flags = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            for key in ["outpaceResearch","outpaceQuickAnswers","outpaceAgentPersonalContext"] { flags[key]=false }
+            UserDefaults.standard.setVolatileDomain(flags, forName:UserDefaults.argumentDomain)
+        }
         let chat=CADChatState()
         // Catch an off-main restore even on a machine where the SwiftUI redraw
         // fits on the smaller cooperative thread stack.
@@ -569,8 +575,10 @@ import CryptoKit
             result["versions"]=ChatWorkspace.versions(workspace.sketchReview?.options ?? [], key:chat.history.key).count
             result["topic"]=chat.topic
             result["topicMessages"]=chat.history.messages.filter { $0.topicID == chat.topic }.count
+            result["research"] = UserDefaults.standard.object(forKey:"outpaceResearch") as? Bool != false
             result["quality"]=ChatQuality.current.rawValue
             result["engine"]=testProvider.rawValue
+            result["allowance"]=chat.allowance[testProvider.rawValue]?.summary ?? ""
             result["mode"]=chat.history.mode.rawValue
             result["parallel_design"]=chat.history.permitsTeam
             result["visibleCAD"]=partView(host) != nil

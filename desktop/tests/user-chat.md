@@ -195,3 +195,19 @@ Use the same brief, model, effort and two new folders. These are real subscripti
 Compare **turn-1-first.png** and **turn-1.png**. **first_visible_cad_s** measures time from Send until a native CAD capture succeeds with 0.8 second polling on an initially empty canvas. Check the image yourself. **elapsed** ends at the first idle poll. Inspect **progress.activity.steps** for designer jobs and **progress.activity.usage** for the last token counts returned per participant. Cached tokens are part of input and reasoning is part of output. Missing usage is unknown. These counts do not report subscription charges. Compare the actual geometry, motion checks and remaining assumptions independently of chat claims.
 
 Use **project_chat_preview** in desktop MCP with the project, branch and the ID of a returned chat checkpoint or option as **run**. It reads the signed geometry and checks without applying a version or changing the window.
+
+
+## Compare personal plan strategies
+
+`plan_trial_mcp.py` drives the native test user and the desktop MCP in separate temporary projects. Build the UserChat test executable from the matching sources first. Keep the output outside the repository. Each run needs a fresh directory. Use the original 2025 REEFSCAPE manual. The script validates the PDF digest, the empty project, the only attachment, the model setting and disabled research.
+
+```sh
+python desktop/tests/plan_trial_mcp.py --provider codex --host "$TEST_HOST" \
+  --app /Applications/Outpace.app --output "$PRIVATE_OUTPUT" --manual "$ORIGINAL_PDF"
+```
+
+The default imports the manual only. Add `--live` to actually send the prompts using your signed-in client. Repeat with `claude` and `gemini` for other providers. Both modes run in sequence unless you specify `--modes economy` or `--modes includedMax`. Check account limits and disable paid overages before starting. A provider may still know facts from its training. These runs test source access through the app. No other design or reference CAD is supplied.
+
+Treat local traces, screenshots, transcripts and attached documents as private. The test ends after three messages or a reported error. A completed script does not establish that an assembly works or that any subscription was exhausted.
+
+Run `python desktop/tests/plan_report.py "$PRIVATE_OUTPUT"` to create a local `Comparison.html` and `measurements.json`. Keep the run folders beside them. The report links the actual native screenshots and chat snapshots, checks the source and prompts match, and estimates relative demand using the rates shown in the report. The sliders are assumptions about a fresh entry subscription. A measured counter from a higher tier is not an entry-plan cutoff.

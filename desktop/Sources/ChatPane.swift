@@ -618,6 +618,11 @@ struct CADChatPane: View {
                 Text(provider.title).font(.caption)
             } else {
                 Menu {
+                    if let quota = chat.allowance[provider.rawValue] {
+                        Text("Remaining · " + quota.summary)
+                        Text(quota.detail)
+                        Divider()
+                    }
                     Picker("Quality",selection:$quality) {
                         ForEach(ChatQuality.allCases,id:\.rawValue) { value in
                             Text(value.title).tag(value)
@@ -658,6 +663,13 @@ struct CADChatPane: View {
                 }.disabled(chat.running)
             }
             if provider != .chatgpt {
+                if let quota = chat.allowance[provider.rawValue] {
+                    VStack(alignment:.leading,spacing:3) {
+                        Text("Remaining · " + quota.summary).font(.callout.weight(.medium))
+                        Text(quota.detail).font(.caption).fixedSize(horizontal:false,vertical:true)
+                        Text("Last checked " + quota.when.formatted(date:.abbreviated,time:.shortened) + " · This account only").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
                 Text(quality.detail(provider)).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal:false,vertical:true)
                 if provider == .codex && quality == .client { manualModelPicker }
@@ -862,9 +874,23 @@ struct CADChatPane: View {
                     }.fixedSize().help("Attachments and chat tools").disabled(chat.running || workflow.busy)
                 }
                 modelPicker
-                Button { settings.toggle() } label: { Image(systemName:"slider.horizontal.3") }
-                    .help("Chat settings").buttonStyle(.plain)
-                    .popover(isPresented:$settings) { chatSettings }
+                Button { settings.toggle() } label: {
+                    HStack(spacing:5) {
+                        Image(systemName:"slider.horizontal.3")
+                        if let reading = chat.allowance[provider.rawValue] {
+                            ViewThatFits(in: .horizontal) {
+                                Text(reading.shortLabel).fixedSize()
+                                Text("Plan").fixedSize()
+                                Color.clear.frame(width:0,height:0)
+                            }.font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .help(chat.allowance[provider.rawValue]?.detail ?? "Chat settings")
+                .accessibilityLabel("Chat settings")
+                .accessibilityValue(chat.allowance[provider.rawValue]?.shortLabel ?? "")
+                .buttonStyle(.plain)
+                .popover(isPresented:$settings) { chatSettings }
                 Spacer(minLength:0)
                 if chat.canStop {
                     Button("Stop", systemImage: "stop.fill") { chat.stop() }

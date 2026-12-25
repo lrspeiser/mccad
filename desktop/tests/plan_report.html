@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpace • How far could one subscription go?</title>
+<style>
+:root{color-scheme:dark;--sea:#65e7c6;--dim:#a8bfc3;--edge:#2a4148;--sand:#ffd28a}
+*{box-sizing:border-box}
+body{margin:0 auto;background:#081416;color:#eef5f6;font:15px/1.5 system-ui,sans-serif;max-width:1380px;padding:26px 3vw 64px}
+header,.flex,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+header,.tag{font-size:12px;letter-spacing:.13em;font-weight:650;color:var(--sea);text-transform:uppercase}
+h1,h2,h3{letter-spacing:-.03em;line-height:1.15}h1{font-size:clamp(25px,4vw,42px);margin:20px 0 10px}h2{font-size:24px;margin:24px 0 12px}h3{font-size:19px;margin:0}
+p{color:var(--dim);margin:.6em 0}.deck{max-width:88ch}
+.card,details,article{background:#112326;border:1px solid var(--edge);border-radius:14px;padding:16px;min-width:0}
+a{color:var(--sea);text-underline-offset:3px}button{background:transparent;border:1px solid #476267;border-radius:19px;color:inherit;padding:8px 16px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--sea);color:#061817;font-weight:650;border-color:var(--sea)}
+nav{margin:14px 0}output,strong{color:#fff}small,.dim{color:var(--dim);font-size:13px}.sand{color:var(--sand)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:center}
+figure{margin:12px 0 0}figure a{display:block}figure img{width:100%;height:auto;display:block;border-radius:9px;background:#0e1719}
+label{font-size:14px}input{accent-color:var(--sea);width:100%;margin:6px 0;vertical-align:middle}
+details{margin:15px 0}summary{cursor:pointer;color:#dff9f4;font-weight:600}
+.scroll{overflow:auto}table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:10px 8px;text-align:left;border-bottom:1px solid var(--edge)}th{font-weight:500;font-size:13px;color:var(--dim)}
+td:first-child{padding-left:0}tr:last-child td{border:0}.num{white-space:nowrap}.sea{color:var(--sea)}
+.meter{display:block;min-width:95px;border-radius:10px;height:5px;background:#283b3d;margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:currentColor}.between{justify-content:space-between}
+code{overflow-wrap:anywhere;color:#bcd4d6;font-size:13px}.body{white-space:pre-line}article p{color:#c5d7db}
+@media(max-width:760px){.grid,.columns{grid-template-columns:100%}body{padding:16px 12px}td,th{padding:8px 5px}.card{padding:12px}}
+@media print{nav,button{display:none}figure,article,.grid{break-inside:avoid}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+<header><span>OUTPACE &nbsp; / &nbsp; REEFSCAPE &nbsp; 2025</span><a href="measurements.json">Measurements ↗</a></header>
+<h1>How far could one subscription go?</h1>
+<p class="deck">One game manual. Separate projects. Each agent gets the same three requests through the native Outpace chat over MCP. The clock starts when the first message is sent. A drawing or strategy does not count as editable CAD.</p>
+<section class="card" id="overview">
+<div class="flex between"><strong>Observed work on the connected accounts</strong><span class="sand">Estimated $20 cutoffs</span></div>
+<p class="deck">ChatGPT Pro, Claude Max and a Google account of unconfirmed tier. The last two columns model a fresh allowance. The providers did not supply these cutoffs.</p>
+<div class="scroll"><table><thead><tr><th>Provider</th><th>Mode</th><th>Strategy</th><th>First CAD</th><th>Elapsed</th><th>API value*</th><th>5h / week</th><th>Estimated stopping point</th></tr></thead><tbody id="rows"></tbody></table></div>
+<small>* Standard API value of the recorded tokens. No API invoices are inferred. Times are cumulative. An error can leave counts incomplete.</small>
+</section>
+<details id="assumptions" open><summary>Change the allowance assumptions</summary>
+<p>One round means building and independently reviewing a small assembly. Adjust these percentages to match a round you have measured on an entry plan. The default is an illustrative stress test.</p>
+<div class="columns">
+<label>5 hours used per round &nbsp;<output id="hv"></output><input id="h" type="range" min="1" max="100" value="40"></label>
+<label>Week used per round &nbsp;<output id="wv"></output><input id="w" type="range" min="1" max="100" value="15"></label>
+<label>Set aside for other work &nbsp;<output id="rv"></output><input id="r" type="range" min="0" max="90" value="0"></label>
+</div>
+<div class="flex"><button id="reset">Reset example</button><small id="budget"></small></div>
+</details>
+<div class="flex between"><h2>Inside the projects</h2><nav id="stages"></nav></div>
+<p>Open a capture for the full window. The images show the live accounts' results even when a hypothetical smaller allowance runs out sooner.</p>
+<section id="cases"></section>
+<details><summary>Exact user messages and source</summary><div id="prompts"></div></details>
+<details><summary>How to read the results</summary>
+<p>First CAD means the first native visible CAD event, sampled about every two seconds. The timer includes the strategy and the switch to the build prompt. Elapsed includes any unsuccessful attempts within this project. The real account meter is sampled when exposed. It includes other activity. A missing counter, a rounded value or an unchanged percentage cannot establish zero consumption. No provider reset was requested.</p>
+<p>For every turn, the calculator prices the last cumulative lead-model counts once. Cached reads and writes are removed from total input before repricing. Reported output includes reasoning. Claude cache writes assume one hour. These are approximate standard prices, without separate tool costs, storage, other workers, discounts, long-context surcharges or the local Mac. Usage from failed turns can be incomplete.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Input</th><th>Cached</th><th>Write</th><th>Output</th></tr></thead><tbody id="rates"></tbody></table></div>
+<p>USD per million tokens. See pricing for <a href="https://developers.openai.com/api/docs/pricing">OpenAI</a>, <a href="https://platform.claude.com/docs/en/about-claude/pricing">Anthropic</a> and <a href="https://aistudio.google.com/docs/pricing#gemini-4-neon">Google</a>.</p>
+<p>The workload index divides token value by the historical mean for five small assembly and review pairs on the same service. The units are $3.51 for ChatGPT, $4.04 for Claude and $4.84 for Gemini. Claude's older Fable token counts are repriced at Opus rates. This assumes usage scales linearly with standard API value within a provider. No provider guarantees that relationship. It is a sensitivity analysis, unsuitable for ranking plans by capacity.</p>
+<p>The first turn whose cumulative demand exceeds either available window is the modeled stop. The estimate brackets the turn because some providers report only final totals. “Fits” means that the recorded work fits these assumptions. It does not imply a verified robot or enough quota to finish missing work. A real account can still encounter throttling, different model access, shared usage or paid overages. See <a href="https://learn.chatgpt.com/docs/pricing">Codex</a>, <a href="https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan">Claude</a> and <a href="https://antigravity.google/docs/plans/">Google</a>.</p>
+</details>
+<script>
+const data=__TRIAL_JSON__;
+const providers={codex:'ChatGPT',claude:'Claude',gemini:'Gemini'},modes={includedMax:'Max',economy:'Optimized'};
+const get=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clock=x=>x==null?'—':Math.floor(Math.round(x)/60)+':'+String(Math.round(x)%60).padStart(2,'0');
+const money=x=>x==null?'—':'$'+x.toFixed(2);
+const all=Object.keys(providers).flatMap(provider=>Object.keys(modes).map(mode=>data.runs.find(t=>t.provider===provider&&t.mode===mode))).filter(Boolean);
+function update(){
+ const [h,w,r]=['h','w','r'].map(id=>{get(id+'v').textContent=get(id).value+'%';return Number(get(id).value)});
+ const budget=(100-r)/Math.max(h,w);
+ get('budget').textContent='Room for '+budget.toFixed(2)+' equivalent rounds. '+(h>w?'5 hours':h===w?'Both windows':'Week')+' limits this example.';
+ get('rows').innerHTML=all.map(t=>{
+   const end=t.phases.at(-1),error=end?.error;
+   let sum=0,stop='',k=0;
+   for(const p of t.phases){
+    if(p.usd==null){stop='Missing counts';break}
+    sum+=p.usd;
+    if(sum>budget*t.round){stop='During '+['strategy','build','review'][k];break}
+    k++;
+   }
+   const fits=!stop&&t.finished&&!error;
+   const pct=t.spent==null?null:t.spent/t.round;
+   const bar=pct==null?'—':Math.round(pct*h)+'% / '+Math.round(pct*w)+'%<span class="meter"><i style="width:'+Math.min(100,pct*100/budget)+'%"></i></span>';
+   return '<tr><td><b>'+providers[t.provider]+'</b></td><td>'+modes[t.mode]+'</td><td class="num">'+(t.phases[0]?.complete?clock(t.phases[0].duration):'—')+'</td><td class="num">'+clock(t.cad)+'</td><td class="num">'+(t.finished?clock(t.seconds):'Running')+(error?' †':'')+'</td><td>'+money(t.spent)+'</td><td class="'+(fits?'sea':'sand')+'">'+bar+'</td><td class="'+(fits?'sea':'sand')+'">'+(stop||(error?'† Run stopped':fits?'Fits recorded work':'In progress'))+'</td></tr>';
+ }).join('');
+}
+function view(key){
+ const tabs={cad:'First CAD',1:'Strategy',2:'Assembly',3:'After review'};
+ get('stages').innerHTML=Object.entries(tabs).map(([k,label])=>'<button aria-pressed="'+(k===key)+'" data-phase="'+k+'">'+label+'</button>').join('');
+ get('stages').querySelectorAll('button').forEach(b=>b.onclick=()=>view(b.dataset.phase));
+ get('cases').innerHTML=Object.entries(providers).map(([id,title])=>'<h2>'+title+'</h2><div class="grid">'+Object.entries(modes).map(([mode,label])=>{
+ const t=all.find(t=>t.provider===id&&t.mode===mode);
+ if(!t)return '<article>'+label+' · Waiting</article>';
+ const name=key==='cad'?t.files.find(f=>/^first-\d.png$/.test(f)):'phase-'+key+'.png';
+ const p=t.phases.at(-1),monitor=t.phases.find(a=>a.before)?.before,latest=t.phases.filter(a=>a.after).at(-1)?.after;
+ const note=data.notes[t.id]||'';
+ return '<article><div class="flex between"><h3>'+label+'</h3><span class="tag">'+(t.versions||0)+' CAD previews</span></div>'+
+ (t.files.includes(name)?'<figure><a target="_blank" rel="noopener" href="'+t.id+'/'+name+'"><img alt="'+title+' '+label+' '+tabs[key]+'" src="'+t.id+'/'+name+'"></a></figure>':'<p>'+esc(t.finished?'No capture at this milestone.':'Awaiting capture.')+'</p>')+
+ '<p class="body">'+esc(note)+'</p>'+(p?.error?'<p class="sand">† '+esc(p.error)+'</p>':'')+
+ '<div class="scroll"><table><thead><tr><th>Turn</th><th>Actual selection</th><th>Time</th><th>Value</th></tr></thead><tbody>'+t.phases.map((a,i)=>'<tr><td>'+(t.chats.includes('chat-'+(i+1)+'.json')?'<a href="'+t.id+'/chat-'+(i+1)+'.json">'+a.name+' ↗</a>':a.name)+'</td><td>'+esc(a.model)+' · '+esc(a.effort)+'</td><td>'+clock(a.duration)+'</td><td>'+money(a.usd)+'</td></tr>').join('')+'</tbody></table></div>'+
+ '<p><small>Account remaining &nbsp; '+esc(monitor?.summary||'Unknown')+' → '+esc(latest?.summary||'Unknown')+'</small></p>'+
+ '<small>'+t.phases.reduce((s,a)=>s+a.lookups,0)+' PDF lookups · '+t.phases.reduce((s,a)=>s+a.failed,0)+' unsuccessful tool calls including retries</small></article>';
+ }).join('')+'</div>').join('');
+}
+get('prompts').innerHTML=data.prompts.map((s,i)=>'<p>'+(i+1)+'. '+esc(s)+'</p>').join('')+'<code>2025GameManual.pdf · SHA-256 '+esc(all[0].sha)+'</code>';
+get('rates').innerHTML=Object.entries(data.prices).map(([k,values])=>'<tr><td>'+esc(k.replace(/-$/,''))+'</td>'+values.map(n=>'<td>'+(n?'$'+n:'—')+'</td>').join('')+'</tr>').join('');
+get('reset').onclick=()=>{for(const id of ['h','w','r'])get(id).value=get(id).defaultValue;update()};
+document.querySelectorAll('input').forEach(input=>input.oninput=update);
+update();view('2');
+</script></html>

@@ -19,8 +19,10 @@ from .chat_agent import (
 )
 from .chat_routing import routing_hint
 from .chat_tools import turn_path
+from .model_quality import extra_guidance
 from .model_usage import TurnUsage
 from .packages import save
+from .plan_usage import PlanMonitor, subscription_only
 
 AGENT_TOOLS = {
     "preview_sweep": "Checking the saved assembly throughout its motion",
@@ -299,6 +301,7 @@ class Server:
         self.covered = set()
         self.images = []
         self.cards = set()
+        self.meter = PlanMonitor("codex", emit)
 
     async def send(self, packet):
         self.child.stdin.write(json.dumps(packet).encode() + b"\n")
@@ -312,6 +315,8 @@ class Server:
                     "Codex stopped before the turn finished. Check your Codex installation and sign-in."
                 )
             event = json.loads(line)
+            if event.get("method") == "account/rateLimits/updated":
+                self.meter.codex(event.get("params", {}))
             if "method" not in event or "id" not in event:
                 return event
             # Never auto-grant requests for higher privileges or connector authorization.
@@ -510,6 +515,9 @@ async def run_session(request, path, binary, env, config, workflow, emit):
             )
             await server.send({"method": "initialized"})
             account = identity(await server.call("account/read", refreshToken=False))
+            await server.meter.refresh_codex(server)
+            if subscription_only(getattr(request, "quality", None)):
+                server.meter.check_available()
             prior = previous(request, account)
             server.usage = TurnUsage(fresh=not prior)
             mcp = {
@@ -542,6 +550,7 @@ async def run_session(request, path, binary, env, config, workflow, emit):
                 "model": model,
                 "approvalPolicy": "on-request",
                 "developerInstructions": SYSTEM
+                + extra_guidance(request)
                 + (design_research.GUIDANCE if research else "")
                 + (design_team.GUIDANCE if parallel else ""),
                 "config": {"mcp_servers": servers},
@@ -591,6 +600,7 @@ async def run_session(request, path, binary, env, config, workflow, emit):
                 finally:
                     supervisor.cancel()
                     await asyncio.gather(supervisor, return_exceptions=True)
+            await server.meter.refresh_codex(server)
     except TimeoutError as exc:
         raise ValueError("Codex timed out. The accepted design is unchanged.") from exc
     finally:

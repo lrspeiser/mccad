@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 from . import design_research, provider_setup
 from .chat_agent import DISCOVERY_LABELS, LABELS, PLACEMENT_LABELS, instructions
 from .packages import save
+from .plan_usage import PlanMonitor, require_subscription, subscription_only
 
 CLIENTS = {"claude": ("claude", "Claude Code"), "gemini": ("agy", "Antigravity CLI")}
 
@@ -93,7 +94,12 @@ def command(provider, folder, config, tools, *, session=None, research=False, qu
         "--sandbox",
         "--disable-slash-commands",
         "--settings",
-        json.dumps({"permissions": permissions}),
+        json.dumps(
+            {
+                "permissions": permissions,
+                **({"useG1Credits": False} if subscription_only(quality) else {}),
+            }
+        ),
         "--print-timeout",
         "1200s",
         "--output-format",
@@ -173,6 +179,7 @@ async def run_client(
     path=None,
     research=False,
     quality=None,
+    meter=None,
 ):
     title = CLIENTS[provider][1]
     with client_workspace(session, path) as folder:
@@ -180,6 +187,12 @@ async def run_client(
             provider, folder, config, tools, session=session, research=research, quality=quality
         )
         env = provider_setup.client_env(args[0])
+        if subscription_only(quality):
+            require_subscription(provider, env)
+        if meter and provider == "gemini":
+            await meter.refresh_gemini(args[0])
+            if subscription_only(quality):
+                meter.check_available()
         child = await asyncio.create_subprocess_exec(
             *args,
             cwd=folder,
@@ -211,6 +224,8 @@ async def run_client(
                         row = json.loads(line)
                     except ValueError:
                         continue
+                    if meter and isinstance(row, dict):
+                        meter.client(row)
                     if isinstance(row, dict) and (text := response(provider, row)):
                         final = text
                         if session is not None:
@@ -220,7 +235,10 @@ async def run_client(
                                 else row.get("result", {}).get("conversation_id")
                             )
                             session["returned"] = sid
-                if await child.wait() == 0 and isinstance(final, str) and final.strip():
+                exitcode = await child.wait()
+                if meter and provider == "gemini":
+                    await meter.refresh_gemini(args[0])
+                if exitcode == 0 and isinstance(final, str) and final.strip():
                     return final.strip()
                 if session and session.get("thread"):
                     raise ValueError(
@@ -320,6 +338,9 @@ async def client_turn(request, path, executable, emit, *, workflow=None):
         context["brief"] = request.brief
         if request.answer_question:
             context["answered_question"] = request.answer_question
+    from .model_quality import extra_guidance
+
+    directive += extra_guidance(request)
     prompt = (
         directive + "\nUse only the outpace MCP server. Leave Apply to the user. "
         "If image indices are present use view_reference(index) to view them. "
@@ -351,6 +372,7 @@ async def client_turn(request, path, executable, emit, *, workflow=None):
             path=path,
             research=research,
             quality=quality,
+            meter=PlanMonitor(request.provider, emit),
         )
     )
     images_in_flight = []

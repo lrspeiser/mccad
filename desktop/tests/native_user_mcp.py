@@ -30,6 +30,7 @@ async def packet(**args):
                 str(root / "test"),
                 "--test-user",
                 str(root),
+                *(["--attachments-only"] if "--attachments-only" in sys.argv[3:] else []),
                 *(["-outpaceAutomaticSimulators","YES"] if "--allow-verified-simulators" in sys.argv[3:] else []),
                 env=env,
                 stdin=asyncio.subprocess.PIPE,
@@ -112,7 +113,7 @@ async def user_mode(mode: Literal["agent", "guided"]) -> dict:
 
 @server.tool()
 async def user_quality(
-    quality: Literal["auto", "fast", "balanced", "best", "client"],
+    quality: Literal["auto", "fast", "balanced", "best", "client", "economy", "includedMax"],
     engine: Literal["codex", "claude", "gemini"] | None = None,
 ) -> dict:
     """Choose a quality preset and optional connected provider in the isolated chat."""

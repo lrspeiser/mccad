@@ -503,3 +503,35 @@ def test_failed_registration_stays_disabled_and_signout_revokes(pair, monkeypatc
     edit(92)
     call("sync")
     assert g("pulse")["people"][0]["last_edit"]
+
+
+def test_two_accounts_keep_chat_and_plan_local(pair):
+    from pathlib import Path
+
+    _, switch, rev = pair
+    for uid, quality in [(1, "economy"), (2, "includedMax")]:
+        switch(uid)
+        local = Path(os.environ["MCCAD_OUT"]) / "desktop" / "traces"
+        local.mkdir(parents=True, exist_ok=True)
+        (local / "personal.jsonl").write_text(
+            json.dumps({"quality": quality, "summary": "private account meter"})
+        )
+    assert call("sync")["revision"] == rev
+    later = edit(90)
+    call("sync")
+    switch(1)
+    assert call("sync")["revision"] == later
+    for uid, quality in [(1, "economy"), (2, "includedMax")]:
+        switch(uid)
+        local = Path(os.environ["MCCAD_OUT"]) / "desktop" / "traces" / "personal.jsonl"
+        assert json.loads(local.read_text())["quality"] == quality
+        pack, head, _ = snapshot.export(project, "main", True)
+        assert head == later and set(json.loads(pack)) == {
+            "version",
+            "cad",
+            "branch",
+            "notes",
+            "files",
+            "include",
+        }
+        assert b"private account meter" not in pack
