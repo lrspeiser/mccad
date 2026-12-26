@@ -8,28 +8,37 @@ struct GuideStepView {
     let items: [BuildGuideReport.Item]
     var added: Set<String> = []
     var specified = false
+    var entry:GuideLayout.Face? = nil
     var keys: Set<String> { Set(items.flatMap(\.occurrences)) }
 }
 
 /// Separate layers along the thinnest dimension of the largest component.
 /// Repeated fasteners on one face share a layer. Keep their spacing in the other axes.
 enum GuideLayout {
+    // A starting face in CAD XYZ. The viewer uses (x,z,-y), in metres.
+    enum Face:String {
+        case left="-X",right="+X",front="-Y",back="+Y",below="-Z",above="+Z"
+        var axis:Int {
+            switch self {case .left,.right:return 0;case .below,.above:return 1;case .front,.back:return 2}
+        }
+        var positive:Bool { self == .right || self == .above || self == .front }
+    }
     struct Placement {
         let offset:SIMD3<Float>
         let rim:SIMD3<Float>
         let edge:SIMD3<Float>
     }
 
-    /// Display only. The short axis of the support determines visual spacing,
-    /// never a physical tool path. Do not pull an unrelated object toward it.
-    static func changes(_ frames:[String:Bounds], added:Set<String>) -> [String:Placement] {
+    /// Show a planned straight approach only when the step specifies an entry face.
+    static func changes(_ frames:[String:Bounds], added:Set<String>, entry:Face?) -> [String:Placement] {
+        guard let entry else {return [:]}
         let base = frames.keys.filter { !added.contains($0) }.sorted()
         guard !added.isEmpty, !base.isEmpty, added.count <= 64,
               let main=base.compactMap({frames[$0]}).max(by:{
                   simd_length_squared($0.hi-$0.lo) < simd_length_squared($1.hi-$1.lo)
               }) else {return [:]}
         let dimensions=main.hi-main.lo
-        let axis=(0..<3).min {dimensions[$0]<dimensions[$1]} ?? 1
+        let axis=entry.axis
         let gap=max(dimensions.max(),0.001)*0.19
         func covers(_ a:Bounds,_ b:Bounds) -> Bool {
             (0..<3).allSatisfy { $0==axis || (a.hi[$0]>b.lo[$0] && a.lo[$0]<b.hi[$0]) }
@@ -43,13 +52,7 @@ enum GuideLayout {
             guard let low=contacts.map({$0.lo[axis]}).min(),let high=contacts.map({$0.hi[axis]}).max(),
                   box.lo[axis]<=high+gap*0.1,box.hi[axis]>=low-gap*0.1 else {continue}
             let center=(box.hi+box.lo)/2
-            let midpoint=(low+high)/2
-            var positive=center[axis]>=midpoint
-            let adjacent=fresh.filter{$0 != key}.compactMap{frames[$0]}.filter{covers(box,$0)}
-            if adjacent.count==1,let partner=adjacent.first {
-                let other=(partner.hi[axis]+partner.lo[axis])/2
-                if abs(other-center[axis]) > (high-low)*0.15 { positive=center[axis]>other }
-            }
+            let positive=entry.positive
             var rim=center,edge=center,delta=SIMD3<Float>.zero
             rim[axis]=positive ? high : low
             let taken=occupied.filter{covers(box,$0)}
@@ -114,6 +117,7 @@ extension BuildGuideReport {
         if row.print_step == true { return view }
         if let additions=row.add_occurrences {
             view.specified=true
+            view.entry=row.insert_from.flatMap(GuideLayout.Face.init(rawValue:))
             view.added=view.keys.intersection(additions)
         } else if index>0, let now=row.occurrences, let prior=steps[index-1].occurrences {
             let shared=Set(now).intersection(prior)
@@ -201,10 +205,49 @@ struct GuideCanvas: View {
     private func render(_ size:CGSize) {
         let keys=selected.map {Set([$0])} ?? step.keys
         let view=ReviewScene(guide:model,parts:keys,separated:selected == nil && separate,
-                             accent:selected == nil ? step.added : keys)
+                             accent:selected == nil ? step.added : keys,entry:step.entry)
         view?.frameIllustration(focus:closeUp && canFocus ? step.added : [],
                                 aspect:Float(size.width/max(size.height,1)))
         illustration=view
+    }
+    private var hint:String {
+        if selected != nil {return "Isolated part"}
+        if !separate || step.keys.count < 2 {return "Drag to rotate"}
+        return step.entry == nil ? "Spacing only" : "Planned entry · check fit"
+    }
+    private struct DrawingState: Equatable {
+        let step:Int
+        let face:GuideLayout.Face?
+        let selection:String?
+        let exploded, detail:Bool
+        let reset:Int
+    }
+    private var drawingState:DrawingState {
+        DrawingState(step:step.index,face:step.entry,selection:selected,exploded:separate,detail:closeUp,reset:reset)
+    }
+    private var drawing:some View {
+            GeometryReader { proxy in
+                ZStack {
+                    if let illustration {
+                        CanvasView(model:illustration,reset:reset,select:{ key,_ in
+                            if step.keys.count > 1, let key, step.keys.contains(key) {selected = selected == key ? nil : key}
+                            else {selected=nil}
+                        }).accessibilityLabel("Rotatable assembly illustration")
+                    } else {
+                        Label("No CAD view for these parts",systemImage:"cube.transparent")
+                            .foregroundStyle(.secondary)
+                    }
+                }.frame(maxWidth:.infinity,maxHeight:.infinity)
+                    .onAppear {render(proxy.size)}
+                    .onChange(of:proxy.size) { _,size in
+                        illustration?.frameIllustration(focus:closeUp && canFocus ? step.added : [],
+                            aspect:Float(size.width/max(1,size.height)))
+                    }
+                    .onChange(of:drawingState) { previous, next in
+                        if previous.step != next.step || previous.selection != next.selection {closeUp=false}
+                        render(proxy.size)
+                    }
+            }
     }
     var body: some View {
         VStack(spacing:0) {
@@ -230,35 +273,14 @@ struct GuideCanvas: View {
                 Button {reset += 1; closeUp=false} label: {Image(systemName:"arrow.counterclockwise")}
                     .help("Reset view").accessibilityLabel("Reset assembly view")
             }.controlSize(.small).padding(.horizontal,10).padding(.top,9)
-            GeometryReader { proxy in
-                ZStack {
-                    if let illustration {
-                        CanvasView(model:illustration,reset:reset,select:{ key,_ in
-                            if step.keys.count > 1, let key, step.keys.contains(key) {selected = selected == key ? nil : key}
-                            else {selected=nil}
-                        }).accessibilityLabel("Rotatable assembly illustration")
-                    } else {
-                        Label("No CAD view for these parts",systemImage:"cube.transparent")
-                            .foregroundStyle(.secondary)
-                    }
-                }.frame(maxWidth:.infinity,maxHeight:.infinity)
-                    .onAppear {render(proxy.size)}
-                    .onChange(of:proxy.size) { _,size in
-                        illustration?.frameIllustration(focus:closeUp && canFocus ? step.added : [],
-                            aspect:Float(size.width/max(1,size.height)))
-                    }
-                    .onChange(of:selected) { _,_ in closeUp=false;render(proxy.size) }
-                    .onChange(of:separate) { _,_ in render(proxy.size) }
-                    .onChange(of:closeUp) { _,_ in render(proxy.size) }
-                    .onChange(of:reset) { _,_ in render(proxy.size) }
-            }
+            drawing
             HStack {
                 if canFocus {
                     Circle().fill(OutpacePalette.teal).frame(width:7,height:7)
                     Text(step.specified ? "Fit this step" : "New in view").foregroundStyle(OutpacePalette.teal)
                 }
                 Spacer(minLength:0)
-                Text(selected != nil ? "Isolated part" : separate && step.keys.count>1 ? "Illustration · alignment only" : "Drag to rotate")
+                Text(hint)
                     .foregroundStyle(.secondary)
             }.font(.caption).padding(.horizontal,12).padding(.bottom,9)
         }.background(MiniCanvas.paper,in:RoundedRectangle(cornerRadius:13)).clipShape(RoundedRectangle(cornerRadius:13))

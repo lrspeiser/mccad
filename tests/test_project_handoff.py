@@ -174,3 +174,31 @@ def test_handoff_launch_contains_no_task_text(task, monkeypatch, provider):
     assert request.id in str(args) and "Check the hinge" not in str(args)
     assert "private draft" not in str(args)
     assert not any("dangerously" in arg for arg in args)
+
+
+@pytest.mark.parametrize("client", ["Codex", "Claude Code"])
+def test_web_links_are_scoped_to_an_interactive_review(task, client, monkeypatch):
+    from mccad.handoff_session import connection, interactive_args
+
+    monkeypatch.setattr("mccad.codex_chat.codex_binary", lambda: "/test/codex")
+    monkeypatch.setattr("mccad.client_chat.locate", lambda name: "/test/claude")
+    f, request = task
+    record = json.loads(f.read_text())
+    url = "https://example.org/design/part"
+    record["handoff"].update(
+        linkReview=True, interactive=True, task="Make this " + url, client=client
+    )
+    f.write_text(json.dumps(record))
+    result = project_handoff(request)
+    assert result["link_review"] and "repository" not in result
+    args = interactive_args(client, connection(request), link_review=result["link_review"])
+    assert "read-only source review" in args[-1] and "project_handoff" in args[-1]
+    assert url not in str(args)
+    assert all("dangerously" not in arg for arg in args)
+    assert (
+        project_handoff(
+            request.model_copy(update={"reply": "The source specifies a two-part hinge."})
+        )["status"]
+        == "posted"
+    )
+    assert "task" not in project_handoff(request)

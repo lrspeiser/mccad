@@ -712,9 +712,13 @@ enum ProjectChatsCheck {
         let fastener=Bounds(lo:[0.01,-0.003,0.01],hi:[0.014,0.013,0.014])
         let nut=Bounds(lo:[0.009,-0.003,0.009],hi:[0.015,0.001,0.015])
         let support=["handle":seat,"bolt":fastener,"nut":nut,"loose":nut.translated([1,0,0])]
-        let changes=GuideLayout.changes(support,added:["bolt","nut","loose"])
+        precondition(GuideLayout.changes(support,added:["bolt"],entry:nil).isEmpty)
+        let underside=GuideLayout.changes(["handle":seat,"bolt":fastener],added:["bolt"],entry:.below)["bolt"]!
+        precondition(underside.offset.y < 0 && underside.edge.y < underside.rim.y)
+        precondition(GuideLayout.Face.front.axis == 2 && GuideLayout.Face.front.positive)
+        let changes=GuideLayout.changes(support,added:["bolt","nut","loose"],entry:.below)
         precondition(changes.count==2 && changes["loose"]==nil && changes["handle"]==nil)
-        let bolt=changes["bolt"]!, rear=changes["nut"]!
+        let bolt=GuideLayout.changes(support,added:["bolt","nut","loose"],entry:.above)["bolt"]!, rear=changes["nut"]!
         precondition(fastener.lo.y+bolt.offset.y>seat.hi.y && nut.hi.y+rear.offset.y<seat.lo.y)
         precondition(bolt.offset.x==0 && bolt.offset.z==0 && bolt.rim.y==seat.hi.y)
         precondition(rear.edge.y<rear.rim.y && rear.rim.y==0)

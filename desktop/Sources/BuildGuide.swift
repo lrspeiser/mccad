@@ -31,6 +31,12 @@ struct BuildGuideReport: Decodable {
         let title, action, check: String
         let occurrences: [String]?
         let add_occurrences: [String]?
+        let insert_from: String?
+        let tools: [String]?
+        var equipment:String {
+            guard let tools else {return "Tools not specified · check before starting"}
+            return tools.isEmpty ? "By hand" : tools.joined(separator:" · ")
+        }
         let print_step: Bool?
         let items: [String]
     }
@@ -38,6 +44,10 @@ struct BuildGuideReport: Decodable {
         let purpose: String
         let instructions: [Instruction]
         let supplies, limits: [String]
+        var kit:[String] {
+            var seen=Set<String>()
+            return (steps.flatMap { $0.tools ?? [] } + supplies).filter {seen.insert($0.lowercased()).inserted}
+        }
         let steps: [Step]
     }
     let run, revision, status: String
@@ -101,11 +111,11 @@ struct BuildGuideReport: Decodable {
             if !rows.isEmpty { lines.append(label) }
             for row in rows { lines.append(names(row.items) + "\n" + row.detail) }
         }
-        if !guide.supplies.isEmpty { lines += ["Additional supplies & tools"] + guide.supplies }
+        if !guide.kit.isEmpty { lines += ["Tools & supplies"] + guide.kit }
         lines.append("Assembly · Part counts above are totals for the entire build.")
         for (i, step) in guide.steps.enumerated() {
             lines += ["\(i + 1). " + step.title, stepNames(step),
-                      step.action, "Check · " + step.check]
+                      "Tools · " + step.equipment, step.action, "Check · " + step.check]
         }
         return lines.joined(separator: "\n\n")
     }
@@ -348,10 +358,10 @@ struct BuildGuidePane: View {
                     Divider()
                 }
             }
-            if !draft.supplies.isEmpty {
+            if !draft.kit.isEmpty {
                 Text("Tools & supplies").font(.headline)
-                ForEach(draft.supplies.indices,id:\.self) { i in
-                    Label(draft.supplies[i],systemImage:"wrench").fixedSize(horizontal:false,vertical:true)
+                ForEach(draft.kit.indices,id:\.self) { i in
+                    Label(draft.kit[i],systemImage:"wrench").fixedSize(horizontal:false,vertical:true)
                 }
             }
             if report.prints {
@@ -407,13 +417,15 @@ struct BuildGuidePane: View {
                 .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
             if let model, !picture.keys.isEmpty {
                 GuideCanvas(model:model,step:picture,selected:$isolated,
-                            separate:Binding(get:{separate ?? !picture.added.isEmpty},set:{separate=$0}))
+                            separate:Binding(get:{separate ?? (picture.entry != nil)},set:{separate=$0}))
                     .frame(height:max(225,min(420,height*0.41)))
                     .id(ObjectIdentifier(model))
             } else {
                 Label("No modeled parts for this step",systemImage:"list.bullet").foregroundStyle(.secondary)
             }
             if row.print_step == true {printButton(report)}
+            Label(row.equipment,systemImage:row.tools?.isEmpty == true ? "hand.raised" : "wrench.and.screwdriver")
+                .font(.callout.weight(.medium)).fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
             Text(row.action).font(.system(size:15)).lineSpacing(3)
                 .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
             HStack(alignment:.top,spacing:9) {

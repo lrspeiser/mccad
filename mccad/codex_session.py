@@ -67,6 +67,12 @@ Keep only relevant context and exact hardware in the illustration. Flag referenc
 parts and temporary fit experiments. Never infer an insertion path from exploded spacing.
 Set add_occurrences to the exact copies being fitted now, excluding existing supports.
 Use [] for inspection, preparation, printing, tightening or test steps.
+For every operation list tools, counter-holds and gauges (tools=[] for hand only).
+Use requires for earlier fitted occurrences. Check the order by imagining removal in
+reverse. Check head, shoulder, receiving face, tool swing and access before closing
+a cover. Set insert_from for straight insertions to the starting side in CAD XYZ
+(-Z starts below, moves up). Match the words to that side and split mixed sides.
+If unclear, omit the direction, show the seated part and ask for a fit check.
 Mark print operations print_step=true. Describe orientation and fit, never assume a printer.
 When the user tells you what machines or suppliers they have or want to add, call
 propose_equipment once if available. Only use stated equipment and dimensions. Tell

@@ -49,6 +49,7 @@ with tempfile.TemporaryDirectory(dir=sparkle.parent) as tmp:
             "-Xlinker",
             "@loader_path/../Frameworks",
             "desktop/Sources/Updates.swift",
+            "desktop/Sources/DisplayUnits.swift",
             "desktop/tests/UpdateProbe.swift",
             "-o",
             exe,

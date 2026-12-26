@@ -259,6 +259,7 @@ def project_handoff(request: ProjectHandoff):
                 "task": task["task"],
                 "client": task["client"],
                 "topic": task["topic"],
+                **({"link_review": True} if task.get("linkReview") else {}),
                 **({"repository": task["repository"]} if task.get("repository") else {}),
                 "instructions": (
                     "Work only on this request. Ask the user here for any required access. "

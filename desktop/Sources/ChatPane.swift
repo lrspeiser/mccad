@@ -48,6 +48,22 @@ struct CADChatPane: View {
         runner.launch(item,chat.history.key)
     }
     @ViewBuilder private var handoffControls: some View {
+        if let item = chat.history.handoff, item.linkReview == true, item.topic == chat.topic,
+           let reply = activity.first(where: { $0.id == item.resultID }),
+           !chat.running, !reviewingHistory, chat.draft.isEmpty {
+            HStack {
+                Button("Continue design with findings",systemImage:"arrow.right.circle.fill") {
+                    let text = item.continuation(reply.text)
+                    guard chat.setHandoff(nil,for:chat.history.key,topic:chat.topic) else {return}
+                    chat.draft=text
+                    if canSend {sendInChat()}
+                }.disabled(workflow.busy || !canStartTurn)
+                Button("Edit request") { _ = chat.setHandoff(nil,for:chat.history.key,topic:chat.topic) }
+                Button("Dismiss") {
+                    if chat.setHandoff(nil,for:chat.history.key,topic:chat.topic) {chat.draft="";_ = chat.saveDraft()}
+                }
+            }.buttonStyle(.borderless).font(.callout).foregroundStyle(OutpacePalette.teal)
+        }
         if let item = pendingTask {
             VStack(alignment:.leading,spacing:4) {
                 HStack {
@@ -399,6 +415,16 @@ struct CADChatPane: View {
 
     private func send() {
         guard canSend else { return }
+        if !ChatHandoff.webHosts(chat.draft).isEmpty {
+            guard pendingTask == nil && !chat.running else {return}
+            sharingTask = ChatHandoffDraft(key:chat.history.key,topic:chat.topic,text:chat.draft,web:true)
+            return
+        }
+        sendInChat()
+    }
+
+    private func sendInChat() {
+        guard canSend else {return}
         chat.send(provider: provider, model: selectedModel, viewing: sameProjectSelection ? visibleRun : nil,
                   selected: sameProjectSelection ? part : nil,
                   edge: sameProjectSelection ? edge : nil)
@@ -416,7 +442,8 @@ struct CADChatPane: View {
         }
         .sheet(item:$sharingTask) { draft in
             ChatHandoffSheet(chat:chat,key:draft.key,topic:draft.topic,start:offerHandoff,
-                             connect:{ sharingTask = nil; switchClient?() },task:draft.text,
+                             connect:{ sharingTask = nil; switchClient?() },
+                             sendText:draft.web ? { sharingTask = nil; sendInChat() } : nil,task:draft.text,
                              client:provider == .claude ? "Claude Code" : "Codex")
         }
         .sheet(item:$simulationReview) { message in
@@ -895,10 +922,16 @@ struct CADChatPane: View {
                 }
             }
             handoffControls
-            if pendingTask == nil, !chat.running, !reviewingHistory,
-               chat.draft.localizedCaseInsensitiveContains("github.com/") {
-                handoffButton.font(.callout.weight(.medium)).buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
-                    .help("Private repo? Ask a connected client that has access.")
+            if !reviewingHistory, !ChatHandoff.webHosts(chat.draft).isEmpty {
+                if pendingTask != nil || chat.running {
+                    HStack {
+                        Text("Wait for the current task to finish before opening a link.")
+                        Button("Send as text", action: sendInChat).disabled(!canSend)
+                    }.font(.callout)
+                } else {
+                    Label("Send to review the links in Codex or Claude Code",systemImage:"link")
+                        .font(.callout).foregroundStyle(OutpacePalette.teal)
+                }
             }
             if chat.draft.utf8.count > ChatComposer.maxBytes {
                 Text("Over 16,000 UTF-8 bytes. Attach a text file or shorten the message.").font(.caption).foregroundStyle(.orange)
@@ -964,7 +997,7 @@ struct CADChatPane: View {
                     .accessibilityIdentifier(sendControlID)
                     .keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent)
-                    .disabled(!canSend)
+                    .disabled(!canSend || ((pendingTask != nil || chat.running) && !ChatHandoff.webHosts(chat.draft).isEmpty))
                     .help("Send shares relevant chat, references and CAD context with " + provider.title + ".")
             }.controlSize(.small)
         }.padding(12)

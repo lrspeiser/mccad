@@ -49,6 +49,14 @@ All three support chat and markup inside Outpace, project history, interactive i
 
 With Claude and Gemini, new messages wait for the current task. For live steering, Luna quick answers, parallel design, or opt-in Codex memories and connections, use **Chat settings → Connect or change account…** and choose **ChatGPT**. Enable the controls you want under Agent. Changing providers shares the relevant project context with your next provider. Private provider conversations stay separate.
 
+## Start a design with a web link
+
+From Mac version 0.19.100, type your request and a web link in the same project message, then press **Send**. Choose **Open in Codex** or **Open in Claude Code**. The sheet shows the exact text and the website domains before it starts a visible session in Terminal. The selected client needs to be installed and signed in. For other chat providers, select one of these two clients for the link review or use **Send as text** to keep the request with your current provider.
+
+For a private repository, include the exact folder URL. Approve only the GitHub or browser access you want to give the client. The interactive session uses its own connections. It may ask for sign-in or be unable to read a site. Never paste credentials or secret links.
+
+Review the short answer in the original chat. **Continue design with findings** submits your original request and those findings to the project’s selected model. If the source was unavailable or the answer needs a correction, choose **Edit request**. The result becomes project content. Sending a URL as text skips the separate source review. While another task is running, wait to open links or explicitly send as text.
+
 ## Hand off a task to Codex or Claude Code
 
 Starting with Mac build **0.19.99 (120)**, choose **+ → Hand off to Codex or Claude…** in the project chat. The action also appears when you type a GitHub URL. Select a client, review the task, then click **Start Codex** or **Start Claude Code**. Outpace opens a separate session using the selected client on this Mac and passes the request through a temporary MCP connection. No clipboard, manual MCP registration or permanent change to your chosen model is needed for this flow. Sign in to the selected client first. Account limits apply.

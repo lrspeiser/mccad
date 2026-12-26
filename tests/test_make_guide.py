@@ -216,3 +216,47 @@ def test_first_guide_keeps_only_compatible_bom_suggestions(guide, route, stale):
     call("save_make_guide", data)
     publish(ctx, path)
     assert make_guide_read(target)["materials_stale"]
+
+
+def test_planned_entry_requires_receiver_and_prior_step(guide):
+    from mccad.make_guide import Guide, validate
+
+    target, ctx, path, call, data = guide
+    beam = {
+        "title": "Place the support",
+        "items": ["part:base"],
+        "occurrences": ["base"],
+        "add_occurrences": ["base"],
+        "tools": [],
+        "action": "Set the support flat.",
+        "check": "Stable.",
+    }
+    step = dict(
+        data["steps"][0],
+        add_occurrences=["left", "right"],
+        insert_from="-Z",
+        action="Insert both pins from below.",
+        tools=["Soft-jaw clamp"],
+        requires=["base"],
+    )
+    items = [
+        {"id": "part:base", "method": "make", "occurrences": ["base"]},
+        {"id": "part:pin", "method": "buy", "occurrences": ["left", "right"]},
+    ]
+
+    def verify(*steps):
+        validate(Guide.model_validate(dict(data, steps=list(steps))), items)
+
+    verify(beam, step)
+    with pytest.raises(ValueError, match="prerequisite"):
+        verify(step, beam)
+    with pytest.raises(ValueError, match="Starting face"):
+        verify(beam, dict(step, insert_from="+Z"))
+    with pytest.raises(ValueError, match="receiving part"):
+        verify(beam, dict(step, add_occurrences=[]))
+    call("read_make_parts")
+    call("save_make_guide", dict(data, steps=[beam, step]))
+    publish(ctx, path)
+    saved = make_guide_read(target)["guide"]["steps"]
+    assert saved[0]["tools"] == [] and saved[1]["tools"] == ["Soft-jaw clamp"]
+    assert saved[1]["insert_from"] == "-Z"

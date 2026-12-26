@@ -4,6 +4,9 @@ import Foundation
 @main @MainActor enum HandoffCheck {
     static func main() throws {
         precondition(ProcessInfo.processInfo.environment["MCCAD_OUT"] != nil)
+        precondition(ChatHandoff.webHosts("Design it with https://example.org/part?size=6 and https://github.com/acme/arm/tree/main/guide.") == ["example.org","github.com"])
+        precondition(ChatHandoff.webHosts("Send a note to person@example.com or open file:///tmp/drawing.step").isEmpty)
+        precondition(ChatHandoff.webHosts("Make it 2.5 mm longer.").isEmpty)
         let chat = CADChatState()
         let input = String(repeating:"test é 👀\n",count:640)
         precondition(input.utf8.count > 4_000 && input.utf8.count < ChatComposer.maxBytes)

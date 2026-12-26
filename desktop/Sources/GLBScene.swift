@@ -374,13 +374,13 @@ final class ReviewScene {
     }
 
     /// A second scene, sharing only immutable mesh data. Never feeds back into placement, picks or export.
-    init?(guide source: ReviewScene, parts: Set<String>, separated: Bool, accent: Set<String> = []) {
+    init?(guide source: ReviewScene, parts: Set<String>, separated: Bool, accent: Set<String> = [], entry: GuideLayout.Face? = nil) {
         let keys = parts.sorted()
         guard !keys.isEmpty, keys.allSatisfy({source.indexed[$0] != nil}) else {return nil}
         var frames = [String:Bounds]()
         for key in keys { frames[key] = source.bounds[key] }
-        let additions=separated ? GuideLayout.changes(frames,added:accent) : [:]
-        let presentation = GuideLayout.offsets(frames,separated:separated && accent.isEmpty)
+        let additions=separated ? GuideLayout.changes(frames,added:accent,entry:entry) : [:]
+        let presentation = GuideLayout.offsets(frames,separated:separated && (accent.isEmpty || entry == nil))
         for key in keys {
             guard let original=source.indexed[key], let geom=original.geometry,
                   let frame=frames[key], let offset=additions[key]?.offset ?? presentation[key] else {return nil}

@@ -134,6 +134,12 @@ The command notarizes the app, verifies the final ZIP, checks the shipped engine
 - Use `--verify-only` without `--app` to verify the existing release against its local archive. If a push was interrupted, check the release commit and remote state first. Preserve any concurrent changes to main.
 - For a major update, test the original signed app in an isolated workspace using **Outpace → Check for Updates…**. Verify its installed build and signature after relaunch. `python3 desktop/verify-updates.py` separately checks signed feed selection and rejection with disposable keys.
 
+## Read an assembly step
+
+Each generated step can name its tools and gauges. The guide collects them under Tools & supplies and includes them in the copied guide. **By hand** is an explicit choice. Older steps without a tool list say so.
+
+For a straight insertion the step can specify the starting face in the original CAD coordinates. The illustrated part starts on that side. The arrow is a planned approach. It does not prove clearance throughout the move. If the approach is uncertain, use **In place** for the final pose. Exploded spacing alone cannot determine which side a bolt enters from. Confirm tool access and fit before assembly.
+
 ## Inspect a revision
 
 Use the viewport's **View** menu to show the CAD edges of a selected occurrence on an accepted native revision. Click an edge to identify it and use **Attach opened design** to give CAD Chat that reference. On the locator plate, the circular edge displays its measured diameter. **Part colors** can color each occurrence or group occurrences connected by recorded mates. **Scale reference** places a reference card or a standing figure beside the model in the viewer. The reference stays outside the project CAD and STEP export.
