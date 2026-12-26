@@ -1,10 +1,10 @@
 # Goal Based Design
 
-Choose **File → New Design** or press **⌘N** to start in CAD Chat. Describe the product in one message or use **Rank goals**. [Files](outpace-navigation.md) opens the project list. Existing projects keep their conversations. Imported assemblies have their own placement tools. Model turns use the selected account.
+Choose **+ New** or press **⌘N** and describe your idea in chat. You can add goals and constraints as you work. [Projects](outpace-navigation.md) keeps your conversations and imported assemblies together.
 
 ## 1. Decide what success means
 
-Write down the user, operating conditions and intended outcome. Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Use **Attach document or image…** for a manual, sketch or photo. Choose **Check environment** to send the goals and project references to the selected model. In Chat settings, choose **Edit goals** and use **Suggest priorities** to ask for a ranked draft and a question about the biggest uncertainty. Review the suggestions and choose **Use as draft** before saving.
+Try “Move loaded totes between two existing conveyors. Keep soft goods in place during each transfer.” Attach a manual, sketch or photo, or [connect a project folder](project-connections.md). Ask Outpace to suggest priorities and explain what would change the design. When a draft is ready, choose **Review goals** in the chat tools. Adjust the draft and choose **Save goals** to accept it.
 
 Separate limits that rule out a concept from preferences. Name the test and its units next to each objective. Use the arrows to rank objectives, highest first. All required limits must pass. The ranking guides choices among feasible options.
 
@@ -20,7 +20,7 @@ Use multiple lines for the setting, outcomes, tests and change requests. Long en
 
 ### Explore a question from chat
 
-You can begin with a plain message in CAD Chat. When Outpace asks a design question with alternatives, **Environment** shows the goal, past replies and the open question before CAD exists. **Options** compares the alternatives and keeps earlier choices below. Use **Edit goals** to change priorities. The comparison icon in chat opens the same Options view as the sidebar.
+When Outpace asks a design question with alternatives, **Environment** shows the goal, past replies and the open question. **Options** compares alternatives. Use **Review goals** to change saved priorities.
 
 You can end the early questions at any time. **Show options now** in chat, Environment or Options compares two approaches using the brief so far. You can also type **I'm done** as a separate chat message. The model labels assumptions and leaves unconfirmed details open. A skipped question never counts as a confirmed answer.
 
@@ -147,7 +147,7 @@ For development, use `python -m mccad.partition_preview` with the same arguments
 
 The desktop connects to a scoped stdio MCP process using `Outpace --goal-session --source part.step --directory NEW_DIRECTORY`. The user tools are `review_step`, `compare_paths`, `revise_from_markup` and `approve_design`. The separate model process exposes only `preview_blind_holes`. Provide the current revision, selected hash and explicit confirmation when approving. Keep user approval tools outside any model configuration.
 
-The optional test exercises the real New Design route and captured WebKit panel. It drives the app controls as a test user and substitutes a specified STEP for the system picker. The test-only target uses a new workspace, a compatible bundled Mac runtime, Swift, ffmpeg, ffprobe and the macOS Samantha voice. The script sends one marked section to the signed-in Codex account and **automatically approves a test copy**. Use only an authorized evaluation file with the matching two 8 mm openings and a bore 8.95 mm below the entrances. Never use a production handoff directory. No benchmark data ships with the product.
+The optional test exercises the real New Project route and captured WebKit panel. It drives the app controls as a test user and substitutes a specified STEP for the system picker. The test-only target uses a new workspace, a compatible bundled Mac runtime, Swift, ffmpeg, ffprobe and the macOS Samantha voice. The script sends one marked section to the signed-in Codex account and **automatically approves a test copy**. Use only an authorized evaluation file with the matching two 8 mm openings and a bore 8.95 mm below the entrances. Never use a production handoff directory. No benchmark data ships with the product.
 
 ```sh
 bash desktop/verify-goal-journey.sh /path/to/Outpace.app "/private/test/Axle housing.step" /private/test/new-run

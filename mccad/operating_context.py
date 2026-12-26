@@ -14,6 +14,7 @@ from .validation import Strict
 
 LABELS = {
     "read_project_workflow": "Reading the project brief",
+    "project_sources": "Checking connected project files",
     "search_project_pdf": "Looking up pages in the project PDF",
     "present_operating_context": "Preparing the decision diagram",
 }

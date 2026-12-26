@@ -16,7 +16,7 @@ To assemble two to eight photographed components over MCP or HTTP, use `mode="as
 
 ## Make a part from a sketch or a photo
 
-1. Choose **New Design → Brief**. Choose **Draw part**, or **Add picture** or **Paste** and then **Build CAD** on the reference. Use a plain background with room around the object.
+1. Choose **+ New** and use the **+** in chat to sketch or attach a picture. Ask Outpace to build CAD from it. Use a plain background with room around the object.
 2. Drag a closed outer shape with Pen, Box or Ellipse. Draw openings inside it. Each stroke closes on release. To trace a photo, start with automatic foreground detection. Try Ink for a closed line drawing. Clear **Keep holes** only if internal markings should be filled.
 3. Choose a build method from the table. Enter overall object width in millimeters. For a flat part, enter the thickness too. Missing dimensions yield a provisional draft at 100 mm width or 5 mm thickness. Supply them before saving. Density affects the mass estimate.
 4. Choose **Preview CAD**. In **Checks**, inspect the model and overlay. Green marks agreement, orange marks missing material and blue marks excess material. The comparison uses the reopened STEP. If the outline or dimensions are wrong, return to Brief to revise. A successful preview still needs **Save design**. On an existing project, applying the preview replaces its geometry in a new revision.

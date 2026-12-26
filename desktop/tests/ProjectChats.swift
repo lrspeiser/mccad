@@ -263,7 +263,8 @@ enum ProjectChatsCheck {
 
         chat.newChat()
         let new = chat.history.key
-        precondition(new != legacy.key && chat.history.displayName == "New Design")
+        precondition(new != legacy.key && chat.history.displayName == "New Project")
+        precondition(chat.history.showsFirstMessage(WorkflowDocument()) && chat.history.goalsForReview == nil)
         precondition(chat.history.messages.isEmpty && chat.draft.isEmpty)
         precondition(Set(chat.projects.map(\.id)) == [new, legacy.key])
         chat.receive(["event": "brief", "text": "A different part."])

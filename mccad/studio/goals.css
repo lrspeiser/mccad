@@ -363,6 +363,23 @@ b {
   color: var(--teal);
   font-size: 14px;
 }
+.split.inspection {
+  grid-template-columns: minmax(256px, 1fr) minmax(0, 1.55fr);
+  align-items: start;
+}
+.inspection-summary {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+#criteria summary {
+  color: var(--teal);
+  cursor: pointer;
+  padding-block: 8px;
+}
+#criteria[open] summary {
+  margin-bottom: 10px;
+}
 .source {
   display: flex;
   flex-direction: column;

@@ -458,7 +458,7 @@ struct CADChatHistory: Codable {
 
     var key: CADProjectKey { .init(project: project, branch: branch ?? "main") }
     var draftProject: String? { isDraft == true && revision == nil ? project : nil }
-    var displayName: String { title ?? (draftProject != nil ? "New Design" : project) }
+    var displayName: String { title ?? (draftProject != nil ? "New Project" : project) }
 }
 
 enum CADChatProvider: String, CaseIterable, Identifiable {

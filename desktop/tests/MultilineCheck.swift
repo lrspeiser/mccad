@@ -7,9 +7,17 @@ import WebKit
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
-        if let body = message.body as? [String:Any], body["name"] as? String == "brief",
+        guard let body = message.body as? [String:Any] else { replyHandler(nil,"Invalid payload"); return }
+        if body["name"] as? String == "choose" {
+            replyHandler(["file":"example.step"],nil)
+            return
+        }
+        if body["name"] as? String == "review_step",
            let args = body["args"] as? [String:Any], let goals = args["goals"] as? [String:Any] {
             submissions.append(goals)
+            // End at the bridge. No actual geometry or agent work in a paste test.
+            replyHandler(nil,"Test complete")
+            return
         }
         replyHandler([String:String](),nil)
     }
@@ -35,8 +43,25 @@ import WebKit
             try await Task.sleep(nanoseconds:100_000_000)
             if try await web.evaluateJavaScript("document.body?.dataset.ready === 'yes'") as? Bool == true { break }
         }
-        let ok = try await web.evaluateJavaScript(#"""
-        (() => {
+        let ready = try await web.evaluateJavaScript("document.body.dataset.ready === 'yes' && document.getElementById('inspect').disabled")
+        guard ready as? Bool == true else { throw CocoaError(.fileReadCorruptFile) }
+        _ = try await web.evaluateJavaScript("document.getElementById('choose').click()")
+        for _ in 0..<50 {
+            if try await web.evaluateJavaScript("!document.getElementById('inspect').disabled") as? Bool == true { break }
+            try await Task.sleep(nanoseconds:50_000_000)
+        }
+        let ok = try await web.callAsyncJavaScript(#"""
+          const criteria = document.getElementById('criteria');
+          if (criteria) {
+            if (criteria.open) return false;
+            document.getElementById('customize').click();
+          }
+          if (document.getElementById('inspect').disabled) return false;
+          async function submit() {
+            document.getElementById('inspect').click();
+            for (let i = 0; i < 50 && document.body.dataset.busy === 'true'; ++i)
+              await new Promise(resolve => setTimeout(resolve, 20));
+          }
           function insert(id, value) {
             const box = document.getElementById(id);
             box.focus();
@@ -51,14 +76,14 @@ import WebKit
           insert('test0',lines);
           document.getElementById('down0').click();
           if(document.getElementById('test1').value !== lines) return false;
+          if (criteria && !document.getElementById('criteria').open) return false;
           insert('goal1', 'a'.repeat(225));
-          document.getElementById('brief').click();
+          await submit();
           if (!document.getElementById('error').innerText.includes('220')) return false;
           insert('goal1',lines);
-          document.getElementById('brief').click();
+          await submit();
           return true;
-        })()
-        """#)
+        """#,arguments:[:], in:nil, contentWorld:.page)
         try await Task.sleep(nanoseconds:200_000_000)
         let lines = "First & second\n\n<End> \"quote\""
         guard ok as? Bool == true, submissions.count == 1, let goals = submissions.first,

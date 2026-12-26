@@ -1,0 +1,37 @@
+# Connect design files to a project
+
+In Outpace 0.19.101 and later, **Connections** lets Outpace and its MCP clients read a folder or file on this Mac. Your chat provider and your file storage have separate sign-ins. Connecting a source does not invite teammates, publish changes or give Outpace permission to edit the original files.
+
+1. After verifying chat for the first time, choose a source or **Skip for now**. Later, open the project and choose **Outpace → Settings → Connections** or **Projects → … → Connections**. The **+** beside the composer also opens **Connect project files**.
+2. Check the project name and branch. Choose a specific file or a folder containing only material you can share with the model. Folder access includes supported files below it. Avoid keys, credentials and unrelated work.
+3. Approve **Connect read-only**. Try asking “What does the design brief say we still need to test?” or “Open the STEP assembly in this folder and check how the parts fit.” A successful read of a document does not establish that CAD was imported.
+4. Choose **Disconnect** to stop new reads. Existing messages, imported geometry and local copies remain. Project sharing does not copy access grants to another Mac.
+
+## Choose a source
+
+| Source | How to connect | What changes later |
+|---|---|---|
+| GitHub | Use the GitHub account already connected to Outpace, sign in with GitHub or choose an existing GitHub CLI login. Paste a repository, tree or blob URL. A folder URL limits access to that subtree. | Outpace records the commit. Reconnect the same link to refresh. Use a commit permalink for a branch name containing slashes. |
+| Google Drive, iCloud Drive, Dropbox or OneDrive | Select a downloaded file or synced folder in Finder. Export cloud-only documents as PDF or text. | A selected folder reflects supported additions and updates. Reconnect if an individually selected file is replaced. |
+| CAD exports | Export STEP, IGES or BREP from your CAD application to a dedicated folder. Choose that folder in Finder. | Save a fresh export after changing the native model. This does not connect to a CAD vendor’s live feature history. |
+| Git checkout | Select a local working folder, including GitLab or Bitbucket projects. Download Git LFS objects first. | Pull updates in your Git client. Outpace never runs project scripts. |
+
+In chat, paste a request with a web URL and choose **Use project connections…**. Outpace fills in a single clean GitHub URL for review. Choose **Send using project connections** to send the request to your selected model. For a web-only page, choose the visible Codex or Claude Code session for a one-time review instead. Browser permissions depend on that client.
+
+GitHub CLI sign-in can have broader permissions than the folders you connect. The Outpace source tool only performs reads within approved locations. An external client may also have independent permissions outside Outpace. Review your GitHub account permissions separately.
+
+## Use the same connections over MCP
+
+Call `project_sources` on the local Outpace MCP server with the project and branch. An in-app chat gets its project and branch from the active turn. Neither interface lets a model grant itself new access. Team servers do not expose these local grants.
+
+```json
+{"request":{"project":"fixture","branch":"main","action":"list"}}
+```
+
+Use the returned `source` identifier in subsequent requests. Choose `browse` for a folder and `read` for text, CSV, JSON, Markdown, PDF or DOCX. The path is relative to the connected folder. Leave it empty for a single file. Continue at `next_offset` and pass `expected_sha256` to check for changed content. PDF and Word text extraction can be incomplete.
+
+```json
+{"request":{"project":"fixture","branch":"main","action":"stage","source":"0123456789abcdef0123456789abcdef","path":"exports/fixture.step"}}
+```
+
+Pass the returned `registered` object to `cad_import` for STEP, IGES or BREP or to `eda_import` for KiCad. Staging creates an immutable local copy and returns a digest. It does not apply changes to the design. Connected reads are limited to 32 MiB per file. Use **Open CAD…** for larger models. Hidden entries, symlinks, submodules, executable scripts and unsupported native formats are excluded.

@@ -13,6 +13,7 @@ from .chat_agent import (
     CHECKPOINT_GUIDANCE,
     LABELS,
     REVIEW_VIEWS,
+    SOURCE_GUIDANCE,
     SUBSYSTEM_GUIDANCE,
     THREAD_GUIDANCE,
     report_tool,
@@ -46,7 +47,8 @@ ACTIVITIES = {
     "connection": "Using a connected tool",
 }
 SYSTEM = (
-    """You are the user's continuing design collaborator inside Outpace. Follow the user's
+    SOURCE_GUIDANCE
+    + """You are the user's continuing design collaborator inside Outpace. Follow the user's
 intent, not the current panel. The discussion_topic identifies the conversation that sent this
 message. Use its recent messages to resolve follow-ups, even if the visible panel changed.
 All topics share one design and brief. A topic by itself never requests a tool or change.

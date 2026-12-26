@@ -68,27 +68,6 @@ struct AgentControls: View {
 
 /// Isolate illustrations inside a script-only, opaque sandbox.
 /// No message handler, file base, credentials, popups or navigation into Outpace.
-struct InteractiveDrawing:View {
-    let title:String
-    let html:String
-    let id:String
-    var body:some View {
-        Button {DrawingWindow.open(id:id,title:title,html:html)} label: {
-            HStack {
-                Image(systemName:"rectangle.on.rectangle.angled")
-                VStack(alignment:.leading,spacing:4) {
-                    Text(title).font(.callout.bold()).fixedSize(horizontal:false,vertical:true)
-                    Text("Open interactive illustration").font(.caption)
-                }
-                Spacer()
-                Image(systemName:"arrow.up.left.and.arrow.down.right")
-            }.padding(11).foregroundStyle(OutpacePalette.teal)
-                .background(OutpacePalette.teal.opacity(0.09),in:RoundedRectangle(cornerRadius:10))
-                .contentShape(Rectangle())
-        }.buttonStyle(.plain).textSelection(.disabled)
-    }
-}
-
 /// Keep each illustration alongside the main window so chat stays available.
 @MainActor final class DrawingWindow:NSObject,NSWindowDelegate,WKNavigationDelegate {
     private static var visible:[String:DrawingWindow]=[:]

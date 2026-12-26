@@ -42,8 +42,9 @@ async function busy(){
  await delay(170)
 }
 await wait(()=>document.body.dataset.ready==='yes');
-caption='Start a new design by describing what it has to accomplish.';
+caption='Check a STEP file for a leak path into the axle bore.';
 await snap(2.3,'start');
+await click('customize');
 await type('mission','Keep lubricant inside the axle housing while preserving both mounting locations.',8);
 caption='Rank the tradeoff. Bore isolation comes before fastener depth.';
 await type('goal0','Keep the axle bore isolated',5);

@@ -150,6 +150,8 @@ struct ChatHandoffSheet: View {
     @State private var failed = false
     @State private var approved: String? = nil
     @State var interactive = false
+    @State private var sources = false
+    @State private var sendConnected = false
     private var linkReview:Bool {sendText != nil}
     private var repository: String? {
         if linkReview {return nil}
@@ -191,7 +193,9 @@ struct ChatHandoffSheet: View {
             if linkReview {
                 let names = ChatHandoff.webHosts(clean)
                 Text(names.joined(separator:" · ")).foregroundStyle(OutpacePalette.teal).lineLimit(2)
-                Text("Open \(client) in Terminal with this message. Approve private access there. Review the findings here before continuing the design.")
+                Button("Use project connections…",systemImage:"folder.badge.plus") {sources=true}
+                    .disabled(!ready)
+                Text("Connect files directly to this project or open \(client) in Terminal for a one-time review. You approve access there and the findings return here.")
                     .fixedSize(horizontal:false,vertical:true)
                 Text("Remove passwords and secret links first. The findings become part of this project.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
@@ -236,6 +240,18 @@ struct ChatHandoffSheet: View {
                 }.disabled(!ready || (linkReview && ChatHandoff.webHosts(clean).isEmpty))
             }.buttonStyle(.plain)
         }.onChange(of:repository) { _, _ in approved = nil }.padding(22).frame(width:545).fixedSize(horizontal:false,vertical:true)
+            .sheet(isPresented:$sources,onDismiss:{
+                guard sendConnected else {return}
+                sendConnected=false
+                guard ready, let sendText else {return}
+                chat.draft=clean
+                dismiss()
+                sendText()
+            }) {
+                ProjectSourcesView(key:key,name:chat.history.projectName,
+                    close:{sources=false},useInChat:{sendConnected=true;sources=false},
+                    url:ProjectConnections.githubLink(clean),kind:ProjectConnections.folderType(clean))
+            }
             .foregroundStyle(.white).background(OutpacePalette.surface).preferredColorScheme(.dark)
     }
 }

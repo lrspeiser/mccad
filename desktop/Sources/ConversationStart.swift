@@ -12,6 +12,10 @@ extension CADChatHistory {
         !(activity ?? document.activity ?? []).contains { $0.topic == .design || $0.origin == "design" }
     }
 
+    // A fresh project opens in chat. The optional editor only reviews an
+    // existing plan. Suggestions stay provisional until explicitly saved.
+    var goalsForReview: GoalBrief? { goalBrief ?? proposedGoals }
+
     var openingRequest:String? {
         if let plan=goalBrief {return plan.mission}
         return messages.first(where:{$0.role=="user" && $0.intake==nil})?.text

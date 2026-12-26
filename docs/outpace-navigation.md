@@ -1,6 +1,6 @@
 # Getting around Outpace
 
-Press **⌘N** and describe what you want to build. The sidebar leads into chat. A teal highlight connects the active conversation to its name. **Files** opens the project list.
+Press **⌘N** and describe what you want to build. A teal highlight connects the active conversation to its name under **Projects**. Use **Projects → … → Connections** to [connect design files](project-connections.md).
 
 ## Work on a subsystem or prototype
 
@@ -73,7 +73,7 @@ The opt-in `mccad.draft_handoff` MCP server can transfer a self-contained previe
 
 Use a disposable workspace and the [native MCP test host](../desktop/tests/user-chat.md). The commands below run from the repository root. Use a separate, empty test folder for the opening screen. The other tests use a saved example project. Keep real customer files outside test directories.
 
-- `python desktop/tests/chat_start_mcp.py "$APP" "$EMPTY" 'I want to build a can opener' --tools` checks New Design, Rank goals, STEP inspection, Files and return with a draft. Omit `--send` to avoid a model turn.
+- `python desktop/tests/chat_start_mcp.py "$APP" "$EMPTY" 'I want to build a can opener' --tools` checks New Project, collapsing Projects, switching projects and returning to an unsent draft. Omit `--send` to avoid a model turn.
 - `python desktop/tests/navigation_mcp.py "$APP" "$FIXTURE"` checks the desktop registry, every MCP panel and a mismatched branch, then compares the workflow, messages, build guide and CAD run. Use a project open on its current preview in Design with no draft. Add `--clicks` for the 1420 × 925 test host to click every thread twice and open and close each tool panel.
 - `python desktop/tests/environment_mcp.py "$APP" "$HOST" "$OUTPUT" --with-cad` uses the EnvironmentCheck host. The two single-solid fixtures test navigation and selection. They do not establish mechanical performance.
 - `uv run --no-project --with tree-sitter==0.27.0 --with tree-sitter-swift==0.7.4 python desktop/tests/navigation_inventory.py > navigation.tsv` lists native declarations, controls, automatic handlers, web controls, references and source locations. Columns are file, line, owner, kind, symbol, label and handler excerpt. The inventory includes optional panels and standalone demos. A source entry does not prove reachability or behavior. Dynamic rows, model-generated HTML and OS dialogs require separate interaction tests.

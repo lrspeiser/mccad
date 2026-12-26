@@ -229,23 +229,3 @@ struct SketchStroke {
         } catch { problem = error.localizedDescription; return false }
     }
 }
-
-struct SketchAttachment: View {
-    let url: URL
-    @State private var image: NSImage?
-    @State private var expanded = false
-    var body: some View {
-        HStack {
-            Spacer()
-            if let image {
-                Button { expanded = true } label: {
-                    Image(nsImage: image).resizable().scaledToFit().frame(maxWidth: 172, maxHeight: 90)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                }.buttonStyle(.plain).help("Review this sketch")
-                .popover(isPresented: $expanded) {
-                    Image(nsImage: image).resizable().scaledToFit().frame(width: min(980, (NSScreen.main?.visibleFrame.width ?? 1000) - 120)).padding()
-                }
-            } else { Label("Sketch", systemImage: "pencil.and.outline").font(.caption) }
-        }.task(id: url) { image = NSImage(contentsOf: url) }
-    }
-}

@@ -40,6 +40,8 @@ PASSIVE = frozenset(
         "project_chat_list",
         "project_chat_progress",
         "project_chat_read",
+        "project_sources",
+        "project_handoff",
         "project_chat_preview",
         "project_review_export",
         "project_chat_artifact",

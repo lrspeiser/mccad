@@ -141,6 +141,7 @@ struct CADChatPane: View {
         return "V\(i+1)"
     }
     @State private var goalArea:GoalArea?
+    @State private var projectSources = false
     @AppStorage(ChatDestination.providerKey) private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
         CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
@@ -439,6 +440,9 @@ struct CADChatPane: View {
                 // Keep the same transcript (and live pages) when the canvas opens.
                 conversation.frame(maxWidth:wide ? 740 : .infinity).frame(maxWidth:.infinity)
             }
+        }
+        .sheet(isPresented:$projectSources) {
+            ConnectionSettings(chat:chat,close:{projectSources=false})
         }
         .sheet(item:$sharingTask) { draft in
             ChatHandoffSheet(chat:chat,key:draft.key,topic:draft.topic,start:offerHandoff,
@@ -754,9 +758,6 @@ struct CADChatPane: View {
             }
             if !placementMode {
                 if provider != .chatgpt { AgentControls(chat:chat,provider:provider) }
-                Button(chat.history.proposedGoals == nil ? "Edit goals" : "Review proposed goals") {
-                    settings = false; goalArea = .goals
-                }.disabled(reviewingHistory)
             }
             if provider == .chatgpt { planSettings }
             if chat.history.traceID != nil { Button("Show trace") { chat.showTrace() } }
@@ -958,6 +959,7 @@ struct CADChatPane: View {
                 } else {
                     Menu {
                         handoffButton
+                        Button("Connect project files…") { projectSources=true }
                         Button("Attach document or image…") { pickingReference = true }
                         if let openAssembly {
                             Button("Open CAD as separate file…", action: openAssembly)
@@ -965,8 +967,10 @@ struct CADChatPane: View {
                         Button("Paste picture") { workflow.pastePicture() }
                         if let startMarkup { Button("Sketch…",action:startMarkup) }
                         if let inspectSTEP { Button("Inspect STEP openings…",action:inspectSTEP) }
-                        if firstMessage {Button("Rank goals…") {goalArea = .goals}}
-                        else if let threadMenu { threadMenu }
+                        if !firstMessage, let threadMenu { threadMenu }
+                        else if firstMessage, chat.history.goalsForReview != nil {
+                            Button(GoalArea.goals.rawValue) { goalArea = .goals }
+                        }
                     } label: {
                         Label("Attachments and chat tools", systemImage: "plus.circle").labelStyle(.iconOnly)
                     }.fixedSize().help("Attachments and chat tools").disabled(chat.running || workflow.busy)

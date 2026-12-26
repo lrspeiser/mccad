@@ -2,6 +2,8 @@
 
 ## Start inside Outpace
 
+For private repositories, synced folders or CAD exports in 0.19.101 and later, see [project connections](project-connections.md).
+
 ### Guided setup
 
 On an Apple silicon Mac, start with your own provider account. You can finish the standard setup without Terminal or an API key.

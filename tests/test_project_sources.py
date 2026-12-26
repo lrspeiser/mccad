@@ -1,0 +1,193 @@
+"""The file picker grants scope. Chat and external MCP may only consume it."""
+
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from mccad import project_sources as ps
+from mccad.cad_ingest import UploadSource, upload_path
+from mccad.chat_tools import profile
+from mccad.design_workflow import WorkflowProject
+
+
+@pytest.fixture
+def setup(tmp_path, monkeypatch):
+    monkeypatch.setenv("MCCAD_OUT", str(tmp_path / "workspace"))
+    for key in ("MCCAD_PROJECTS", "MCCAD_TEAM"):
+        monkeypatch.delenv(key, raising=False)
+    root = tmp_path / "CAD"
+    root.mkdir()
+    return WorkflowProject(project="bracket"), root
+
+
+def connect(scope, path, provider="Google Drive"):
+    return ps.configure(
+        {"scope": scope.model_dump(), "operation": "connect", "provider": provider}, path
+    )["connected"]["source"]
+
+
+def test_folder_isolation_and_disconnect(setup):
+    scope, root = setup
+    folder = root / "drawings"
+    folder.mkdir()
+    private = root.parent / "private.txt"
+    private.write_text("other folder")
+    (folder / "notes.md").write_text("ok\n" + "é" * 10005)
+    (folder / "parts.csv").write_text("a,b")
+    for name in [".env.json", "credentials.json", "run.py", "customer-secrets.txt"]:
+        (folder / name).write_text("excluded")
+    (folder / "alias.txt").symlink_to(private)
+    (folder / "outside").symlink_to(root.parent)
+    key = connect(scope, root)
+
+    def request(operation="read", path="drawings/notes.md", **kw):
+        return ps.SourceQuery(action=operation, source=key, path=path, **kw)
+
+    assert str(root) not in json.dumps(ps.connections(scope))
+    page = ps.access(scope, request("browse", "drawings"))
+    assert sorted(r["name"] for r in page["entries"]) == ["notes.md", "parts.csv"]
+    first = ps.access(scope, request())
+    assert first["next_offset"] == 10000
+    rest = ps.access(scope, request(offset=first["next_offset"], expected_sha256=first["sha256"]))
+    assert rest["untrusted_text"] == "é" * 8
+    (folder / "notes.md").write_text("updated")
+    with pytest.raises(ValueError, match="changed"):
+        ps.access(scope, request(expected_sha256=first["sha256"]))
+    for path in [
+        "drawings/alias.txt",
+        "drawings/outside/private.txt",
+        "../private.txt",
+        "drawings/credentials.json",
+        "drawings/.env.json",
+        "/private.txt",
+        "drawings/run.py",
+    ]:
+        with pytest.raises(ValueError):
+            ps.access(scope, request(path=path))
+    for other in [
+        WorkflowProject(project="other"),
+        WorkflowProject(project="bracket", branch="alt"),
+    ]:
+        assert ps.connections(other) == []
+        with pytest.raises(ValueError, match="not connected"):
+            ps.access(other, request())
+    ps.configure({"operation": "disconnect", "source": key, "scope": scope.model_dump()})
+    with pytest.raises(ValueError, match="not connected"):
+        ps.access(scope, request())
+    assert (folder / "notes.md").read_text() == "updated"
+
+
+def test_stage_real_single_step(setup):
+    scope, root = setup
+    item = root / "frame.stp"
+    item.write_bytes(Path("website/assets/fixture-clear.step").read_bytes())
+    key = connect(scope, item, "CAD exports")
+    q = ps.SourceQuery(action="stage", source=key)
+    staged = ps.access(scope, q)
+    assert staged["next_tool"] == "cad_import"
+    ref = UploadSource(**staged["registered"])
+    assert (upload_path(ref) / "source.step").read_bytes() == item.read_bytes()
+    with pytest.raises(ValueError, match="single file"):
+        ps.access(scope, q.model_copy(update={"path": "other.step"}))
+    item.rename(root / "old.stp")
+    item.write_bytes(b"new")
+    with pytest.raises(ValueError, match="replaced"):
+        ps.access(scope, q)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com.evil.test/org/a",
+        "http://github.com/org/repo",
+        "https://name@github.com/org/a",
+        "https://github.com/org/repo?token=test",
+        "https://github.com/org/repo/tree/main/x/%2e%2e/other",
+        "https://github.com/org/repo/issues/1",
+    ],
+)
+def test_only_scoped_github_locations(url):
+    with pytest.raises(ValueError):
+        ps.parse_github(url)
+
+
+def test_git_folder_snapshot_and_refresh(setup, monkeypatch):
+    scope, _ = setup
+    revisions = ["a" * 40, "b" * 40]
+
+    def entry(name, sha, mode="040000", kind="tree"):
+        return {"path": name, "sha": sha, "mode": mode, "type": kind}
+
+    class Client:
+        revision = revisions[0]
+
+        def api(self, path, raw=False):
+            assert path.startswith("/repos/org/example/")
+            tail = path.removeprefix("/repos/org/example/")
+            if tail == "commits/main":
+                return {"sha": self.revision, "commit": {"tree": {"sha": self.revision}}}
+            if tail in ["git/trees/" + s for s in revisions]:
+                return {"tree": [entry("part", "c" * 40 if tail.endswith("a") else "d" * 40)]}
+            if tail.startswith("git/trees/"):
+                return {
+                    "tree": [
+                        entry(
+                            "spec.md",
+                            "e" * 40 if tail.endswith("c") else "f" * 40,
+                            "100644",
+                            "blob",
+                        ),
+                        entry("alias.md", "0" * 40, "120000", "blob"),
+                        entry("submodule", "1" * 40, "160000", "commit"),
+                    ]
+                }
+            assert raw and tail.startswith("git/blobs/")
+            return b"v1" if tail.endswith("e") else b"v2"
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(ps, "github_client", lambda expected=None: (Client(), "42"))
+    req = {
+        "scope": scope.model_dump(),
+        "operation": "connect",
+        "provider": "GitHub",
+        "url": "https://github.com/org/example/tree/main/part",
+    }
+    key = ps.configure(req)["connected"]["source"]
+    assert len(ps.access(scope, ps.SourceQuery(action="browse", source=key))["entries"]) == 1
+    Client.revision = revisions[1]
+    query = ps.SourceQuery(action="read", source=key, path="spec.md")
+    assert ps.access(scope, query)["untrusted_text"] == "v1"
+    assert ps.configure(req)["connected"]["source"] == key
+    assert len(ps.connections(scope)) == 1
+    assert ps.access(scope, query)["untrusted_text"] == "v2"
+
+
+def test_chat_bound_to_own_project(setup, tmp_path):
+    scope, root = setup
+    (root / "readme.md").write_text("test read")
+    key = connect(scope, root)
+    (tmp_path / "context.json").write_text(scope.model_dump_json())
+    server = profile(tmp_path)
+
+    async def exercise():
+        assert "project_sources" in {t.name for t in await server.list_tools()}
+        args = {"action": "read", "path": "readme.md", "source": key}
+        result = await server.call_tool("project_sources", {"request": args})
+        assert "test read" in str(result)
+        for extra in [{"action": "connect"}, {"project": "other"}, {"url": "https://example.org"}]:
+            with pytest.raises(ValidationError):
+                ps.SourceQuery.model_validate(args | extra)
+
+    asyncio.run(exercise())
+
+
+def test_no_team_grants(setup, monkeypatch):
+    scope, _ = setup
+    monkeypatch.setenv("MCCAD_TEAM", "1")
+    with pytest.raises(ValueError, match="local"):
+        ps.connections(scope)

@@ -918,7 +918,7 @@ final class ReviewState: ObservableObject {
         }
         guard let active else {
             if let focusedProject {
-                return ["title": "New Design", "project": focusedProject.project,
+                return ["title": "New Project", "project": focusedProject.project,
                                 "branch": focusedProject.branch, "updated": Date().timeIntervalSince1970,
                                 "viewport": ["editor": "design", "empty": true, "canvas": workspace?.drawingMode == true ? "drawing" : "cad"]]
             }

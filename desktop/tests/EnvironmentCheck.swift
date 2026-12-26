@@ -34,17 +34,32 @@ import SceneKit
             throw CocoaError(.fileReadUnknown)
         }
         host.cacheDisplay(in:host.bounds,to:bitmap)
-        let x:CGFloat = first ? 435 : 757
         func teal(_ x:CGFloat, _ y:CGFloat) -> Bool {
             let px = Int(x * CGFloat(bitmap.pixelsWide)/host.bounds.width)
             let py = Int(y * CGFloat(bitmap.pixelsHigh)/host.bounds.height)
             guard let color = bitmap.colorAt(x:px,y:py)?.usingColorSpace(.sRGB) else {return false}
             return color.greenComponent - color.redComponent > 0.2 && color.greenComponent > 0.7 && color.blueComponent > 0.6
         }
-        guard let row = stride(from:CGFloat(140),through:host.bounds.height-42,by:2).first(where:{ y in
-            [0,15,175,190].allSatisfy { dx in teal(x+CGFloat(dx),y) && teal(x+CGFloat(dx),y+14) }
-        }) else {throw CocoaError(.fileReadUnknown)}
-        try click(host,window:window,x:x,y:row+9)
+        // Find both buttons at their rendered positions. A different chat or
+        // sidebar width must not redirect these clicks into another pane.
+        for y in stride(from:CGFloat(100),through:host.bounds.height-42,by:4) {
+            var spans:[ClosedRange<CGFloat>] = []
+            var start:CGFloat?
+            for x in stride(from:host.bounds.width/3,through:host.bounds.width-1,by:4) {
+                if teal(x,y) && teal(x,y+14) {
+                    if start == nil { start=x }
+                } else if let left=start {
+                    if x-left >= 40 { spans.append(left...x) }
+                    start=nil
+                }
+            }
+            // Each control has a dark centered label and a solid margin at either side.
+            guard spans.count == 4, spans[1].upperBound-spans[0].lowerBound >= 150,
+                  spans[3].upperBound-spans[2].lowerBound >= 150 else {continue}
+            let i = first ? 0 : 2
+            return try click(host,window:window,x:(spans[i].lowerBound+spans[i+1].upperBound)/2,y:y+7)
+        }
+        throw ReviewError.invalid("Both comparison buttons must be visible in the Options canvas.")
     }
 
     static func click(_ host:NSView,window:NSWindow,x:CGFloat,y:CGFloat) throws {
@@ -174,7 +189,12 @@ import SceneKit
         mock.messages=[]
         let long=String(repeating:"工",count:220)
         let plan=GoalBrief(mission:long,objectives:Array(repeating:ProductGoal(outcome:long,test:long),count:10))
-        precondition(plan.valid && plan.chatRequest.utf8.count<=4000 && plan.chatRequest.contains(plan.mission))
+        precondition(plan.valid && mock.goalsForReview == nil)
+        mock.proposedGoals = plan
+        let proposed = try JSONDecoder().decode(CADChatHistory.self,from:JSONEncoder().encode(mock))
+        precondition(proposed.goalsForReview == plan && proposed.goalBrief == nil)
+        precondition(proposed.showsFirstMessage(WorkflowDocument()))
+        mock.proposedGoals = nil
         mock.project=key.project
         mock.title="Kitchen can opener"
         mock.operatingReview=report

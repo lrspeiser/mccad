@@ -48,7 +48,10 @@ def test_scoped_placement_chat(tmp_path, monkeypatch):
     path.mkdir(parents=True)
     board.save(path / "context.json", context.model_dump())
     args = cli_arguments(path, turn, None, tmp_path, placement=True)
-    assert 'mcp_servers.mccad.enabled_tools=["placement_inspect", "placement_wiring", "read_project_discussions", "write_project_chat", "simulator_catalog", "run_simulator"]' in args
+    assert (
+        'mcp_servers.mccad.enabled_tools=["placement_inspect", "placement_wiring", "read_project_discussions", "write_project_chat", "simulator_catalog", "run_simulator", "project_sources"]'
+        in args
+    )
 
     async def exercise():
         command = StdioServerParameters(
@@ -63,6 +66,7 @@ def test_scoped_placement_chat(tmp_path, monkeypatch):
                 "write_project_chat",
                 "simulator_catalog",
                 "run_simulator",
+                "project_sources",
                 "placement_inspect",
                 "placement_wiring",
             ]

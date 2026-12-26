@@ -23,12 +23,6 @@ struct GoalBrief: Codable, Equatable {
         ["mission":mission, "objectives":objectives.map { ["outcome":$0.outcome, "test":$0.test, "required":$0.required] as JSONObject }, "choice":choice]
     }
 
-    var chatRequest: String {
-        // The complete ranked plan is also sent as structured context.
-        let text=summary.utf8.count <= 3850 ? summary : mission
-        return text+"\n\nCompare design options against these goals."
-    }
-
     var summary: String {
         ([mission] + objectives.enumerated().map { i, row in
             "\(i+1). \(row.outcome)" + (row.required ? " (required)" : "") + (row.test.isEmpty ? "" : " · \(row.test)")
@@ -76,7 +70,7 @@ enum GoalTask: String {
 }
 
 enum GoalArea: String, Identifiable {
-    case goals = "Rank goals", inspection = "Flagged openings", pages = "Mark up a page", test = "Test setup", output = "Design handoff"
+    case goals = "Review goals", inspection = "Flagged openings", pages = "Mark up a page", test = "Test setup", output = "Design handoff"
     var id: String { rawValue }
     var icon: String {
         switch self {
@@ -114,11 +108,7 @@ struct ChatToolSheet: View {
         self.environment = environment
         self.current=current; self.chat=chat; self.workflow=workflow; self.provider=provider; self.model=model; self.visible=visible
         self.section=section;self.sketch=sketch;key=chat.history.key
-        var initial=chat.history.goalBrief ?? GoalBrief()
-        if chat.history.goalBrief == nil {
-            initial.mission=String((chat.draft.isEmpty ? workflow.document.notes : chat.draft).prefix(600))
-        }
-        _plan=State(initialValue:initial)
+        _plan=State(initialValue:chat.history.goalsForReview ?? GoalBrief())
         self.area=area
     }
     private var locked:Bool { chat.running || !chat.history.queue.isEmpty || workflow.busy || chat.history.key != key }
@@ -224,16 +214,18 @@ struct ChatToolSheet: View {
 
     private var priorities:some View {
         Group {
-            Text("What must this product accomplish?").font(.title3.bold())
-            TextField("Who uses it, under what conditions, and what should happen?",text:$plan.mission,axis:.vertical)
+            Text("Project goal").font(.headline)
+            TextField("Project goal",text:$plan.mission,axis:.vertical)
                 .lineLimit(2...4).textFieldStyle(.roundedBorder)
             if let proposed=chat.history.proposedGoals {
                 VStack(alignment:.leading,spacing:7) {
                     Label("Suggested priorities · review before saving",systemImage:"sparkles").font(.headline)
-                    Text(proposed.summary).font(.callout).textSelection(.enabled)
+                    if plan != proposed {
+                        Text(proposed.summary).font(.callout).textSelection(.enabled)
+                    }
                     HStack {
-                        Button("Use as draft"){ plan=proposed }
-                        Button("Dismiss suggestion"){chat.clearGoalProposal()}
+                        if plan != proposed { Button("Use as draft"){ plan=proposed } }
+                        Button("Dismiss suggestion"){chat.clearGoalProposal();dismiss()}
                     }
                 }.padding(12).frame(maxWidth:.infinity,alignment:.leading).background(Color.accentColor.opacity(0.08),in:RoundedRectangle(cornerRadius:10))
             }
@@ -259,7 +251,7 @@ struct ChatToolSheet: View {
                 Button("Add objective",systemImage:"plus"){plan.objectives.append(ProductGoal())}.disabled(plan.objectives.count>=10)
                 if chat.history.goalBrief != nil {
                     Button("Clear saved goals",role:.destructive) {
-                        if chat.saveGoals(nil){plan=GoalBrief()}
+                        if chat.saveGoals(nil){dismiss()}
                     }.disabled(locked)
                 }
             }

@@ -50,6 +50,7 @@ def guide(tmp_path, monkeypatch):
         "save_make_guide",
         "revision_read",
         "read_project_workflow",
+        "project_sources",
     }
     return target, ctx, path, invoke, data
 

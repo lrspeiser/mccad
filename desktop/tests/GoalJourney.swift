@@ -107,7 +107,7 @@ import WebKit
         width: size.width + 1440 - page.bounds.width, height: size.height + 822 - page.bounds.height
       ))
     try await Task.sleep(nanoseconds: 500_000_000)
-    print("New Design", page.bounds.size, "goal view")
+    print("New Project", page.bounds.size, "STEP inspection")
     do {
       let script = try String(contentsOfFile: CommandLine.arguments[4], encoding: .utf8)
       let value = try await page.callAsyncJavaScript(

@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 
 VOICE = [
-    "Start with what the product needs to do.",
+    "Check an existing axle housing for a leak path into the bore.",
     "Rank the tradeoffs. Here, keeping lubricant in the bore matters more than mounting depth.",
     "Select the original step file, with no reference model.",
     "Outpace detects two openings into the axle bore.",
@@ -164,7 +164,7 @@ def render(take, output):
             "-ar",
             48000,
             "-metadata",
-            "title=Outpace • Goal Based Design | Axle housing",
+            "title=Outpace • STEP inspection | Axle housing",
             "-movflags",
             "+faststart",
             output,

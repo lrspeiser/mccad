@@ -109,7 +109,7 @@ function checkLength(text, max, field) {
   if (Array.from(text).length > max)
     throw new Error(field + " can contain up to " + max + " characters. Shorten it to continue.");
 }
-function goals() {
+function inspectionSetup(expanded = $("criteria")?.open ?? false) {
   const rows = plan.objectives
     .map(
       (o, i) =>
@@ -153,9 +153,20 @@ function goals() {
     title(
       "STEP inspection",
       "Check for unintended openings",
-      "Choose a STEP solid and describe which features the repair must preserve.",
+      "Choose a single STEP solid. Outpace checks for holes that open into a larger bore and keeps your original file unchanged.",
     ) +
-      '<div class="split"><div class="panel pad"><div class="mission"><h3>Inspection goal</h3><textarea rows="2" id="mission" placeholder="Who will use it? Where, under what conditions and with what other objects?">' +
+      '<div class="split inspection"><div class="source panel pad">' +
+      asset() +
+      '<div class="row"><button id="choose">' +
+      esc(file || "Choose a STEP file…") +
+      '</button></div><div class="end"><button id="inspect" class="primary" ' +
+      (file ? "" : "disabled") +
+      '>Inspect STEP →</button></div></div>' +
+      '<div class="panel pad"><h2>What to check</h2><p class="inspection-summary">' +
+      esc(plan.mission) +
+      '</p><details id="criteria"' + (expanded ? " open" : "") + '>' +
+      '<summary id="customize">Customize inspection checks</summary>' +
+      '<div class="mission"><h3>Inspection goal</h3><textarea rows="2" id="mission" placeholder="Which features should the repair preserve?">' +
       esc(plan.mission) +
       '</textarea></div><div class="row priority"><h3>Ranked objectives</h3><span class="grow"></span><button id="add" class="quiet" ' +
       (plan.objectives.length >= 10 ? "disabled" : "") +
@@ -163,16 +174,12 @@ function goals() {
       rows +
       '<div class="row priority"><button id="attach" class="quiet">＋ Add project reference</button><span class="sub" id="references">' +
       esc(references.join(" · ") || "Optional · manual, sketch or photo") +
-      '</span></div><div class="end"><span class="sub">These priorities apply only to this inspection.</span></div></div>' +
-      '<div class="source panel pad">' +
-      asset() +
-      '<h2>Check an existing design</h2><p>Inspect a single STEP solid for openings into a larger bore. Compare changes before choosing a design.</p><div class="row"><button id="choose">' +
-      esc(file || "Choose a STEP file…") +
-      '</button></div><div class="grow"></div><div class="end"><button id="inspect" class="primary" ' +
-      (file ? "" : "disabled") +
-      '>Inspect STEP →</button></div><p class="sub" style="margin:10px 0 0">Local geometry check   ·   Source preserved</p></div></div>',
+      '</span></div><p class="sub">Changing these checks leaves your project goals unchanged.</p></details></div></div>',
   );
-  $("mission").oninput = (e) => (plan.mission = e.target.value);
+  $("mission").oninput = (e) => {
+    plan.mission = e.target.value;
+    document.querySelector(".inspection-summary").textContent = plan.mission;
+  };
   plan.objectives.forEach((o, i) => {
     $("goal" + i).oninput = (e) => (o.outcome = e.target.value);
     $("test" + i).oninput = (e) => (o.test = e.target.value);
@@ -180,16 +187,16 @@ function goals() {
     for (const delta of [-1, 1])
       bind((delta < 0 ? "up" : "down") + i, () => {
         plan.objectives.splice(i + delta, 0, ...plan.objectives.splice(i, 1));
-        goals();
+        inspectionSetup();
       });
     bind("remove" + i, () => {
       plan.objectives.splice(i, 1);
-      goals();
+      inspectionSetup();
     });
   });
   bind("add", () => {
     plan.objectives.push({ outcome: "", test: "", required: false });
-    goals();
+    inspectionSetup();
     $("goal" + (plan.objectives.length - 1)).focus();
   });
   bind("choose", async () => {
@@ -197,7 +204,7 @@ function goals() {
       const v = await call("choose");
       if (v.file) {
         file = v.file;
-        goals();
+        inspectionSetup();
       }
     } catch (e) {
       fail(e);
@@ -213,7 +220,7 @@ function goals() {
     });
     const g = { ...plan, objectives: plan.objectives.filter((o) => o.outcome.trim()) };
     if (!g.mission.trim() || !g.objectives.length)
-      throw new Error("Add a product goal and at least one objective.");
+      throw new Error("Enter the inspection goal and at least one check.");
     return g;
   };
   bind("attach", () => action("Adding reference", async () => {
@@ -225,7 +232,13 @@ function goals() {
   }));
   bind("inspect", () =>
     action("Measuring round holes and checking centerline sections", async () => {
-      const g = prepare();
+      let g;
+      try {
+        g = prepare();
+      } catch (error) {
+        $("criteria").open = true;
+        throw error;
+      }
       s = await call("review_step", { goals: g });
       picture = s.image;
       plan = g;
@@ -406,7 +419,7 @@ function review() {
       "STEP review   /   " + s.file,
       n ? n + " opening" + (n === 1 ? "" : "s") + " into a larger bore" : "Section review",
       n ? "The highlighted paths may be intentional. Check them against your top priority." : s.scope,
-      '<button id="change">Edit goals</button>',
+      '<button id="change">Edit inspection checks</button>',
     ) +
       '<div class="split review"><div class="stack panel">' +
       part(true) +
@@ -452,7 +465,7 @@ function review() {
       "The " + lengthNumber(1) + lengthSuffix + " starting wall is a review setting. Verify the intended function and remaining thread depth.</p>",
   );
   paint("cut", false);
-  bind("change", goals);
+  bind("change", () => inspectionSetup(true));
   document.querySelectorAll("[data-hole]").forEach(
     (e) =>
       (e.onclick = () => {
@@ -752,7 +765,7 @@ call("initial")
     const { references: files, ...saved } = init;
     references = files || [];
     if (saved.mission) plan = saved;
-    goals();
+    inspectionSetup();
     document.body.dataset.ready = "yes";
   })
   .catch(fail);

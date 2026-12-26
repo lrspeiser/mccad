@@ -10,11 +10,13 @@ import SwiftUI
 
 @MainActor final class DesktopLaunch: ObservableObject {
     @Published var session: DesignSession? = ChatDestination.returning ? DesignSession() : nil
+    @Published var offerSources = false
     var pendingFile: URL?
 
     func start() {
         let next = DesignSession()
         next.workspace.startupFile = pendingFile
+        offerSources = pendingFile == nil
         pendingFile = nil
         session = next
     }
@@ -34,7 +36,15 @@ struct DesktopApp: App {
                     .disabled(!updates.canCheck)
             }
         }
-        Settings { UpdateSettings(updates: updates) }
+        Settings {
+            TabView {
+                UpdateSettings(updates:updates).tabItem { Label("General",systemImage:"gearshape") }
+                if let current = launch.session {
+                    ConnectionSettings(chat:current.chat)
+                        .tabItem { Label("Connections",systemImage:"link") }
+                }
+            }.preferredColorScheme(.dark)
+        }
         #else
         designWindow
         #endif
@@ -45,6 +55,9 @@ struct DesktopApp: App {
             Group {
                 if let current = launch.session {
                     ReviewWindow(chat:current.chat,workspace:current.workspace)
+                        .sheet(isPresented:$launch.offerSources) {
+                            ConnectionSettings(chat:current.chat,close:{launch.offerSources=false},setup:true)
+                        }
                 } else {
                     FirstRunScreen(connected:{ _ in launch.start() })
                         .frame(minWidth: 860,minHeight: 690)

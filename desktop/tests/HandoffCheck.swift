@@ -7,6 +7,13 @@ import Foundation
         precondition(ChatHandoff.webHosts("Design it with https://example.org/part?size=6 and https://github.com/acme/arm/tree/main/guide.") == ["example.org","github.com"])
         precondition(ChatHandoff.webHosts("Send a note to person@example.com or open file:///tmp/drawing.step").isEmpty)
         precondition(ChatHandoff.webHosts("Make it 2.5 mm longer.").isEmpty)
+        let folder = "https://github.com/acme/arm/tree/main/tools"
+        precondition(ProjectConnections.githubLink("Check " + folder + " please") == folder)
+        precondition(ProjectConnections.githubLink(folder + "?secret=private").isEmpty)
+        precondition(ProjectConnections.githubLink("https://github.com.example.org/arm/repo").isEmpty)
+        precondition(ProjectConnections.githubLink(folder+" and "+folder+"/v2").isEmpty)
+        precondition(ProjectConnections.folderType("Check https://drive.google.com/drive/folders/demo") == "Google Drive")
+        precondition(ProjectConnections.folderType("Check https://cad.onshape.com/documents/demo") == "CAD exports")
         let chat = CADChatState()
         let input = String(repeating:"test é 👀\n",count:640)
         precondition(input.utf8.count > 4_000 && input.utf8.count < ChatComposer.maxBytes)

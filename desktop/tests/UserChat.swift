@@ -338,10 +338,10 @@ import CryptoKit
                     result["rejected"]="Busy or draft present"
                 } else {
                     let before=chat.history.key
-                    // Same command path as File > New Design.
+                    // Same command path as File > New Project.
                     workspace.newFile += 1
                     try await Task.sleep(nanoseconds:700_000_000)
-                    if before == chat.history.key {result["rejected"]="New Design did not open"}
+                    if before == chat.history.key {result["rejected"]="New Project did not open"}
                 }
             }
             if let text = input["sketch_note"] as? String {

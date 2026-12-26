@@ -71,7 +71,7 @@ async def user_point(x: float, y: float) -> dict:
 
 @server.tool()
 async def user_new_design() -> dict:
-    """Choose File > New Design in the isolated native app."""
+    """Choose File > New Project in the isolated native app."""
     return await packet(new_design=True)
 
 

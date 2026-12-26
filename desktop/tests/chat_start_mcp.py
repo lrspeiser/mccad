@@ -50,7 +50,7 @@ async def run(args):
             before["project"] != new["project"] and new["mode"] == "agent" and not new["messages"]
         )
         opening = await call("user_view", capture="opening")
-        print("New Design", opening, flush=True)
+        print("New Project", opening, flush=True)
         assert opening.get("composerWidth", 0) > 400 and opening["composerFocused"]
         key = {"project": new["project"], "branch": "main"}
         await call("user_type", text=args.text)

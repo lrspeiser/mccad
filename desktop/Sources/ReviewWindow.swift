@@ -230,6 +230,7 @@ struct ReviewWindow: View {
         nonmutating set { workspace.fileTrash = newValue }
     }
     @State private var connection = false
+    @State private var projectSources = false
     @StateObject private var workflow = WorkflowState()
     private var workflowTab: WorkflowTab { workspace.panel?.workflow ?? .brief }
     private var panels: [WorkspacePanel] {
@@ -636,6 +637,9 @@ struct ReviewWindow: View {
         }
         .sheet(isPresented: $workspace.showLibraries) { LibraryManager() }
         .sheet(item: $workspace.removal) { EmptyTrashConfirmation(removal: $0) }
+        .sheet(isPresented: $projectSources) {
+            ConnectionSettings(chat:chat,close:{projectSources=false})
+        }
         .sheet(isPresented: $connection) {
             FirstRunScreen(connected:{ client in
                 sketchProvider = CADChatProvider(rawValue:client.rawValue) ?? .codex
@@ -1596,6 +1600,8 @@ struct ReviewWindow: View {
         Button("Start Fresh…") { requestFiles("start_fresh") }
             .disabled(!libraryReady || fileSnapshot.files.isEmpty).accessibilityIdentifier("start-fresh")
         Divider()
+        Button("Connections…", systemImage:"folder.badge.plus") { projectSources = true }
+            .disabled(chat.noSelection || !chatWorkspace)
         Button("Connect agent…", systemImage: "link") { connection = true }
         Menu("Workspace settings") {
             Button("Open from path…") { pathEdit = .open }.disabled(state.operation != nil)
@@ -1819,8 +1825,14 @@ struct ReviewWindow: View {
                     .disabled(!canGenerate || !chat.draft.isEmpty)
             }
             if !reviewingHistory {
-                if topic == .environment || (topic == .design && chat.history.proposedGoals != nil) {
-                    Button(chat.history.proposedGoals == nil ? "Rank goals" : "Review goals",systemImage:"target") { topicTool = .goals }
+                if topic == .environment || topic == .design {
+                    if chat.history.goalsForReview != nil {
+                        toolButton(.goals)
+                    } else if topic == .environment && !chat.history.intakeGoal(workflow.document).isEmpty {
+                        Button("Suggest goals in chat",systemImage:"target") {
+                            generate(.plan,"Suggest ranked goals from our discussion and references. Label assumptions and explain the most important tradeoff.")
+                        }.disabled(!canGenerate || !chat.draft.isEmpty)
+                    }
                 }
                 if topic == .design && !chatStart { toolButton(.pages) }
                 if topic == .simulate || topic == .checks { toolButton(.test) }

@@ -51,6 +51,7 @@ CONTEXT = frozenset(
         "revision_read",
         "manufacturing_parts",
         "read_project_discussions",
+        "project_sources",
         "simulator_catalog",
         "search_project_pdf",
         "read_make_parts",

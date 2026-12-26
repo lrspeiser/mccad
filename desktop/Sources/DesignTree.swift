@@ -34,37 +34,6 @@ struct DesignLink: Codable, Equatable {
     var parent: CADProjectKey { CADProjectKey(project:project,branch:branch) }
 }
 
-struct DesignTreeRow: Identifiable {
-    let project: CADChatProject
-    let depth: Int
-    var id: CADProjectKey { project.id }
-
-    static func family(_ projects:[CADChatProject], current:CADProjectKey) -> [Self] {
-        let index = Dictionary(projects.map { ($0.id,$0) },uniquingKeysWith:{ a,_ in a })
-        guard var root = index[current] else { return [] }
-        var seen = Set<CADProjectKey>()
-        while let key = root.link?.parent, let parent = index[key], seen.insert(key).inserted {
-            root = parent
-        }
-        let children = Dictionary(grouping:projects,by:{ $0.link?.parent })
-        var stack = [Self(project:root,depth:0)]
-        var rows:[Self] = []
-        seen.removeAll()
-        while let row = stack.popLast() {
-            guard seen.insert(row.id).inserted else { continue }
-            rows.append(row)
-            let ordered = (children[row.id] ?? []).sorted {
-                let left = $0.link?.kind == .final, right = $1.link?.kind == .final
-                if left != right { return !left }
-                if $0.title == $1.title { return $0.id.project < $1.id.project }
-                return $0.title.localizedStandardCompare($1.title) == .orderedAscending
-            }
-            stack.append(contentsOf:ordered.reversed().map { Self(project:$0,depth:row.depth+1) })
-        }
-        return rows
-    }
-}
-
 struct DesignSeed: Decodable {
     let project: String
     let turn: String

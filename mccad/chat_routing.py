@@ -62,7 +62,7 @@ TOOL_GROUPS = {
         assembly_edit cad_import change_preview clarify_design design_schema drawing_preview
         feature_plan geometry_measure geometry_query image_to_cad image_trace iteration_preview
         job_cancel job_events job_retry job_status placement_inspect plate_preview
-        write_project_chat read_project_discussions simulator_catalog
+        write_project_chat read_project_discussions simulator_catalog project_sources
         post_design_update profile_compose project_configure remove_project_reference
         resolve_design_question robot_hybrid_preview share_design_finding show_interactive_view sketch_preview
         sketch_solve study_materialize suggest_subsystems swerve_draft

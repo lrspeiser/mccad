@@ -153,7 +153,15 @@ def preflight(archive, tmp):
     )
     run("xcrun", "stapler", "validate", app)
     run("spctl", "--assess", "--type", "execute", app)
-    for file in git("ls-files", "mccad/*.py").splitlines():
+    for file in git(
+        "ls-files",
+        "mccad/*.py",
+        "grotto_sdk/*.py",
+        "contracts/*",
+        "mccad/studio/*.html",
+        "mccad/studio/*.js",
+        "mccad/studio/*.css",
+    ).splitlines():
         require(
             (app / "Contents/Resources/Engine" / file).read_bytes() == (ROOT / file).read_bytes(),
             f"Engine source mismatch in {file}",
@@ -381,6 +389,8 @@ def publish(args, tmp):
         "desktop/Sources",
         "desktop/Resources",
         "mccad",
+        "contracts",
+        "grotto_sdk",
         "crates",
         "Cargo.lock",
         "uv.lock",

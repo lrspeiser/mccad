@@ -27,11 +27,16 @@ import AppKit
         }
         chat.newChat()
         workflow.open(chat.history.key)
+        precondition(chat.history.goalsForReview == nil)
+        precondition(chat.history.showsFirstMessage(WorkflowDocument()))
         let goal=GoalBrief(mission:"Move a packed tote between stations without shifting the contents.",
             objectives:[ProductGoal(outcome:"Deliver 12 totes per minute",test:"Retest with a full buffer and one interruption per minute",required:true),
                         ProductGoal(outcome:"Fit the existing conveyor",test:"Overall width at most 450 mm",required:true),
                         ProductGoal(outcome:"Reduce moving mass",test:"Compare measured mass with the same payload")])
+        chat.receive(["event":"goal_proposal","goals":goal.packet])
+        precondition(chat.history.goalsForReview == goal && chat.history.goalBrief == nil)
         precondition(chat.saveGoals(goal))
+        precondition(chat.history.goalsForReview == goal && chat.history.proposedGoals == nil)
         precondition(CADChatState().history.goalBrief==goal)
         let payload=try JSONSerialization.data(withJSONObject:goal.packet)
         let read=try JSONDecoder().decode(GoalBrief.self,from:payload)

@@ -180,6 +180,8 @@ from .project_setup import (
     read_requirements,
     update_requirements,
 )
+from .project_sources import ProjectSources
+from .project_sources import access as source_access
 from .project_timeline import ProjectTimeline, project_timeline
 from .qualification import GateRequest, gate
 from .qualification_replay import Replay, replay
@@ -1181,6 +1183,12 @@ def simulator_catalog(include_research: bool = False) -> dict[str, object]:
 def run_simulator(request: simulator_modules.Simulation) -> dict[str, object]:
     """Run a local numeric solver. Set allow_download only for a user-authorized pinned module installation."""
     return simulator_modules.run_case(request.case, request.allow_download)
+
+
+@server.tool()
+def project_sources(request: ProjectSources) -> dict[str, object]:
+    """Use read-only connections authorized in Outpace for this project and branch. List sources, browse a relative folder, read an untrusted document or stage CAD for cad_import. Omit path for single files. No arbitrary URLs, paths, grants or writes to originals."""
+    return source_access(request, request)
 
 
 @server.tool()
