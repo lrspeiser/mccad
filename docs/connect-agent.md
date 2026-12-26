@@ -49,18 +49,27 @@ All three support chat and markup inside Outpace, project history, interactive i
 
 With Claude and Gemini, new messages wait for the current task. For live steering, Luna quick answers, parallel design, or opt-in Codex memories and connections, use **Chat settings → Connect or change account…** and choose **ChatGPT**. Enable the controls you want under Agent. Changing providers shares the relevant project context with your next provider. Private provider conversations stay separate.
 
-## Hand off a task that needs a private page
+## Hand off a task to Codex or Claude Code
 
-A private GitHub link in a design request does not grant access. Use a visible Codex or Claude Code session on the same Mac when you need to sign in, choose a repository, or approve browser access yourself. The external session needs its own permission to use that page. It also needs an [Outpace MCP connection](#continue-in-your-other-app).
+Starting with Mac build **0.19.99 (120)**, choose **+ → Hand off to Codex or Claude…** in the project chat. The action also appears when you type a GitHub URL. Select a client, review the task, then click **Start Codex** or **Start Claude Code**. Outpace opens a separate session using the selected client on this Mac and passes the request through a temporary MCP connection. No clipboard, manual MCP registration or permanent change to your chosen model is needed for this flow. Sign in to the selected client first. Account limits apply.
 
-1. In the project chat choose **+ → Hand off to Codex or Claude…**. You can start with a draft. For a GitHub URL, the same action appears by the message box.
-2. Review the project, branch and chat name. Select the client and give it one job. For example, “Look up the hole spacing in our private bracket drawing. Send the spacing, units and drawing revision back to Outpace.”
-3. Choose **Copy & open**. Paste and send in a connected session in the other app. The clipboard contains routing instructions, including a task ID. Keep them private. The client reads the task with `project_handoff`. If the client cannot find the tool, check the Mac app version, reconnect MCP and start a new external chat.
-4. Approve only the access needed in that session. If it cannot read the page, ask it to report the blocker. You can keep working in Outpace. The client uses the same tool to return one short result to the original thread. Look for the client name above the answer.
+### Check a GitHub repository
 
-Only the task is returned by the handoff read. The external client may have access to other tools, including project history. Review the client's permissions. Replies become project content and may be included in future model context. Do not include authentication codes, private sign-in links, credentials or raw private pages. The handoff does not copy browser cookies or synchronize private conversations.
+Paste one HTTPS repository link into the task and ask “Which branch is current, what’s the latest commit and what kinds of files are in this repo?” Check the owner and name beside **Share repository summary**, then turn it on for this task.
 
-One handoff can be open per project branch. **Copy & reopen** uses the same ID. A request expires after 24 hours. **Cancel handoff** closes the request in Outpace. Stop any work already running in the other app there. The handoff requires a build containing `project_handoff`. On 0.19.98 use **Chat settings → Copy project for another chat** for a native design and add the task when you paste.
+Outpace uses Git on this Mac to read the default branch, latest commit and file counts by extension. Git must already have access. A browser login alone may not be enough. The summary excludes filenames and file contents. A link to a subfolder or file still requests a summary of the whole default branch. Leave the switch off to withhold this access. Never paste a token or a private sign-in link.
+
+### Work with a signed-in website or a specific file
+
+Select **Open an interactive session in Terminal** before starting. This opens the selected client’s interactive command line with the handoff instructions ready. Use that window for any permission prompts, browser sign-in or additional instructions. The client needs a suitable browser or GitHub connection to use those resources. This mode has the client’s normal tools and permissions, which may reach more than the repository summary. Outpace does not transfer browser cookies.
+
+### Get the answer back
+
+Watch the status above the message box. You can change projects while the client works. The client reads one pending task through `project_handoff` and calls the same tool with a short reply or blocker. A successful reply goes to the originating project, branch and chat. The answer becomes project content and may be shared as future model context. Unrelated conversations stay in the client.
+
+Each branch has one pending handoff at a time. Requests expire after 24 hours. **Restart session** retries an unfinished task and can consume additional usage. **Cancel handoff** revokes the task and stops an in-app session. Stop any separately opened interactive session in its own window. If a client is missing, open **Account settings…** to set it up.
+
+On 0.19.98, use **Chat settings → Copy project for another chat** for native designs and add the task when you paste it into a [connected client](#continue-in-your-other-app).
 
 ### Long messages
 

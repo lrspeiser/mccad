@@ -37,7 +37,7 @@ struct CADChatPane: View {
     var planSubsystem: ((String) throws -> Void)? = nil
     @State private var settings = false
     @State private var sharingTask: ChatHandoffDraft?
-    @State private var launchNotice: String?
+    @ObservedObject private var runner = HandoffRunner.shared
     private var pendingTask: ChatHandoff? {
         guard let handoff = chat.history.handoff,
               !activity.contains(where: { $0.id == handoff.resultID }) else { return nil }
@@ -45,27 +45,29 @@ struct CADChatPane: View {
     }
     private func offerHandoff(_ item: ChatHandoff) {
         sharingTask = nil
-        launchNotice = nil
-        item.launch(chat.history.key) { message in
-            if chat.history.handoff?.id == item.id { launchNotice = message }
-        }
+        runner.launch(item,chat.history.key)
     }
     @ViewBuilder private var handoffControls: some View {
         if let item = pendingTask {
             VStack(alignment:.leading,spacing:4) {
-                Text(item.expired ? "Handoff expired" : "Waiting for " + item.client + " · " + chat.history.titleForChat(item.topic)).bold()
+                HStack {
+                    if runner.running(item.id) { ProgressView().controlSize(.small) }
+                    Text(item.expired ? "Handoff expired" : item.client + " · " + chat.history.titleForChat(item.topic)).bold()
+                }
                 Text(item.task).lineLimit(2).textSelection(.enabled)
                 if !item.expired {
-                    Text(launchNotice ?? "Paste and send in the connected chat. If project_handoff is missing, connect MCP and start a new session.")
+                    Text(runner.status[item.id] ?? "No answer yet. Check the session before restarting.")
                         .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                 }
                 HStack {
-                    if !item.expired {
-                        Button("Copy & reopen") { offerHandoff(item) }
-                        Button("Connect MCP…") { switchClient?() }.disabled(chat.running)
+                    if !item.expired && !runner.running(item.id) {
+                        Button("Restart session") { offerHandoff(item) }
+                        Button("Account settings…") { switchClient?() }.disabled(chat.running)
                     }
                     Button(item.expired ? "Dismiss" : "Cancel handoff") {
-                        _ = chat.setHandoff(nil,for:chat.history.key,topic:chat.topic)
+                        if chat.setHandoff(nil,for:chat.history.key,topic:chat.topic) {
+                            runner.stop(item.id)
+                        }
                     }.disabled(chat.running).help("Stops new requests for this task. Work already started in another app must be stopped there.")
                 }.controlSize(.small)
             }.font(.caption).padding(8).background(OutpacePalette.teal.opacity(0.10),in:RoundedRectangle(cornerRadius:8))

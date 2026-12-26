@@ -108,6 +108,9 @@ struct WorkspaceCommands: Commands {
         case "--provider-setup":
             guard command.count == 3 else { fail("Choose a setup step and a provider.") }
             runPython(["-m", "mccad.provider_setup"] + command.dropFirst())
+        case "--handoff-session":
+            guard command.count == 5 else { fail("Missing handoff details.") }
+            runPython(["-m", "mccad.handoff_session"] + command.dropFirst())
         case "--mcp":
             runPython(["-m", "mccad.mcp"])
         case "--api":

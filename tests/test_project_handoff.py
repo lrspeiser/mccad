@@ -93,3 +93,84 @@ def test_step_project_handoff(task, tmp_path):
     )
     with pytest.raises(ValueError, match="Trash"):
         project_handoff(handoff.model_copy(update={"reply": "Result"}))
+
+
+def test_unapproved_repository_is_not_available(task):
+    import asyncio
+
+    from mccad.handoff_session import tools_for
+
+    _, request = task
+    allowed = asyncio.run(tools_for(request).list_tools())
+    assert [tool.name for tool in allowed] == ["project_handoff"]
+    assert set(allowed[0].inputSchema["properties"]) == {"reply"}
+
+
+def test_inventory_bound_to_exact_grant_and_revoked_on_post(task, monkeypatch):
+    import asyncio
+
+    from mccad import handoff_session
+
+    f, request = task
+    data = json.loads(f.read_text())
+    data["handoff"]["repository"] = "example/fixture"
+    f.write_text(json.dumps(data))
+    called = []
+
+    def summary(name):
+        called.append(name)
+        return {"tracked_files": 11}
+
+    monkeypatch.setattr(handoff_session, "inventory", summary)
+    server = handoff_session.tools_for(request)
+
+    async def run():
+        tools = {tool.name: tool for tool in await server.list_tools()}
+        assert set(tools) == {"project_handoff", "github_inventory"}
+        assert not tools["github_inventory"].inputSchema["properties"]
+        result = await server.call_tool("github_inventory", {})
+        assert "11" in str(result)
+        await server.call_tool("project_handoff", {"reply": "The repository contains 11 files."})
+        from mcp.server.fastmcp.exceptions import ToolError
+
+        with pytest.raises(ToolError, match="closed"):
+            await server.call_tool("github_inventory", {})
+
+    asyncio.run(run())
+    assert called == ["example/fixture"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "other.invalid/owner/repo",
+        "example/..",
+        "../repo",
+        "org/repo?url=",
+        "x/y@foo",
+        "org/repo\n",
+        "https://github.com/a/b",
+    ],
+)
+def test_git_scope_rejects_untrusted_urls(name):
+    from mccad.handoff_session import inventory
+
+    with pytest.raises(ValueError):
+        inventory(name)
+
+
+@pytest.mark.parametrize("provider", ["Codex", "Claude Code"])
+def test_handoff_launch_contains_no_task_text(task, monkeypatch, provider):
+    from mccad import client_chat, codex_chat
+    from mccad.handoff_session import connection, interactive_args
+
+    _, request = task
+    monkeypatch.setattr(client_chat, "locate", lambda name: name)
+    monkeypatch.setattr(codex_chat, "codex_binary", lambda: "codex")
+    monkeypatch.setenv("MCCAD_EXECUTABLE", "/Applications/Outpace.app/Contents/MacOS/McCAD")
+    config = connection(request)
+    args = interactive_args(provider, config)
+    assert args[-2] == "--" and "project_handoff" in args[-1]
+    assert request.id in str(args) and "Check the hinge" not in str(args)
+    assert "private draft" not in str(args)
+    assert not any("dangerously" in arg for arg in args)
