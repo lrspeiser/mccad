@@ -64,7 +64,7 @@ def board_text(r):
 def write_electronics(root: Path, part):
     r = DIVIDERS[part.divider]
     (root / "divider.kicad_pcb").write_text(board_text(r))
-    lines = ["McCAD nominal receiver test", f"Vsrc vin 0 {VIN}"]
+    lines = ["Outpace nominal receiver test", f"Vsrc vin 0 {VIN}"]
     lines.extend(f"{ref} {a} {b} {r}" for ref, _, a, b in RESISTORS)
     lines.extend(
         [

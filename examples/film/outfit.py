@@ -133,7 +133,7 @@ def encode(src, dest, out):
             "01    /    FRAME",
             "A square start",
             ["27 × 27 in frame", "Two drilling directions", "3.175 mm tube walls"],
-            "The four rails come from McCAD’s cut list. The new side holes take the bumpers.",
+            "The four rails come from Outpace’s cut list. The new side holes take the bumpers.",
         ),
         (
             5,
@@ -147,7 +147,7 @@ def encode(src, dest, out):
             "03    /    SUPPLIER CAD",
             "WCP Swerve X2",
             ["4 tube-mount modules", "90 bodies per module", "2 Kraken X60s per wheel"],
-            "The module surfaces come from WCP’s STEP. McCAD places each module on its steering axis.",
+            "The module surfaces come from WCP’s STEP. Outpace places each module on its steering axis.",
         ),
         (
             12.4,
@@ -189,7 +189,7 @@ def encode(src, dest, out):
                 f"{gap:.1f} mm clear",
                 "Zero strap intersections",
             ],
-            "McCAD intersects the corrected solids again and measures the nearest gap.",
+            "Outpace intersects the corrected solids again and measures the nearest gap.",
         ),
         (
             21.35,

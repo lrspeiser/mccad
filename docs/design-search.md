@@ -1,6 +1,6 @@
 # Design search with exact CAD finalists
 
-McCAD can rank hundreds of variations of a mechanical brief, build and check the strongest candidates in parallel, and expose the geometry and measurements for review. The [0.19.15 study guide](agent-studies.md) covers user-defined native grids and the expanded search budget. Built-in engineering generators, including supports, equipment plates, enclosures, risers and drive assemblies, each define a parameter domain and exact checks.
+Outpace can rank hundreds of variations of a mechanical brief, build and check the strongest candidates in parallel, and expose the geometry and measurements for review. The [0.19.15 study guide](agent-studies.md) covers user-defined native grids and the expanded search budget. Built-in engineering generators, including supports, equipment plates, enclosures, risers and drive assemblies, each define a parameter domain and exact checks.
 
 [Watch the 27-second assembly review](../examples/milestones/35-design-search.mp4) · [Download verified STEP and evidence](../examples/support-design-search.zip)
 
@@ -8,7 +8,7 @@ The [Metal and architecture comparison](#cpu-and-metal-comparison) screens 10,94
 
 ## Start a study
 
-Send `study_define` a project, branch, expected base revision, engineering brief and budgets. Set `base` to the head revision when working on an existing branch. The study screens with the generator’s objective set. Optional ordered `objectives` choose the ranking fields and the dimensions for Pareto comparison. McCAD minimizes them in the supplied order when it ranks candidates. Feasibility remains governed by the brief's hard limits.
+Send `study_define` a project, branch, expected base revision, engineering brief and budgets. Set `base` to the head revision when working on an existing branch. The study screens with the generator’s objective set. Optional ordered `objectives` choose the ranking fields and the dimensions for Pareto comparison. Outpace minimizes them in the supplied order when it ranks candidates. Feasibility remains governed by the brief's hard limits.
 
 ```json
 {

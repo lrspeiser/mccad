@@ -1,8 +1,10 @@
-# McCAD for Mac 0.19.0 pilot
+# Outpace for Mac · archived 0.19.0 pilot
 
-[Download McCAD.zip](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.0/McCAD.zip) · [Checksum and release notes](https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.0) · [Watch the packaged CAD replay](../examples/milestones/52-mac-release.mp4)
+This pilot predates the Outpace rename. For the current version, [download Outpace](https://outpace.is/). The archived commands below use the original filenames.
 
-Expand the ZIP and move McCAD into Applications. Open a `.mccad` archive from Finder, or use **Open CAD** in McCAD to bring in a project or STEP. The Mac app bundles the viewer, CAD compiler, geometry and solver runtime, and a local MCP server. Copy the configuration in the viewer's connection panel to add the bundled MCP server to an external agent. A private HTTPS workspace remains available for teams that want a shared server. [Mac workflow](mac-app.md) · [Private team setup](team-review.md)
+[Archived pilot download](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.0/McCAD.zip) · [Checksum and release notes](https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.0) · [Watch the packaged CAD replay](../examples/milestones/52-mac-release.mp4)
+
+Expand the ZIP and move the app into Applications. Open a `.mccad` archive from Finder, or use **Open CAD** in the app to bring in a project or STEP. The Mac app bundles the viewer, CAD compiler, geometry and solver runtime, and a local MCP server. Copy the configuration in the viewer's connection panel to add the bundled MCP server to an external agent. A private HTTPS workspace remains available for teams that want a shared server. [Mac workflow](mac-app.md) · [Private team setup](team-review.md)
 
 ## What was exercised
 

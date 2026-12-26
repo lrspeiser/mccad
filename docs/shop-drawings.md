@@ -7,7 +7,7 @@ Generate a vector PDF of the assembly and selected parts from one accepted nativ
 | Measure the model, check declared spans and resolve sheets | `drawing_plan` | `POST /v2/drawings/plan` |
 | Generate the drawing bundle and sign its artifact manifest | `drawing_generate` | `POST /v2/drawings/generate` |
 
-The example fixture starts with two 10 mm blanks. The drawing case flags a 12 mm requirement. McCAD rebuilds the native plates to the required thickness, drills and finishes the counterbored parts, and reruns the drawing check on the accepted revision. To reproduce it from a checkout, build the Rust compiler and run `python -m examples.shop_drawing /tmp/mccad-shop-drawing-example`.
+The example fixture starts with two 10 mm blanks. The drawing case flags a 12 mm requirement. Outpace rebuilds the native plates to the required thickness, drills and finishes the counterbored parts, and reruns the drawing check on the accepted revision. To reproduce it from a checkout, build the Rust compiler and run `python -m examples.shop_drawing /tmp/mccad-shop-drawing-example`.
 
 ## Select the sheets
 

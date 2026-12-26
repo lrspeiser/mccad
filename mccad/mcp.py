@@ -453,7 +453,7 @@ def cad_heal(request: HealCAD) -> dict[str, object]:
 
 @server.tool()
 def cad_validate_exchange(request: ValidateExchange) -> dict[str, object]:
-    """Reopen a signed McCAD assembly STEP in a fresh worker. Check digest, named hierarchy, exact placement, validity and shape measurements."""
+    """Reopen a signed Outpace assembly STEP in a fresh worker. Check digest, named hierarchy, exact placement, validity and shape measurements."""
     return validate_exchange(request)
 
 

@@ -8,7 +8,7 @@ The videos render exported STEP geometry and calculated results. The deck insert
 
 ## Extend this to products and imported robots
 
-The [0.19.16 development preview](reefscape.md) adds a third aligned right reference to paired reconstruction and proposal checks. In Brief select **Three views**. The right view has the front edge on its left. McCAD takes depth from the plan, projects the rebuilt STEP into all three views and blocks a mismatched outline, hole or dimension. Run `python -m examples.three_views out/three` to replay a two-view rejection and three-view correction from PNG attachments.
+The [0.19.16 development preview](reefscape.md) adds a third aligned right reference to paired reconstruction and proposal checks. In Brief select **Three views**. The right view has the front edge on its left. Outpace takes depth from the plan, projects the rebuilt STEP into all three views and blocks a mismatched outline, hole or dimension. Run `python -m examples.three_views out/three` to replay a two-view rejection and three-view correction from PNG attachments.
 
 [Open the bracket and base projects, drawings and before-and-after checks](../examples/three-views.zip). In this regression, adding the side view raised the side projection overlap from 82.4% to 98.5%. A separate two-part build matched 98.0% of its combined front projection. Both examples use rasterized drawings. A camera photo with perspective distortion can be less accurate. Run `python -m examples.component_views out/components` to reproduce the assembly on a fresh workspace.
 
@@ -22,13 +22,13 @@ To assemble two to eight photographed components over MCP or HTTP, use `mode="as
 4. Choose **Preview CAD**. In **Checks**, inspect the model and overlay. Green marks agreement, orange marks missing material and blue marks excess material. The comparison uses the reopened STEP. If the outline or dimensions are wrong, return to Brief to revise. A successful preview still needs **Save design**. On an existing project, applying the preview replaces its geometry in a new revision.
 5. Continue in chat or export the project. To keep the source images available for follow-up work, retain them in the originating workspace. The portable CAD project carries the editable model. The example ZIP also includes the masks and reports.
 
-| Input | What McCAD constructs | What the user still needs to decide |
+| Input | What Outpace constructs | What the user still needs to decide |
 |---|---|---|
 | Flat extrusion | Named rectangular, round or polygonal stock with separate through cuts. Short polygon outlines use editable sketch constraints. | Thickness, markings versus holes, material and allowable wall thickness. |
 | Revolve upright profile | A solid of revolution from the width at each height of an upright side view. | Whether the body is rotationally symmetric and solid inside. |
 | Top + front | A common volume of the plan and elevation extrusions with separate XZ and XY openings. Choose Front to draw the second reference or select another image from Brief. | Both views must span the same physical X width, with the same left end. Hidden recesses and internal passages need more evidence. |
 | Top + front + right | The top and front intersection is trimmed by the right profile in YZ. Reopened STEP projections must match all three views. | Calibrate the top view and align all three references. Supply more evidence for internal details. |
-| Agent proposal | An agent supplies a native multi-part graph. McCAD tests its top, front or right projection, optionally checking a second front reference for a top view. | Missing views, perspective, occlusion and design intent. The comparison cannot establish hidden geometry. |
+| Agent proposal | An agent supplies a native multi-part graph. Outpace tests its top, front or right projection, optionally checking a second front reference for a top view. | Missing views, perspective, occlusion and design intent. The comparison cannot establish hidden geometry. |
 
 A single perspective photo of a complex assembly is underdetermined. For such a product, use ChatGPT via Codex with attached views and ask for an editable proposal. For example, ask it to identify separate parts, list assumptions and call `image_to_cad` in proposal mode. The automatic local tools handle bounded silhouettes. The tests below use supplied inputs and deliberate bad proposals, with no remote inference.
 
@@ -43,7 +43,7 @@ A single perspective photo of a complex assembly is underdetermined. For such a 
 
 For the worked example, open `hybrid.mccad` from the ZIP, then **Checks → Compare fitted robots**. Select the original **660.4 mm frame with 184.15 mm posts** and **698.5 mm frame with 209.55 mm posts**. Leave the swap option enabled. Enter a maximum width of **850 mm**, minimum load top of **420 mm**, and a **5 m** sprint in **1.4 s**. The remaining fields are illustrative. Each row in Checks opens that assembly. The Files tab exposes candidate STEP files, inputs and trial data.
 
-McCAD examines two to six designs in one common coordinate convention, with +Y forward, +Z up and wheel centers forming a rectangle. The Mac picker recognizes exact native swerve revisions. For general assemblies give the agent explicit dimensions, a ground center, drivetrain and a module mapping. The full workspace tools also accept designs in different projects and checked STEP assemblies. Scoped chat compares native revisions of the attached project and includes the current revision. Use the workspace server for cross-project or exchange inputs.
+Outpace examines two to six designs in one common coordinate convention, with +Y forward, +Z up and wheel centers forming a rectangle. The Mac picker recognizes exact native swerve revisions. For general assemblies give the agent explicit dimensions, a ground center, drivetrain and a module mapping. The full workspace tools also accept designs in different projects and checked STEP assemblies. Scoped chat compares native revisions of the attached project and includes the current revision. Use the workspace server for cross-project or exchange inputs.
 
 | Example | Width incl. bumpers | Top of load | Estimated mass | 5 m from rest | Drive conditions passed | Mission outcome |
 |---|---:|---:|---:|---:|---:|---|
@@ -52,7 +52,7 @@ McCAD examines two to six designs in one common coordinate convention, with +Y f
 | Compact, raised deck | 825.5 mm | 427.5 mm | 35.09 kg | 1.370 s | 59 / 75 | Meets nominal gates |
 | Wide, low deck | 863.6 mm | 400.5 mm | 35.71 kg | 1.377 s | 54 / 75 | Too wide and too low |
 
-These are McCAD practice designs chosen to demonstrate a tradeoff. The dimensions and sprint target are example requirements. They do not represent official game rules. Each robot has 212 modeled occurrences. The nominal 4 kg payload is included in the CAD. Four assumed 2.2 kg wheel module masses are added for simulation. Separate sprint and yaw tests start at rest and finish **at speed**. Stopping distance is a separate ideal estimate.
+These are Outpace practice designs chosen to demonstrate a tradeoff. The dimensions and sprint target are example requirements. They do not represent official game rules. Each robot has 212 modeled occurrences. The nominal 4 kg payload is included in the CAD. Four assumed 2.2 kg wheel module masses are added for simulation. Separate sprint and yaw tests start at rest and finish **at speed**. Stopping distance is a separate ideal estimate.
 
 The comparison tries every ordered frame and donor pair with a declared module. A swap translates the donor datum onto the receiver without rotation or scaling. It checks interface IDs, named seats, contact paths for every transferred member and positive-volume intersections. The 16-piece raised module fits the small frame in this experiment. Touching does not prove attachment, fastener engagement, stiffness or durability. The example uses the top of a rigid load envelope, with no moving lift simulation.
 
@@ -60,7 +60,7 @@ Only candidates meeting all nominal gates enter the ranking. More passing drive 
 
 ### How to interpret the predictions
 
-- McCAD computes total mass, center of gravity and yaw inertia from the placed geometry, density assignments, overrides and optional corner masses. For STEP, provide a density or every occurrence mass. Each occurrence must represent one valid solid.
+- Outpace computes total mass, center of gravity and yaw inertia from the placed geometry, density assignments, overrides and optional corner masses. For STEP, provide a density or every occurrence mass. Each occurrence must represent one valid solid.
 - MuJoCo advances a constrained slide and a separate yaw joint at 2 ms steps. SciPy integrates the same force model with an adaptive solver. Arrival times must agree within 6 ms and finish within 15 s. Numerical agreement checks integration, while the drive constants and model remain assumptions.
 - The default aggregate drive uses 900 N stall thrust and 600 A stall current at 12 V, a 200 A limit, 5 m/s free speed and 10 A auxiliary demand. The example assumes a 12.6 V pack, 15 mΩ series resistance, 1.05 tire friction and 0.02 rolling coefficient. A linear motor model and a grip cap bound thrust. ngspice replays the sprint current on the series supply circuit. An unavailable executable is reported. Setting `require_spice` blocks a recommendation when replay is missing. A divergent or failed replay blocks it regardless.
 - Each viable assembly gets a separate vectorized sweep across five grip factors (0.8–1.2), five resistance factors (0.7–1.3) and three pack voltages (nominal ±0.5 V and nominal). The 300 rows cover four assemblies. The sweep uses the drive equations directly. MuJoCo, SciPy and ngspice run on nominal cases. Pass fractions describe this grid, with no probability distribution or physical validation.

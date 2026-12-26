@@ -1,4 +1,4 @@
-"""Headless, rigid-body assembly film from a trusted McCAD archive. Uses Blender as a library."""
+"""Headless, rigid-body assembly film from a trusted Outpace archive. Uses Blender as a library."""
 
 import argparse
 import hashlib

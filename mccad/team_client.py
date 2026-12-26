@@ -177,7 +177,7 @@ def build_server(client):
         server.add_tool(
             relay,
             name=name,
-            description=action.__doc__ or f"Run {name} in the shared McCAD project.",
+            description=action.__doc__ or f"Run {name} in the shared Outpace project.",
         )
 
     for name, route in TOOLS[identity["role"]].items():
@@ -185,7 +185,7 @@ def build_server(client):
 
     @server.tool()
     def team_checkout(request: Read) -> dict[str, object]:
-        """Download a verified portable copy of a shared revision to open offline in McCAD."""
+        """Download a verified portable copy of a shared revision to open offline in Outpace."""
         return offline_checkout(client, request)
 
     return server

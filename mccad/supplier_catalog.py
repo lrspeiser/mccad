@@ -55,7 +55,7 @@ def local_offers():
             currency="USD",
             observed_on=OBSERVED,
             basis="catalog_reference",
-            provenance="goBILDA catalog reference retained by McCAD",
+            provenance="goBILDA catalog reference retained by Outpace",
         )
         for entry in [*SCREWS.values(), WASHER, NUT]
     ]
@@ -70,7 +70,7 @@ def local_offers():
             currency="USD",
             observed_on=OBSERVED,
             basis="catalog_reference",
-            provenance="AndyMark sheet catalog reference retained by McCAD",
+            provenance="AndyMark sheet catalog reference retained by Outpace",
         )
         for sheet in SHEETS
     ]
@@ -86,7 +86,7 @@ def local_offers():
             currency="USD",
             observed_on=OBSERVED,
             basis="catalog_reference",
-            provenance="McCAD equipment catalog reference",
+            provenance="Outpace equipment catalog reference",
         )
         for device in DEVICES.values()
     ]
@@ -102,7 +102,7 @@ def local_offers():
             currency="USD",
             observed_on=snapshot["observed"],
             basis="catalog_reference",
-            provenance="WestCoast Products catalog reference retained by McCAD",
+            provenance="WestCoast Products catalog reference retained by Outpace",
         )
         for entry in snapshot["core"] + snapshot["tube_options"]
     ]

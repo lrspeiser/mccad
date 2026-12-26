@@ -72,7 +72,7 @@ cad_import,available,Current,Exchange,artifact,CAD-02,"Install a staged file, no
 cad_export,available,Current,Exchange,artifact,CAD-02 REL-02,"Re-export an imported source or edited revision using a checked AP242 or AP214 STEP profile."
 cad_validate_exchange,available,Current,Exchange,read,CAD-02 REL-02,Reopen a signed assembly export in a fresh worker and verify named occurrences and geometry.
 desktop_context,desktop_only,Current,Viewer,read,APP-01 APP-02,"Read the desktop workspace, occurrence selection, move preview and overlap candidates."
-desktop_present,desktop_only,Current,Viewer,view,APP-03,Present a signed result and highlight specified occurrences in McCAD.
+desktop_present,desktop_only,Current,Viewer,view,APP-03,Present a signed result and highlight specified occurrences in Outpace.
 workspace_capabilities,available,M1,Project,read,CAD-01 APP-01,"Discover advertised tools, model units, exchange formats and local compiler availability."
 project_create,available,M1,Project,write,CAD-01,Create a blank native revision with initial design intent.
 project_configure,available,M2,Project,preview,CAD-01 CAD-03,"Preview changes to project settings, dimension bindings and named configurations against a pinned revision."
@@ -232,7 +232,7 @@ video_track,available,Current,Design studies,artifact,OPT-01,"Follow products an
 video_replay,available,Current,Design studies,artifact,OPT-01,"Render annotated evidence from a tracking run"
 robot_video_review,available,Current,Design studies,read,OPT-01,"Review timed video annotations"
 kitbot_trial,available,Current,Design studies,read,OPT-01,"Read a KitBot challenge, check a proposal or solve the measured grid."
-studio_chat,available,Current,Design studies,variant,OPT-01,"Send one user message with optional marker strokes to a signed-in model through scoped McCAD tools."
+studio_chat,available,Current,Design studies,variant,OPT-01,"Send one user message with optional marker strokes to a signed-in model through scoped Outpace tools."
 studio_history,available,Current,Design studies,read,OPT-01,"Read chat turns, tool timings and revision history."
 studio_control,available,Current,Design studies,variant,OPT-01,"Stop a turn, withdraw queued feedback, retry an export or restore a revision."
 robot_hybrid_study,available,Current,Design studies,artifact,OPT-01,"Generating and comparing intake swaps"

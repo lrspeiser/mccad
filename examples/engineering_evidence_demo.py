@@ -64,7 +64,7 @@ def synthetic_reading(upload):
         "origin": "synthetic",
         "observed_on": "2026-12-13",
         "specimen": "Software test fixture",
-        "operator": "McCAD replay generator",
+        "operator": "Outpace replay generator",
         "instrument": "Virtual gauge",
         "calibration": "Synthetic demo setting",
         "procedure": "Generated gauge row for software tests.",

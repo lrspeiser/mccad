@@ -28,7 +28,7 @@ New installed-instrument builds include `sequence.json`. For the original 0.4 ar
 
 [Watch the replay](../examples/milestones/04-cad.mp4) · [Intermediate solids and plate sections](../examples/milestones/inspection.zip) · [Exact feature list, quantities and evidence](../examples/milestones/evidence.json)
 
-McCAD recompiled the lab inputs, matched the resulting feature graph and placements to the original package and inspected its assembly STEP. The 113 operations were 13 boxes, 46 cylinders, two regular prisms, 37 cuts and 15 unions. Wire views come from boundary edges of the solids. They illustrate the computational model without implying an interactive sketch history.
+Outpace recompiled the lab inputs, matched the resulting feature graph and placements to the original package and inspected its assembly STEP. The 113 operations were 13 boxes, 46 cylinders, two regular prisms, 37 cuts and 15 unions. Wire views come from boundary edges of the solids. They illustrate the computational model without implying an interactive sketch history.
 
 | Definition | Instances | What the model represents |
 |---|---:|---|
@@ -129,7 +129,7 @@ Use the film environment above. Add `--device METAL` on a compatible Mac. Use a 
 
 [Watch the 16-second assembly](../examples/milestones/10-swerve.mp4) · [Parts, drawings and limits](swerve.md) · [MCP request](../examples/swerve/drive.json)
 
-The film starts with the four rails, places the upper gussets, raises the four WCP modules into place and seats the mounting screws. The camera follows one corner from above and below. McCAD generates the frame meshes and transforms. The module meshes come from WCP's pinned model with the same motor simplification used for the final STEP. The gold screw finish highlights the attachment pattern. Colors and timing are illustrative.
+The film starts with the four rails, places the upper gussets, raises the four WCP modules into place and seats the mounting screws. The camera follows one corner from above and below. Outpace generates the frame meshes and transforms. The module meshes come from WCP's pinned model with the same motor simplification used for the final STEP. The gold screw finish highlights the attachment pattern. Colors and timing are illustrative.
 
 Run the [detailed build](swerve.md) first. Reuse the Blender environment above. The following commands render the checked 27 in example.
 
@@ -207,19 +207,19 @@ The film uses the model meshes and assembly positions from the two signed robot 
 
 [Watch the 19-second replay](../examples/milestones/18-first-part.mp4) · [Fixture and checks](first-part.md)
 
-McCAD solves the outline and bore, builds solids, reports exact overlap after a dimension change and commits a repaired layout.
+Outpace solves the outline and bore, builds solids, reports exact overlap after a dimension change and commits a repaired layout.
 
 ## 19 · From a CAD upload to checked AP242
 
 [Watch the 15-second replay](../examples/milestones/19-cad-exchange.mp4) · [STEP, source files and readback](../examples/cad-exchange.zip)
 
-The nested fixture arrives as an inch-based STEP. McCAD checks the upload, normalizes to millimetres, applies the same assembly edit commands as the earlier fixture demo and reopens an AP242 export. The final caption uses the fresh readback report. The staged movement illustrates the sequence of edits. [Reproduce the exchange](assembly-edit.md#reproduce-the-non-robot-fixture)
+The nested fixture arrives as an inch-based STEP. Outpace checks the upload, normalizes to millimetres, applies the same assembly edit commands as the earlier fixture demo and reopens an AP242 export. The final caption uses the fresh readback report. The staged movement illustrates the sequence of edits. [Reproduce the exchange](assembly-edit.md#reproduce-the-non-robot-fixture)
 
 ## 20 · Design and apply a part in Mac CAD Chat
 
 [Watch the 15-second replay](../examples/milestones/20-desktop-chat.mp4) · [Download the selected STEP and evidence](../examples/chat-plate.zip)
 
-The replay uses a real saved conversation and the two corresponding GLBs. The user asks for an 80 × 45 mm plate with a 6 mm through hole. McCAD displays the 8 mm and 10 mm solids and their measured model masses. The user applies the 8 mm option, exports STEP and reopens the app with the conversation and revision intact.
+The replay uses a real saved conversation and the two corresponding GLBs. The user asks for an 80 × 45 mm plate with a 6 mm through hole. Outpace displays the 8 mm and 10 mm solids and their measured model masses. The user applies the 8 mm option, exports STEP and reopens the app with the conversation and revision intact.
 
 ## 21 · Constrained line-and-arc sketch
 
@@ -235,15 +235,15 @@ Two mirrored stock blanks are thickened, drilled and finished. The drill depends
 
 ## 23 · Portable native project
 
-[Watch the 22-second handoff](../examples/milestones/23-portable-project.mp4) · [Open the McCAD project](../examples/sensor-fixture.mccad) · [Download the STEP evidence](../examples/sensor-fixture-deliverables.zip)
+[Watch the 22-second handoff](../examples/milestones/23-portable-project.mp4) · [Open the Outpace project](../examples/sensor-fixture.mccad) · [Download the STEP evidence](../examples/sensor-fixture-deliverables.zip)
 
 Two sensor plates go from a brief to two accepted revisions, then travel as editable native source to a separate workspace. The recipient recovers the requirement and ancestry, widens the plates, and exports the new assembly. Gmsh verifies the same 21 mm gap before and after transfer and a 15 mm gap after the edit.
 
 ## 24 · Checked merge of independent edits
 
-[Watch the 23-second merge replay](../examples/milestones/24-branch-merge.mp4) · [Download the merged McCAD project and STEP](../examples/merged-fixture.zip) · [Branch and merge guide](branch-merge.md)
+[Watch the 23-second merge replay](../examples/milestones/24-branch-merge.mp4) · [Download the merged Outpace project and STEP](../examples/merged-fixture.zip) · [Branch and merge guide](branch-merge.md)
 
-Two workspaces edit the same fixture. One widens the plates and the other moves the rear plate. McCAD identifies a separate same-field conflict and catches 576 mm³ of overlap when combining the independent edits. The repaired merge preserves both parents. Gmsh reopens its two solids with an 8 mm gap.
+Two workspaces edit the same fixture. One widens the plates and the other moves the rear plate. Outpace identifies a separate same-field conflict and catches 576 mm³ of overlap when combining the independent edits. The repaired merge preserves both parents. Gmsh reopens its two solids with an 8 mm gap.
 
 ## 25 · Native mates and a checked guard assembly
 
@@ -261,7 +261,7 @@ Both end poses pass, but the original stop and arm share 217.2 mm³ halfway thro
 
 [Watch the 26-second replay](../examples/milestones/27-shop-drawing.mp4) · [Download PDF, STEP and section DXF](../examples/counterbore-shop-drawing.zip) · [Drawing workflow](shop-drawings.md)
 
-The mounting fixture starts with two 10 mm blanks. The drawing plan flags the 12 mm requirement. The edited native plates measure 12 mm and show the four counterbored openings on each part. McCAD generates assembly and part views, the opening table, and a section through the seats. The DXF section reopens as closed geometry.
+The mounting fixture starts with two 10 mm blanks. The drawing plan flags the 12 mm requirement. The edited native plates measure 12 mm and show the four counterbored openings on each part. Outpace generates assembly and part views, the opening table, and a section through the seats. The DXF section reopens as closed geometry.
 
 ## 28 · Static fastener fit and degraded load cases
 
@@ -285,19 +285,19 @@ A 6 mm cantilever arm exceeds its 0.30 mm displacement limit under an 80 N tip l
 
 [Watch the 26-second replay](../examples/milestones/31-materials.mp4) · [Download STEP, editable project and mass evidence](../examples/inspection-fixture-materials.zip) · [Materials workflow](materials-and-mass.md)
 
-McCAD builds an inspection fixture with one plate and two matching risers. The 304 stainless version weighs 126.8 g against a 115 g target. Swapping the risers to 6061-T6 reduces the modeled mass to 104.3 g. The replay marks the solved center of gravity on the real geometry for each revision.
+Outpace builds an inspection fixture with one plate and two matching risers. The 304 stainless version weighs 126.8 g against a 115 g target. Swapping the risers to 6061-T6 reduces the modeled mass to 104.3 g. The replay marks the solved center of gravity on the real geometry for each revision.
 
 ## 32 · Checked shop packet and signed review
 
 [Watch the 27-second replay](../examples/milestones/32-shop-release.mp4) · [Download the released fixture package](../examples/optical-fixture-shop-release.zip) · [Shop release workflow](shop-release.md)
 
-A 5 mm base fails the 6 mm drawing requirement. McCAD rebuilds the plate and riser placements, regenerates the drawing and purchasing files, and publishes the corrected packet for shop review after checking the demonstration signature.
+A 5 mm base fails the 6 mm drawing requirement. Outpace rebuilds the plate and riser placements, regenerates the drawing and purchasing files, and publishes the corrected packet for shop review after checking the demonstration signature.
 
 ## 33 · KiCad connector move and enclosure fit
 
 [Watch the 27-second replay](../examples/milestones/33-eda-fit.mp4) · [Download PCB, STEP and fit evidence](../examples/sensor-interface-eda.zip) · [KiCad workflow](eda-fit.md)
 
-J1 moves 10 mm on the routed sensor board, carrying both attached trace ends. The new connector position conflicts with the old wall. McCAD moves the enclosure opening, checks the connector, plug approach and mount again, and exports the corrected assembly and revised board files.
+J1 moves 10 mm on the routed sensor board, carrying both attached trace ends. The new connector position conflicts with the old wall. Outpace moves the enclosure opening, checks the connector, plug approach and mount again, and exports the corrected assembly and revised board files.
 
 ## 34 · Harness routing and DC analysis
 
@@ -333,13 +333,13 @@ Moving J1 by 10 mm introduces a wall collision. The linked opening and bracket s
 
 [Watch the 31-second replay](../examples/milestones/49-thermal.mp4) · [Download the CAD and solver fields](../examples/heat-spreader-analysis.zip) · [Verification cases and replay](thermal-analysis.md)
 
-McCAD draws and extrudes an 8 mm heat spreader. At 1 W it reaches 47.08 °C, exceeding the 40 °C limit. The model is edited to 16 mm and solves at 33.54 °C under the same conditions. The colors come from the computed temperature fields. A second case verifies internal heat generation against the analytical profile.
+Outpace draws and extrudes an 8 mm heat spreader. At 1 W it reaches 47.08 °C, exceeding the 40 °C limit. The model is edited to 16 mm and solves at 33.54 °C under the same conditions. The colors come from the computed temperature fields. A second case verifies internal heat generation against the analytical profile.
 
 ## 50 · Metal comparison and three exact display stands
 
 [Watch the 32-second replay](../examples/milestones/50-design-search-metal.mp4) · [Download editable projects, STEP and evidence](../examples/display-pareto-study.zip) · [Design search and benchmark](design-search.md#cpu-and-metal-comparison)
 
-CPU and Metal produce the same frontier and shortlist from 10,944 designs. McCAD builds bridge, round and panel stands, then finds a taller support after the laptop height increases by 20 mm. The accepted 190 mm stand keeps 15.64 mm of modeled clearance.
+CPU and Metal produce the same frontier and shortlist from 10,944 designs. Outpace builds bridge, round and panel stands, then finds a taller support after the laptop height increases by 20 mm. The accepted 190 mm stand keeps 15.64 mm of modeled clearance.
 
 ## 51 · Four bends and a checked flat blank
 

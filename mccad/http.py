@@ -577,7 +577,7 @@ def authorized_project(header):
             )
             or len(configured.values()) != len(set(configured.values()))
         ):
-            raise RuntimeError("invalid McCAD project token configuration")
+            raise RuntimeError("invalid Outpace project token configuration")
         match = None
         for name, secret in configured.items():
             if hmac.compare_digest(header.encode(), ("Bearer " + secret).encode()):

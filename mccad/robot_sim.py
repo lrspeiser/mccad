@@ -110,7 +110,7 @@ def replay(root, name, task, rows):
     circuit = name + ".cir"
     pwl = "\n".join(f"+ {s[0]:.9f} {s[-2]:.9f}" for s in rows)
     end = max(rows[-1][0], DT)
-    (root / circuit).write_text(f"""McCAD series supply replay
+    (root / circuit).write_text(f"""Outpace series supply replay
 Vpack pack 0 {task.open_v}
 Rpack pack bus {task.battery_mohm / 1000}
 Iload bus 0 PWL(

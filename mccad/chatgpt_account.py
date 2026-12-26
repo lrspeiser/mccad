@@ -1,4 +1,4 @@
-"""Sign in with ChatGPT for an eligible private local McCAD pilot."""
+"""Sign in with ChatGPT for an eligible private local Outpace pilot."""
 
 import asyncio
 import base64
@@ -254,7 +254,7 @@ async def authorize(client, store, emit):
             "code_challenge": challenge.decode().rstrip("="),
         }
         if not known_client:
-            query["agent_name_hint"] = "McCAD"
+            query["agent_name_hint"] = "Outpace"
         # Account selection stays with OpenAI. No token hints pass through desktop events.
         emit("auth_url", url=f"{AUTHORIZE}?{urlencode(query)}")
         try:

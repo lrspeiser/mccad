@@ -2,7 +2,7 @@
 
 [Download the review files](../examples/validation-review.zip) · [Watch the 300-position search](../examples/milestones/65-placement-search.mp4) · [See all routes and request types](openapi.json)
 
-These examples use McCAD 0.19.14 on the development branch. The public Mac download predates this work. The films are rendered from McCAD STEP files and computed records. Camera motion, callouts and grid fill order illustrate the results. The times in the films do not measure processing speed.
+These examples use Outpace 0.19.14 on the development branch. The public Mac download predates this work. The films are rendered from Outpace STEP files and computed records. Camera motion, callouts and grid fill order illustrate the results. The times in the films do not measure processing speed.
 
 Start with `wires/selected-wired.step` in the archive. The orange slide in the film needs to move 30 mm without hitting the sensor cable. The requested position failed. The selected position moves 12 mm along X, preserves Y and passes the checks within the tested grid.
 

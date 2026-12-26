@@ -1,5 +1,7 @@
 # Choosing a simulator for an Outpace project
 
+[Watch the SimPy walkthrough](https://outpace.is/#sim) to find a bottleneck and inspect the local engine and its assumptions.
+
 **Build reusable adapters for repeated physical problems. Let the agent set up each experiment.** Keep one solver interface for many products. A new object usually needs different geometry, loads and acceptance criteria. A new solver integration needs version checks, input limits, benchmarks and a way to reproduce its results.
 
 ## What can I run?

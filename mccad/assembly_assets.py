@@ -55,7 +55,7 @@ def glb(cache, data, out, delta=None, libraries=None):
     """Write shared meshes in mm under a single transform to metres and Y up."""
     binary = bytearray()
     doc = {
-        "asset": {"version": "2.0", "generator": "McCAD"},
+        "asset": {"version": "2.0", "generator": "Outpace"},
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": [

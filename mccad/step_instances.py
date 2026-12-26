@@ -62,7 +62,7 @@ def write_instances(path, rows, definitions, shapes, groups, *, profile=None):
     shape_tool = D.ShapeTool_s(doc.Main())
     colors = D.ColorTool_s(doc.Main())
     root = shape_tool.NewShape()
-    named(root, "McCAD assembly")
+    named(root, "Outpace assembly")
     containers = {"": (root, cq.Location())}
     parts = {}
 

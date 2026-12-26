@@ -135,7 +135,7 @@ def compose(first, second, a, b, output):
             t = i / FPS
             canvas = blank.copy()
             d = ImageDraw.Draw(canvas)
-            text(d, (57, 43), "McCAD   /   Robot design and revision", 24, SLATE)
+            text(d, (57, 43), "Outpace   /   Robot design and revision", 24, SLATE)
             if t < 18:
                 frame = first_frames[min(STEPS - 1, round(t / 17.3 * (STEPS - 1)))]
                 canvas.paste(frame, (12, 67), frame)

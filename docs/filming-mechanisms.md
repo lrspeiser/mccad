@@ -1,4 +1,4 @@
-# Film a mechanism McCAD can check
+# Film a mechanism Outpace can check
 
 **The most useful clip is one clean run and one failure from the same camera position.** Show the entire path from first contact to a confirmed exit. A prototype with one transparent wall often reveals more than an assembled robot. Label which walls, rollers, springs and dimensions differ from the release CAD.
 

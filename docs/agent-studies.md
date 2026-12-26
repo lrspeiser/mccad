@@ -1,4 +1,4 @@
-# Compare designs with McCAD
+# Compare designs with Outpace
 
 The examples below were first recorded with development build 0.19.15. [Sketch & Chat](sketch-chat.md) also uses agent sessions in 0.19.30.
 

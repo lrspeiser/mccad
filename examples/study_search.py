@@ -141,6 +141,6 @@ async def compare(out, executable=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--app", help="Optional path to the packaged McCAD executable")
+    parser.add_argument("--app", help="Optional path to the packaged Outpace executable")
     args = parser.parse_args()
     asyncio.run(compare(args.output.resolve(), args.app))

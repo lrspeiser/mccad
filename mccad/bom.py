@@ -120,7 +120,7 @@ def plan_stock(assignment, part, quantity):
         currency="USD",
         observed_on=sheet.record()["observed"],
         basis="catalog_reference",
-        provenance="AndyMark sheet catalog reference retained by McCAD",
+        provenance="AndyMark sheet catalog reference retained by Outpace",
     )
     return {"nesting": nesting, "offer": offer.model_dump()}, []
 

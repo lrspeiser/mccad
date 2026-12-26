@@ -174,7 +174,7 @@ def export(root):
             sweep_clearance_mm=min(distances.values()) - result["sweep_radius_bound_mm"],
             sweep_scope="16-direction swept radial bound at nominal wheel roll vs all modeled solids extending below the fixed plate. No harness or tire deformation.",
         )
-    assembly = cq.Assembly(name=f"McCAD-{configuration.upper()}")
+    assembly = cq.Assembly(name=f"Outpace-{configuration.upper()}")
     parts = {
         k: cq.importers.importStep(str(root / f"part-{k}.step")).val()
         for k in plan["model"]["parts"]

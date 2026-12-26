@@ -1,4 +1,4 @@
-"""Pass an editable fixture between two isolated McCAD workspaces over MCP."""
+"""Pass an editable fixture between two isolated Outpace workspaces over MCP."""
 
 import argparse
 import asyncio

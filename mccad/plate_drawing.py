@@ -97,5 +97,5 @@ def drawing(layout, brief, mass):
         15,
         muted,
     )
-    label(1046, 612, "McCAD", 18, ink, 700, "end")
+    label(1046, 612, "Outpace", 18, ink, 700, "end")
     return "\n".join(lines + ["</svg>", ""])

@@ -17,7 +17,7 @@ def poster(root, results):
     def label(x, y, text, size, bold=False, color=INK):
         draw.text((x, y), text, fill=color, font=font(size, bold), anchor="lm")
 
-    label(60, 63, "McCAD", 34, True, TEAL)
+    label(60, 63, "Outpace", 34, True, TEAL)
     label(222, 63, "A riser for an open laptop and a Studio Display", 34, True)
     label(
         60,

@@ -9,7 +9,7 @@ An agent can use the 0.19.18 development engine to answer two different question
 * **Where does movement slow down?** Track parts through a conveyor, dispenser or sorting fixture. Compare the times an item is visible in each region with the cycle the user expects. A single camera can often locate a pause even when it cannot establish the cause.
 * **Does the observed stroke agree with the design?** Track a distinctive marker on a sliding part. Register the view against the matching STEP assembly. Check how far the part moved, whether it moved sideways and whether the planned path intersects selected parts.
 
-A person or agent chooses a reference view, target and test criteria. McCAD processes the frames automatically. The engine does not infer the correct product revision, control signals, part geometry behind a cover or the intended test from an arbitrary video.
+A person or agent chooses a reference view, target and test criteria. Outpace processes the frames automatically. The engine does not infer the correct product revision, control signals, part geometry behind a cover or the intended test from an arbitrary video.
 
 ## Try it locally
 
@@ -63,10 +63,10 @@ uv run --extra tracking python -m examples.video_carriage ./slide-work ./slide-r
 
 1. Film a single stroke from rest. Use a matching assembly revision and a marker fixed to one moving solid. The marker and all calibration points must lie in the same plane parallel to the STEP world XY plane. Record their coordinates in the assembly frame in millimeters. Keep the view fixed and correct lens distortion before measuring.
 2. Select `moving` and the `obstacles` by occurrence ID. Explicitly set `same_revision` to true only after confirming the build. Set `start_marker_mm`, the intended XY vector `expected_delta_mm`, `tolerance_mm` and the estimated `marker_uncertainty_px`. The first four `landmarks` each contain `pixel` and `xy_mm`. Spread them around the whole stroke. Include at least one additional independent point to test registration.
-3. McCAD requires a single continuous, unambiguous track inside the calibration region. It projects the peak position and compares axial and lateral travel with the stated tolerance. The estimate combines the independent check residual, marker uncertainty and image alignment residual. It excludes out-of-plane motion, physical compliance and lens model errors.
-4. Check `travel.json` and open `observed.step` and `intended.step` together. These are pose witnesses for the mover and selected obstacles. McCAD intersects STEP solids at discrete points along the intended path and at the measured peak, then reads back the exported solids. A narrow interference can lie between samples. No-overlap results cover only the selected obstacles and sampled positions.
+3. Outpace requires a single continuous, unambiguous track inside the calibration region. It projects the peak position and compares axial and lateral travel with the stated tolerance. The estimate combines the independent check residual, marker uncertainty and image alignment residual. It excludes out-of-plane motion, physical compliance and lens model errors.
+4. Check `travel.json` and open `observed.step` and `intended.step` together. These are pose witnesses for the mover and selected obstacles. Outpace intersects STEP solids at discrete points along the intended path and at the measured peak, then reads back the exported solids. A narrow interference can lie between samples. No-overlap results cover only the selected obstacles and sampled positions.
 
-In the synthetic benchmark a stop occupies the last 30 mm of a 110 mm path. The programmed video reaches 80 mm. McCAD measures 80 mm from the images and detects positive common volume at the 82 mm sample on a 2 mm grid. The offset stop revision reaches 110 mm and clears the sampled path. This tests image recovery and CAD agreement on a controlled projection. It does not validate measurement accuracy on a physical slide.
+In the synthetic benchmark a stop occupies the last 30 mm of a 110 mm path. The programmed video reaches 80 mm. Outpace measures 80 mm from the images and detects positive common volume at the 82 mm sample on a 2 mm grid. The offset stop revision reaches 110 mm and clears the sampled path. This tests image recovery and CAD agreement on a controlled projection. It does not validate measurement accuracy on a physical slide.
 
 ## Tool sequence
 

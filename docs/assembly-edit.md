@@ -1,4 +1,4 @@
-# Edit an imported assembly through McCAD
+# Edit an imported assembly through Outpace
 
 [Watch the file-exchange replay](../examples/milestones/19-cad-exchange.mp4) · [Download the source files, edited AP242 STEP and checks](../examples/cad-exchange.zip) · [Mixtape work plan](mixtape-backlog.md)
 
@@ -42,7 +42,7 @@ Call `assembly_review` with the printed source digest to locate occurrences by n
 
 Submit the ordered operations through `assembly_edit`. Set either `source` for an original import or `base` for a signed edit revision. `preview` defaults to true and returns affected poses and a final nominal interference screen. Use `require_retained` when a change depends on specific mounts or other occurrences staying in the assembly. `preview: false` builds and verifies `assembly.step` and `assembly.glb`. The response includes a signed handle. Use `assembly_revision` to page the edited tree and `artifact_read` to fetch the STEP, GLB, occurrence log and verification report.
 
-Use `cad_export` with an installed `source` or signed edited `base` to produce an AP242 assembly and GLB. Set `profile: "ap214"` for AP214 IS. Each export checks its geometry through STEP readback. Call `cad_validate_exchange` with the export handle for a fresh pass through the STEP reader, comparing names, transforms, validity, volume, bounds and topology counts. Use `revision_build` for files from a native McCAD feature graph. [OCCT STEP translation profiles](https://occt3d.com/dev/doc/overview/html/occt_user_guides__step.html#occt_step_4_2_2)
+Use `cad_export` with an installed `source` or signed edited `base` to produce an AP242 assembly and GLB. Set `profile: "ap214"` for AP214 IS. Each export checks its geometry through STEP readback. Call `cad_validate_exchange` with the export handle for a fresh pass through the STEP reader, comparing names, transforms, validity, volume, bounds and topology counts. Use `revision_build` for files from a native Outpace feature graph. [OCCT STEP translation profiles](https://occt3d.com/dev/doc/overview/html/occt_user_guides__step.html#occt_step_4_2_2)
 
 | MCP | HTTP |
 |---|---|
@@ -70,7 +70,7 @@ The example uploads a nested inch-based STEP positioning fixture, a BREP adapter
 
 The previous Mixtape report compared source bodies checked in local coordinates to STEP solids checked in installed world poses and matched by bounds. The six additional flags were attributed to STEP even though those six X44 occurrences also trigger the checker at the original poses. The writer now exports named occurrences and the verifier matches each ID after reopening the XDE hierarchy. It compares local validity and world transforms, bounds, topology counts and solid volumes. The Mixtape replay also compares placed checks before and after with the same procedure. See the [STEP findings](step-readback.md) and [fixture tests](../tests/test_assembly_edit.py).
 
-Source defects stay visible in the reports. Group frames are recorded for new imports. Existing McCAD 0.12 caches have leaf poses and hierarchy paths, so their group frames default to identity while leaf world poses are preserved. Nested references are emitted with repeated body definitions. Finishes use sampled body colors. Disconnected surfaces survive alongside solids. The STEP verifier records a Face-to-Shell wrapper change when the same surface reopens inside a single-face shell. Curve-only selections can be exported when STEP supports the geometry and are listed as unmeshed in the GLB report.
+Source defects stay visible in the reports. Group frames are recorded for new imports. Existing Outpace 0.12 caches have leaf poses and hierarchy paths, so their group frames default to identity while leaf world poses are preserved. Nested references are emitted with repeated body definitions. Finishes use sampled body colors. Disconnected surfaces survive alongside solids. The STEP verifier records a Face-to-Shell wrapper change when the same surface reopens inside a single-face shell. Curve-only selections can be exported when STEP supports the geometry and are listed as unmeshed in the GLB report.
 
 Use [CAD healing](cad-healing.md) when a specific occurrence has a repairable solid or a surface skin with a small seam. The repair report measures the change and preserves the original source for comparison.
 

@@ -1,6 +1,6 @@
 # From a functional requirement to CAD
 
-An agent can now ask McCAD to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. McCAD searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. A [display riser](stand.md) compares different geometries and materials against a common fit target. The [load-transfer solver](topology.md) generates its own plate profiles from boundary conditions. The [service cover](motion.md) chooses a pivot and a travel direction. The [panel solver](splice.md) picks a rivet and hole pattern for overlapping sheets. All eight use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
+An agent can now ask Outpace to carry a load, house a reference circuit, or mount a set of devices. The agent supplies measurable requirements. Outpace searches, builds candidate geometry, checks the exported files and publishes the highest-ranked passing trial. A [fourth problem](installed.md) combines the enclosure, mounting plate and hardware into a complete installed instrument model. A [display riser](stand.md) compares different geometries and materials against a common fit target. The [load-transfer solver](topology.md) generates its own plate profiles from boundary conditions. The [service cover](motion.md) chooses a pivot and a travel direction. The [panel solver](splice.md) picks a rivet and hole pattern for overlapping sheets. All eight use the same Python function, authenticated HTTP route, MCP tool and revision ledger.
 
 The system currently solves bounded engineering problems. A language agent still needs to turn a request such as “build a robot” into requirements and choose supported operations. There is no general mechanism planner or physical qualification yet.
 
@@ -36,7 +36,7 @@ Both briefs use `mount_equipment.v1`. Removing a competition-specific supplier f
 
 ## Call it
 
-[Install McCAD](revisions.md#install). For a plate, Python and the release Rust binary suffice with the locked base dependencies. Structural verification also requires the `fea` extra. The reference board requires ngspice on PATH. The dry run avoids all native builds.
+[Install Outpace](revisions.md#install). For a plate, Python and the release Rust binary suffice with the locked base dependencies. Structural verification also requires the `fea` extra. The reference board requires ngspice on PATH. The dry run avoids all native builds.
 
 ```sh
 uv sync --locked --python 3.11
@@ -77,7 +77,7 @@ Use `equipment_catalog` or `GET /v2/catalog` for the offline reference library. 
 
 - Set `screen_only` to true to preview the five highest-ranked options. No project or artifact is created.
 - Set `max_attempts` to 1–12, default 6. Set `parallel_trials` to 1–3, default 1. Each batch uses separate temporary directories and native worker processes. Concurrent FEA needs additional memory. A complete batch finishes before selection, which follows score order with deterministic ties. A failed worker aborts the request. A failed engineering limit rejects that candidate.
-- Outcomes are `selected`, `screen_only`, `no_screen_match`, `budget_exhausted` and `all_trials_rejected`. Even an exhaustive rejection applies only to this bounded search and its screening assumptions. Rejection counts overlap. A diagnostic with the fewest violated limits can help identify a conflict. McCAD never changes a hard requirement to force a result.
+- Outcomes are `selected`, `screen_only`, `no_screen_match`, `budget_exhausted` and `all_trials_rejected`. Even an exhaustive rejection applies only to this bounded search and its screening assumptions. Rejection counts overlap. A diagnostic with the fewest violated limits can help identify a conflict. Outpace never changes a hard requirement to force a result.
 - For `selected`, pass `bundle.handle` and a name from `bundle.sha256` to `artifact_read`. Follow `next_offset` and verify the combined bytes. The manifest covers the normalized brief, screen summary, checks, geometry, source and worker provenance. Rejected geometry is temporary. The decision retains its assembly hash, measurements and reasons.
 - Use `bundle.revision` as `base` for a changed request on the same project. Identical retries rebuild and reuse the original revision. A conflicting change fails the ledger check. A normal `revision_build` regenerates the geometry and applicable board outputs. Rerun the original synthesis brief for the search, purchasing and domain checks. A manual edit requires new evidence.
 
@@ -101,7 +101,7 @@ The ranking minimizes batch stock cost, then plate mass, then rectangular area. 
 
 The [small catalog](../mccad/stock.py) records public reference observations on 2026-12-12. Prices and availability need rechecking before purchasing. No supplier models, account credentials or live quotes are distributed.
 
-| Source | How McCAD uses it |
+| Source | How Outpace uses it |
 |---|---|
 | [AndyMark clear polycarbonate](https://andymark.com/products/24-in-x-24-in-polycarbonate-sheets) and [aluminum stock](https://andymark.com/products/47-in-x-24-in-aluminum-sheets) | Four thickness variants. The catalog includes exact variant links and integer USD cents. |
 | [REV Power Distribution Hub](https://www.revrobotics.com/rev-11-1850/) and [drawing](https://www.revrobotics.com/content/docs/REV-11-1850-DR.pdf) | 101.6 × 215.9 mm pitch. Origin uses the left and top hole offsets in the 227.1 mm overall envelope. Check the installed revision. |

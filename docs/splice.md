@@ -10,7 +10,7 @@ These are static predictions for a specific load and support arrangement. They q
 
 ## How the requirement changed the CAD
 
-Both robot loads act separately along the left edge. The second case is 210 N upward. The right edge is fixed. The span stays at 220 mm and the width at 86 mm. The user supplies 2 mm 6061-T6 sheet. McCAD selects 3.175 mm lower stock and [POP AD64ABS blind rivets](https://www.olander.com/items/AD64ABS).
+Both robot loads act separately along the left edge. The second case is 210 N upward. The right edge is fixed. The span stays at 220 mm and the width at 86 mm. The user supplies 2 mm 6061-T6 sheet. Outpace selects 3.175 mm lower stock and [POP AD64ABS blind rivets](https://www.olander.com/items/AD64ABS).
 
 | Design and downloadable package | Required cases | Target ratio | Rivets | Overlap | Modeled mass | Peak demand | Computed ratio |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -38,7 +38,7 @@ A 160 × 64 mm seam has thinner upper stock, a single in-plane load of (340, 55)
 4. **Elastic response.** [The solver](../mccad/splice_fea.py) remeshes the two plate STEP files separately with Gmsh. Quadratic triangles use linear plane stress with Young’s modulus 68,900 MPa and Poisson’s ratio 0.33. Mean in-plane translations at each pair of holes are tied using Lagrange multipliers. Each tie transfers a force without a local couple. Releasing the tie leaves the holes intact. The left-edge traction is uniform. The solver checks equilibrium, work versus strain energy and constraint residuals. For the final robot case, two loads × five connection states × two mesh resolutions give 20 solutions.
 5. **Decision.** The solver checks sampled von Mises stress, maximum loaded-edge motion, shear ratio and nominal bearing. Bearing divides peak force by minimum shank diameter times minimum upper thickness. The upper sheet is always the thinner or equal sheet in this domain. Each case must agree to within 5% between meshes for motion and peak rivet force. In the final example the maximum differences were 0.024% and 0.020% respectively. This test does not establish convergence of local contact stresses.
 
-**Limits.** The model omits slip, clearance take-up, friction, preload, local bearing contact, out-of-plane bending, pull-through, peel, edge tear-out, fatigue, setting damage and corrosion. [Bedair and Eastaugh](https://doi.org/10.1016/j.tws.2007.03.001) describe how secondary bending changes lap-joint stresses. Physical validation should compare measured dimensions, load sharing, force versus displacement and actual failure modes on representative samples. McCAD keeps `hardware_qualified` false. [Threaded fastener studies](strength.md) have separate assumptions. Rivet data never supply an M4 screw rating.
+**Limits.** The model omits slip, clearance take-up, friction, preload, local bearing contact, out-of-plane bending, pull-through, peel, edge tear-out, fatigue, setting damage and corrosion. [Bedair and Eastaugh](https://doi.org/10.1016/j.tws.2007.03.001) describe how secondary bending changes lap-joint stresses. Physical validation should compare measured dimensions, load sharing, force versus displacement and actual failure modes on representative samples. Outpace keeps `hardware_qualified` false. [Threaded fastener studies](strength.md) have separate assumptions. Rivet data never supply an M4 screw rating.
 
 ## Run from an agent
 

@@ -16,7 +16,7 @@ The 21 intrinsic failures are present in retained source definitions. All six po
 
 ## Reproduce the result
 
-Use the exact [Team 971 source snapshot](mixtape.md#which-machine). Install it and derive the single-turret package with the current version. McCAD now verifies coordinates against named occurrence IDs and checks the reopened hierarchy. A separate fallback report can use the flattened import path and closest unused world bounds. That report loses instance identity when bodies have identical bounds. The XDE report is the authority for individual parts.
+Use the exact [Team 971 source snapshot](mixtape.md#which-machine). Install it and derive the single-turret package with the current version. Outpace now verifies coordinates against named occurrence IDs and checks the reopened hierarchy. A separate fallback report can use the flattened import path and closest unused world bounds. That report loses instance identity when bodies have identical bounds. The XDE report is the authority for individual parts.
 
 ```sh
 uv run --locked --extra motion python -m mccad.imports --derive "$src"

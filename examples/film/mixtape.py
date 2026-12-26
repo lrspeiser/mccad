@@ -98,7 +98,7 @@ def encode(root):
     d.text((58, 43), "TEAM 971    /    MIXTAPE     •     2026", fill=TEAL, font=font(20, True))
     d.text(
         (1542, 43),
-        "McCAD     /     12      +      DESIGN STUDY",
+        "Outpace     /     12      +      DESIGN STUDY",
         fill=SLATE,
         font=font(19, True),
         anchor="ra",
@@ -142,7 +142,7 @@ def encode(root):
             7.5,
             "IMPORT CHECK",
             "2,110 placements",
-            "McCAD reused 788 body definitions.|31 placements failed solid validation.",
+            "Outpace reused 788 body definitions.|31 placements failed solid validation.",
         ),
         (
             9.2,
@@ -242,7 +242,7 @@ def encode(root):
             def title_at(x, y, txt, size, clr, bold=True, draw=d):
                 draw.text((x, y), txt, font=font(size, bold), fill=clr, anchor="lm")
 
-            title_at(45, 43, "McCAD    /    12", 22, TEAL)
+            title_at(45, 43, "Outpace    /    12", 22, TEAL)
             title_at(742, 43, "TEAM 971    /    MIXTAPE    /    2026", 18, SLATE)
             title_at(742, 224, f"{idx + 1:02}    /    " + section, 18, TEAL)
             title_at(742, 286, title, 36, INK)

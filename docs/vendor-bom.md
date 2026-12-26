@@ -1,6 +1,8 @@
 # Bill of materials and vendor worksheet
 
-McCAD builds a rollup from the actual occurrences in an accepted native assembly or a checked STEP export. Make, buy and stockroom assignments stay tied to the part definitions. The vendor worksheet accounts for the batch size, on-hand pieces, pack size, minimum orders and pack multiples. It carries source dates, currency, stock and delivery information, and review flags. [Watch the fixture replay](../examples/milestones/29-vendor-bom.mp4) · [Download the STEP and purchasing files](../examples/sensor-fixture-purchasing.zip)
+[Watch the parts walkthrough](https://outpace.is/#bom) · [Continue to the assembly guide](https://outpace.is/#assembly)
+
+Outpace builds a rollup from the actual occurrences in an accepted native assembly or a checked STEP export. Make, buy and stockroom assignments stay tied to the part definitions. The vendor worksheet accounts for the batch size, on-hand pieces, pack size, minimum orders and pack multiples. It carries source dates, currency, stock and delivery information, and review flags. [Watch the fixture replay](../examples/milestones/29-vendor-bom.mp4) · [Download the STEP and purchasing files](../examples/sensor-fixture-purchasing.zip)
 
 | Operation | MCP | HTTP |
 |---|---|---|
@@ -34,7 +36,7 @@ Here is a request for a batch of six native assemblies.
 }
 ```
 
-The fixture example adds a fifth mount. Six fixtures go from 24 to 30 screws. With two on hand, the worksheet increases from one pack of 25 to two, leaving 22 new spare screws. McCAD also detects that both plate drawings have a changed hole pattern and requires the plate stock assignments to be checked again. Identical rectangular blanks share a stock takeoff. Different blank sizes use separate sheet-layout calculations.
+The fixture example adds a fifth mount. Six fixtures go from 24 to 30 screws. With two on hand, the worksheet increases from one pack of 25 to two, leaving 22 new spare screws. Outpace also detects that both plate drawings have a changed hole pattern and requires the plate stock assignments to be checked again. Identical rectangular blanks share a stock takeoff. Different blank sizes use separate sheet-layout calculations.
 
 ```sh
 cargo build --locked --release
@@ -47,6 +49,6 @@ In the Mac app, open a **BOM review** and select **Buy list**. It shows the need
 
 ## Authorized McMaster-Carr access
 
-The official Product Information API requires an approved customer's client certificate and authorization session. It returns information only for products that account has already subscribed to. McCAD's opt-in path uses a local PEM certificate, any separate PEM key, and a valid bearer session token. [McMaster-Carr API documentation](https://www.mcmaster.com/help/api)
+The official Product Information API requires an approved customer's client certificate and authorization session. It returns information only for products that account has already subscribed to. Outpace's opt-in path uses a local PEM certificate, any separate PEM key, and a valid bearer session token. [McMaster-Carr API documentation](https://www.mcmaster.com/help/api)
 
 Configure `MCCAD_MCMASTER_CERT`, `MCCAD_MCMASTER_TOKEN` and, when applicable, `MCCAD_MCMASTER_CERT_KEY`, `MCCAD_MCMASTER_CERT_PASSWORD` and `MCCAD_MCMASTER_CURRENCY` in the authorized local or dedicated service environment. Request `catalog_offer` with `vendor: "mcmaster"` and `source: "authorized_mcmaster"`. The read adapter returns the vendor's price tiers. It calculates an estimated unit price only for an explicit one-piece price with a configured currency. The worksheet leaves other order units and availability for review. This demo uses the offline catalog path. Live account and per-project credential validation remain open.

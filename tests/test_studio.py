@@ -1,4 +1,4 @@
-"""Offline QA of the McCAD Design Studio contract. No model or CAD is mocked as a scored run."""
+"""Offline QA of the Outpace Design Studio contract. No model or CAD is mocked as a scored run."""
 
 import asyncio
 import json

@@ -68,7 +68,9 @@ A value of `false` means the server answered but found no live viewer in its wor
 
 ## Terminal alternative
 
-Use **one** command. The user-level setup requires the corresponding CLI on your PATH. `McCAD` is the executable inside Outpace. There’s only one app to install.
+Outpace keeps the original executable name inside the Mac app so existing connections keep working. Copy the commands below as written.
+
+Use **one** command. The user-level setup requires the corresponding CLI on your PATH. There’s only one app to install.
 
 ### Codex
 

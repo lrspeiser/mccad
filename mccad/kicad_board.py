@@ -1,4 +1,4 @@
-"""Read the KiCad items McCAD uses and preserve unknown source text through placement edits."""
+"""Read the KiCad items Outpace uses and preserve unknown source text through placement edits."""
 
 import json
 import math

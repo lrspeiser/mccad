@@ -35,7 +35,7 @@ def movie(workspace, output, product=None):
         (
             4,
             "Build and save both plates",
-            ("48 mm plate width", "Save the editable McCAD project"),
+            ("48 mm plate width", "Save the editable Outpace project"),
             solid(source, trace["initial"], cache, "initial"),
             TEAL,
         ),

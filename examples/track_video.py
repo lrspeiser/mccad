@@ -1,4 +1,4 @@
-"""Inspect footage or run a complete configured study through McCAD's local MCP connection."""
+"""Inspect footage or run a complete configured study through Outpace's local MCP connection."""
 
 import argparse
 import asyncio
@@ -91,7 +91,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--workspace", type=Path, default=Path.home() / ".mccad" / "video-workspace"
     )
-    parser.add_argument("--exe", help="Use the McCAD app executable as the MCP server")
+    parser.add_argument("--exe", help="Use the Outpace app executable as the MCP server")
     parser.add_argument(
         "--step", type=Path, help="Register the corresponding STEP and list occurrence IDs"
     )

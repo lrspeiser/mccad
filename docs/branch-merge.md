@@ -4,7 +4,7 @@
 
 [Watch the merge replay](../examples/milestones/24-branch-merge.mp4) · [Download the merged project and checked STEP](../examples/merged-fixture.zip) · [Replay script](../examples/branch_merge.py)
 
-Two collaborators can work from a pinned native revision, exchange .mccad files and bring their work into one project as separate branches. McCAD compares the two branch heads against their common ancestor. Independent source and metadata changes are combined. Overlapping fields return their exact paths and the values from the base, target and source.
+Two collaborators can work from a pinned native revision, exchange .mccad files and bring their work into one project as separate branches. Outpace compares the two branch heads against their common ancestor. Independent source and metadata changes are combined. Overlapping fields return their exact paths and the values from the base, target and source.
 
 The merged model goes through the ordinary exact preview and approval flow. Independent edits can still conflict in the assembly. The fixture demo widens both plates on one branch and moves the rear plate on another. The first combined model overlaps by 576 mm³. A corrected placement leaves an 8 mm gap. The accepted revision records both parents and reopens with that ancestry in a fresh workspace.
 

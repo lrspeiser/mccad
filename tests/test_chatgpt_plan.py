@@ -87,7 +87,7 @@ def test_plan_registration_refresh_and_revoke(tmp_path):
         assert redirect.hostname == "127.0.0.1" and redirect.path == "/auth/callback"
         assert params["code_challenge_method"] == "S256"
         if params["client_id"] == "dynamic_agent_client":
-            assert params["agent_name_hint"] == "McCAD"
+            assert params["agent_name_hint"] == "Outpace"
         else:
             assert params["client_id"] == "oaiapp_test" and "agent_name_hint" not in params
 

@@ -1,4 +1,4 @@
-"""CLI and desktop entry point for McCAD KitBot studies."""
+"""CLI and desktop entry point for Outpace KitBot studies."""
 
 import argparse
 import base64

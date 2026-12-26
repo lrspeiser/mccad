@@ -128,7 +128,7 @@ def movie(workspace, output):
         (
             12,
             "The guard hits the module",
-            (f"{overlap:,.1f} mm³ common volume", "McCAD blocks the preview"),
+            (f"{overlap:,.1f} mm³ common volume", "Outpace blocks the preview"),
             RED,
             clash,
         ),

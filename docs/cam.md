@@ -1,6 +1,6 @@
 # Simulate and review a mill program
 
-McCAD can stage a metric three-axis job for one solid, generate flat-end cutter paths, and check the stock and workholding before posting a LinuxCNC program. The setup, simulated moves and machine program share the same signed CAD pin.
+Outpace can stage a metric three-axis job for one solid, generate flat-end cutter paths, and check the stock and workholding before posting a LinuxCNC program. The setup, simulated moves and machine program share the same signed CAD pin.
 
 [Watch the fixture CAM replay](../examples/milestones/43-cam-fixture.mp4) · [Download the STEP, setup, simulation and signed example post](../examples/cam-fixture.zip)
 

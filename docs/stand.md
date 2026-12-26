@@ -6,11 +6,11 @@
 
 Keep the original display pedestal. Put a freestanding riser under it. Place the open laptop in front. A useful answer needs the lowest stand that clears the laptop, a comparison of materials and shapes, and geometry that can be inspected independently.
 
-![Three stand alternatives modeled in McCAD](../examples/stand/results/options.jpg)
+![Three stand alternatives modeled in Outpace](../examples/stand/results/options.jpg)
 
 ## What the agent produced
 
-The agent supplied a clearance target, load, dimensional limits and allowable sag. It asked McCAD for the lowest lift that met them. At equal height the ranking favors low mass and then low predicted sag. The winner has two identical bridge-shaped ends and one deck. All three displayed options have a 660 × 200 mm footprint, a 170 mm rise and 19 mm finished stock.
+The agent supplied a clearance target, load, dimensional limits and allowable sag. It asked Outpace for the lowest lift that met them. At equal height the ranking favors low mass and then low predicted sag. The winner has two identical bridge-shaped ends and one deck. All three displayed options have a 660 × 200 mm footprint, a 170 mm rise and 19 mm finished stock.
 
 | Option | Stand mass | Deck sag | Gap after allowance and sag | Main tradeoff | Files |
 |---|---:|---:|---:|---|---|

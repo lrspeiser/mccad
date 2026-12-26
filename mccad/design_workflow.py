@@ -1,4 +1,4 @@
-"""Shared design brief, concept review, and evidence links for an McCAD project."""
+"""Shared design brief, concept review, and evidence links for an Outpace project."""
 
 import base64
 import hashlib

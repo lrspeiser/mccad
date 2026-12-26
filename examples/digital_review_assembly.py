@@ -71,8 +71,8 @@ def make_review(cache, chosen, cassette, output):
     }
     rows = retained.copy()
     for group, label, additions in (
-        ("revised-tray", "McCAD tray and wall", tray),
-        ("revised-cassette", "McCAD cross-feed cassette", cassette_parts),
+        ("revised-tray", "Outpace tray and wall", tray),
+        ("revised-cassette", "Outpace cross-feed cassette", cassette_parts),
     ):
         groups[group] = {"name": label, "matrix": IDENTITY}
         for name, shape in additions.items():

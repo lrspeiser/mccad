@@ -101,7 +101,7 @@ Run these from the checkout on a Mac with the preview app. Choose your actual ap
 
 ```sh
 app="/Applications/Outpace.app"
-export MCCAD_STUDIO_DIR="$HOME/McCAD Studies"
+export MCCAD_STUDIO_DIR="$HOME/Outpace Studies"
 export MCCAD_STUDIO_TIMINGS="$(mktemp -d)"
 swiftc -swift-version 5 -parse-as-library desktop/Sources/DesignStudio.swift desktop/measure-arrow.swift -o "$MCCAD_STUDIO_TIMINGS/trial"
 "$MCCAD_STUDIO_TIMINGS/trial" "$app" explore 0 "$MCCAD_STUDIO_TIMINGS/explore"
@@ -152,7 +152,7 @@ From the source checkout with both subscriptions signed in, use empty chat names
 
 ```sh
 app="/Applications/Outpace.app"
-export MCCAD_STUDIO_DIR="$HOME/McCAD Studies"
+export MCCAD_STUDIO_DIR="$HOME/Outpace Studies"
 export MCCAD_STUDIO_TIMINGS="$(mktemp -d)"
 swiftc -swift-version 5 -parse-as-library desktop/Sources/DesignStudio.swift desktop/measure-move.swift -o "$MCCAD_STUDIO_TIMINGS/test"
 OUTPACE_TEST_REVIEWER=claude "$MCCAD_STUDIO_TIMINGS/test" "$app" move-a gpt "$MCCAD_STUDIO_TIMINGS/move-a" &
@@ -218,11 +218,11 @@ Provide battery support and retention, establish fastener engagement, validate s
 
 ## Same chat over MCP
 
-The Mac interface and command-line client both invoke local stdio `studio_chat`, `studio_history` and `studio_control`. A model has a separate, turn-scoped McCAD connection for `inspect_cad`, `revise_design`, `verify_mounts` and `export_design`. Each message permits up to six CAD revisions and 40 tool requests. A completed chat cannot edit the geometry again. A pending background job can only attach its receipt to its originating revision. A cancelled job cannot publish a new receipt. Set `background` to true for fast acceptance and read the provisional layout from the latest turn or queued request in `studio_history`. The default blocking call remains available. For a preview annotation use its key in `ink[].preview` and its parent in `ink[].revision`. Set the optional message field `queue` to true to allow a follow-up during a turn. The actions `unqueue` and `retry` on `studio_control` withdraw feedback and retry a failed revision export. Model inputs can include user messages, annotations, project measurements and tool results. Use only data you can share with the selected provider. Conversations and generated reports contain the messages and tool receipts. Review them before sharing.
+The Mac interface and command-line client both invoke local stdio `studio_chat`, `studio_history` and `studio_control`. A model has a separate, turn-scoped Outpace connection for `inspect_cad`, `revise_design`, `verify_mounts` and `export_design`. Each message permits up to six CAD revisions and 40 tool requests. A completed chat cannot edit the geometry again. A pending background job can only attach its receipt to its originating revision. A cancelled job cannot publish a new receipt. Set `background` to true for fast acceptance and read the provisional layout from the latest turn or queued request in `studio_history`. The default blocking call remains available. For a preview annotation use its key in `ink[].preview` and its parent in `ink[].revision`. Set the optional message field `queue` to true to allow a follow-up during a turn. The actions `unqueue` and `retry` on `studio_control` withdraw feedback and retry a failed revision export. Model inputs can include user messages, annotations, project measurements and tool results. Use only data you can share with the selected provider. Conversations and generated reports contain the messages and tool receipts. Review them before sharing.
 
 ```sh
 app="/Applications/Outpace.app/Contents/MacOS/McCAD"
-export MCCAD_STUDIO_DIR="$HOME/McCAD Studies"
+export MCCAD_STUDIO_DIR="$HOME/Outpace Studies"
 printf '%s' 'Inspect the KitBot. What are the frame dimensions?' | "$app" --studio-client trial gpt
 "$app" --studio-client trial history
 printf '%s' '/compare trial' | "$app" --studio-client trial gpt
@@ -232,7 +232,7 @@ printf '%s' '/compare trial' | "$app" --studio-client trial gpt
 
 ## Build and verify
 
-Use `desktop/build-mac.sh` for a complete Mac application. The local preview staging script requires a disposable bundle with the McCAD engine runtime. The studio assets and recorded demo ship in `mccad/studio`. Raw vendor STEP files are fetched and hash-checked for live work.
+Use `desktop/build-mac.sh` for a complete Mac application. The local preview staging script requires a disposable bundle with the Outpace engine runtime. The studio assets and recorded demo ship in `mccad/studio`. Raw vendor STEP files are fetched and hash-checked for live work.
 
 Run `python -m pytest -q tests/test_studio.py tests/test_studio_arrow.py tests/test_kitbot.py`. To test the WebKit marker over a rendered thread in a local study, build `swiftc -swift-version 5 -parse-as-library desktop/Sources/DesignStudio.swift desktop/verify-studio.swift -o /tmp/verify-studio`, then run `/tmp/verify-studio "/Applications/Outpace.app" trial /tmp/view.png` with `MCCAD_STUDIO_DIR` pointing to that study. The UI check reads history through the app and creates an unsent local marker. It requires an existing exported revision. It also checks that a second pointer cannot corrupt an active stroke and that saved preview marks can be restored. The inspection-only example above does not generate one.
 
@@ -242,7 +242,7 @@ Compile the test user from the source checkout. Use new conversation names and a
 
 ```sh
 app="/Applications/Outpace.app"
-export MCCAD_STUDIO_DIR="$HOME/McCAD Studies"
+export MCCAD_STUDIO_DIR="$HOME/Outpace Studies"
 export MCCAD_STUDIO_TIMINGS="$(mktemp -d)"
 swiftc -swift-version 5 -parse-as-library desktop/Sources/DesignStudio.swift desktop/measure-studio.swift -o "$MCCAD_STUDIO_TIMINGS/trial"
 "$MCCAD_STUDIO_TIMINGS/trial" "$app" test-gpt gpt "$MCCAD_STUDIO_TIMINGS/test-gpt" &
@@ -253,7 +253,7 @@ printf '%s' '/first5 test-gpt test-opus' | "$app/Contents/MacOS/McCAD" --studio-
 printf '%s' '/movie test-gpt test-opus' | "$app/Contents/MacOS/McCAD" --studio-client test-gpt gpt
 ```
 
-The test driver saves only the app view, click times, output state and submission text. The report checks the recorded prompts, turn IDs and export IDs before including timing data. Clear `MCCAD_STUDIO_TIMINGS` when finished. The executable, MCP names, data folder and project extension keep the McCAD names for compatibility.
+The test driver saves only the app view, click times, output state and submission text. The report checks the recorded prompts, turn IDs and export IDs before including timing data. Clear `MCCAD_STUDIO_TIMINGS` when finished. The executable, MCP names, data folder and project extension keep the Outpace names for compatibility.
 
 For a separate live cross-model review, run the following after compiling the test user. The question includes an actual marker stroke on the battery. This conversation is excluded from the paired timing report.
 

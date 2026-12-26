@@ -38,7 +38,7 @@ def formatted(value):
 def linuxcnc_program(setup, moves):
     tool = setup.tool
     lines = [
-        f"(McCAD {POST} machine {setup.machine.id})",
+        f"(Outpace {POST} machine {setup.machine.id})",
         "(Run full program from its reviewed start position)",
         "G21 G90 G17 G94 G40 G80 G54 G61.1 G97",
         "M5 M9",

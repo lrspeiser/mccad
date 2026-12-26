@@ -60,5 +60,5 @@
 <text x="749" y="543" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Batch</text>
 <text x="1045" y="543" font-family="Arial, sans-serif" font-size="15" fill="#172e41" text-anchor="end" font-weight="600">1 plate / 1 sheet</text>
 <text x="31" y="612" font-family="Arial, sans-serif" font-size="15" fill="#536a80" text-anchor="start" font-weight="500">Dashed outlines include clearance. XY locates the lower left after rotation. See drill.csv for hole centres.</text>
-<text x="1046" y="612" font-family="Arial, sans-serif" font-size="18" fill="#172e41" text-anchor="end" font-weight="700">McCAD</text>
+<text x="1046" y="612" font-family="Arial, sans-serif" font-size="18" fill="#172e41" text-anchor="end" font-weight="700">Outpace</text>
 </svg>

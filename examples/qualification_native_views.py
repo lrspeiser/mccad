@@ -1,4 +1,4 @@
-"""Register and compare Onshape print crops with orthographic McCAD renders."""
+"""Register and compare Onshape print crops with orthographic Outpace renders."""
 
 import argparse
 from pathlib import Path
@@ -66,7 +66,7 @@ def panel(root, cad_root, dest):
     pen = ImageDraw.Draw(pic)
     pen.text((16, 19), "Mixtape orthographic CAD comparison", fill="#143845")
     pen.text(
-        (16, 43), "Teal agreement  /  Orange Onshape only  /  Indigo McCAD only", fill="#395762"
+        (16, 43), "Teal agreement  /  Orange Onshape only  /  Indigo Outpace only", fill="#395762"
     )
     results = {}
     for i, direction in enumerate(("front", "right", "top")):

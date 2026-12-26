@@ -1,6 +1,6 @@
 # Static bolted joint checks
 
-McCAD checks a bolted joint against a pinned native assembly revision or an export with checked STEP readback. It measures the modeled fit, calculates static bolt loads, and repeats the checks with named bolts missing or with reduced retained clamp. Each conclusion traces to the selected occurrences, load case, and supplied capacity inputs. [Watch the fixture replay](../examples/milestones/28-bolt-joint.mp4) · [Download the STEP and three comparison reports](../examples/inspection-rail-joint.zip)
+Outpace checks a bolted joint against a pinned native assembly revision or an export with checked STEP readback. It measures the modeled fit, calculates static bolt loads, and repeats the checks with named bolts missing or with reduced retained clamp. Each conclusion traces to the selected occurrences, load case, and supplied capacity inputs. [Watch the fixture replay](../examples/milestones/28-bolt-joint.mp4) · [Download the STEP and three comparison reports](../examples/inspection-rail-joint.zip)
 
 | Operation | MCP | HTTP |
 |---|---|---|
@@ -27,7 +27,7 @@ The fit stage measures bore-to-shank clearance, diameter and position tolerances
 
 The shear model applies direct force and eccentric moment to equal-stiffness point supports. The normal-load screen solves the axial equilibrium equations and reports unresolved contact when a configuration requires compressive reactions or cannot sustain its moment. Bearing uses the declared minimum thickness and measured nominal shank class. The additive tensile bound and linear interaction are explicit screening rules. [NASA Fastener Design Manual](https://ntrs.nasa.gov/citations/19900009424)
 
-The slip screen deducts the external tensile share from the minimum retained clamp. Bearing and post-slip fastener shear use the full applied shear demand. The torque input uses the declared ranges in the torque, nut factor and diameter relation. Thread pullout capacity is an input for a specific fastening system, and McCAD checks the capacity alongside the measured envelope. [Threaded joint considerations and test context](https://standards.nasa.gov/node/254)
+The slip screen deducts the external tensile share from the minimum retained clamp. Bearing and post-slip fastener shear use the full applied shear demand. The torque input uses the declared ranges in the torque, nut factor and diameter relation. Thread pullout capacity is an input for a specific fastening system, and Outpace checks the capacity alongside the measured envelope. [Threaded joint considerations and test context](https://standards.nasa.gov/node/254)
 
 | Result | Meaning |
 |---|---|

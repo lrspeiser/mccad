@@ -65,7 +65,7 @@ def movie(workspace, output):
             (
                 f"Target = {field['target']['value']:g} mm",
                 f"Source = {field['source']['value']:g} mm",
-                "McCAD asks which value to keep",
+                "Outpace asks which value to keep",
             ),
             RED,
             wider,

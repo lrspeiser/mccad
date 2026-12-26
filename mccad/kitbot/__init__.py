@@ -1,1 +1,1 @@
-"""Reproducible McCAD change studies on the FIRST 2026 KitBot."""
+"""Reproducible Outpace change studies on the FIRST 2026 KitBot."""

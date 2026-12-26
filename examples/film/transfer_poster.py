@@ -16,7 +16,7 @@ def summary(root, results, out):
     def label(x, y, text, size, color=INK, bold=False):
         draw.text((x, y), text, font=font(size, bold), fill=color, anchor="lm")
 
-    label(50, 56, "McCAD", 36, TEAL, True)
+    label(50, 56, "Outpace", 36, TEAL, True)
     label(236, 56, "From mounting points and forces to a cut plate", 36, INK, True)
     for x, title in [(50, "Brief"), (574, "Material distribution"), (1088, "STEP assembly")]:
         label(x, 128, title, 26, SLATE, True)

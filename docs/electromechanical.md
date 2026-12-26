@@ -1,6 +1,6 @@
 # Synchronized board and enclosure revisions
 
-McCAD can preview a connector move, move the linked enclosure opening and bracket, and regenerate cable geometry, cut lengths, PCB exports and a passive DC model. The mechanical project advances after approval of the passing package. Its accepted revision records the exact board checksum. [Watch the assembly and repair](../examples/milestones/48-electromechanical.mp4) · [Download the editable project, CAD, fabrication and solver files](../examples/electromechanical-fixture.zip)
+Outpace can preview a connector move, move the linked enclosure opening and bracket, and regenerate cable geometry, cut lengths, PCB exports and a passive DC model. The mechanical project advances after approval of the passing package. Its accepted revision records the exact board checksum. [Watch the assembly and repair](../examples/milestones/48-electromechanical.mp4) · [Download the editable project, CAD, fabrication and solver files](../examples/electromechanical-fixture.zip)
 
 ## Plan and accept a change
 

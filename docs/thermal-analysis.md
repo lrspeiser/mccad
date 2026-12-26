@@ -1,6 +1,6 @@
 # Steady thermal analysis on CAD
 
-McCAD solves steady heat conduction on one placed solid from an accepted native revision or a checked STEP assembly. The result binds temperatures, heat flux and mesh files to the exact solid. Agents can inspect a failed limit, propose a geometry change and run the same case on the new revision. The Mac inspector switches between the full CAD view and the analyzed occurrence colored by temperature.
+Outpace solves steady heat conduction on one placed solid from an accepted native revision or a checked STEP assembly. The result binds temperatures, heat flux and mesh files to the exact solid. Agents can inspect a failed limit, propose a geometry change and run the same case on the new revision. The Mac inspector switches between the full CAD view and the analyzed occurrence colored by temperature.
 
 [Watch the 31-second CAD and solver replay](../examples/milestones/49-thermal.mp4) · [Download exact STEP, editable source, meshes and results](../examples/heat-spreader-analysis.zip)
 

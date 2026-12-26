@@ -1,6 +1,6 @@
 # Repair imported CAD geometry
 
-McCAD can sew a bounded set of imported faces into one solid or repair a damaged or inward-oriented solid. The original import stays available under its source digest. Each candidate has a signed report, a review model and independently reopenable AP242 STEP.
+Outpace can sew a bounded set of imported faces into one solid or repair a damaged or inward-oriented solid. The original import stays available under its source digest. Each candidate has a signed report, a review model and independently reopenable AP242 STEP.
 
 [Watch the seam repair](../examples/milestones/41-cad-heal.mp4) · [Download both STEP files and the evidence](../examples/cad-heal-fixture.zip)
 
@@ -21,4 +21,4 @@ The first pass keeps the source face count, bounds total area and solid volume c
 uv run --extra fea python -m examples.cad_heal_demo /tmp/mccad-cad-heal
 ```
 
-The fixture contains a closed base and two copies of a bored collar with a 4 μm seam. At 1 μm the repair reports open edges. At 10 μm the shared collar becomes a valid solid in both placements. The checked STEP keeps the placement, name and sampled finishes of both collars. Gmsh imports one solid before healing and three afterward and independently checks the final volume against the McCAD readback.
+The fixture contains a closed base and two copies of a bored collar with a 4 μm seam. At 1 μm the repair reports open edges. At 10 μm the shared collar becomes a valid solid in both placements. The checked STEP keeps the placement, name and sampled finishes of both collars. Gmsh imports one solid before healing and three afterward and independently checks the final volume against the Outpace readback.

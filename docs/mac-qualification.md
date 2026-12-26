@@ -15,7 +15,7 @@ Apple accepted build 18. The stapled ticket validated and Gatekeeper reported a 
 | Offline archive restore | A separate workspace reopened the original saved revision with two valid STEP solids and a 27 mm service gap. |
 | Interrupted edit | The 80 mm plate preview was blocked for interference. The process was killed after producing a valid 60 mm preview. On restart the head still matched the prior revision and the same signed preview committed successfully. |
 | Accepted CAD readback | The exported assembly matched the signed manifest. A separate CadQuery STEP read recovered two valid solids and the 15 mm repair clearance. |
-| Stdio compatibility | MCP protocol `2025-11-25` negotiated through Python MCP SDK `1.30.0` using the packaged `McCAD --mcp` entry point. |
+| Stdio compatibility | MCP protocol `2025-11-25` negotiated through Python MCP SDK `1.30.0` using the packaged `Outpace --mcp` entry point. |
 | Private HTTPS compatibility | Two packaged MCP bridges used the test certificate and scoped roles against one team service. Clients received identical archives. The stale write returned `409`, and revoked access returned `401`. Both bridge clients ran on the same Mac. |
 
 The rendered models come from the checked viewer outputs for the original, clashing, repaired and restored CAD. [Watch the 26-second replay](../examples/milestones/45-mac-pilot.mp4) · [Editable fixture, STEP, GLB and test evidence](../examples/mac-pilot.zip)

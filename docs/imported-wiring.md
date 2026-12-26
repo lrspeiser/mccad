@@ -1,5 +1,7 @@
 # Pin schematics, CAD and motion on imported assemblies
 
+[Watch the hinged lamp walkthrough](https://outpace.is/#wiring) to trace the pin pairs, compare lid positions and inspect the routed CAD.
+
 Open a STEP file and ask Electrical to draw a pin schematic, model the conductors and check moving parts. The result includes a searchable diagram. A question mark indicates an inferred endpoint. Select **Open routed CAD** to inspect the derivative. Original STEP data and manual placement notes stay intact. First export and reopen a placement with unsaved or saved offsets.
 
 ## MCP

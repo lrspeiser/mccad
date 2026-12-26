@@ -70,7 +70,7 @@ def composite(bg, root, meta, index):
             anchor=anchor,
         )
 
-    title(48, 49, "McCAD", 30, INK, True)
+    title(48, 49, "Outpace", 30, INK, True)
     d.line((174 * s, 34 * s, 174 * s, 64 * s), fill="#99aeb8", width=max(1, round(s)))
     title(196, 50, meta.get("title", "Dual-channel instrument"), 22, SLATE)
     title(1232, 49, f"{seated:02} / {count:02}   PARTS SEATED", 17, TEAL, True, "rm")

@@ -191,7 +191,7 @@ def encode(src, dest, out):
                 "X1 gearing   /   12T drive",
                 "4 in molded wheels",
             ],
-            "WCP supplied the module CAD. McCAD simplified the motor interiors.",
+            "WCP supplied the module CAD. Outpace simplified the motor interiors.",
         ),
         (
             9.4,

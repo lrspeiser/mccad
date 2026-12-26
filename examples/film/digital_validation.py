@@ -135,7 +135,7 @@ def compose(stages, raw, evidence, output):
             s = j / FPS
             image = bg.copy()
             d = ImageDraw.Draw(image)
-            label(d, (54, 45), "McCAD   /   Mixtape digital validation", 23, SLATE)
+            label(d, (54, 45), "Outpace   /   Mixtape digital validation", 23, SLATE)
             if s < 7:
                 k = min(35, round(s / 6.0 * 35))
                 cover(image, images[k], (26, 76), (868, 565))
@@ -168,7 +168,7 @@ def compose(stages, raw, evidence, output):
                         TEAL,
                         True,
                     )
-                label(d, (55, 661), "Native Onshape views aligned with McCAD renders", 20, SLATE)
+                label(d, (55, 661), "Native Onshape views aligned with Outpace renders", 20, SLATE)
             elif s < 20:
                 label(d, (54, 107), "Follow the simulated ball path", 35, bold=True)
                 for i, (key, trace) in enumerate(traces.items()):

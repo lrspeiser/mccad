@@ -39,7 +39,7 @@ def generate(root: Path):
                 {
                     "id": key,
                     "ref": part,
-                    "names": ["McCAD", part, key],
+                    "names": ["Outpace", part, key],
                     "matrix": transform(pose),
                     "bounds": extents(parts[part].moved(pose)),
                 }

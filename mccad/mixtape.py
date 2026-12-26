@@ -304,7 +304,7 @@ def produce(data, cache, root):
     if len(cq.Shape.importBrep(str(root / "single.brep")).Solids()) != len(exact.Solids()):
         raise ValueError("BREP count changed")
     shapes = raw | {"added-" + key: shape.Solids()[0] for key, shape in new.items()}
-    groups = groups_for(data) | {"revised": {"name": "McCAD changes", "matrix": IDENTITY}}
+    groups = groups_for(data) | {"revised": {"name": "Outpace changes", "matrix": IDENTITY}}
     write_instances(out, expected, data["definitions"] | defs, shapes, groups)
     result = verify_instances(out, expected, shapes, groups, flat_failures=True)
     if result["new_invalid_ids"]:

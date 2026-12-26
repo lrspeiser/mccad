@@ -71,7 +71,7 @@ def drawing(root, title, product, revision, count):
 
     def start(n, title, ref):
         rect(0, 822, 1191, 20, TEAL)
-        text(54, 784, "McCAD    /    WCP X2     +     " + product, 14, TEAL, True)
+        text(54, 784, "Outpace    /    WCP X2     +     " + product, 14, TEAL, True)
         text(54, 735, title, 32, INK, True)
         text(
             1134,
@@ -104,7 +104,7 @@ def drawing(root, title, product, revision, count):
 
 def plot(root, p, buy, load):
     c, text, line, rect, dot, dim, section, note, start, end = drawing(
-        root, "McCAD / WCP X2 - mechanical shop packet", "MECHANICAL DRIVE BASE", "A", 4
+        root, "Outpace / WCP X2 - mechanical shop packet", "MECHANICAL DRIVE BASE", "A", 4
     )
     w, d = p["width_mm"], p["depth_mm"]
     start(

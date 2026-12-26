@@ -1,6 +1,6 @@
 # Static structural analysis from CAD
 
-McCAD runs three-dimensional linear-elastic cases on a solid occurrence from an accepted native revision or a checked STEP assembly. It resolves the loads and supports on the reopened B-rep, meshes the placed part and stores the setup, mesh and result with the checked geometry. The Mac Analysis inspector opens the resulting stress and displacement surfaces.
+Outpace runs three-dimensional linear-elastic cases on a solid occurrence from an accepted native revision or a checked STEP assembly. It resolves the loads and supports on the reopened B-rep, meshes the placed part and stores the setup, mesh and result with the checked geometry. The Mac Analysis inspector opens the resulting stress and displacement surfaces.
 
 [Watch the 26-second replay](../examples/milestones/30-structural.mp4) · [Download STEP, meshes and fields](../examples/cantilever-analysis.zip)
 
@@ -20,7 +20,7 @@ The analytical check uses `F L³ / (3 E I)` with `I = b h³ / 12`. The 3D soluti
 
 ## Plan, solve and review
 
-1. Call `analysis_case_plan` or `POST /v2/analysis/plan`. Supply the `source`, `occurrence`, isotropic material properties with a basis, named `regions`, fixed axes, load cases and coarse/fine mesh sizes. A region is a world-space point in millimetres on one planar face with its unit outward normal. McCAD reopens the assembly and records each identified face's area, centre and bounds. Retarget stale or ambiguous face selections before the solve.
+1. Call `analysis_case_plan` or `POST /v2/analysis/plan`. Supply the `source`, `occurrence`, isotropic material properties with a basis, named `regions`, fixed axes, load cases and coarse/fine mesh sizes. A region is a world-space point in millimetres on one planar face with its unit outward normal. Outpace reopens the assembly and records each identified face's area, centre and bounds. Retarget stale or ambiguous face selections before the solve.
 2. Call `analysis_run` or `POST /v2/analysis/run` with the signed `plan` handle. Each load case can combine distributed resultant forces in newtons, compressive pressures in MPa and a uniform acceleration in m/s². The solver checks for unconstrained rigid motion and verifies equilibrium and work balance. [Gmsh reference manual](https://gmsh.info/doc/texinfo/gmsh.html) · [scikit-fem examples](https://scikit-fem.readthedocs.io/en/stable/listofexamples.html)
 3. Call `analysis_result` or `POST /v2/analysis/result` with the result `handle` and optional `load` ID. The report retains both meshes' metrics, reactions and comparisons to the declared limits. Passes use the higher value across the two levels. A limit with inadequate mesh agreement produces `unresolved_mesh`. A case without declared limits can still return displacement and stress fields for review.
 

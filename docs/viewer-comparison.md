@@ -1,4 +1,4 @@
-# Side-by-side review in McCAD for Mac
+# Side-by-side review in Outpace for Mac
 
 Open an accepted revision or a signed preview and compare two designs in the same CAD coordinate frame. The comparison fits both models with one camera and keeps the views linked as you navigate. The inspector shows modeled mass, STEP solids, interferences, and the occurrences with a different definition or placement.
 
@@ -21,7 +21,7 @@ Create previews through the normal CAD editing tools and use `change_commit` to 
 
 ## Reproduce the fixture review
 
-Run a signed McCAD window in the test workspace, then run the replay against the same workspace.
+Run a signed Outpace window in the test workspace, then run the replay against the same workspace.
 
 ```sh
 MCCAD_OUT=/tmp/mccad-compare /Applications/Outpace.app/Contents/MacOS/McCAD

@@ -2,13 +2,13 @@
 
 [Watch the 28-second assembly](../examples/milestones/12-mixtape.mp4) · [Open tasks](mixtape-backlog.md) · [CSV](../examples/mixtape/results/backlog.csv) · [MCP request](../examples/mixtape/request.json)
 
-**Review only.** McCAD can render the championship robot and export a modified assembly. Two previously obstructed ball positions fit on a new tray. Usable capacity, automatic loading, full-cycle flow, reliable discharge and manufacturability are open questions. Preserve the stock robot for comparison.
+**Review only.** Outpace can render the championship robot and export a modified assembly. Two previously obstructed ball positions fit on a new tray. Usable capacity, automatic loading, full-cycle flow, reliable discharge and manufacturability are open questions. Preserve the stock robot for comparison.
 
-![Team 971 original and McCAD single-turret study from the same camera](../examples/mixtape/results/comparison.png)
+![Team 971 original and Outpace single-turret study from the same camera](../examples/mixtape/results/comparison.png)
 
 ## Which machine
 
-The double turret identifies Team 971’s 2026 Mixtape. The [team archive](https://www.spartanrobotics.org/cad) points to the [public Onshape document](https://frc971.onshape.com/documents/cabaa0c1c77517916df80783/w/48cb057db38a03cc202ff44e/e/96844befd4591dac162d657b?aa=true). See the [team release](https://www.chiefdelphi.com/t/971-spartan-robotics-cad-and-code-release-2026/521651) and [technical report](https://drive.google.com/file/d/1PfhJofQEu_8XKpQQXGB4PS9FT03UiCHQ/view?usp=sharing), especially the hopper and indexer on pages 11–12. The moving intake, powered separator and rollers matter when comparing flow. Team 971 designed the original machine. The single-turret alternative is a McCAD study.
+The double turret identifies Team 971’s 2026 Mixtape. The [team archive](https://www.spartanrobotics.org/cad) points to the [public Onshape document](https://frc971.onshape.com/documents/cabaa0c1c77517916df80783/w/48cb057db38a03cc202ff44e/e/96844befd4591dac162d657b?aa=true). See the [team release](https://www.chiefdelphi.com/t/971-spartan-robotics-cad-and-code-release-2026/521651) and [technical report](https://drive.google.com/file/d/1PfhJofQEu_8XKpQQXGB4PS9FT03UiCHQ/view?usp=sharing), especially the hopper and indexer on pages 11–12. The moving intake, powered separator and rollers matter when comparing flow. Team 971 designed the original machine. The single-turret alternative is an Outpace study.
 
 I used the visible geometry in **971 Final Championship Robot**, exported as STEP AP242 with Z up and no preprocessing. The exact input is 113,566,915 bytes with SHA-256 `b84943ea2ab40927f759cea914361e7311c412dcc257de2fee8204ab2021cb51`. The source and full derived CAD stay local. A new export can differ even when the design looks unchanged. Do not change the digest to force a match.
 
@@ -51,7 +51,7 @@ The [MuJoCo sweep](../examples/mixtape/results/slope-comparison.json) exercised 
 
 I chose the lowest tested grade that cleared every open case within 1.5 s. This exploratory cutoff trades discharge time against height. Only the 18% tray was committed to CAD. The simulation includes a tilted floor, two spheres, gravity and an optional stop. It omits side impacts, crowding, foam deformation, the conveyor and the rest of the robot. The friction combinations are assumptions. These runs do not measure jam rate or throughput. The next comparison must count balls through both original outlets and through the one remaining outlet under equal inputs.
 
-## Run through McCAD
+## Run through Outpace
 
 A trusted operator installs a local file. The API takes its digest. Budget several minutes and multiple gigabytes for the first import. The original run staged the XDE transfer, body audit, export and verification separately, then registered the results with the same publication function. Use the following commands for a clean replay in the repo.
 

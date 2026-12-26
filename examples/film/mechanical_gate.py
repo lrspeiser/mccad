@@ -96,7 +96,7 @@ def movie(out, output):
         (
             12,
             "Catch the guide collision",
-            ("The guide intersects the seat", "McCAD blocks acceptance"),
+            ("The guide intersects the seat", "Outpace blocks acceptance"),
             image("probe-fixture", "clash"),
             RED,
         ),

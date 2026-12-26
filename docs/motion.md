@@ -23,7 +23,7 @@ These are illustrative layout constraints. Angle, axis, bezels and thickness nee
 
 Submit a [lab opening](../examples/access/lab.json) or [robot opening](../examples/access/robot.json) to `design_synthesize` or `POST /v2/synthesize`. Use `clear_aperture.v1` with clear dimensions, material, minimum gauge, mass budget, minimum gap and reserved rectangular columns. Coordinates are millimetres relative to the opening's lower-left corner. Columns begin at the frame's top. The frame extends 32 mm beyond the opening. Optional `duration_s` and `max_ideal_torque_nm` constrain a prescribed move.
 
-McCAD tries four pivot locations, both 90° directions and the available gauges. The screen checks sheet capacity, joint stack, aperture, mass and both endpoint clearances. Rankings favor mass, then swept bounding area and then stable generation order. The solver builds finalists in parallel, verifies the off-the-shelf M4 stack and custom sleeve, and checks the complete arc of the rectangular leaf against each column. A conservative separating projection can reject a close diagonal clearance. Only full interval coverage is accepted.
+Outpace tries four pivot locations, both 90° directions and the available gauges. The screen checks sheet capacity, joint stack, aperture, mass and both endpoint clearances. Rankings favor mass, then swept bounding area and then stable generation order. The solver builds finalists in parallel, verifies the off-the-shelf M4 stack and custom sleeve, and checks the complete arc of the rectangular leaf against each column. A conservative separating projection can reject a close diagonal clearance. Only full interval coverage is accepted.
 
 | Package | Search | Result |
 |---|---|---|

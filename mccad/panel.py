@@ -214,7 +214,7 @@ def emit(root: Path, s: Enclosure, *, mounted=False):
         )
         + "\n"
     )
-    lines = ["McCAD enclosure, nominal divider", f"Vsrc vin 0 {VIN}"]
+    lines = ["Outpace enclosure, nominal divider", f"Vsrc vin 0 {VIN}"]
     for p in components[1:]:
         a, b = (pad[1] for pad in p["pads"])
         lines.append(f"{p['ref']} {a} {b} {p['value']}")

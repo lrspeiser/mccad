@@ -1,4 +1,4 @@
-McCAD nominal receiver test
+Outpace nominal receiver test
 Vsrc vin 0 3.3
 R1 vin sense 4700
 R2 sense 0 4700

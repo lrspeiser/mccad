@@ -188,7 +188,7 @@ def compose(root, output, report, trace):
                 time_fraction = min(1, (frame - 168) / 63)
                 idx = round(time_fraction * (len(trace["frames"]) - 1))
                 tray(draw, trace["frames"][idx], trace)
-            draw.text((49, 36), "McCAD  /  MIXTAPE", font=font(22, True), fill=TEAL)
+            draw.text((49, 36), "Outpace  /  MIXTAPE", font=font(22, True), fill=TEAL)
             draw.text((748, 43), "MECHANICAL QUALIFICATION", font=font(18, True), fill=SLATE)
             title, lines = captions[page]
             draw.text((748, 250), title, font=font(32, True), fill=INK)

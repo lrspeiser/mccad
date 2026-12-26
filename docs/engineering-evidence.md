@@ -12,10 +12,10 @@ An agent can add a signed evidence record to an exact native revision or checked
 
 | Record | Source and check |
 | --- | --- |
-| `inspection` | Select a signed drawing, sheet and axis. McCAD retrieves that exact STEP span result and retains the drawing and report. Native drawings use a part scope for part sheets. Imported STEP part sheets use occurrence scope. |
+| `inspection` | Select a signed drawing, sheet and axis. Outpace retrieves that exact STEP span result and retains the drawing and report. Native drawings use a part scope for part sheets. Imported STEP part sheets use occurrence scope. |
 | `physical_measurement` | Supply the specimen, observation date, operator, instrument, calibration, procedure, reading, uncertainty basis and raw file. Select the named quantitative requirement on the native revision to compare its limits with the full reported uncertainty interval. A crossing interval is indeterminate. A synthetic reading stays contextual. |
 | `vendor` | Supply a supplier ID, SKU, document type, issuer, reference, date and source copy. A packet checks the SKU against its purchasing lines and the selected part when scoped. A reviewer confirms provenance, applicability and currency. |
-| `simulation` | Select a signed structural or native motion result. McCAD carries the case hash, inputs, results and associated field or witness files. The reported numerical status and validation scope travel with those files. |
+| `simulation` | Select a signed structural or native motion result. Outpace carries the case hash, inputs, results and associated field or witness files. The reported numerical status and validation scope travel with those files. |
 
 The physical measurement rule is a conservative interval test for this workflow. Reviewers still check the declared calibration and uncertainty assumptions against the raw attachment. [NIST on decision rules and measurement uncertainty](https://www.nist.gov/publications/assessment-conformity-decision-rules-and-risk-analysis)
 

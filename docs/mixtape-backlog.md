@@ -1,4 +1,4 @@
-# McCAD work plan for imported machines
+# Outpace work plan for imported machines
 
 See the [current 32-task status](mixtape-status.md) and [acceptance evidence](mixtape-qualification.md). This page preserves the original task definitions.
 

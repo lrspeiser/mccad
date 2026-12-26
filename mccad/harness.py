@@ -290,7 +290,7 @@ def verify_deck(root, voltage, current):
 
 def dc_deck(source_voltage_v, drive, returning, load_ohm):
     return (
-        f"McCAD routed harness passive DC at 20 C\nVsrc input 0 {source_voltage_v:.14g}\n"
+        f"Outpace routed harness passive DC at 20 C\nVsrc input 0 {source_voltage_v:.14g}\n"
         f"Rdrive input remote_pos {drive:.14g}\nRreturn remote_return 0 {returning:.14g}\n"
         f"Rload remote_pos remote_return {load_ohm:.14g}\n.temp 20\n"
         f".dc Vsrc 0 {source_voltage_v:.14g} {source_voltage_v:.14g}\n"

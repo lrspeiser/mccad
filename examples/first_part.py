@@ -112,7 +112,7 @@ async def run(out, executable):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="empty directory for the demo workspace")
-    parser.add_argument("--app-executable", type=Path, help="optional McCAD.app executable")
+    parser.add_argument("--app-executable", type=Path, help="optional Outpace.app executable")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)

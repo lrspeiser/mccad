@@ -1,6 +1,6 @@
 # Exact geometry measurements
 
-McCAD can measure a native revision or a signed, checked STEP assembly. An agent can list its occurrences, select a face or edge, inspect named native connectors and project interfaces, measure the result and send a signed report to the Mac viewer.
+Outpace can measure a native revision or a signed, checked STEP assembly. An agent can list its occurrences, select a face or edge, inspect named native connectors and project interfaces, measure the result and send a signed report to the Mac viewer.
 
 [Watch the fixture measurement](../examples/milestones/37-metrology.mp4) · [Download the STEP, editable project and measurements](../examples/metrology-fixture.zip)
 
@@ -37,4 +37,4 @@ For a published measurement review, select a row in **Checks** to highlight its 
 uv run python -m examples.metrology_review --output /tmp/mccad-metrology
 ```
 
-The two sensor mounting plates initially have 9 mm of clearance against a 12 mm requirement. Reducing plate width from 66 to 60 mm restores 15 mm of gap. McCAD carries the 6 mm bore reference onto the new revision and identifies multiple candidates for the changed top face. The resulting STEP reopens as two valid solids, and its independently calculated plate separation matches the reported distance.
+The two sensor mounting plates initially have 9 mm of clearance against a 12 mm requirement. Reducing plate width from 66 to 60 mm restores 15 mm of gap. Outpace carries the 6 mm bore reference onto the new revision and identifies multiple candidates for the changed top face. The resulting STEP reopens as two valid solids, and its independently calculated plate separation matches the reported distance.

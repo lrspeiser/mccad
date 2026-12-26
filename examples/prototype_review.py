@@ -1,4 +1,4 @@
-"""Replay a private prototype study through a headless or Mac McCAD MCP server."""
+"""Replay a private prototype study through a headless or Mac Outpace MCP server."""
 
 import argparse
 import asyncio

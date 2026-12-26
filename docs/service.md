@@ -4,7 +4,7 @@
 
 A 160 × 96 mm robot instrument panel sits on two narrow strips attached to a rigid host. The owner permits two, three or four bolts per strip. The brief limits out-of-plane bending to 0.25 mm and motion at the instrument’s center of mass to 0.15 mm. Both limits must hold if **any one** of the housing or frame joints ceases to transfer force.
 
-McCAD selected a six-bolt frame and retained the four bolts holding the instrument. The frame change adds 6.17 g, reduces the worst predicted bend by 62% and changes both drilling patterns and the purchase order quantities. All three trials used the same circuit, 2.997 mm polycarbonate plate, 84 × 54 × 34 mm enclosure and two 12 × 3 mm aluminum strips. The strips are modeled support interfaces. The host must provide the backing, access and restraint specified here.
+Outpace selected a six-bolt frame and retained the four bolts holding the instrument. The frame change adds 6.17 g, reduces the worst predicted bend by 62% and changes both drilling patterns and the purchase order quantities. All three trials used the same circuit, 2.997 mm polycarbonate plate, 84 × 54 × 34 mm enclosure and two 12 × 3 mm aluminum strips. The strips are modeled support interfaces. The host must provide the backing, access and restraint specified here.
 
 ![Installed assembly, two drilled rails and exploded circuit housing](../examples/service/results/robot-assembly.svg)
 
@@ -50,9 +50,9 @@ The new design uses 65 solids and changes both drilling profiles again. This inc
 
 [Optical stage brief](../examples/service/lab.json) · [Plate CAD and analysis](../examples/service/results/lab.zip) · [Drawing](../examples/service/results/lab-layout.svg) · [Joint loads](../examples/service/results/lab-joint-loads.csv)
 
-A fixed four-point interface carries a 500 g stage. The input specifies its center of mass, mounting holes, gravity and a 3 N side pull 41 mm above its center of mass. Here the purchased stage and its fasteners are external. McCAD models the stage as a rigid payload and exports the plate. The plate mass limit is 200 g. The loaded-system limit is 700 g.
+A fixed four-point interface carries a 500 g stage. The input specifies its center of mass, mounting holes, gravity and a 3 N side pull 41 mm above its center of mass. Here the purchased stage and its fasteners are external. Outpace models the stage as a rigid payload and exports the plate. The plate mass limit is 200 g. The loaded-system limit is 700 g.
 
-The 2.997 mm polycarbonate candidate exceeded the small-displacement range and both motion targets. Its approximate 1 mm result only flags a rejection. The selected 3.175 mm aluminum plate weighs 146.12 g, and the predicted peak bend is 0.031 mm against a 0.12 mm limit. The example supplies no joint capacities. McCAD records the missing limits and calculates the required loads for review. This is a displacement study with open strength questions.
+The 2.997 mm polycarbonate candidate exceeded the small-displacement range and both motion targets. Its approximate 1 mm result only flags a rejection. The selected 3.175 mm aluminum plate weighs 146.12 g, and the predicted peak bend is 0.031 mm against a 0.12 mm limit. The example supplies no joint capacities. Outpace records the missing limits and calculates the required loads for review. This is a displacement study with open strength questions.
 
 ## API and MCP
 
@@ -77,7 +77,7 @@ Each case checks force and moment balance, equilibrium of each rigid payload, co
 
 The current numerical screening policy limits the bend to 30% of sheet thickness, and mesh differences in bend, center motion and joint vectors to 8%. The vector difference uses the highest reaction magnitude for that case as the scale. If a plate stress limit is supplied, a 15% mesh difference ceiling also applies to the sampled stress. These are model checks, not design-code allowables.
 
-At each joint the model compares shear magnitude and separating force against any supplied caps. It estimates nominal panel bearing as shear divided by minimum effective diameter and nominal gauge. The local clamp screen debits the full separating force against the minimum retained clamp. The slip screen also debits shear divided by minimum friction, using simultaneous components at the same attachment. See [NASA’s threaded fastening standard](https://standards.nasa.gov/standard/NASA/NASA-STD-5020) for the wider engineering context. McCAD makes no compliance claim. Actual preload, bolt tension, combined strength, thread stripping, fatigue, vibration, creep, contact and physical tests remain open. No hardware is qualified.
+At each joint the model compares shear magnitude and separating force against any supplied caps. It estimates nominal panel bearing as shear divided by minimum effective diameter and nominal gauge. The local clamp screen debits the full separating force against the minimum retained clamp. The slip screen also debits shear divided by minimum friction, using simultaneous components at the same attachment. See [NASA’s threaded fastening standard](https://standards.nasa.gov/standard/NASA/NASA-STD-5020) for the wider engineering context. Outpace makes no compliance claim. Actual preload, bolt tension, combined strength, thread stripping, fatigue, vibration, creep, contact and physical tests remain open. No hardware is qualified.
 
 ## Replay
 

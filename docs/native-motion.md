@@ -1,6 +1,6 @@
 # Continuous native motion
 
-McCAD checks coordinated rigid motion on an accepted native assembly revision. In the replay, the sensor guard clears at both ends but hits its stop halfway through simultaneous hinge and slider travel. Moving one connector repairs the same path. [Watch the 22-second replay](../examples/milestones/26-native-motion.mp4) · [Download STEP and evidence](../examples/sensor-guard-motion.zip)
+Outpace checks coordinated rigid motion on an accepted native assembly revision. In the replay, the sensor guard clears at both ends but hits its stop halfway through simultaneous hinge and slider travel. Moving one connector repairs the same path. [Watch the 22-second replay](../examples/milestones/26-native-motion.mp4) · [Download STEP and evidence](../examples/sensor-guard-motion.zip)
 
 | Operation | MCP | HTTP |
 |---|---|---|

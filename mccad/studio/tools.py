@@ -1,4 +1,4 @@
-"""Scoped McCAD MCP tools. Only the current turn may append CAD. Marked moves isolate the local writer from the reviewer."""
+"""Scoped Outpace MCP tools. Only the current turn may append CAD. Marked moves isolate the local writer from the reviewer."""
 
 import sys
 from typing import Literal

@@ -33,7 +33,7 @@ def draw(root, spec, p, rivet, step_sha):
             rule(xx - 4, y + 5, xx + 4, y - 5, muted)
         text((a + b) / 2, y - 11, label, 16, ink, 1, "middle")
 
-    text(34, 52, "McCAD", 32, ink, 1)
+    text(34, 52, "Outpace", 32, ink, 1)
     text(195, 50, "Matched panel holes", 25, teal, 1)
     text(1262, 49, "ENGINEERING REVIEW    /    mm    /    DO NOT SCALE", 16, muted, 1, "end")
     for y in (82, 643, 751):

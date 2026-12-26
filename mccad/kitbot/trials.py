@@ -19,6 +19,7 @@ def clearance(i):
 
 
 def prompt(case):
+    # The 2026 trial recordings are bound to the digest of this original prompt.
     common = "McCAD / FIRST 2026 KitBot. Solve only from these measurements. No tools, files, commands or web. Return one compact JSON object only, numeric values except why (one sentence). Units mm. "
     if case == "intake":
         return common + (
@@ -174,7 +175,7 @@ def search(case):
             feasible.append((result["rank"], p))
     top = min(feasible, key=lambda r: r[0])[1]
     return dict(
-        model="McCAD",
+        model="Outpace",
         mode="Parameter search",
         seconds=time.perf_counter() - start,
         proposal=top,

@@ -1,6 +1,6 @@
 # Model revolved, swept, lofted, drafted and bent parts
 
-McCAD builds these features as native solids. An agent can edit selected dimensions, preview the exact result, compare interference and clearance, and export the accepted revision. The Mac feature inspector reads the same dimension fields and submits changes through the same preview workflow.
+Outpace builds these features as native solids. An agent can edit selected dimensions, preview the exact result, compare interference and clearance, and export the accepted revision. The Mac feature inspector reads the same dimension fields and submits changes through the same preview workflow.
 
 [Watch the probe-seat fixture](../examples/milestones/44-formed-fixture.mp4) · [Download the STEP files, flat DXF and editable project](../examples/formed-fixture.zip)
 

@@ -1,4 +1,4 @@
-"""Create a revisioned counterbore fixture and draw it through McCAD's public API."""
+"""Create a revisioned counterbore fixture and draw it through Outpace's public API."""
 
 import argparse
 import asyncio

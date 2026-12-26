@@ -2,11 +2,11 @@
 
 > **Follow-up** · The [articulated study](intake-motion.md) supersedes the pickup assumptions below. The proposed 2046 intake on 971 misses floor pieces at this height. Both swaps need more work at the receiver.
 
-**First try moving the pickup stops.** McCAD found a promising layout with Team 2046's intake on Team 971's chassis. On a common, fixed route, that layout can reach two floor pieces the other three configurations miss. After moving the pickup stops, the unmodified 2046 robot matches the hybrid's modeled L1 output. There is no evidence that this swap improves competition performance.
+**First try moving the pickup stops.** Outpace found a promising layout with Team 2046's intake on Team 971's chassis. On a common, fixed route, that layout can reach two floor pieces the other three configurations miss. After moving the pickup stops, the unmodified 2046 robot matches the hybrid's modeled L1 output. There is no evidence that this swap improves competition performance.
 
 [Download the 2,040-row CSV, inputs and simulation traces](../examples/reefscape-study.zip) · [Compare pickup stops](../examples/milestones/74-pickup-stops.mp4) · [See the original CAD](../examples/milestones/71-robot-recognition.mp4) · [Inspect the two transfers](../examples/milestones/72-intake-swaps.mp4) · [Watch the field and rail checks](../examples/milestones/73-field-and-fatigue.mp4) · [Try three-view CAD](../examples/milestones/70-three-views.mp4)
 
-The **0.19.16 development preview** adds workspace MCP and HTTP tools for these experiments. The public Mac download predates the study. The Mac viewer displays exported hybrids with the imported host in slate and the replacement in teal. The Checks pane keeps the interface work open. Both teams authored their respective machines. All changes, simulations and assumptions are McCAD experiments.
+The **0.19.16 development preview** adds workspace MCP and HTTP tools for these experiments. The public Mac download predates the study. The Mac viewer displays exported hybrids with the imported host in slate and the replacement in teal. The Checks pane keeps the interface work open. Both teams authored their respective machines. All changes, simulations and assumptions are Outpace experiments.
 
 ## Inputs and choices
 
@@ -29,14 +29,14 @@ The videos show selected STEP meshes in their original poses, with small detail 
 | Bearracuda with Fiddler intake | 150.5 mm | 1 drop | 1 drop | Fails pickup height and width |
 
 1. At the original location, a bottom plate intersects Fiddler's bumper foam by approximately 37,290 mm³. The reverse transfer places a 971 pivot plate through 184 mm³ of modeled bumper fabric. These are individual positive-volume intersections. Neither is a full contact analysis.
-2. McCAD tried 17 forward translations from 0 through 320 mm and six lifts from 0 through 50 mm in each direction. The resulting 204 distinct rigid layouts each received ten different support sections. Of the 2,040 combinations, **65 passed across 22 distinct placements**, all on Fiddler. After early rejection for separation, floor or rail failures, 113 combinations reached the field routine. Candidate IDs distinguish support dimensions as well as poses. The program exports CAD on demand. It does not generate 2,040 distinct robot STEP files.
+2. Outpace tried 17 forward translations from 0 through 320 mm and six lifts from 0 through 50 mm in each direction. The resulting 204 distinct rigid layouts each received ten different support sections. Of the 2,040 combinations, **65 passed across 22 distinct placements**, all on Fiddler. After early rejection for separation, floor or rail failures, 113 combinations reached the field routine. Candidate IDs distinguish support dimensions as well as poses. The program exports CAD on demand. It does not generate 2,040 distinct robot STEP files.
 3. The field and structural screens reject below-floor placement, a high roller, an oversized envelope, an unresolved cross-group bounding-box conflict or inadequate support. The example limits of 950 mm width, 1,100 mm forward reach, 115 mm roller height, 2 mm ground clearance, 1 mm separation and 60 kg mass are study choices. Box overlap can reject a workable placement. No collision-free insertion path is implied.
 4. Among passing combinations, prioritize coral points, pickups, shorter time, then lower mass. One finalist per direction and both parents get the independent solver runs. If all candidates in one direction fail, the report still preserves a rejected example. Recommendations are restricted to passing finalists. A recommendation is a layout to inspect.
 5. `swap-1-954` combines 2,617 retained occurrences with 284 transferred ones. It moves the intake forward 200 mm and up 50 mm. `swap-2-145` is the rejected reverse concept with a 280 mm shift. Both need physical mounts. The reported clearance actually establishes separation, so neither robot can operate in the exported state.
 
 ### What survived export
 
-McCAD reopened each STEP AP242 export and compared every component identity and placement with the requested transform. The largest translation difference was below 0.001 mm in both. Surface equivalence and mechanical fit remain open.
+Outpace reopened each STEP AP242 export and compared every component identity and placement with the requested transform. The largest translation difference was below 0.001 mm in both. Surface equivalence and mechanical fit remain open.
 
 | Host | STEP placements verified | Mac viewer objects | Invalid occurrences carried over |
 |---|---:|---:|---:|

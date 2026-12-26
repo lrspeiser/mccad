@@ -1,4 +1,4 @@
-"""Subscription CLI adapters. All three connect to the same isolated McCAD MCP tool surface."""
+"""Subscription CLI adapters. All three connect to the same isolated Outpace MCP tool surface."""
 
 import json
 import os
@@ -127,7 +127,7 @@ def launch(provider, model, mcp, cwd, env, *, effort=None):
     return [
         exe,
         "-p",
-        "Use only the attached McCAD MCP tools for the supplied brief.",
+        "Use only the attached Outpace MCP tools for the supplied brief.",
         "--output-format",
         "json",
         "--allowed-mcp-server-names",

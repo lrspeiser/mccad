@@ -243,7 +243,7 @@ async def replay(out, *, external=False, executable=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace", type=Path)
-    parser.add_argument("--app", help="Path to the packaged McCAD executable")
+    parser.add_argument("--app", help="Path to the packaged Outpace executable")
     parser.add_argument(
         "--external", action="store_true", help="run KiCad DRC/fabrication and ngspice"
     )

@@ -1,6 +1,6 @@
 # Materials, weight and balance
 
-McCAD can lock a material and finish to a part definition, calculate the weight of every placed STEP occurrence, and show the assembly's center of gravity and inertia. A material-only change uses the ordinary checked preview and commit. The assigned values travel with the native project archive.
+Outpace can lock a material and finish to a part definition, calculate the weight of every placed STEP occurrence, and show the assembly's center of gravity and inertia. A material-only change uses the ordinary checked preview and commit. The assigned values travel with the native project archive.
 
 [Watch the fixture replay](../examples/milestones/31-materials.mp4) · [Download the checked STEP, native project and mass reports](../examples/inspection-fixture-materials.zip)
 
@@ -18,7 +18,7 @@ The fixture has one plate and two placements of the same riser. Both options use
 1. Use `material_lookup` or `POST /v2/materials/lookup` to filter by grade, stock form, process and minimum stock thickness. The first local references cover 6061-T6 aluminum and 304 stainless sheet or plate. Confirm stock grade, thickness, tolerances and availability with the supplier before ordering.
 2. Use `material_assign` or `POST /v2/materials/assign` on the current native revision. Supply a catalog ID or full sourced material record for each part definition, and optionally a stock SKU, process and finish. An explicit `null` removes an assignment or mass limit. Review the STEP-backed result and use `change_commit` to apply the signed preview.
 3. Use `mass_properties` or `POST /v2/analysis/mass` with a native revision or checked exchange handle. For an imported assembly, supply `exchange_materials` keyed by the definition IDs in the checked edit tree. That mapping is stored with the signed analysis and can be replayed from `mass-input.json`.
-4. Open `mass.json` from the signed bundle or choose **Mass** in McCAD for Mac. The report contains occurrence masses, the assembled center of gravity and its 3×3 inertia tensor in world axes about that center, expressed in g·mm². Select a row to locate the occurrence. The Mac also shows signed material options in CAD Chat.
+4. Open `mass.json` from the signed bundle or choose **Mass** in Outpace for Mac. The report contains occurrence masses, the assembled center of gravity and its 3×3 inertia tensor in world axes about that center, expressed in g·mm². Select a row to locate the occurrence. The Mac also shows signed material options in CAD Chat.
 
 Known-density occurrences contribute to the subtotal. When density or solid geometry is missing, full mass, center and inertia remain unresolved. An explicit density tolerance for every occurrence produces a mass interval. If the interval crosses the limit, the result is uncertain. With nominal inputs, the status applies to nominal CAD mass. A stock thickness flag calls for reviewing the local part spans and stock setup. Coatings, fasteners missing from CAD, and partially filled components require their own mass evidence.
 

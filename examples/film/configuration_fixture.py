@@ -49,7 +49,7 @@ def movie(workspace, output):
         (
             12,
             "Catch the collision",
-            ("Both plates grow to 80 mm", "McCAD blocks acceptance"),
+            ("Both plates grow to 80 mm", "Outpace blocks acceptance"),
             solid(author, variant["wide"], cache, "wide"),
             RED,
         ),

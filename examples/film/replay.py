@@ -131,7 +131,7 @@ def paint(bg, title, sub, section, tag, lines, color, visual, progress):
     def text(x, y, s, size, fill=INK, bold=False):
         d.text((x, y), s, font=font(size, bold), fill=fill, anchor="lm")
 
-    text(45, 48, "McCAD", 30, INK, True)
+    text(45, 48, "Outpace", 30, INK, True)
     text(190, 50, title, 23, SLATE)
     d.line((45, 87, 1235, 87), fill="#b8cbd3", width=2)
     text(852, 162, section, 17, color, True)
@@ -190,7 +190,7 @@ def movie(root, output):
             "blank-wire",
             "EDGE VIEW",
             "Tray blank",
-            ["96 × 64 × 34 mm", "These are edges of a solid.", "McCAD starts with a box."],
+            ["96 × 64 × 34 mm", "These are edges of a solid.", "Outpace starts with a box."],
             "The lines come from the CAD boundary representation.",
         ),
         (

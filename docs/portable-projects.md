@@ -1,6 +1,6 @@
-# Share an editable McCAD project
+# Share an editable Outpace project
 
-[Watch the handoff](../examples/milestones/23-portable-project.mp4) · [Open the example McCAD project](../examples/sensor-fixture.mccad) · [Download both STEP assemblies](../examples/sensor-fixture-deliverables.zip)
+[Watch the handoff](../examples/milestones/23-portable-project.mp4) · [Open the example Outpace project](../examples/sensor-fixture.mccad) · [Download both STEP assemblies](../examples/sensor-fixture-deliverables.zip)
 
 A **.mccad** file carries an accepted native revision, its ancestors and their editable source. It also carries the title, brief, requirements, named interface points and custom properties attached to each revision. Opening the file recompiles each source and checks that its normalized geometry matches the archive before it writes any revisions. The app then rebuilds the selected revision and opens its viewer.
 
@@ -8,7 +8,7 @@ The sensor fixture started in one workspace with two 48 mm plates, recorded a ch
 
 ## Open, save and copy
 
-Open a native revision in McCAD and choose **Save project…**. Send the resulting file to someone with McCAD. They can use **Open CAD** to rebuild it locally. The Open CAD and Save Project menus also accept an absolute file path. If the same project name is already in use by different content, choose a new project name in the **Open as a project copy** dialog. A copy has its own revision IDs and retains a map to the originals. Import retries preserve any later local edits.
+Open a native revision in Outpace and choose **Save project…**. Send the resulting file to someone with Outpace. They can use **Open CAD** to rebuild it locally. The Open CAD and Save Project menus also accept an absolute file path. If the same project name is already in use by different content, choose a new project name in the **Open as a project copy** dialog. A copy has its own revision IDs and retains a map to the originals. Import retries preserve any later local edits.
 
 The portable file contains native source and revision records. Viewer and STEP files regenerate locally. Suppliers and imported assemblies with separate source dependencies still use their own exchange flow. Use [branches and merge review](branch-merge.md) to combine offline versions of a common project. Live synchronization and shared release evidence remain roadmap work.
 

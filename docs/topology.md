@@ -4,13 +4,13 @@
 
 [Watch the 33-second film](../examples/milestones/06-topology.mp4) · [Robot brief](../examples/topology/robot.json) · [Two-port fixture brief](../examples/topology/lab.json) · [Trial results](../examples/topology/results/comparison.json)
 
-The input describes where a part may exist, which holes attach it, where loads enter, and where material must stay out. The agent supplies limits for weight, stress, displacement and thread engagement. McCAD generates a plate outline and internal windows, then chooses stock and hardware. The solver has no robot or laboratory branch.
+The input describes where a part may exist, which holes attach it, where loads enter, and where material must stay out. The agent supplies limits for weight, stress, displacement and thread engagement. Outpace generates a plate outline and internal windows, then chooses stock and hardware. The solver has no robot or laboratory branch.
 
 ![Two sets of requirements, their density fields and completed plate models](../examples/topology/results/comparison.jpg)
 
 ## What changed when the requirement changed
 
-Two fixed anchors on the left must carry a 100 N downward load on the right. Leave a 3 mm gap around a 46 mm reserved circle. The first design met a 0.080 mm displacement limit. Changing **only the allowable movement to 0.020 mm** caused the same two leading profiles to fail the detailed solve. McCAD then evaluated two heavier ones. It committed the lighter passing profile as the next revision of the same project.
+Two fixed anchors on the left must carry a 100 N downward load on the right. Leave a 3 mm gap around a 46 mm reserved circle. The first design met a 0.080 mm displacement limit. Changing **only the allowable movement to 0.020 mm** caused the same two leading profiles to fail the detailed solve. Outpace then evaluated two heavier ones. It committed the lighter passing profile as the next revision of the same project.
 
 | Installed mass | Maximum motion at loaded bore | Sampled peak stress | Decision at 0.020 mm |
 |---:|---:|---:|---|

@@ -84,7 +84,7 @@ def lathe_sheet(root, payload):
 
     length = payload["post_mm"]
     c = canvas.Canvas(str(root / "cargo-post.pdf"), pagesize=landscape(letter), invariant=True)
-    c.setTitle("McCAD payload post drawing")
+    c.setTitle("Outpace payload post drawing")
     c.setFont("Helvetica-Bold", 19)
     c.drawString(46, 549, "Payload platform post")
     c.setFont("Helvetica", 12)

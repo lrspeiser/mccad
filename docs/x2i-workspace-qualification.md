@@ -1,12 +1,12 @@
-# McCAD workspace and WCP X2i qualification
+# Outpace workspace and WCP X2i qualification
 
-The qualification uses WCP's inverted X2i, tube-mount kit KIT-0094, with two Kraken X60 motors per corner. The 27 × 27 in frame was a demo assumption. The fitted configuration includes a removable belly pan and nominal equipment and bumper geometry. The full swerve module comes from WCP's WCP-1702 STEP. McCAD generated the rails, gussets, pan, fastener envelopes, and supporting structure.
+The qualification uses WCP's inverted X2i, tube-mount kit KIT-0094, with two Kraken X60 motors per corner. The 27 × 27 in frame was a demo assumption. The fitted configuration includes a removable belly pan and nominal equipment and bumper geometry. The full swerve module comes from WCP's WCP-1702 STEP. Outpace generated the rails, gussets, pan, fastener envelopes, and supporting structure.
 
 - [WCP X2i product and configurable kit](https://wcproducts.com/products/swerve-x2i)
 - [WCP kit contents](https://docs.wcproducts.com/welcome/gearboxes/wcp-swerve-x2/general-info/kit-contents/complete-kits)
 - [WCP-1702 tube-mount drawing](https://wcproducts.info/files/frc/drawings/Web-WCP-1702%20-%20Swerve%20X2i%20%28Tube%20Mount%29.pdf)
 
-## What McCAD did
+## What Outpace did
 
 1. It generated a rail and mounting-hole wireframe. The agent then opened one footprint question while CAD was available to inspect. The filmed run used a 27 × 27 in square.
 2. It fitted four copies of the pinned WCP module in the real assembly. The first pan collided with two fixed motor bodies per corner. The Boolean overlap per motor was approximately 6,992 mm³. That initial candidate stayed a preview.

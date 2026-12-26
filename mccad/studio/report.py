@@ -81,7 +81,7 @@ def generate(threads, movie=False):
     if movie:
         binary = app or os.environ.get("MCCAD_STUDIO_MOVIE_BIN")
         if not binary:
-            raise RuntimeError("Movie export requires the McCAD Mac application.")
+            raise RuntimeError("Movie export requires the Outpace Mac application.")
         with (dest / "render.log").open("ab") as log:
             subprocess.run(
                 [binary, "--kitbot-movie", str(dest)],

@@ -1,4 +1,4 @@
-"""Design, check and revise a bolted fixture through public McCAD tools."""
+"""Design, check and revise a bolted fixture through public Outpace tools."""
 
 import argparse
 import asyncio

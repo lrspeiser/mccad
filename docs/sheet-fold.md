@@ -20,7 +20,7 @@ Build the accepted revision and retrieve the signed files with `artifact_manifes
 | `flat-<part>-bends.csv` | Bend direction, radius, K-factor, allowance and the tangent and centerline coordinates in flat X |
 | `flat-patterns.json` | Flat dimensions, flange intervals, ordered bends, hole locations, and artifact hashes |
 
-Each flat bend allowance is `abs(angle in radians) × (inside radius + K × thickness)`. The flat centerline bisects that allowance. Round holes keep their flange-local coordinates through development. The flat geometry uses the specified neutral axis. The folded STEP models the declared wall thickness around the inside radius. McCAD verifies each volume against its own formula. [Autodesk sheet-metal rules](https://help.autodesk.com/cloudhelp/ENU/Fusion-Sheet-Metal/files/SM-RULES-REF.htm)
+Each flat bend allowance is `abs(angle in radians) × (inside radius + K × thickness)`. The flat centerline bisects that allowance. Round holes keep their flange-local coordinates through development. The flat geometry uses the specified neutral axis. The folded STEP models the declared wall thickness around the inside radius. Outpace verifies each volume against its own formula. [Autodesk sheet-metal rules](https://help.autodesk.com/cloudhelp/ENU/Fusion-Sheet-Metal/files/SM-RULES-REF.htm)
 
 The bend table follows the strip from its first edge. Bend tooling, order of operations, springback, relief geometry, cross-axis bends and machine qualification remain open.
 

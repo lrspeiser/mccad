@@ -1,4 +1,4 @@
-"""Build and revise an exact arc-ended fixture through McCAD's MCP tools."""
+"""Build and revise an exact arc-ended fixture through Outpace's MCP tools."""
 
 import argparse
 import asyncio

@@ -2,9 +2,9 @@
 
 [Watch the 24-second replay](../examples/milestones/21-constrained-sketch.mp4) · [Download STEP, GLB and editable source](../examples/arc-guide-fixture.zip) · [Replay script](../examples/constraint_path.py)
 
-McCAD builds a guide with three straight edges, a circular arc and a separate bore. The sketch solver finds a missing horizontal degree of freedom and names two conflicting reach constraints when both are supplied. A solved sketch keeps its named relations in the editable source. The native kernel makes a closed wire, extrudes it 8 mm and cuts the bore.
+Outpace builds a guide with three straight edges, a circular arc and a separate bore. The sketch solver finds a missing horizontal degree of freedom and names two conflicting reach constraints when both are supplied. A solved sketch keeps its named relations in the editable source. The native kernel makes a closed wire, extrudes it 8 mm and cuts the bore.
 
-Increasing the straight reach from 60 to 74 mm causes 832.9 mm³ of solid overlap with the stop. McCAD blocks that preview from being accepted. A guide with 63 mm of reach fits the original stop position. Moving the stop to X = 94 mm keeps the full 74 mm reach. The selected assembly STEP reopened as two solids in Gmsh 4.15.2 with a 5 mm gap. The replay shows edges sampled from the first part STEP and renders each solid option from its checked GLB.
+Increasing the straight reach from 60 to 74 mm causes 832.9 mm³ of solid overlap with the stop. Outpace blocks that preview from being accepted. A guide with 63 mm of reach fits the original stop position. Moving the stop to X = 94 mm keeps the full 74 mm reach. The selected assembly STEP reopened as two solids in Gmsh 4.15.2 with a 5 mm gap. The replay shows edges sampled from the first part STEP and renders each solid option from its checked GLB.
 
 ## Edit dimensions
 

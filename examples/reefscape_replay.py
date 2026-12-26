@@ -143,7 +143,7 @@ def replay(data, out):
             img = Image.new("RGB", (1440, 900), WHITE)
             d = ImageDraw.Draw(img)
             t = i / fps
-            text(55, 43, "McCAD     /     ROUTE COMPARISON", 21, TEAL)
+            text(55, 43, "Outpace     /     ROUTE COMPARISON", 21, TEAL)
             text(1210, 43, "STUDY   /   74", 20, SLATE)
             if t < 12:
                 second = t >= 6

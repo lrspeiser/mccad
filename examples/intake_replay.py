@@ -72,7 +72,7 @@ def plot(series, stage, t):
     upper = r["upper"]
     bottom = r["lower"]
     od = c["od_mm"]
-    label(54, 40, "McCAD    /    INTAKE STUDY     +     REEFSCAPE", 19, TEAL)
+    label(54, 40, "Outpace    /    INTAKE STUDY     +     REEFSCAPE", 19, TEAL)
     label(1170, 40, f"TEST     {stage + 1:02d}    /    05", 19, SLATE)
     label(54, 99, TITLES[stage], 45)
     d.rounded_rectangle((940, 206, 1385, 700), radius=22, fill="#e4eef3")

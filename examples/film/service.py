@@ -178,7 +178,7 @@ def movie(root, out):
                 "6 frame bolts",
                 "57 exported solids",
             ]
-            foot = "McCAD adds one bolt at the center of each rail, then rechecks fit and tool clearance."
+            foot = "Outpace adds one bolt at the center of each rail, then rechecks fit and tool clearance."
         elif t < 28.7:
             pic = revised.panel((t - 24.3) / 1.2)
             sec = "04    /    REPEAT THE FAILURE"
@@ -192,7 +192,7 @@ def movie(root, out):
                 f"Added mass   {six['mass_g'] - four['mass_g']:.2f} g",
                 "33 cases per mesh",
             ]
-            foot = "The six-bolt design meets the target. McCAD also checks a heavier eight-bolt option."
+            foot = "The six-bolt design meets the target. Outpace also checks a heavier eight-bolt option."
         elif t < 32.9:
             pic = still(root, "robot", min(126, round(FPS * (5.6 + max(0, t - 29) * 0.36))))
             sec = "05    /    COMPARE THE OPTIONS"

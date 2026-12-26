@@ -1,6 +1,6 @@
-# What still separates McCAD from primary CAD use
+# What still separates Outpace from primary CAD use
 
-The 0.19.15 development branch covers bounded engineering workflows. The table tracks the broader product goal against repeatable exit tests. The examples use independent, non-robot geometry as well as the X2i benchmark. Everything here is an engineering target for McCAD, with no claim of feature parity or hardware qualification.
+The 0.19.15 development branch covers bounded engineering workflows. The table tracks the broader product goal against repeatable exit tests. The examples use independent, non-robot geometry as well as the X2i benchmark. Everything here is an engineering target for Outpace, with no claim of feature parity or hardware qualification.
 
 ## Start with the evidence
 

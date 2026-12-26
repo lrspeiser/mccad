@@ -1,10 +1,10 @@
 # Design and revise a robot with an agent
 
-McCAD's first from-scratch robot workflow builds a WCP X2 cargo robot from a typed brief. It sizes a fitted swerve chassis and custom payload platform, then generates the CAD, manufacturing drawings, purchase list and evidence together. The agent turns the user's words into the brief. The CAD and engineering workers execute that brief.
+Outpace's first from-scratch robot workflow builds a WCP X2 cargo robot from a typed brief. It sizes a fitted swerve chassis and custom payload platform, then generates the CAD, manufacturing drawings, purchase list and evidence together. The agent turns the user's words into the brief. The CAD and engineering workers execute that brief.
 
 ## Try it locally
 
-Install McCAD and build its Rust compiler using the [setup guide](revisions.md#install). Run the example through a real MCP client with the supplied design brief. Use the optional pinned vendor STEP for the complete four-module assembly. The example can submit a second revision that asks for a stiffer deck.
+Install Outpace and build its Rust compiler using the [setup guide](revisions.md#install). Run the example through a real MCP client with the supplied design brief. Use the optional pinned vendor STEP for the complete four-module assembly. The example can submit a second revision that asks for a stiffer deck.
 
 ```sh
 uv run --locked python -m mccad.wcp
@@ -17,7 +17,7 @@ The results go under `out/robot-trial`. Each revision has a ZIP and individual v
 |---|---|
 | `robot.glb` | Orbit and inspect the named geometry in a glTF viewer or Blender |
 | `drivetrain.step` | Open the detailed robot in CAD when the vendor model is installed |
-| `assembly.step` | Open the McCAD-built chassis, equipment envelopes and cargo platform |
+| `assembly.step` | Open the Outpace-built chassis, equipment envelopes and cargo platform |
 | `cargo_deck.dxf`, `shop.pdf`, `cargo-post.pdf` | Review the cut profiles and the four turned and tapped posts |
 | `buy.csv`, `make.csv`, `drill.csv` | Review supplier lines, cuts and holes |
 | `wiring.csv`, `can.csv`, `drive.json` | Hand off the planned harness and nominal drivetrain interfaces |

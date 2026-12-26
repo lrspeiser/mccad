@@ -1,6 +1,6 @@
 # Shop review packets
 
-McCAD freezes the files and approvals for a single accepted native revision into a local shop-review ZIP. The mill and router profiles cover review of geometry and documentation. Machine setup, toolpath verification, lathe handoff and production authorization are separate roadmap work.
+Outpace freezes the files and approvals for a single accepted native revision into a local shop-review ZIP. The mill and router profiles cover review of geometry and documentation. Machine setup, toolpath verification, lathe handoff and production authorization are separate roadmap work.
 
 [Watch the fixture replay](../examples/milestones/32-shop-release.mp4) · [Download the signed demonstration packet](../examples/optical-fixture-shop-release.zip)
 
@@ -18,11 +18,11 @@ Generate a drawing bundle and BOM for the same `source` project, branch and acce
 
 The packet collects assembly and part STEP, GLB, PDF, the native `.mccad` project, check reports, section DXFs, the BOM, buy and stock worksheets and an inspection CSV. In the CSV, the design nominal and CAD readback sit beside blank fields for the physical reading, instrument and measurement uncertainty. The manifest records file lengths, hashes, units and coordinate frames. In the Mac **Delivery** inspector, open the drawing or click a check to highlight its affected part.
 
-The fixture demo blocks a 5 mm base against a 6.00 ± 0.05 mm drawing requirement. McCAD rebuilds the base to 6 mm, adjusts the two riser placements and reruns drawing and BOM checks. The released example uses a disposable reviewer key. Supplier availability and lead time stay listed for confirmation.
+The fixture demo blocks a 5 mm base against a 6.00 ± 0.05 mm drawing requirement. Outpace rebuilds the base to 6 mm, adjusts the two riser placements and reruns drawing and BOM checks. The released example uses a disposable reviewer key. Supplier availability and lead time stay listed for confirmation.
 
 ## Review authorization
 
-A workspace administrator records trusted reviewer public keys in `release-reviewers.json` at the workspace root. Each entry carries an ID, a raw 32-byte Ed25519 public key encoded in hexadecimal, the permitted projects and the permitted profiles. The McCAD process needs access to this file. The reviewer keeps the private key in their signing environment, which can be separate from the CAD workspace. The reviewer identity and product scope are independent of the Mac app's Developer ID signature. [Ed25519 signing and verification documentation](https://cryptography.io/en/41.0.6/hazmat/primitives/asymmetric/ed25519/)
+A workspace administrator records trusted reviewer public keys in `release-reviewers.json` at the workspace root. Each entry carries an ID, a raw 32-byte Ed25519 public key encoded in hexadecimal, the permitted projects and the permitted profiles. The Outpace process needs access to this file. The reviewer keeps the private key in their signing environment, which can be separate from the CAD workspace. The reviewer identity and product scope are independent of the Mac app's Developer ID signature. [Ed25519 signing and verification documentation](https://cryptography.io/en/41.0.6/hazmat/primitives/asymmetric/ed25519/)
 
 Preflight returns `eligible`, blocking issues, evidence coverage and a `challenge`. Resolve blockers and repeat the packet run. For each `required_exceptions` entry, write a justification with the same `id` and `target` and a `note`. These acknowledgements cover purchasing uncertainty and submitted engineering records for documentation review. Blocking geometry, dimension, sourcing-assignment and engineering issues require a corrected packet.
 

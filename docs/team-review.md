@@ -2,7 +2,7 @@
 
 [Review private subsystem drafts and approve a combined assembly](subsystem-review.md)
 
-A project owner can invite viewers, editors and release approvers to a McCAD server. Each member connects through MCP or HTTPS with their own credential. The Mac pilot can download a portable native project from the team server and open it offline. Local projects continue to use the existing local MCP path.
+A project owner can invite viewers, editors and release approvers to an Outpace server. Each member connects through MCP or HTTPS with their own credential. The Mac pilot can download a portable native project from the team server and open it offline. Local projects continue to use the existing local MCP path.
 
 [Watch the 27-second fixture review](../examples/milestones/36-team-review.mp4) · [Download STEP, the editable fixture and audit evidence](../examples/team-review-fixture.zip)
 
@@ -19,7 +19,7 @@ Each team credential is scoped to one project. The server records invitation, re
 
 Call `review_comment` with `{"review":{"action":"list","revision":"<sha256>","include_ancestors":true}}` over the team connector. The response includes both merge parents. Each comment retains its original revision and author. An anchor is marked `unchanged`, `changed` or `missing` using its feature or occurrence fingerprint. Project-level comments use `project`. With the flag omitted, only the requested revision appears.
 
-If two branches modify one named cutting tool, McCAD treats its location and dimensions as one choice. In `revision_merge_preview`, select the whole tool at the returned path and recheck the resulting geometry. Applying the merge requires the same two pinned branch heads.
+If two branches modify one named cutting tool, Outpace treats its location and dimensions as one choice. In `revision_merge_preview`, select the whole tool at the returned path and recheck the resulting geometry. Applying the merge requires the same two pinned branch heads.
 
 ## Host the service
 
@@ -63,7 +63,7 @@ For a source installation, use the existing Python environment and run `python -
 1. Open the desired revision with `project_open` or inspect it with `model_tree` and `assembly_tree`.
 2. An editor or approver can call `review_comment` with a revision and a named feature or occurrence. For example, use `{"review":{"action":"add","revision":"<revision>","anchor":{"kind":"occurrence","id":"front"},"body":"Keep the service gap while widening the plate."}}`. Use `action: "list"` to inspect discussion on that revision and `action: "resolve"` with the comment ID to record disposition.
 3. Apply a signed, clash-free preview using the existing `change_preview` and `change_commit` tools. A concurrent edit from an older base returns a conflict. Use the current head and a fresh preview to revisit the change.
-4. Call `team_checkout` on a pinned revision to download and verify the portable archive. Open the returned file in McCAD. It includes the native CAD and history. Discussion and audit records stay with the team service.
+4. Call `team_checkout` on a pinned revision to download and verify the portable archive. Open the returned file in Outpace. It includes the native CAD and history. Discussion and audit records stay with the team service.
 5. Release preflight can be run by an editor or approver. Configure the approver’s public key in that project’s `release-reviewers.json` as described in the [shop approval workflow](shop-release.md). The authenticated member must match the signature identity and the approved packet’s reviewer.
 
 ## Reproduce the milestone

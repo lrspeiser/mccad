@@ -1,4 +1,4 @@
-"""Local McCAD worker for reproducible views of each actual CAD revision."""
+"""Local Outpace worker for reproducible views of each actual CAD revision."""
 
 import sys
 

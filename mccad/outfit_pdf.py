@@ -14,7 +14,7 @@ def plot(root, p, buy, load, check, jobs, mass_budget):
     module = p.get("module", "x2").upper()
     c, text, line, rect, dot, dim, section, note, start, end = drawing(
         root,
-        f"McCAD / {module} fitted chassis",
+        f"Outpace / {module} fitted chassis",
         "LOW PROFILE / REVIEW ONLY" if p.get("low_profile") else "FITTED DRIVE BASE",
         "B",
         6,

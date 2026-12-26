@@ -4,7 +4,7 @@ This guide covers the 0.19.11 development build. Start with [CAD Chat](mac-app.m
 
 ## Keep working during a build
 
-Send a change, then type a follow-up and press Return while McCAD is working.
+Send a change, then type a follow-up and press Return while Outpace is working.
 
 > Keep the battery flat. Show me how the bracket positions changed and flag any clashes.
 
@@ -16,7 +16,7 @@ Send a change, then type a follow-up and press Return while McCAD is working.
 
 ## Check what changed
 
-Choose **Compare before and after** on the viewed option or under **Project → Checks**. When McCAD can identify the previously viewed preview on the same base, it uses that model. Otherwise it looks for the base revision. A first model without an earlier result has no comparison. Look at the changed occurrences, measured values and source files behind each calculation. A changed assembly can reopen checks that passed on the previous one.
+Choose **Compare before and after** on the viewed option or under **Project → Checks**. When Outpace can identify the previously viewed preview on the same base, it uses that model. Otherwise it looks for the base revision. A first model without an earlier result has no comparison. Look at the changed occurrences, measured values and source files behind each calculation. A changed assembly can reopen checks that passed on the previous one.
 
 Open **History** to inspect a rejected exact trial. Open **Checks → Inspect conflicts** to locate the colliding parts. A completed failed trial has its own signed, view-only checkpoint. An interrupted build or a failure before geometry exists may have only a trace. Applying an option and approving hardware for fabrication remain separate decisions.
 
@@ -96,6 +96,6 @@ In one local comparison, each setting received the same request once in a fresh 
 | Luna · low | 23.2 s | Passed |
 | Sol · low | 23.7 s | Passed |
 
-All four reopened a single solid and passed the dimensions, centered bore and material checks. McCAD assumed 6061-T6 for unspecified aluminum. Earlier attempts exposed inconsistent handling of centered coordinates and material, so these times use the corrected instructions and tool on the same task. This small test does not establish a quality ranking on unfamiliar designs. The default stays unchanged. Model access depends on the signed-in account.
+All four reopened a single solid and passed the dimensions, centered bore and material checks. Outpace assumed 6061-T6 for unspecified aluminum. Earlier attempts exposed inconsistent handling of centered coordinates and material, so these times use the corrected instructions and tool on the same task. This small test does not establish a quality ranking on unfamiliar designs. The default stays unchanged. Model access depends on the signed-in account.
 
 On one X2i turn about 222 of 272 seconds were CAD work. A separate saved-result review took 14.5 seconds with Terra on low. Those jobs did different work. When you only want an explanation, ask the agent to review the saved design without regenerating it.

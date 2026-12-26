@@ -1,4 +1,4 @@
-"""Milestone videos rendered from McCAD's STEP and BREP meshes."""
+"""Milestone videos rendered from Outpace's STEP and BREP meshes."""
 
 import argparse
 import hashlib
@@ -126,7 +126,7 @@ def assembly(root):
         still(scene, root / f"edit-{i:02d}.png")
 
 
-def compose(root, output, stem, pages, *, wrap=None, heading="McCAD    /    0.13"):
+def compose(root, output, stem, pages, *, wrap=None, heading="Outpace    /    0.13"):
     bg = studio(1280, 720)
     with subprocess.Popen(
         [
@@ -185,7 +185,7 @@ def compose(root, output, stem, pages, *, wrap=None, heading="McCAD    /    0.13
                 draw.line((40, 656, 40 + 1200 * i / (n_frames - 1), 656), fill=TEAL, width=4)
                 draw.text(
                     (40, 673),
-                    "Scene geometry from McCAD    /    Staged motion",
+                    "Scene geometry from Outpace    /    Staged motion",
                     fill=SLATE,
                     font=font(17),
                 )
@@ -315,5 +315,5 @@ if __name__ == "__main__":
                 (title, copy, list(range(i * 8, (i + 1) * 8)), 30)
                 for i, (title, copy, _) in enumerate(facts)
             ],
-            heading="McCAD    /    CAD file exchange" if recorded else "McCAD    /    0.13",
+            heading="Outpace    /    CAD file exchange" if recorded else "Outpace    /    0.13",
         )

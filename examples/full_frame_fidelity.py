@@ -1,4 +1,4 @@
-"""Compare uncropped native CAD silhouettes against McCAD orthographic renders."""
+"""Compare uncropped native CAD silhouettes against Outpace orthographic renders."""
 
 import argparse
 from pathlib import Path
@@ -51,7 +51,7 @@ def compare(native, cad, output):
     draw = ImageDraw.Draw(panel)
     draw.text((16, 18), "Mixtape full-frame silhouette check", fill="#143845")
     draw.text(
-        (16, 39), "Orange native only   /   Indigo McCAD only   /   Teal agreement", fill="#324556"
+        (16, 39), "Orange native only   /   Indigo Outpace only   /   Teal agreement", fill="#324556"
     )
     views = {}
     for i, direction in enumerate(VIEWS):

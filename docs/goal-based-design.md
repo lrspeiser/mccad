@@ -145,7 +145,7 @@ For development, use `python -m mccad.partition_preview` with the same arguments
 
 ## Repeat the Mac test
 
-The desktop connects to a scoped stdio MCP process using `McCAD --goal-session --source part.step --directory NEW_DIRECTORY`. The user tools are `review_step`, `compare_paths`, `revise_from_markup` and `approve_design`. The separate model process exposes only `preview_blind_holes`. Provide the current revision, selected hash and explicit confirmation when approving. Keep user approval tools outside any model configuration.
+The desktop connects to a scoped stdio MCP process using `Outpace --goal-session --source part.step --directory NEW_DIRECTORY`. The user tools are `review_step`, `compare_paths`, `revise_from_markup` and `approve_design`. The separate model process exposes only `preview_blind_holes`. Provide the current revision, selected hash and explicit confirmation when approving. Keep user approval tools outside any model configuration.
 
 The optional test exercises the real New Design route and captured WebKit panel. It drives the app controls as a test user and substitutes a specified STEP for the system picker. The test-only target uses a new workspace, a compatible bundled Mac runtime, Swift, ffmpeg, ffprobe and the macOS Samantha voice. The script sends one marked section to the signed-in Codex account and **automatically approves a test copy**. Use only an authorized evaluation file with the matching two 8 mm openings and a bore 8.95 mm below the entrances. Never use a production handoff directory. No benchmark data ships with the product.
 

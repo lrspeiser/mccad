@@ -1,6 +1,6 @@
 # Designing an installed instrument
 
-An agent supplies duty, room on a frame, cable direction, minimum panel thickness, total mass and a purchasing ceiling. McCAD selects the enclosure, circuit divider, sheet and screw length together. It produces an assembly and the files for individual parts. A robot and a lab machine use the same implementation.
+An agent supplies duty, room on a frame, cable direction, minimum panel thickness, total mass and a purchasing ceiling. Outpace selects the enclosure, circuit divider, sheet and screw length together. It produces an assembly and the files for individual parts. A robot and a lab machine use the same implementation.
 
 ![Two installed modules and one exploded module from the reimported STEP](../examples/installed/results/lab-assembly.svg)
 

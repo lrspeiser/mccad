@@ -185,7 +185,7 @@ def render(root, folder, output):
                 "Initial limit    0.080 mm",
                 "Pass",
             ],
-            "McCAD chose a 3.175 mm aluminum sheet and three M4 screws.",
+            "Outpace chose a 3.175 mm aluminum sheet and three M4 screws.",
         ),
         (
             3.4,
