@@ -119,7 +119,7 @@ The signing Mac publishes a notarized ZIP to GitHub Releases and a signed [appca
 
 ### Publish from the signing Mac
 
-Use the release command from a clean checkout at the tip of `origin/main`. Sign in to GitHub CLI and Vercel CLI with release access. Keep the Apple notary profile and Sparkle key in Keychain. Put the linked **outpace-cad** project’s `.vercel/project.json` in `~/Library/Application Support/Outpace Publisher/project.json` or specify its path with `--link`. Only the project and organization IDs are used.
+Use the release command from a clean checkout at the tip of `origin/main`. Sign in to GitHub CLI and Vercel CLI with release access. Keep the Apple notary profile and Sparkle key in Keychain. Put the linked **outpace-cad** project’s `.vercel/project.json` in `~/Library/Application Support/Outpace Publisher/project.json` or specify its path with `--link`. Only the project and organization IDs are used. The publisher uses a local Vercel CLI if present. To install the tested version separately from your global CLI, run `npm install --prefix "$HOME/Library/Application Support/Outpace Publisher/tools" --ignore-scripts --save-exact vercel@69.2.0` once.
 
 Bump both version fields in `desktop/Info.plist`, commit the source and build the Developer ID signed app. Save reviewed public notes outside the checkout. Run with Python 3.11 or newer.
 

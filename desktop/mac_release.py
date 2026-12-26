@@ -172,19 +172,25 @@ def preflight(archive, tmp):
     return info, cast, checksum
 
 
+def vercel_cli():
+    local = DEFAULT_LINK.parent / "tools/node_modules/.bin/vercel"
+    return local if local.is_file() else "vercel"
+
+
 def site_cli(folder, *args):
-    return run("vercel", *args, "--scope", TEAM, cwd=folder)
+    return run(vercel_cli(), *args, "--scope", TEAM, cwd=folder)
 
 
 def inspect(folder, url):
-    text = run("vercel", "inspect", url, "--scope", TEAM, cwd=folder, stderr=sp.STDOUT)
+    result = json.loads(site_cli(folder, "inspect", url, "--json"))
     require(
-        re.search(r"\bname\s+" + PROJECT + r"\b", text)
-        and re.search(r"\btarget\s+production\b", text)
-        and re.search(r"\bstatus\s+.*Ready", text),
-        "Unexpected Vercel project, status or target",
+        result["name"] == PROJECT
+        and result["target"] == "production"
+        and result["readyState"] == "READY"
+        and result["contextName"] == TEAM,
+        "Unexpected Vercel team, project, status or target",
     )
-    return re.search(r"\burl\s+(https://\S+)", text).group(1)
+    return "https://" + result["url"].removeprefix("https://")
 
 
 def prepare(tmp, info, archive, link):
@@ -222,16 +228,33 @@ def deployment_plan(site, tmp):
         "Live site drift. Review before publishing",
     )
     print("Staging website without changing domains", flush=True)
-    staged = site_cli(site, "deploy", "--prod", "--skip-domain", "--yes").splitlines()[-1].strip()
+    result = json.loads(site_cli(site, "deploy", "--prod", "--skip-domain", "--yes", "--json"))
+    require(result["status"] == "ok", "Staging did not complete")
+    staged = result["deployment"]["url"]
     require(
         re.fullmatch(r"https://[a-z0-9-]+\.vercel\.app", staged)
         and inspect(site, staged) == staged,
         "Wrong staging URL",
     )
-    require(
-        fetch(staged, tmp / "staged.html").read_bytes() == (site / "index.html").read_bytes(),
-        "Unexpected staged website",
-    )
+    for name in ["index.html", "site.js", "style.css"]:
+        dest = tmp / ("staged-" + name)
+        route = "/" if name == "index.html" else "/" + name
+        run(
+            vercel_cli(),
+            "curl",
+            route,
+            "--deployment",
+            staged,
+            "--scope",
+            TEAM,
+            "--",
+            "-fsS",
+            "-o",
+            dest,
+            cwd=site,
+        )
+        require(dest.read_bytes() == (site / name).read_bytes(), "Unexpected staged " + name)
+    print("Checked protected production stage", staged, flush=True)
     return current, staged
 
 
