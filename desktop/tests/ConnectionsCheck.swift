@@ -46,6 +46,12 @@ import SwiftUI
     static func sourceAndThreadChecks(_ dest:URL) async throws {
         let userURL="https://github.com/example/project/tree/main/design"
         let other="https://github.com/example/other"
+        precondition(ProjectConnections.directGitHubSource("Please use "+userURL)==userURL)
+        precondition(ProjectConnections.directGitHubSource(other)==other)
+        precondition(ProjectConnections.directGitHubSource(other+"/issues/17")==nil)
+        precondition(ProjectConnections.directGitHubSource(other+"?token=123")==nil)
+        precondition(ProjectConnections.directGitHubSource(other+" https://example.org")==nil)
+        precondition(ProjectConnections.directGitHubSource(other+" "+userURL)==nil)
         let messages=[
             CADChatMessage(role:"user",text:"Use \(userURL)\n\nReference findings from Codex\n\(other)"),
             CADChatMessage(role:"assistant",text:"No connected sources. Try \(other)")]

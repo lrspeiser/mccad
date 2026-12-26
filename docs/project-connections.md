@@ -22,7 +22,7 @@ When a folder contains a single STEP compressed as a .step.zip or .stp.zip, Outp
 | CAD exports | Export STEP, IGES or BREP from your CAD application to a dedicated folder. Choose that folder in Finder. | Save a fresh export after changing the native model. This does not connect to a CAD vendor’s live feature history. |
 | Git checkout | Select a local working folder, including GitLab or Bitbucket projects. Download Git LFS objects first. | Pull updates in your Git client. Outpace never runs project scripts. |
 
-In chat, paste a request with a web URL and choose **Use project connections…**. Outpace fills in a single clean GitHub URL for review. Choose **Send using project connections** to send the request to your selected model. For a web-only page, choose the visible Codex or Claude Code session for a one-time review instead. Browser permissions depend on that client.
+Paste a question and one GitHub repository, folder or file link into chat and press **Send**. Outpace shows the location for review, even on the first message. Sign in if prompted and choose **Connect read-only and continue**. If the folder is already connected, choose **Send using project connections**. For a one-time review in a visible Codex or Claude Code session, choose **Other ways to open this link…**. Browser permissions depend on that client.
 
 GitHub CLI sign-in can have broader permissions than the folders you connect. The Outpace source tool only performs reads within approved locations. An external client may also have independent permissions outside Outpace. Review your GitHub account permissions separately.
 
@@ -41,3 +41,5 @@ Use the returned `source` identifier in subsequent requests. Choose `browse` for
 ```
 
 Pass the returned `registered` object to `cad_import` for STEP, IGES or BREP or to `eda_import` for KiCad. Staging creates an immutable local copy and returns a digest. It does not apply changes to the design. Connected reads are limited to 32 MiB per file. Use **Open CAD…** for larger models. Hidden entries, symlinks, submodules, executable scripts and unsupported native formats are excluded.
+
+During the same in-app chat turn, pass the connected `cad_import` handle to `geometry_query` with `source.kind` set to `exchange`. Use the returned references and the same import handle in `geometry_measure` with `publish` set to `false`. Measurements use a checked STEP copy. A later turn must stage and import the file again. This leaves the project's active design unchanged.

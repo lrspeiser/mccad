@@ -261,3 +261,47 @@ def test_source_help_and_purpose_are_reported():
         emit,
     )
     assert events[-1][1]["purpose"] == "Check if the two parts fit."
+
+
+def test_measurements_require_connected_import_in_same_session(setup, tmp_path):
+    from mcp.server.fastmcp.exceptions import ToolError
+
+    from mccad.chat_results import receipts
+
+    scope, root = setup
+    file = root / "fixture.step"
+    file.write_bytes(Path("website/assets/fixture-clear.step").read_bytes())
+    key = connect(scope, file)
+    (tmp_path / "context.json").write_text(scope.model_dump_json())
+
+    async def exercise():
+        core = profile(tmp_path)
+
+        async def call(name, data):
+            return (await core.call_tool(name, {"request": data}))[1]
+
+        stage = await call("project_sources", {"action": "stage", "source": key})
+        loaded = await call("cad_import", stage["registered"])
+        source = {"kind": "exchange", "handle": loaded["handle"]}
+        query = {"source": source, "kind": "occurrence", "occurrence": loaded["items"][0]["id"]}
+        geo = await call("geometry_query", query)
+        check = {
+            "source": source,
+            "checks": [{"id": "span", "metric": "bounds", "first": geo["items"][0]["reference"]}],
+        }
+        measure = await call("geometry_measure", check)
+        assert min(measure["measurements"][0]["size_mm"]) > 0
+        assert not list(receipts("cad_import", loaded))
+        assert not list(receipts("geometry_query", geo))
+        assert not list(receipts("geometry_measure", measure))
+        assert list(receipts("geometry_measure", {"source": {"kind": "native"}, "value": 1}))
+        with pytest.raises(ToolError, match="read-only"):
+            await call("geometry_measure", check | {"publish": True})
+        other = profile(tmp_path)
+        with pytest.raises(ToolError, match="this turn"):
+            await other.call_tool("geometry_query", {"request": query})
+        await other.call_tool("cad_import", {"request": stage["registered"]})
+        with pytest.raises(ToolError, match="this turn"):
+            await other.call_tool("geometry_measure", {"request": check})
+
+    asyncio.run(exercise())

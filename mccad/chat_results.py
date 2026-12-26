@@ -316,6 +316,15 @@ def _goal_summary(item):
 def receipts(tool, value, *, destination=None, title=None):
     if (tool not in TITLES and not title) or not isinstance(value, dict):
         return
+    # Reading a connected STEP leaves the active design unchanged. Keep the
+    # progress events and the assistant's answer, without suggesting that a
+    # transient import or a page of faces can be opened on the design canvas.
+    if tool == "cad_import" and value.get("connected_review"):
+        return
+    if tool in ("geometry_query", "geometry_measure"):
+        source = value.get("source")
+        if isinstance(source, dict) and source.get("kind") == "exchange":
+            return
     if tool == "run_simulator" and value.get("evidence"):
         from .assembly_simulation import receipt
         yield receipt(value)

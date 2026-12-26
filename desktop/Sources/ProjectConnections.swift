@@ -31,6 +31,20 @@ enum ProjectConnections {
         return urls.count == 1 ? urls[0].absoluteString : ""
     }
 
+    // On a fresh project there is no earlier question to signal that a source
+    // is missing. Only route a single, clean repository, folder or file URL.
+    static func directGitHubSource(_ text:String) -> String? {
+        guard text.localizedCaseInsensitiveContains("github.com/"),
+              let detector=try? NSDataDetector(types:NSTextCheckingResult.CheckingType.link.rawValue),
+              detector.numberOfMatches(in:text,range:NSRange(text.startIndex...,in:text)) == 1 else {return nil}
+        let link=githubLink(text)
+        guard let url=URL(string:link), !link.isEmpty else {return nil}
+        let parts=url.pathComponents.filter { $0 != "/" }
+        guard parts.count == 2 || parts.count >= 4 && (parts[2] == "tree" || parts[2] == "blob" && parts.count >= 5),
+              parts.allSatisfy({!$0.hasPrefix(".") && !$0.contains("\\")}) else {return nil}
+        return link
+    }
+
     static func folderType(_ text:String) -> String {
         let hosts = ChatHandoff.webHosts(text)
         if hosts.contains("drive.google.com") {return "Google Drive"}
@@ -66,6 +80,7 @@ struct ProjectSourcesView: View {
     var close: (() -> Void)? = nil
     var useInChat: (() -> Void)? = nil
     var resumeAfterGrant = false
+    var handoff: (() -> Void)? = nil
     @State var url = ""
     @State var kind = "Local folder"
     @State private var account: JSONObject = [:]
@@ -125,6 +140,9 @@ struct ProjectSourcesView: View {
             }
             if !problem.isEmpty {Text(problem).foregroundStyle(.orange).textSelection(.enabled)}
             if !message.isEmpty {Text(message).foregroundStyle(OutpacePalette.teal)}
+            if let handoff {
+                Button("Other ways to open this link…",action:handoff).disabled(busy)
+            }
             if let useInChat, !items.isEmpty {
                 Button("Send using project connections", action:useInChat)
                     .buttonStyle(.borderedProminent).disabled(busy)

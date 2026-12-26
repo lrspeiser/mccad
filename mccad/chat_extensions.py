@@ -110,7 +110,7 @@ EXTRA_LABELS = {
 }
 
 
-def register(server, context, check_native, stage):
+def register(server, context, check_native, stage, record_import):
     def pin(definition):
         if (definition.project, definition.branch, definition.base) != (
             context.project,
@@ -322,8 +322,10 @@ def register(server, context, check_native, stage):
     # or signed capability. Never expose filesystem paths or publishing authority.
     @server.tool()
     def cad_import(request: ImportCAD) -> dict[str, object]:
-        """Read a registered STEP, BREP or IGES asset by digest, format and byte count."""
-        return import_cad(request)
+        """Read a registered STEP, BREP or IGES asset by digest, format and byte count. For a connected file, use this handle in geometry_query and geometry_measure during this turn."""
+        result = import_cad(request)
+        record_import(result)
+        return result
 
     @server.tool()
     def assembly_review(request: AssemblyReview) -> dict[str, object]:

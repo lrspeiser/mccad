@@ -143,6 +143,7 @@ struct CADChatPane: View {
     @State private var goalArea:GoalArea?
     @State private var projectSources = false
     @State private var sourceSheet: SourceReview?
+    @State private var alternateReview: SourceReview?
     @State private var checkingSources = false
     @AppStorage(ChatDestination.providerKey) private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
@@ -427,9 +428,8 @@ struct CADChatPane: View {
 
     private func send() {
         guard canSend else { return }
-        let link=ProjectConnections.githubLink(chat.draft)
-        if !placementMode, !queueing, !link.isEmpty, pendingTask == nil,
-           SourceReview.requestsFiles(chat.draft), sourceHelp || SourceReview.isAccessQuestion(chat.history.questions?.first) {
+        if !placementMode, !queueing, pendingTask == nil,
+           let link=ProjectConnections.directGitHubSource(chat.draft) {
             reviewFiles(fromComposer:true,link:link)
             return
         }
@@ -467,6 +467,21 @@ struct CADChatPane: View {
         }
     }
 
+    private func sourceOptions(_ request:SourceReview) -> some View {
+        let alternative: (() -> Void)? = request.fromComposer && !ChatHandoff.webHosts(request.draft).isEmpty
+            ? {alternateReview=request;sourceSheet=nil} : nil
+        return ProjectSourcesView(key:request.key,name:chat.history.projectName,
+            close:{sourceSheet=nil},useInChat:{resumeFiles(request)},resumeAfterGrant:true,
+            handoff:alternative,url:request.link)
+    }
+
+    private func openAlternateReview() {
+        defer {alternateReview=nil}
+        guard let review=alternateReview, review.current(chat.history,topic:chat.topic,draft:chat.draft),
+              !queueing, !reviewingHistory, pendingTask == nil else {return}
+        sharingTask=ChatHandoffDraft(key:review.key,topic:review.topic,text:review.draft,web:true)
+    }
+
     private func resumeFiles(_ request:SourceReview) {
         sourceSheet=nil
         guard canStartTurn, !reviewingHistory, !workflow.busy else {return}
@@ -501,9 +516,8 @@ struct CADChatPane: View {
         .sheet(isPresented:$projectSources) {
             ConnectionSettings(chat:chat,close:{projectSources=false})
         }
-        .sheet(item:$sourceSheet) { request in
-            ProjectSourcesView(key:request.key,name:chat.history.projectName,
-                close:{sourceSheet=nil},useInChat:{resumeFiles(request)},resumeAfterGrant:true,url:request.link)
+        .sheet(item:$sourceSheet,onDismiss:openAlternateReview) { request in
+            sourceOptions(request)
         }
         .sheet(item:$sharingTask) { draft in
             ChatHandoffSheet(chat:chat,key:draft.key,topic:draft.topic,start:offerHandoff,
@@ -1001,7 +1015,7 @@ struct CADChatPane: View {
                         Button("Send as text", action: sendInChat).disabled(!canSend)
                     }.font(.callout)
                 } else {
-                    Label("Send to review the links in Codex or Claude Code",systemImage:"link")
+                    Label(!placementMode && ProjectConnections.directGitHubSource(chat.draft) != nil ? "Send to check project access to GitHub" : "Send to review the links in Codex or Claude Code",systemImage:"link")
                         .font(.callout).foregroundStyle(OutpacePalette.teal)
                 }
             }
@@ -1228,6 +1242,10 @@ private struct CADPromptInput: NSViewRepresentable {
         let field = CADPromptTextView(frame: NSRect(x: 0, y: 0, width: 1, height: 60), textContainer: container)
         field.delegate = context.coordinator
         field.isRichText = false
+        // Keep links and literal paths stable while the access check is pending.
+        field.isAutomaticQuoteSubstitutionEnabled = false
+        field.isAutomaticDashSubstitutionEnabled = false
+        field.isAutomaticTextReplacementEnabled = false
         field.allowsUndo = true
         field.drawsBackground = false
         field.font = .systemFont(ofSize: NSFont.systemFontSize)
