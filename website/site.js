@@ -146,8 +146,8 @@ for (const link of document.querySelectorAll('[data-film]')) {
 
 // Shared links open the selected example without starting sound.
 function restoreFilm() {
-  const match = location.hash.match(/^#(lift|chassis|fixture|motion)(?:-(\d+(?:\.\d+)?))?$/);
-  if (match) {
+  const match = location.hash.match(/^#([a-z]+)(?:-(\d+(?:\.\d+)?))?$/);
+  if (match && films.some(film => film.dataset.player === match[1])) {
     showFilm(match[1], Number(match[2] || 0), false);
   } else {
     for (const film of films) film.querySelector('video').pause();

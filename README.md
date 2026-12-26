@@ -18,6 +18,15 @@
 
 Choose **Pause after each step** to follow along. The player shows the words to copy into Outpace. This recording uses ChatGPT with Outpace 0.19.98. Waits are shortened. Your results may vary.
 
+### Try another walkthrough
+
+| What you want to do | What to look for |
+| --- | --- |
+| [Check wiring through a hinge](https://outpace.is/#wiring) | Follow two wires from pin to pin, open the lid and hide the cover in routed CAD. |
+| [Load a simulator](https://outpace.is/#sim) | Enable verified downloads, find the queue in a ten-kit run and check the SimPy inputs. |
+| [Build a bill of materials](https://outpace.is/#bom) | Locate a washer in CAD, compare one press with ten and find the one-press CSV. |
+| [Follow an assembly guide](https://outpace.is/#assembly) | Continue the flower press project. Step through the illustrations and review the open checks. |
+
 [Watch the MP4](https://outpace.is/assets/phone-lift.mp4) · [English captions](https://outpace.is/assets/phone-lift.vtt) · [Robot assembly](https://outpace.is/#chassis) · [Clearance check](https://outpace.is/#fixture) · [Motion study](https://outpace.is/#motion)
 
 <img align="right" width="40%" src="website/assets/robot-assembly.png" alt="Example robot chassis showing the frame, wheel modules, battery and electronics">

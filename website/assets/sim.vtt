@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00.360 --> 00:04.745
+Would an extra pair of hands help you finish
+ten kits sooner?
+
+00:04.760 --> 00:11.061
+Let’s find out in Outpace. Before you start,
+open the three dots beside Projects.
+
+00:11.076 --> 00:15.974
+Turn on Allow verified simulator downloads.
+I’ve already enabled that here.
+
+00:16.535 --> 00:22.743
+Click New. Describe what happens to each
+kit, how long each job takes,
+
+00:22.758 --> 00:27.166
+and who’s doing it. Ask where things back
+up,
+
+00:27.181 --> 00:32.103
+and whether another person on assembly would
+help. Then press Return.
+
+00:32.660 --> 00:35.524
+Outpace picked SimPy and loaded it locally.
+
+00:35.539 --> 00:40.656
+The first run takes ten minutes and forty-
+five seconds. Station two is assembly.
+
+00:40.671 --> 00:42.795
+Let's watch how work piles up there.
+
+00:43.327 --> 00:47.492
+Click Enlarge above the illustration. Then
+click Replay.
+
+00:47.507 --> 00:52.112
+Follow the little numbered boxes. Cutting
+sends out two kits a minute,
+
+00:52.127 --> 00:55.691
+but a single assembler finishes only one.
+
+00:56.243 --> 01:02.091
+Click Peak to jump to five minutes. On the
+left, five kits are waiting.
+
+01:02.106 --> 01:07.710
+On the right, two people take turns picking
+up whole kits. With their own tools,
+
+01:07.725 --> 01:11.625
+they can keep up. That saves four and a half
+minutes.
+
+01:12.160 --> 01:16.464
+To see how Outpace got that answer, click
+Kit assembly timing,
+
+01:16.479 --> 01:23.128
+then Open in Simulation. Here’s the engine,
+its version, and the inputs.
+
+01:23.143 --> 01:27.563
+The second run uses two shorter stages to
+check the finish time.
+
+01:27.578 --> 01:30.282
+The queue comes from the alternating work
+schedule.
+
+01:30.827 --> 01:35.851
+Try changing one assumption. What if both
+assemblers share a tool?
+
+01:35.866 --> 01:38.533
+Put that question in the same thread.
+
+01:38.548 --> 01:41.865
+The times here assume instant handoffs and
+no delays,
+
+01:41.880 --> 01:44.584
+so check them against a real batch.
