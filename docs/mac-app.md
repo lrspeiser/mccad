@@ -127,7 +127,7 @@ Bump both version fields in `desktop/Info.plist`, commit the source and build th
 python3 desktop/mac_release.py /path/to/private-release-dir --app /path/to/Outpace.app --notes /path/to/notes.md --publish
 ```
 
-The command notarizes the app, verifies the final ZIP, checks the shipped engine against the source and signs the Sparkle feed. It stages the website without changing domains, downloads and verifies the GitHub draft, publishes the release, then checks the anonymous download before promoting the site and pushing the README, website and signed feed together. It checks both feed URLs, including the original URL used by 0.19.35. Public caches can take several minutes.
+The command notarizes the app, verifies the final ZIP, checks the shipped engine against the source and signs the Sparkle feed. It stages the website without changing domains, downloads and verifies the GitHub draft, publishes the release, then checks the anonymous download before promoting the site and pushing the README, website and signed feed together. It verifies plain and compressed responses for both update feeds (including the original URL used by 0.19.35), the README and both site addresses. The Mac updater requests compressed data. Public caches can take several minutes to agree.
 
 - Omit `--app` to reuse an already notarized `Outpace.zip` and its checksum in the specified directory. Omit `--publish` for local preflight only. Supplying `--app` still submits to Apple.
 - Pass `--source <original-build-sha>` to pin the tag when publishing an earlier build with unchanged app sources. Keep that SHA if resuming a partial release. The command refuses to replace public assets or retag a different commit.

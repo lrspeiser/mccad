@@ -51,10 +51,11 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def fetch(url, dest):
+def fetch(url, dest, *, compressed=False):
     run(
         "curl",
         "-fsSL",
+        *(["--compressed"] if compressed else []),
         "--proto",
         "=https",
         "--proto-redir",
@@ -326,20 +327,28 @@ def sync(pairs, revision, title):
 
 def verify_public(tmp, site, cast, info, readme, timeout=660):
     raw = info["SUFeedURL"]
-    pending = {
+    targets = {
         raw: cast,
         raw.replace("/lrspeiser/outpace/", "/lrspeiser/mccad/"): cast,
         raw.replace(FEED, "README.md"): readme,
         SITE: site / "index.html",
         "https://www.outpace.is": site / "index.html",
     }
+    # GitHub can serve different revisions by Accept-Encoding. Sparkle's
+    # URLSession negotiates compression, while a plain curl does not.
+    pending = {
+        f"{url} ({mode})": (url, mode == "compressed", path)
+        for url, path in targets.items()
+        for mode in ("plain", "compressed")
+    }
     end = time.monotonic() + timeout
     while pending:
-        for url in list(pending):
+        for label, (url, compressed, path) in list(pending.items()):
             try:
-                if fetch(url, tmp / "check").read_bytes() == pending[url].read_bytes():
-                    print("Verified", url, flush=True)
-                    del pending[url]
+                actual = fetch(url, tmp / "check", compressed=compressed)
+                if actual.read_bytes() == path.read_bytes():
+                    print("Verified", label, flush=True)
+                    del pending[label]
             except sp.CalledProcessError:
                 pass
         if pending:

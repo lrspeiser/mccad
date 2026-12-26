@@ -73,3 +73,25 @@ def test_publish_stops_if_zip_does_not_match(monkeypatch, tmp_path):
     monkeypatch.setattr(release, "fetch", different_download)
     with pytest.raises(ValueError, match="Public asset differs"):
         release.ensure_release("test", "actual", [original], None, tmp_path)
+
+
+@pytest.mark.parametrize("repo", ["outpace", "mccad"])
+def test_public_check_waits_for_compressed_mac_feed(monkeypatch, tmp_path, repo):
+    feed = f"https://raw.githubusercontent.com/lrspeiser/outpace/main/{release.FEED}"
+    stale = feed.replace("/outpace/", f"/{repo}/")
+    expected = tmp_path / "index.html"
+    expected.write_bytes(b"current")
+    calls = []
+
+    def serve(*args):
+        key = (args[-1], "--compressed" in args)
+        calls.append(key)
+        body = b"previous" if key == (stale, True) and calls.count(key) == 1 else b"current"
+        args[args.index("-o") + 1].write_bytes(body)
+
+    monkeypatch.setattr(release, "run", serve)
+    monkeypatch.setattr(release.time, "sleep", lambda _: None)
+    release.verify_public(tmp_path, tmp_path, expected, {"SUFeedURL": feed}, expected)
+    assert calls.count((stale, False)) == 1
+    assert calls.count((stale, True)) == 2
+    assert calls[-1] == (stale, True)
