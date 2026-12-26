@@ -117,11 +117,22 @@ Automatic updates are available in Mac pilot builds 0.19.2 and later. Outpace ch
 
 The signing Mac publishes a notarized ZIP to GitHub Releases and a signed [appcast](../desktop/updates/appcast.xml) to the repository. Sparkle checks the feed and archive signatures with a public key embedded in Outpace. The private update key stays in Keychain under the Sparkle account `com.mccad.desktop`. [Sparkle update publishing](https://sparkle-project.org/documentation/publishing/)
 
-To publish a new version:
+### Publish from the signing Mac
 
-1. Increase `CFBundleShortVersionString` and `CFBundleVersion` in `desktop/Info.plist`. Build with the Apple Developer ID, notarize the app, and keep the final `Outpace.zip` and its checksum.
-2. Generate and verify the feed with `python3 desktop/mac-appcast.py /path/to/release/Outpace.zip`. Run this on the signing Mac with the Outpace Sparkle key available.
-3. Publish the GitHub release under `mac-v<CFBundleShortVersionString>` with the same `Outpace.zip` and checksum. Verify the download and commit the signed `desktop/updates/appcast.xml` to `main` after the archive is available.
+Use the release command from a clean checkout at the tip of `origin/main`. Sign in to GitHub CLI and Vercel CLI with release access. Keep the Apple notary profile and Sparkle key in Keychain. Put the linked **outpace-cad** project’s `.vercel/project.json` in `~/Library/Application Support/Outpace Publisher/project.json` or specify its path with `--link`. Only the project and organization IDs are used.
+
+Bump both version fields in `desktop/Info.plist`, commit the source and build the Developer ID signed app. Save reviewed public notes outside the checkout. Run with Python 3.11 or newer.
+
+```sh
+python3 desktop/mac_release.py /path/to/private-release-dir --app /path/to/Outpace.app --notes /path/to/notes.md --publish
+```
+
+The command notarizes the app, verifies the final ZIP, checks the shipped engine against the source and signs the Sparkle feed. It stages the website without changing domains, downloads and verifies the GitHub draft, publishes the release, then checks the anonymous download before promoting the site and pushing the README, website and signed feed together. It checks both feed URLs, including the original URL used by 0.19.35. Public caches can take several minutes.
+
+- Omit `--app` to reuse an already notarized `Outpace.zip` and its checksum in the specified directory. Omit `--publish` for local preflight only. Supplying `--app` still submits to Apple.
+- Pass `--source <original-build-sha>` to pin the tag when publishing an earlier build with unchanged app sources. Keep that SHA if resuming a partial release. The command refuses to replace public assets or retag a different commit.
+- Use `--verify-only` without `--app` to verify the existing release against its local archive. If a push was interrupted, check the release commit and remote state first. Preserve any concurrent changes to main.
+- For a major update, test the original signed app in an isolated workspace using **Outpace → Check for Updates…**. Verify its installed build and signature after relaunch. `python3 desktop/verify-updates.py` separately checks signed feed selection and rejection with disposable keys.
 
 ## Inspect a revision
 
