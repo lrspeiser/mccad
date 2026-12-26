@@ -1,164 +1,275 @@
 WEBVTT
 
-00:00.360 --> 00:05.802
-My folding iPhone sits too low on the
-slanted charger in my Model Y.
+00:00.360 --> 00:03.979
+My folding phone sits too low to charge in
+the car.
 
-00:05.817 --> 00:10.077
-Let's make a little lift that sits under the
-bottom edge of the phone.
+00:03.994 --> 00:08.344
+I'd like to print a little support for it,
+and I don't know how tall it should be.
 
-00:10.618 --> 00:15.340
-I click New, describe the problem, and ask
-for a rounded bar I can print flat.
+00:08.359 --> 00:10.913
+In Outpace, I'll click New.
 
-00:15.355 --> 00:19.870
-Ten millimeters is my starting guess. I'll
-check that in the car.
+00:11.785 --> 00:16.994
+In the middle of the screen, I describe the
+problem. I name the phone and the car,
 
-00:20.410 --> 00:22.903
-This is a sketch of how the lift would sit.
+00:17.009 --> 00:19.978
+then ask Outpace to look up how they fit.
 
-00:22.918 --> 00:25.051
-It's a useful place to catch a difference.
+00:19.993 --> 00:24.613
+You can copy this message below the video.
+I'll click Send.
 
-00:25.066 --> 00:30.591
-Outpace suggests sixty eight millimeters
-across. My last trial was sixty.
+00:25.493 --> 00:31.155
+Stay in this chat. The first update tells me
+what Outpace is checking.
 
-00:31.160 --> 00:34.860
-While Outpace is still working, I type the
-dimensions I want to keep.
+00:31.170 --> 00:35.488
+I've shortened the waits so you can see each
+result as it arrives.
 
-00:34.875 --> 00:38.090
-Watch for the wireframe, then the solid
-model.
+00:36.368 --> 00:41.577
+Here's the first finding. Tesla says the
+back of the phone needs to touch the pad.
 
-00:38.660 --> 00:41.408
-I click Drawing, then Mark up view.
+00:41.592 --> 00:45.269
+That's why both sketches put the support
+under the bottom edge.
 
-00:41.423 --> 00:45.089
-I select the red pen and circle the spot
-where I'd like to get a fingertip under
+00:45.284 --> 00:48.407
+The link above the sketches takes me to the
+manual.
 
-00:45.104 --> 00:46.194
-the phone.
+00:49.285 --> 00:53.798
+Next, look at the Apple source. Outpace
+found a drawing for the phone it thinks I
 
-00:46.743 --> 00:51.314
-I ask for a shallow scoop here. Both ends of
-the bar still need to hold the phone
+00:53.813 --> 00:58.651
+mean. It uses the magnetic ring as a guide.
+If it picked the wrong phone,
 
-00:51.329 --> 00:53.302
-at the same height.
+00:58.666 --> 01:00.999
+I can correct it right here.
 
-00:53.868 --> 00:56.326
-See the pin beside Generate with chat?
+01:01.868 --> 01:04.988
+Where does the suggested height come from?
 
-00:56.341 --> 00:58.903
-Leave it off to send this drawing just once.
+01:05.003 --> 01:08.471
+Another maker tried a lift on a newer tray.
 
-00:58.918 --> 01:03.631
-If you want Outpace to see it on every
-follow-up in this chat, turn it on.
+01:08.486 --> 01:12.267
+Outpace couldn't verify the coil position in
+my car.
 
-01:04.202 --> 01:06.881
-The shallow scoop is two millimeters deep.
+01:12.282 --> 01:15.625
+So this is a starting point for a fit test.
 
-01:06.896 --> 01:10.714
-The flat areas on the left and right are
-what hold the phone up.
+01:16.493 --> 01:19.880
+I want one piece to keep track of. In the
+same chat, I type,
 
-01:11.243 --> 01:15.083
-The drawing stays on my earlier message.
-There's nothing to detach.
+01:19.895 --> 01:24.756
+let's try one removable bar. I ask Outpace
+to pick a first size and show me the
 
-01:15.098 --> 01:19.334
-I can just type, make that scoop deeper, and
-press Return.
+01:24.771 --> 01:27.231
+model. Then I press Return.
 
-01:19.868 --> 01:25.228
-Look at the center of the bar. The scoop
-went from two to three millimeters deep.
+01:28.118 --> 01:30.843
+Now the dimensions appear in the reply.
 
-01:25.243 --> 01:30.188
-The ends are still ten millimeters high, so
-the phone sits at the same height.
+01:30.858 --> 01:34.221
+Outpace picked the width to leave room at
+the corners.
 
-01:30.368 --> 01:35.287
-Now I type two words. Print it. Outpace has
-the current version in view.
+01:34.236 --> 01:37.556
+I'll use the print itself to check the fit.
 
-01:35.302 --> 01:38.738
-I don't have to name a file or attach the
-drawing again.
+01:38.410 --> 01:42.296
+This picture, right in the chat, lets me try
+the idea. I'll click No lift.
 
-01:39.285 --> 01:43.159
-Print it puts one copy of version three in
-Make.
+01:42.311 --> 01:44.783
+Watch the phone settle onto the original
+ledge.
 
-01:43.174 --> 01:47.095
-I click Make in that message and check the
-thumbnail, the saved printer,
+01:45.660 --> 01:50.208
+Now I'll switch the lift back on. See how
+the phone moves up?
 
-01:47.110 --> 01:49.605
-and the center of the bed.
+01:50.223 --> 01:52.506
+That's what the bar would change.
 
-01:50.160 --> 01:54.417
-Here I click Slice in Bambu Studio. The file
-appears in chat,
+01:52.521 --> 01:56.213
+The sketch can't tell us yet if charging
+will start.
 
-01:54.432 --> 01:58.272
-and I can open it from the right. Bambu
-flagged my bed temperature,
+01:57.077 --> 02:00.557
+Watch the chat while the model builds. Here,
 
-01:58.287 --> 02:00.666
-so I'll check that before I print.
+02:00.572 --> 02:04.411
+Outpace caught a number with too many
+decimal places in its phone model.
 
-02:01.202 --> 02:06.597
-This replay shows the actual paths from the
-slice. The gold grid is infill.
+02:04.426 --> 02:09.998
+It corrected that on its own. I didn't have
+to edit the bar or start over.
 
-02:06.612 --> 02:09.117
-The middle finishes early and the ends build
-up around it,
+02:10.868 --> 02:15.346
+The view splits. Keep the chat on the left
+and look for the wireframe on the
 
-02:09.132 --> 02:11.522
-with no support material.
+02:15.361 --> 02:20.547
+right. There's the whole phone, with our
+small bar at its lower edge.
 
-02:12.077 --> 02:15.858
-Bambu estimates thirty one minutes, thirty
-two seconds,
+02:20.562 --> 02:26.390
+The phone and pad are there to check the
+fit. Only the bar goes on the printer.
 
-02:15.873 --> 02:20.131
-and just over three grams of PLA. This is a
-fit sample.
+02:27.243 --> 02:31.768
+Before printing, read the check in the chat.
+One test failed.
 
-02:20.146 --> 02:26.809
-I'd check pickup and charging while parked.
-Heat and retention still need testing.
+02:31.783 --> 02:36.562
+The model expected the phone to touch the
+bar exactly. It found a tiny gap.
 
-02:27.702 --> 02:31.042
-Here's when I'd use Pin. In a separate
-example,
+02:36.577 --> 02:39.653
+Let's see how Outpace handles that.
 
-02:31.057 --> 02:34.293
-I want to ask several questions about this
-green circle.
+02:40.535 --> 02:45.837
+The solid model appears in color. The dark
+bar is our part.
 
-02:34.308 --> 02:39.648
-I turn on Pin before sending. Pinned markup
-now appears above the chat box.
+02:45.852 --> 02:51.503
+After a few more checks, the result says
+zero failed, and three still unverified.
 
-02:40.202 --> 02:43.960
-Even after reopening Outpace, I can ask
-about my circle. It's green,
+02:51.518 --> 02:54.245
+I ask about the gap in plain English.
 
-02:43.975 --> 02:46.111
-and the pin is still there.
+02:55.118 --> 03:00.339
+Outpace says it was rounding. The contact
+check now passes in the model.
 
-02:46.660 --> 02:50.105
-When I'm done referring to that drawing, I
-click Unpin.
+03:00.354 --> 03:04.927
+Whether this phone charges on my actual pad
+is still an open question.
 
-02:50.120 --> 02:52.615
-The original message still has my sketch.
+03:05.785 --> 03:11.633
+Look closely at this side view. The green
+support touches the phone at the front.
+
+03:11.648 --> 03:13.978
+The camera tilts the phone slightly,
+
+03:13.993 --> 03:17.359
+so you can still see daylight behind that
+point.
+
+03:18.243 --> 03:22.640
+I'd like a little more room for my finger.
+Once the reply finishes,
+
+03:22.655 --> 03:27.774
+I click Drawing at the top right. Then I
+choose Mark up view.
+
+03:28.660 --> 03:31.745
+I choose the red pen and circle the dip in
+the bar.
+
+03:31.760 --> 03:35.544
+That tells Outpace exactly where I want the
+change.
+
+03:36.410 --> 03:40.923
+In the note below, I ask for a deeper scoop
+and the same phone height.
+
+03:40.938 --> 03:44.301
+I leave Pin off so this drawing goes with
+just one message.
+
+03:44.316 --> 03:47.102
+Then I click Generate with chat.
+
+03:47.952 --> 03:52.523
+Watch the center of the dark bar. Outpace
+deepens just the scoop.
+
+03:52.538 --> 03:55.437
+We can check the two raised ends against the
+phone.
+
+03:55.452 --> 03:58.597
+Those are the surfaces that keep it at the
+same height.
+
+03:59.452 --> 04:04.789
+I'm happy with this version for a fit test.
+Back in the chat box, I just type,
+
+04:04.804 --> 04:09.723
+print it. Notice that I don't need to remove
+the drawing, name a file,
+
+04:09.738 --> 04:12.048
+or type the dimensions again.
+
+04:12.910 --> 04:17.818
+I click Make in the reply. Check the
+thumbnail and the plate on the right.
+
+04:17.833 --> 04:20.639
+There should be one part here, just the
+support.
+
+04:20.654 --> 04:23.648
+The phone and the charger stay in the
+design.
+
+04:24.535 --> 04:32.879
+Here's an easy detail to miss. Up top, the
+design suggests P E T G. Below,
+
+04:32.894 --> 04:39.311
+my saved printer profile uses P L A. I'll
+only use this slice to review the shape.
+
+04:39.326 --> 04:43.122
+Before you print, match the profile to the
+filament and the job.
+
+04:43.993 --> 04:49.319
+Use your own printer and material settings.
+Mine are already saved.
+
+04:49.334 --> 04:53.916
+I click Slice in Bambu Studio and wait for
+the file in chat.
+
+04:53.931 --> 04:57.703
+That prepares the job without sending it to
+the printer.
+
+04:58.577 --> 05:02.057
+There's the sliced file. For this one part,
+
+05:02.072 --> 05:06.445
+Bambu estimates about forty one minutes and
+four and a half grams of filament.
+
+05:06.460 --> 05:09.545
+Notice the orange bed temperature warning.
+
+05:09.560 --> 05:14.131
+I'd check that in Bambu Studio before
+printing. Then, with the car parked,
+
+05:14.146 --> 05:18.789
+I'd test pickup and charging. That's how
+I'll find out if this height works.

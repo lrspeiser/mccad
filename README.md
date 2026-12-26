@@ -12,13 +12,13 @@
 
 ## Watch the tutorial
 
-**From a chat message to a sliced part in 2 minutes 54 seconds.** Make a lift for a folding iPhone on a Model Y charger. Circle the edge, ask for a deeper scoop, compare the two versions, then check the layers in Bambu Studio.
+**[Design a phone lift from scratch](https://outpace.is/#tutorials)**. Follow a real Outpace session, starting with a charging problem and no measurements. See the sources, switch the proposed lift on and off, check contact in 3D and circle a change. Use Bambu Studio to slice the plate locally and review the result in Outpace.
 
-https://github.com/user-attachments/assets/588379bc-28c9-4f49-97e0-d5fdf22ed967
+[![The folded phone and its lift in Outpace](website/assets/phone-lift.jpg)](https://outpace.is/#lift)
 
-[Download the full-resolution video](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace-Phone-Lift.mp4) · [English subtitles](https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace-Phone-Lift.srt)
+Choose **Pause after each step** to follow along. The player shows the words to copy into Outpace. This recording uses ChatGPT with Outpace 0.19.98. Waits are shortened. Your results may vary.
 
-**0:10** Start in chat · **0:38** Mark up the model · **1:20** Compare scoops · **1:50** Review the slice · **2:28** Pin a drawing
+[Watch the MP4](https://outpace.is/assets/phone-lift.mp4) · [English captions](https://outpace.is/assets/phone-lift.vtt) · [Robot assembly](https://outpace.is/#chassis) · [Clearance check](https://outpace.is/#fixture) · [Motion study](https://outpace.is/#motion)
 
 <img align="right" width="40%" src="website/assets/robot-assembly.png" alt="Example robot chassis showing the frame, wheel modules, battery and electronics">
 
@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/588379bc-28c9-4f49-97e0-d5fdf22ed967
 2. Choose **ChatGPT**, **Claude** or **Gemini**. If Outpace offers **Install**, use it to add the provider's client. Sign in with your own account and click **Check connection and start**. [Setup guide](docs/connect-agent.md#start-inside-outpace)
 3. Try this request.
 
-> My phone sits too low on the slanted charger in my Model Y. Can you make a little lift I can print at home? Leave room for me to scoop the phone out.
+> My folding iPhone sits too low to charge in my Model Y. I don't know the measurements. Can you look up how they fit and help me make a little lift I can print?
 
 <br clear="right">
 
@@ -38,8 +38,10 @@ For a personal subscription, try **Optimize for plan** in the chat quality menu.
 
 | In the workspace | What to look for |
 | --- | --- |
-| Circle the middle in **Drawing → Mark up view**. Ask for a shallow fingertip scoop. | The ends should still support the phone at the same height. The sketch stays on that message. Use **Pin** if you want to send it again with follow-ups. |
-| Say “Make that scoop deeper.” | Compare the previous solid with the new one using **Versions**. Check the depth, width and remaining support surfaces. |
+| Read the first research findings. | Check that Outpace identified your phone, case and charging tray correctly. A maker’s example can suggest a trial height. The coil position in your own car still needs checking. |
+| Tell Outpace “Let's try one removable bar. I don't have a ruler. Pick a sensible first size for a test print and show me the model.” | Try the two positions in the sketch, then check how the supports touch the phone in the model. |
+| If a contact check fails, ask “Is that gap real or just rounding? Can you check it without changing the shape again?” | Read the rerun and check what is still unverified. |
+| Once chat is idle, choose **Drawing → Mark up view**, circle the dip, then type “Make this scoop a little deeper for my finger. Keep the phone at the same height.” | Click **Generate with chat**. The sketch stays on that message. Use **Pin** only if you want to keep sending it. |
 | Say “Print it.” | Open **Make** from the reply. Inspect the selected version, printer, filament and plate layout before slicing. Sending a job to a printer is a separate step. |
 
 A printed sample still needs fit, retention, temperature and charging checks. A CAD preview alone cannot establish that it will work in the car.

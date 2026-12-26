@@ -43,7 +43,7 @@
         <p class="intro">Design with ChatGPT, Claude or Gemini in Outpace. Circle a change on the model, check how parts fit, and prepare files for your printer or machine shop.</p>
         <div class="actions">
           <a class="button" href="https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.98/Outpace.zip"><svg aria-hidden="true"><use href="#download"/></svg>Download for Mac</a>
-          <a class="watch" href="#tutorials" data-film="lift"><svg aria-hidden="true"><use href="#play"/></svg>Watch tutorial <span>2:54</span></a>
+          <a class="watch" href="#tutorials" data-film="lift"><svg aria-hidden="true"><use href="#play"/></svg>Watch tutorial <span>5:20</span></a>
         </div>
         <p class="requirements"><a href="https://github.com/lrspeiser/outpace/releases/tag/mac-v0.19.98">Preview 0.19.98</a> · Apple silicon · macOS 14 or later</p>
       </div>
@@ -54,9 +54,9 @@
             <path d="M279 304 164 189H92M530 270 726 74h156M780 438l132 132h67"/>
             <circle cx="279" cy="304" r="7"/><circle cx="530" cy="270" r="7"/><circle cx="780" cy="438" r="7"/>
           </svg>
-          <a class="pin drive" href="/assets/chassis.mp4#t=5" data-film="chassis" data-time="5"><svg aria-hidden="true"><use href="#play"/></svg>Drive modules</a>
-          <a class="pin straps" href="/assets/chassis.mp4#t=15" data-film="chassis" data-time="15"><svg aria-hidden="true"><use href="#play"/></svg>Battery straps</a>
-          <a class="pin bumper" href="/assets/chassis.mp4#t=27" data-film="chassis" data-time="27"><svg aria-hidden="true"><use href="#play"/></svg>Bumpers</a>
+          <a class="pin drive" href="/assets/chassis.mp4#t=10.28" data-film="chassis" data-time="10.28"><svg aria-hidden="true"><use href="#play"/></svg>Drive modules</a>
+          <a class="pin straps" href="/assets/chassis.mp4#t=24.88" data-film="chassis" data-time="24.88"><svg aria-hidden="true"><use href="#play"/></svg>Battery straps</a>
+          <a class="pin bumper" href="/assets/chassis.mp4#t=54.44" data-film="chassis" data-time="54.44"><svg aria-hidden="true"><use href="#play"/></svg>Bumpers</a>
         </div>
         <figcaption><a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Swerve chassis · View example files ↗</a></figcaption>
       </figure>
@@ -66,6 +66,20 @@
       <div class="shell section">
         <p class="eyebrow">Video walkthroughs</p>
         <h2 id="videos-title">See Outpace in action.</h2>
+        <template id="lesson">
+          <div class="lesson">
+            <div class="lesson-controls">
+              <strong class="step-name"></strong>
+              <label><input type="checkbox"> Pause after each step</label>
+            </div>
+            <p class="instruction"></p>
+            <div class="sample" hidden>
+              <p></p>
+              <button type="button" class="copy" hidden><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy prompt</span></button>
+            </div>
+            <button type="button" class="resume" hidden>Next step →</button>
+          </div>
+        </template>
         <div class="cinema">
           <div class="screen">
             <article data-player="lift">
@@ -74,63 +88,78 @@
                 <a href="/assets/phone-lift.mp4">Open the phone lift video</a>
               </video>
               <div class="chapters" role="group" aria-label="Phone lift chapters">
-                <button data-seek="10">0:10 Chat</button>
-                <button data-seek="38">0:38 Mark up</button>
-                <button data-seek="80">1:20 Compare</button>
-                <button data-seek="90">1:30 Print it</button>
-                <button data-seek="110">1:50 Slice</button>
-                <button data-seek="148">2:28 Pin</button>
+                <button data-seek="0" data-tip="Click + New. Describe the problem and the product you own. No measurements needed to start." data-prompt="My folding iPhone sits too low to charge in my Model Y. I don&#x27;t know the measurements. Can you look up how they fit and help me make a little lift I can print?">0:00 Start</button>
+                <button data-seek="25.33" data-tip="Read the source links. In the Model Y manual, look for “Wireless Phone Chargers”. Correct any assumptions about your phone or car.">0:25 Research</button>
+                <button data-seek="76.33" data-tip="Pick the approach you would try. Ask for a first size instead of guessing a measurement." data-prompt="Let&#x27;s try one removable bar. I don&#x27;t have a ruler. Pick a sensible first size for a test print and show me the model.">1:16 Choose</button>
+                <button data-seek="98.25" data-tip="Try both positions in the illustration. Watch the phone move relative to the ledge.">1:38 Sketch</button>
+                <button data-seek="116.92" data-tip="Read the checks next to the 3D view. If a gap appears, ask what it means before making another change." data-prompt="Is that gap real or just rounding? Can you check it without changing the shape again?">1:57 Checks</button>
+                <button data-seek="198.08" data-tip="After the reply finishes, choose Drawing → Mark up view. Circle the dip, add the note and click Generate with chat." data-prompt="Make this scoop a little deeper for my finger. Keep the phone at the same height.">3:18 Mark up</button>
+                <button data-seek="227.79" data-tip="Look at the deeper dip between the two supports. Check that the phone has stayed in place.">3:48 Compare</button>
+                <button data-seek="239.29" data-tip="Inspect the new version. Then ask for a print and open Make from the reply." data-prompt="Print it.">3:59 Print</button>
+                <button data-seek="264.38" data-tip="Check the saved printer, nozzle and filament against your equipment and the material recommendation.">4:24 Printer</button>
+                <button data-seek="283.83" data-tip="Click Slice in Bambu Studio. Review warnings before printing. No job was sent in this recording.">4:44 Slice</button>
               </div>
-              <p>Raise a folding phone on a Model Y charger. Follow the change from a pen mark to a deeper scoop, then inspect the layers in Bambu Studio. Recorded in Outpace 0.19.92. <a href="https://github.com/lrspeiser/outpace/releases/download/mac-v0.19.92/Outpace-Phone-Lift.mp4">Full resolution ↗</a></p>
+              <p>Recorded in Outpace 0.19.98 with ChatGPT. About 17 minutes from the first message to the slice, with waits shortened here. Fit and charging still need a physical test. <a href="https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-duo.pdf">Apple drawing ↗</a> · <a href="/assets/phone-lift.mp4" download>Video ↓</a></p>
             </article>
             <article data-player="chassis" hidden>
-              <video controls playsinline preload="none" poster="/assets/chassis.jpg" aria-label="How the swerve chassis fits together" src="/assets/chassis.mp4"></video>
+              <video controls playsinline preload="none" poster="/assets/chassis.jpg" aria-label="How the swerve chassis fits together" src="/assets/chassis.mp4">
+                <track kind="captions" src="/assets/chassis.vtt" srclang="en" label="English">
+                <a href="/assets/chassis.mp4">Play the video</a>
+              </video>
               <div class="chapters" role="group" aria-label="Chassis chapters">
-                <button data-seek="0">0:00 Frame</button>
-                <button data-seek="5">0:05 Drive modules</button>
-                <button data-seek="15">0:15 Strap collision</button>
-                <button data-seek="21">0:21 Controls</button>
-                <button data-seek="27">0:27 Bumpers</button>
+                <button data-seek="0" data-tip="Follow the corner plates as the rails come together. This is a recorded example from the earlier McCAD engine.">0:00 Frame</button>
+                <button data-seek="10.28" data-tip="Look for the steering axis at each corner. Watch the fasteners go through the frame.">0:10 Drive modules</button>
+                <button data-seek="24.88" data-tip="Count the crossings where the red braces cut through the two yellow straps.">0:25 Collision</button>
+                <button data-seek="32.98" data-tip="Check the revised braces against the same straps. The closest gap is now visible.">0:33 Fix</button>
+                <button data-seek="43.91" data-tip="Check whether the raised electronics still leave room to reach the disconnect.">0:44 Access</button>
+                <button data-seek="54.44" data-tip="Look for fastener access, then compare the exported assembly with the design.">0:54 Bumpers</button>
               </div>
-              <p>The braces cut through both battery straps. See the collision, the revised spacing and the rest of the assembly. Earlier McCAD engine demo with on-screen notes. <a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Explore the files ↗</a></p>
+              <p>Earlier McCAD assembly study. The straps cut through two braces. See what moves and what needs another check. <a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Example files ↗</a></p>
             </article>
             <article data-player="fixture" hidden>
-              <video controls playsinline preload="none" poster="/assets/fixture.jpg" aria-label="A sensor fixture collision and correction" src="/assets/fixture.mp4"></video>
+              <video controls playsinline preload="none" poster="/assets/fixture.jpg" aria-label="A sensor fixture collision and correction" src="/assets/fixture.mp4">
+                <track kind="captions" src="/assets/fixture.vtt" srclang="en" label="English">
+                <a href="/assets/fixture.mp4">Play the video</a>
+              </video>
               <div class="chapters" role="group" aria-label="Fixture chapters">
-                <button data-seek="0">0:00 Layouts</button>
-                <button data-seek="4.5">0:04 Overlap</button>
-                <button data-seek="9">0:09 Move the plate</button>
-                <button data-seek="13.5">0:13 Results</button>
+                <button data-seek="0" data-tip="Open the overlapping plates file below in Outpace. Try this request on the example." data-prompt="Can these two plates fit together like this? Show me where they collide.">0:00 Start</button>
+                <button data-seek="8.5" data-tip="The red strip shows the shared volume. Read the depth of the overlap below the model.">0:08 Overlap</button>
+                <button data-seek="17.16" data-tip="Try moving the rear plate, keeping the front plate in place." data-prompt="Move the rear plate clear of the front one. Leave a small gap and check the fit again.">0:17 Move</button>
+                <button data-seek="27.68" data-tip="Compare your result with the corrected file. The gap in this example is 6 mm. Your result can differ.">0:28 Recheck</button>
               </div>
-              <p>Two plates overlap by 4 mm. Moving one plate 10 mm leaves a 6 mm gap. See the change in a study of 640 layouts. Earlier McCAD engine demo with on-screen notes. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/agent-studies.md">See the study ↗</a></p>
+              <p>Earlier McCAD clearance study. Try the same geometry in Outpace. <a href="/assets/fixture-overlap.step" download>Overlapping plates ↓</a> · <a href="/assets/fixture-clear.step" download>Corrected plates ↓</a></p>
             </article>
             <article data-player="motion" hidden>
-              <video controls playsinline preload="none" poster="/assets/motion.jpg" aria-label="Robot intake motion and handoff study" src="/assets/motion.mp4"></video>
+              <video controls playsinline preload="none" poster="/assets/motion.jpg" aria-label="Robot intake motion and handoff study" src="/assets/motion.mp4">
+                <track kind="captions" src="/assets/motion.vtt" srclang="en" label="English">
+                <a href="/assets/motion.mp4">Play the video</a>
+              </video>
               <div class="chapters" role="group" aria-label="Motion chapters">
-                <button data-seek="0">0:00 Pickup</button>
-                <button data-seek="5">0:05 Roller travel</button>
-                <button data-seek="10">0:10 Shorter swing</button>
-                <button data-seek="15">0:15 Swap intakes</button>
+                <button data-seek="0" data-tip="Follow the orange wheel. Watch where it touches the piece as the arm changes angle.">0:00 Pickup</button>
+                <button data-seek="9.85" data-tip="The overlapping outlines show how much the roller needs to move.">0:10 Roller</button>
+                <button data-seek="16.55" data-tip="Compare the new stop position to the original one. Does the arm still reach the piece?">0:17 Shorter swing</button>
+                <button data-seek="24.01" data-tip="Follow the piece between the guide and the opening. Look for a gap in the support.">0:24 Swap</button>
+                <button data-seek="33.9" data-tip="The axle blocks this path. A motion study can flag that risk before a physical test.">0:34 Obstruction</button>
               </div>
-              <p>Trace a game piece through two robots. A shorter swing improves contact in the model, but a swapped intake leaves a gap. This earlier McCAD study illustrates motion, without measuring grip or motor force. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/intake-motion.md">Read the checks ↗</a></p>
+              <p>Earlier McCAD motion study. The simulations show geometry and contact. Grip still needs physical testing. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/intake-motion.md">Read the study ↗</a></p>
             </article>
           </div>
           <nav class="playlist" aria-label="Choose a walkthrough">
             <a href="/assets/phone-lift.mp4" data-film="lift" aria-current="true">
               <img src="/assets/phone-lift.jpg" alt="" width="128" height="80">
-              <span><b>Print a phone lift</b><small>2:54 · Narrated · CC</small></span>
+              <span><b>Design a phone lift</b><small>5:20 · Narrated · CC</small></span>
             </a>
             <a href="/assets/chassis.mp4" data-film="chassis">
               <img src="/assets/chassis.jpg" alt="" width="128" height="80">
-              <span><b>Assemble a robot base</b><small>0:33 · Assembly</small></span>
+              <span><b>Assemble a robot base</b><small>1:10 · Narrated · CC</small></span>
             </a>
             <a href="/assets/fixture.mp4" data-film="fixture">
               <img src="/assets/fixture.jpg" alt="" width="128" height="80">
-              <span><b>Catch a collision</b><small>0:18 · Clearance</small></span>
+              <span><b>Catch a collision</b><small>0:39 · Narrated · CC</small></span>
             </a>
             <a href="/assets/motion.mp4" data-film="motion">
               <img src="/assets/motion.jpg" alt="" width="128" height="80">
-              <span><b>Check a moving arm</b><small>0:25 · Motion</small></span>
+              <span><b>Check a moving arm</b><small>0:46 · Narrated · CC</small></span>
             </a>
           </nav>
         </div>
@@ -139,23 +168,23 @@
 
     <section class="shell section" id="workflow" aria-labelledby="workflow-heading">
       <p class="eyebrow">Inside the workspace</p>
-      <h2 id="workflow-heading">One conversation, three versions.</h2>
-      <p class="lead">Start with a goal, a sketch or an existing STEP file. Outpace can research constraints and compare options while you decide what matters most.</p>
+      <h2 id="workflow-heading">Start with the problem.</h2>
+      <p class="lead">What if your phone sits too low to charge, but you have no idea how high to lift it? Follow one project from research to a first test print.</p>
       <div class="steps">
         <article>
-          <a href="/assets/phone-lift.mp4#t=38" data-film="lift" data-time="38"><img src="/assets/markup.jpg" alt="Watch the user circle the front edge of the solid in red" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
-          <h3>“Add a scoop here.”</h3>
-          <p>Circle the edge in <strong>Drawing → Mark up view</strong>. The sketch goes with one message. Pin it to keep using it as you chat.</p>
+          <a href="/assets/phone-lift.mp4#t=25.33" data-film="lift" data-time="25.33"><img src="/assets/research.jpg" alt="Watch Outpace show its research and two possible designs in chat" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
+          <h3>“Can you look up how they fit?”</h3>
+          <p>See why the phone needs to touch the pad. Compare a removable bar with a stack of shims. Check which details came from sources and which are assumptions.</p>
         </article>
         <article>
-          <a href="/assets/phone-lift.mp4#t=80" data-film="lift" data-time="80"><img src="/assets/versions.jpg" alt="Watch the two scoops compared side by side" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
-          <h3>“Make that scoop deeper.”</h3>
-          <p>Compare the new solid with the previous one in <strong>Versions</strong>. The center is deeper and both ends still support the phone at the same height.</p>
+          <a href="/assets/phone-lift.mp4#t=98.25" data-film="lift" data-time="98.25"><img src="/assets/sketch.jpg" alt="Watch the lift switch on and off under the phone" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
+          <h3>“Show me the model.”</h3>
+          <p>Try the proposed height in an interactive sketch. Check the solid model against the phone and tray, then circle the spot you want to change.</p>
         </article>
         <article>
-          <a href="/assets/phone-lift.mp4#t=110" data-film="lift" data-time="110"><img src="/assets/slice.jpg" alt="Watch the slice with infill and support surfaces visible" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
+          <a href="/assets/phone-lift.mp4#t=239.29" data-film="lift" data-time="239.29"><img src="/assets/slice.jpg" alt="Watch a plate being prepared for the lift" width="880" height="550" loading="lazy"><svg aria-hidden="true"><use href="#play"/></svg></a>
           <h3>“Print it.”</h3>
-          <p>Open <strong>Make</strong> in the reply. Check the printer, material and plate layout. Review the 3MF in Bambu Studio before you send the job.</p>
+          <p>Open <strong>Make</strong> from chat and check that only the bar is on the bed. Review your printer settings before slicing. You decide when to send the job.</p>
         </article>
       </div>
     </section>
@@ -174,7 +203,7 @@
           <li><h3>Connect your account</h3><p>Start with ChatGPT via Codex, or choose Claude Code or Gemini via Antigravity. You need access to the client you choose. Click <strong>Install</strong> if offered, sign in through your browser, then click <strong>Check connection and start</strong>. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/connect-agent.md#start-inside-outpace">Setup guide ↗</a></p></li>
           <li><h3>Click + New and try this</h3>
             <div class="prompt">
-              <p>My phone sits too low on the slanted charger in my Model Y. Can you make a little lift I can print at home? Leave room to scoop the phone out.</p>
+              <p>My folding iPhone sits too low to charge in my Model Y. I don&#x27;t know the measurements. Can you look up how they fit and help me make a little lift I can print?</p>
               <button class="copy" hidden><svg aria-hidden="true"><use href="#copy"/></svg><span aria-live="polite">Copy prompt</span></button>
             </div>
             <p class="hint">The first model can take longer while engineering libraries download.</p>
