@@ -150,7 +150,14 @@ from .project_archive import (
 )
 from .project_archive import project_bundle as export_native_project
 from .project_archive import project_clone as clone_native_project
-from .project_chat import ProjectChatList, ProjectChatRead, list_project_chats, read_project_chat
+from .project_chat import (
+    ProjectChatList,
+    ProjectChatRead,
+    ProjectHandoff,
+    list_project_chats,
+    read_project_chat,
+)
+from .project_chat import project_handoff as handle_handoff
 from .project_history import (
     ProjectList,
     RevisionDiff,
@@ -1174,6 +1181,12 @@ def simulator_catalog(include_research: bool = False) -> dict[str, object]:
 def run_simulator(request: simulator_modules.Simulation) -> dict[str, object]:
     """Run a local numeric solver. Set allow_download only for a user-authorized pinned module installation."""
     return simulator_modules.run_case(request.case, request.allow_download)
+
+
+@server.tool()
+def project_handoff(request: ProjectHandoff) -> dict[str, object]:
+    """Read one task handed off by the user in Outpace. Call again with reply to return the result to its original thread. Do not infer the active project."""
+    return handle_handoff(request)
 
 
 @server.tool()

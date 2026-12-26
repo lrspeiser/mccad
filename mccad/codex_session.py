@@ -352,7 +352,7 @@ class Server:
         # One reader owns server stdout. Never call call() in the middle of streaming.
         token = str(UUID(command["id"]))
         text = command["text"].strip()
-        if not text or len(text.encode()) > 4000 or token in self.covered:
+        if not text or len(text.encode()) > 16_000 or token in self.covered:
             return
         self.covered.add(token)
         self.number += 1

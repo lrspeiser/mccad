@@ -95,6 +95,7 @@ struct WorkflowCAD: Decodable {
 }
 
 struct WorkflowActivityRow: Decodable, Identifiable {
+    var client: String? = nil
     let id: String
     let text: String
     let kind: String

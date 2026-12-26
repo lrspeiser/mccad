@@ -1,0 +1,37 @@
+import AppKit
+import Foundation
+
+@main @MainActor enum HandoffCheck {
+    static func main() throws {
+        precondition(ProcessInfo.processInfo.environment["MCCAD_OUT"] != nil)
+        let chat = CADChatState()
+        let input = String(repeating:"test é 👀\n",count:640)
+        precondition(input.utf8.count > 4_000 && input.utf8.count < ChatComposer.maxBytes)
+        precondition(ChatComposer.height(input,first:false) > 108)
+        precondition(ChatComposer.height("hello",first:false) == 64)
+        let command = CommandLine.arguments[1]
+        if command == "check" {
+            let item = chat.history.handoff!
+            let state = WorkflowState()
+            state.open(chat.history.key)
+            let reply = state.document.activity!.first { $0.id == item.resultID }!
+            precondition(reply.client == item.client && reply.text == "The bracket has two holes.")
+            precondition(reply.origin == item.topic && reply.topic.id == "electrical")
+            print("Received " + item.client + " result in " + item.topic)
+        } else {
+            chat.selectTopic(.electrical)
+            let key = chat.history.key
+            let item = ChatHandoff(topic:chat.topic,client:command,task:input.trimmingCharacters(in:.whitespacesAndNewlines))
+            chat.draft = input
+            precondition(!chat.setHandoff(item,for:CADProjectKey(project:"wrong"),topic:chat.topic))
+            precondition(chat.setHandoff(item,for:key,topic:chat.topic))
+            precondition(chat.draft.isEmpty && chat.history.handoff?.id == item.id)
+            let instructions = item.instructions(key)
+            precondition(!instructions.contains("test é") && instructions.contains(item.id))
+            precondition(chat.setHandoff(nil,for:key,topic:chat.topic))
+            precondition(chat.draft == item.task)
+            precondition(chat.setHandoff(item,for:key,topic:chat.topic))
+            print(key.project,key.branch,item.id)
+        }
+    }
+}

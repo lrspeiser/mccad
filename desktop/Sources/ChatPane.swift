@@ -36,6 +36,47 @@ struct CADChatPane: View {
     var sceneControls:SceneControls? = nil
     var planSubsystem: ((String) throws -> Void)? = nil
     @State private var settings = false
+    @State private var sharingTask: ChatHandoffDraft?
+    @State private var launchNotice: String?
+    private var pendingTask: ChatHandoff? {
+        guard let handoff = chat.history.handoff,
+              !activity.contains(where: { $0.id == handoff.resultID }) else { return nil }
+        return handoff
+    }
+    private func offerHandoff(_ item: ChatHandoff) {
+        sharingTask = nil
+        launchNotice = nil
+        item.launch(chat.history.key) { message in
+            if chat.history.handoff?.id == item.id { launchNotice = message }
+        }
+    }
+    @ViewBuilder private var handoffControls: some View {
+        if let item = pendingTask {
+            VStack(alignment:.leading,spacing:4) {
+                Text(item.expired ? "Handoff expired" : "Waiting for " + item.client + " · " + chat.history.titleForChat(item.topic)).bold()
+                Text(item.task).lineLimit(2).textSelection(.enabled)
+                if !item.expired {
+                    Text(launchNotice ?? "Paste and send in the connected chat. If project_handoff is missing, connect MCP and start a new session.")
+                        .foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                }
+                HStack {
+                    if !item.expired {
+                        Button("Copy & reopen") { offerHandoff(item) }
+                        Button("Connect MCP…") { switchClient?() }.disabled(chat.running)
+                    }
+                    Button(item.expired ? "Dismiss" : "Cancel handoff") {
+                        _ = chat.setHandoff(nil,for:chat.history.key,topic:chat.topic)
+                    }.disabled(chat.running).help("Stops new requests for this task. Work already started in another app must be stopped there.")
+                }.controlSize(.small)
+            }.font(.caption).padding(8).background(OutpacePalette.teal.opacity(0.10),in:RoundedRectangle(cornerRadius:8))
+        }
+    }
+    private var handoffButton: some View {
+        Button("Hand off to Codex or Claude…",systemImage:"arrow.up.forward.app") {
+            settings = false
+            sharingTask = ChatHandoffDraft(key:chat.history.key,topic:chat.topic,text:chat.draft)
+        }.disabled(pendingTask != nil || reviewingHistory || chat.running || chat.noSelection)
+    }
     @State private var equipmentReview: CADChatMessage?
     @State private var attachment: CADChatMessage?
     @State private var copied = false
@@ -237,7 +278,7 @@ struct CADChatPane: View {
                 return row
             case .activity(let event):
                 let update = event.kind == "update"
-                let owner = update ? "Outpace · Update" : event.kind == "request" ? "External request" : "Outpace agent"
+                let owner = event.client ?? (update ? "Outpace · Update" : event.kind == "request" ? "External request" : "Outpace agent")
                 let label = fullThread ? chat.history.threadName(event.topic) + "  ·  " : ""
                 if let receipt = event.manufacturing {
                     let version = versionTag(event.run).map { "  ·  " + $0 } ?? ""
@@ -248,6 +289,9 @@ struct CADChatPane: View {
                     row.returnToMake = tools?.openExport != nil
                     row.fileLibrary = filesOnly
                     return row
+                }
+                if event.client != nil {
+                    return TranscriptEntry(id:entry.id,author:label + owner,text:event.text,update:false,literal:true)
                 }
                 if showResult != nil, event.kind != "request", event.id != "panel-checks/previous" {
                     let link = ResultLink(event)
@@ -348,7 +392,7 @@ struct CADChatPane: View {
     }
 
     private var canSend: Bool {
-        !reviewingHistory && (!placementMode || chat.placement != nil) && (canStartTurn || chat.running) && !workflow.busy && chat.draft.utf8.count <= 4000 && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !reviewingHistory && (!placementMode || chat.placement != nil) && (canStartTurn || chat.running) && !workflow.busy && chat.draft.utf8.count <= ChatComposer.maxBytes && !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func send() {
@@ -367,6 +411,11 @@ struct CADChatPane: View {
                 // Keep the same transcript (and live pages) when the canvas opens.
                 conversation.frame(maxWidth:wide ? 740 : .infinity).frame(maxWidth:.infinity)
             }
+        }
+        .sheet(item:$sharingTask) { draft in
+            ChatHandoffSheet(chat:chat,key:draft.key,topic:draft.topic,start:offerHandoff,
+                             connect:{ sharingTask = nil; switchClient?() },task:draft.text,
+                             client:provider == .claude ? "Claude Code" : "Codex")
         }
         .sheet(item:$simulationReview) { message in
             if let work=message.work {SimulationReview(work:work,placement:chat.placement)}
@@ -685,6 +734,7 @@ struct CADChatPane: View {
             if let run = chat.progress.activity, here && !chat.running {
                 ChatActivityView(activity:run,live:false,stopping:false)
             }
+            handoffButton
             Button("Copy project for another chat") {
                 let project = chat.history.project
                 let branch = chat.history.branch ?? "main"
@@ -842,12 +892,18 @@ struct CADChatPane: View {
                     ProgressView("Indexing reference…").controlSize(.small)
                 }
             }
-            if chat.draft.utf8.count > 4000 {
-                Text("Message too long. Limit 4,000 UTF-8 bytes.").font(.caption).foregroundStyle(.orange)
+            handoffControls
+            if pendingTask == nil, !chat.running, !reviewingHistory,
+               chat.draft.localizedCaseInsensitiveContains("github.com/") {
+                handoffButton.font(.callout.weight(.medium)).buttonStyle(.plain).foregroundStyle(OutpacePalette.teal)
+                    .help("Private repo? Ask a connected client that has access.")
+            }
+            if chat.draft.utf8.count > ChatComposer.maxBytes {
+                Text("Over 16,000 UTF-8 bytes. Attach a text file or shorten the message.").font(.caption).foregroundStyle(.orange)
             }
             CADPromptInput(text: $chat.draft, submit: send, focusOnOpen:firstMessage || wide)
                 .id(chat.topic)
-                .frame(height: firstMessage || chat.draft.contains("\n") || chat.draft.count>140 ? 108:64)
+                .frame(height: ChatComposer.height(chat.draft, first:firstMessage))
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))
                 .overlay(alignment: .topLeading) {
                     if chat.draft.isEmpty {
@@ -858,8 +914,15 @@ struct CADChatPane: View {
                 }
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary) }
             HStack {
-                if !placementMode {
+                if placementMode {
                     Menu {
+                        handoffButton
+                    } label: {
+                        Label("Chat tools", systemImage:"plus.circle").labelStyle(.iconOnly)
+                    }.fixedSize().help("Chat tools").disabled(chat.running)
+                } else {
+                    Menu {
+                        handoffButton
                         Button("Attach document or image…") { pickingReference = true }
                         if let openAssembly {
                             Button("Open CAD as separate file…", action: openAssembly)

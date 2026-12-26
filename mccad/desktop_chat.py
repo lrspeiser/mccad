@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from pydantic import Field, TypeAdapter, ValidationError
+from pydantic import Field, TypeAdapter, ValidationError, field_validator
 
 from .brief_checks import scope_for
 from .change import Accept, accept
@@ -67,9 +67,16 @@ class Message(Strict):
 
 
 class Prompt(Strict):
+    @field_validator("text")
+    @classmethod
+    def limit_paste(cls, text):
+        if len(text.encode()) > 16_000:
+            raise ValueError("Limit messages to 16,000 UTF-8 bytes")
+        return text
+
     action: Literal["prompt"]
     turn: Token
-    text: str = Field(min_length=1, max_length=4000)
+    text: str = Field(min_length=1, max_length=16_000)
     context: Context
     provider: Literal["demo", "chatgpt", "codex", "claude", "gemini"] = "demo"
     model: str | None = Field(default=None, max_length=120, pattern=r"^[a-zA-Z0-9_./:-]+$")
@@ -902,8 +909,8 @@ async def cancellable(operation):
 
 if __name__ == "__main__":
     try:
-        line = sys.stdin.buffer.readline(65537)
-        if len(line) > 65536:
+        line = sys.stdin.buffer.readline(262_145)
+        if len(line) > 262_144:
             raise ValueError("CAD chat request is too large")
         request = Request.validate_json(line)
         if isinstance(request, Prompt):

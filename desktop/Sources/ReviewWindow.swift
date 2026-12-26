@@ -436,6 +436,9 @@ struct ReviewWindow: View {
             if let saved = try? FileTrash.read(), saved != trash { trash = saved }
             state.refresh(files: handleFiles,preview:handleDesignPreview)
             workflow.refresh()
+            if let id = workspace.assemblyID {
+                placementWorkflow.open(workspace.placementKey(id))
+            }
             chat.discoverAgentProjects()
             checkSharedUpdates()
         }
@@ -749,9 +752,9 @@ struct ReviewWindow: View {
                    workspace.placementChat.history.key == workspace.placementKey(id) {
                     CADChatPane(chat: workspace.placementChat, active: nil, part: workspace.selectedPart,
                                 edge: nil, visibleRun: nil, select: { _, _ in },
-                                engineering: engineering, openProjectSection: { _ in }, activity:workspace.placementUpdates(id),
+                                engineering: engineering, openProjectSection: { _ in }, activity:workspace.placementUpdates(id) + placementReplies(id),
                                 workflow: placementWorkflow, reviewingHistory: false, openCustom:{ workspace.navigate(.design,customID:$0) }, placementMode: true,showResult:workspace.show,
-                                resumeWiring:{ visitWork($0,focusTrial:true) },pageFocus:placementFocus)
+                                resumeWiring:{ visitWork($0,focusTrial:true) },pageFocus:placementFocus,switchClient:{ connection=true })
                         .id(id).frame(width:340).background(WorkspaceRail.chatBackground)
                     Divider()
                 }
@@ -791,6 +794,11 @@ struct ReviewWindow: View {
                 Task { await workspace.modelSketch(chat, provider:provider, model:provider == .codex ? sketchModel : chat.planModel) }
             }).background(Color(nsColor:.windowBackgroundColor)).id(pad.id)
         }
+    }
+
+    private func placementReplies(_ id:String) -> [WorkflowActivityRow] {
+        guard placementWorkflow.key == workspace.placementKey(id) else { return [] }
+        return (placementWorkflow.document.activity ?? []).filter { $0.client != nil }
     }
 
     private var conversationActivity: [WorkflowActivityRow] {

@@ -280,6 +280,7 @@ struct SubsystemIdea: Codable, Equatable {
 }
 
 struct CADChatHistory: Codable {
+    var handoff: ChatHandoff?
     // nil allows a first offer. An empty list remembers “Keep together”.
     var subsystemIdeas: [SubsystemIdea]?
     var maySuggestSubsystems: Bool { designLink == nil && subsystemIdeas == nil }
@@ -659,6 +660,20 @@ final class CADChatState: ObservableObject {
         let known = Set(projects.map(\.id))
         let arrivals = library.projects.filter { !known.contains($0.id) }
         if !arrivals.isEmpty { projects.insert(contentsOf: arrivals, at: 0) }
+    }
+
+    func setHandoff(_ item: ChatHandoff?, for key: CADProjectKey, topic source: String) -> Bool {
+        guard !running, !noSelection, history.key == key, topic == source else { return false }
+        let previous = history.handoff
+        let original = draft
+        history.handoff = item
+        if let item, item.task == draft.trimmingCharacters(in:.whitespacesAndNewlines) {
+            draft = ""
+        } else if item == nil, let previous, previous.topic == topic, draft.isEmpty {
+            draft = previous.task
+        }
+        guard persist() else { history.handoff = previous; draft = original; return false }
+        return true
     }
 
     func saveDraft() -> Bool { !running && persist() }
@@ -1075,7 +1090,7 @@ final class CADChatState: ObservableObject {
 
     func enqueue(provider: CADChatProvider, model: String) {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, text.utf8.count <= 4000 else { return }
+        guard !text.isEmpty, text.utf8.count <= ChatComposer.maxBytes else { return }
         queueReply(text, provider:provider, model:model, clearDraft:true)
     }
 
@@ -1137,7 +1152,7 @@ final class CADChatState: ObservableObject {
             guard planAccount?.connected == true,
                   planAccount?.models.contains(where: { $0.id == model }) == true else { return }
         }
-        guard text.utf8.count <= 4_000 else { error = "Use a shorter design request."; return }
+        guard text.utf8.count <= ChatComposer.maxBytes else { error = "Use a shorter design request."; return }
 
         let turn = UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "")
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
