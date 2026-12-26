@@ -80,10 +80,16 @@ final class OutpaceWorkspace: StudioWorkspace {
     @Published private(set) var panel: WorkspacePanel?
     @Published private(set) var details = false
     @Published var inspectingSTEP = false
+    @Published var canvasPage: CanvasPage = .topic
+    var visibleResult:ResultLink? { canvasPage == .detail ? result : nil }
+    var visibleIllustration:Bool { canvasPage == .detail && enlargedVisual != nil }
+    var canvasTopic:String?
     @Published var enlargedVisual: ExpandedVisual? {
-        didSet { if enlargedVisual != nil { result = nil } }
+        didSet { if enlargedVisual != nil { result = nil; canvasPage = .detail } }
     }
-    @Published var result: ResultLink?
+    @Published var result: ResultLink? {
+        didSet { if result != nil { canvasPage = .detail } }
+    }
     func show(_ link:ResultLink) {
         enlargedVisual = nil
         result = link
@@ -98,6 +104,7 @@ final class OutpaceWorkspace: StudioWorkspace {
     func navigate(_ destination: WorkspacePanel?, details: Bool = false, customID:String? = nil) {
         enlargedVisual = nil
         result = nil
+        canvasPage = .topic
         // Hide the drawing overlay, but keep its pad when returning to this run.
         if drawingMode { drawingMode = false }
         chatView = .topic
@@ -346,7 +353,7 @@ struct ReviewWindow: View {
                 }
                 editorRegion()
             }
-            .onChange(of: workspace.result?.id) { _,_ in state.publishContext() }
+            .onChange(of: workspace.visibleResult?.id) { _,_ in state.publishContext() }
             .onChange(of: changeFeed, initial: true) { _, feed in
                 if let feed { workspace.receiveChanges(feed) }
                 else { workspace.unread = [:]; workspace.visibleChanges = [] }
@@ -507,9 +514,9 @@ struct ReviewWindow: View {
             if !running {
                 workflow.refresh()
                 defer { discovering = false; comparing = false }
-                guard chat.turnTopic == chat.topic, chat.draft.isEmpty, workspace.result == nil else { return }
+                guard chat.turnTopic == chat.topic, chat.draft.isEmpty, workspace.visibleResult == nil else { return }
                 if chatWorkspace, workspace.chatView == .topic, !workspace.details, !workspace.drawingMode,
-                   workspace.enlargedVisual == nil, !workspace.inspectingSTEP, !reviewingHistory,
+                   !workspace.visibleIllustration, !workspace.inspectingSTEP, !reviewingHistory,
                    chat.finishedGuide(for:guideItem?.id) {
                     partCardOpen = false
                     workspace.navigate(.assembly)
@@ -565,8 +572,8 @@ struct ReviewWindow: View {
             // Reading a sibling chat during a build must not strand the viewport
             // on a temporary checkpoint. Keep the selected thread and its draft.
             let finishPreview = view.iteration == nil && chat.history.options.count == 1 &&
-                chat.history.options.first?.id == view.id && !reviewingHistory && workspace.result == nil &&
-                !workspace.drawingMode && !workspace.inspectingSTEP && workspace.enlargedVisual == nil &&
+                chat.history.options.first?.id == view.id && !reviewingHistory && workspace.visibleResult == nil &&
+                !workspace.drawingMode && !workspace.inspectingSTEP && !workspace.visibleIllustration &&
                 (state.active == nil || state.active?.iteration == true && state.active?.projectID == chat.history.project &&
                     state.active?.branch == chat.history.key.branch)
             if chat.turnTopic == chat.topic || finishPreview {
@@ -763,12 +770,18 @@ struct ReviewWindow: View {
                     Divider()
                 }
                 VStack(spacing:0) {
+                    if let link=workspace.result {
+                        CanvasTabs(model:"Shared CAD",topic:nil,detail:String(link.result.title.prefix(34)),
+                                   current:workspace.canvasPage == .detail ? .detail : .model) {workspace.canvasPage=$0}
+                    } else if workspace.placementChat.topic != "design", workspace.assemblyID != nil {
+                        CanvasTabs(model:"Shared CAD",topic:nil,detail:nil,current:.model) {_ in}
+                    }
                     canvasBar
                     DesignStudio(measures: measures, workspace: workspace, assembly: true)
                         .id(workspace.storageRevision)
                         .overlay { if workspace.page == .assembly { drawingCanvas } }
                         .overlay {
-                            if workspace.page == .assembly, let link = workspace.result {
+                            if workspace.page == .assembly, workspace.canvasPage == .detail, let link = workspace.result {
                                 resultPage(link)
                             }
                         }
@@ -818,7 +831,7 @@ struct ReviewWindow: View {
 
     private var sceneControls:SceneControls? {
         guard chatWorkspace, state.canArrange, !workspace.drawingMode,
-              workspace.result == nil, workspace.enlargedVisual == nil,
+              workspace.visibleResult == nil, !workspace.visibleIllustration,
               let item = state.active, item.projectID == chat.history.project,
               item.branch == chat.history.key.branch else { return nil }
         let environment = workspace.panel == .environment
@@ -868,39 +881,102 @@ struct ReviewWindow: View {
                         .frame(width:wideChat ? nil : (workspace.panel == .files ? 295 : 420))
                         .background(WorkspaceRail.chatBackground)
                 }
-                if let link = workspace.result {
+                if !wideChat {
                     Divider()
-                    resultPage(link)
-                } else if let visual = workspace.enlargedVisual {
-                    Divider()
-                    VisualCanvas(visual:visual,showOptions:showOptions,close:{workspace.enlargedVisual=nil})
-                } else if !wideChat, workspace.panel == .make, workspace.guideOpen, !workspace.details,
-                          !workspace.drawingMode, let item = guideItem {
-                    Divider()
-                    makeContent(item).frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
-                } else if !wideChat {
-                    Divider()
-                    if let preview = state.proximity, workspace.panel == .environment, !workspace.drawingMode {
-                        VStack(spacing:0) {
-                            HStack {
-                                Label("Placement preview · " + preview.target.title,systemImage:"move.3d")
-                                    .font(.headline)
-                                Spacer()
-                                Button("Back to CAD",action:state.endPlacement)
-                            }.padding(12)
-                            CanvasView(model:preview.scene,reset:state.cameraReset,select:{ _,_ in },
-                                       cameraChanged:{ _ in state.publishContext() })
-                                .accessibilityLabel("Placement preview")
-                            Text("Visual only · Saved CAD and checks are unchanged").foregroundStyle(.secondary)
-                                .padding(10)
-                        }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
-                    } else {
-                        standardCanvas
-                    }
+                    designCanvas
                 }
             }
             Divider()
             footer
+        }
+    }
+
+    private var checkSession:CheckSession? {
+        guard chatWorkspace, !workspace.details, !workspace.drawingMode, !reviewingHistory,
+              !workspace.allMessages, state.comparison == nil,
+              workspace.panel != .simulate || motionOptions.isEmpty else {return nil}
+        return CheckSession(chat.history,topic:chat.topic,run:state.active?.id)
+    }
+
+    private func separatePage(_ session:CheckSession?) -> String? {
+        if session != nil {return chat.topic=="checks" ? "Test results" : "Motion checks"}
+        if workspace.panel == .make && workspace.guideOpen && !workspace.details && guideItem != nil {return "Make"}
+        if showsAssemblyBook {return "Assembly guide"}
+        if workspace.panel == .simulate && !motionOptions.isEmpty {return "Motion"}
+        if workspace.panel == .environment && (!hasElements || state.proximity != nil) {return "Environment"}
+        if workspace.panel == .options && comparableStudy == nil {return "Options"}
+        if workspace.panel == .parts && parts.showBed && parts.plan?.run == pricingRun && parts.plan != nil {return "Print bed"}
+        if visibleStudy != nil && blockView == nil {return "Layouts"}
+        return nil
+    }
+
+    private var detailTab:String? {
+        if let result=workspace.result { return String(result.result.title.prefix(34)) }
+        switch workspace.enlargedVisual {
+        case .illustration: return "Illustration"
+        case .comparison: return "Comparison"
+        case nil: return nil
+        }
+    }
+
+    private var designCanvas:some View {
+        let session=checkSession
+        let separate=separatePage(session)
+        let shared=chatWorkspace && state.active?.projectID == chat.history.project &&
+            state.active?.branch == chat.history.key.branch && state.model != nil &&
+            state.comparison == nil && !workspace.drawingMode && state.active?.isFlowLayout != true
+        let detail=detailTab
+        let page:CanvasPage = detail != nil && (workspace.canvasPage == .detail || !shared && separate == nil) ? .detail :
+            separate != nil && (workspace.canvasPage != .model || !shared) ? .topic : .model
+        return VStack(spacing:0) {
+            if shared && (chat.topic != "design" || detail != nil || separate != nil) {
+                let version=chatVersions.firstIndex(where:{$0.id==state.active?.id}).map {" · V" + String($0+1)} ?? ""
+                CanvasTabs(model:"Shared CAD" + version,topic:separate,detail:detail,current:page) { workspace.canvasPage=$0 }
+            } else if !shared && separate != nil && detail != nil {
+                CanvasTabs(model:nil,topic:separate,detail:detail,current:page) { workspace.canvasPage=$0 }
+            }
+            if page == .detail, let link=workspace.result {
+                resultPage(link)
+            } else if page == .detail, let visual=workspace.enlargedVisual {
+                VisualCanvas(visual:visual,showOptions:showOptions,close:{workspace.enlargedVisual=nil})
+            } else if page == .topic, let session {
+                CheckSessionView(session:session,title:chat.history.titleForChat(chat.topic),open:openWork)
+                    .id(chat.topic + (state.active?.id ?? ""))
+            } else if page == .model && shared && separate != nil && session == nil {
+                geometryViewport.frame(maxWidth:.infinity,maxHeight:.infinity)
+            } else {
+                topicCanvas
+            }
+        }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
+         .onChange(of:page == .topic ? separate : nil,initial:true) { _,label in
+             workspace.canvasTopic=label
+             state.publishContext()
+         }
+         .onDisappear {workspace.canvasTopic=nil}
+    }
+
+    @ViewBuilder private var topicCanvas:some View {
+        if !wideChat, workspace.panel == .make, workspace.guideOpen, !workspace.details,
+                  !workspace.drawingMode, let item = guideItem {
+            makeContent(item).frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
+        } else if !wideChat {
+            if let preview = state.proximity, workspace.panel == .environment, !workspace.drawingMode {
+                VStack(spacing:0) {
+                    HStack {
+                        Label("Placement preview · " + preview.target.title,systemImage:"move.3d")
+                            .font(.headline)
+                        Spacer()
+                        Button("Back to CAD",action:state.endPlacement)
+                    }.padding(12)
+                    CanvasView(model:preview.scene,reset:state.cameraReset,select:{ _,_ in },
+                               cameraChanged:{ _ in state.publishContext() })
+                        .accessibilityLabel("Placement preview")
+                    Text("Visual only · Saved CAD and checks are unchanged").foregroundStyle(.secondary)
+                        .padding(10)
+                }.frame(minWidth:320,maxWidth:.infinity,maxHeight:.infinity)
+            } else {
+                standardCanvas
+            }
         }
     }
 
@@ -2224,7 +2300,7 @@ struct ReviewWindow: View {
 
     // Reading a section never changes CAD, sends a message or marks a check as resolved.
     private var placementFocus:ChatFocus? {
-        if let link=workspace.result { return ChatFocus(link.attention) }
+        if let link=workspace.visibleResult { return ChatFocus(link.attention) }
         guard let section=workspace.panel, section != .files else { return nil }
         if workspace.busy { return ChatFocus("Wait for the current assembly operation to finish.") }
         let selected=workspace.selectedPart
@@ -2296,7 +2372,7 @@ struct ReviewWindow: View {
 
 
     private var pageFocus:ChatFocus? {
-        if let link=workspace.result { return ChatFocus(link.attention) }
+        if let link=workspace.visibleResult { return ChatFocus(link.attention) }
         if workspace.panel == .environment, hasElements, state.canArrange, !workspace.drawingMode {
             if state.proximity != nil {return ChatFocus("This is a placement preview. Check actual clearances separately.")}
             let references=state.contents.external

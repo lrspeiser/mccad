@@ -59,7 +59,13 @@ def test_scoped_conversations(tmp_path, monkeypatch):
         assert "private draft" not in str(rows) and "wrong branch" not in str(rows)
         assert not (await call("read_project_discussions", search="wrong branch"))["messages"]
         first = await call("write_project_chat", name="Rim fit", text="Check again")
-        second = await call("write_project_chat", name="Wear trials", text="Compare two loads")
+        second = await call(
+            "write_project_chat",
+            name="Wear trials",
+            text="Compare two loads",
+            purpose="Check whether   the hinge wears out.",
+        )
+        assert second["purpose"] == "Check whether the hinge wears out."
         assert first["topic"] == topic and second["topic"] != topic
         assert second["topic"].startswith("custom-")
         events = []

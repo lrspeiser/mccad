@@ -881,7 +881,14 @@ final class ReviewState: ObservableObject {
     }
 
     private func visibleContext() -> JSONObject? {
-        if let workspace, let link = workspace.result {
+        if let workspace, workspace.page == .design, let title = workspace.canvasTopic,
+           workspace.canvasPage != .model, workspace.visibleResult == nil, !workspace.visibleIllustration,
+           let key=workspace.sketchChat?.history.key {
+            let view:JSONObject=["editor":"design","canvas":"thread","title":title,"topic":workspace.panel?.id ?? "design"]
+            return ["updated":Date().timeIntervalSince1970,"viewport":view,"title":title,
+                    "project":key.project,"branch":key.branch]
+        }
+        if let workspace, let link = workspace.visibleResult {
             let viewport:JSONObject = ["editor":workspace.page.rawValue,"canvas":"result","topic":link.panel.id,
                 "title":link.result.title,"result_run":link.run ?? "","source":link.result.tool]
             let key = workspace.page == .assembly ? workspace.placementChat.history.key : workspace.sketchChat?.history.key
@@ -936,7 +943,7 @@ final class ReviewState: ObservableObject {
                 "offset_preview": delta.contains { $0 != 0 }, "iteration": active.iteration,
                 "camera": model.pose.context, "hidden": hidden.sorted(), "highlighted": requested.sorted()
             ]
-            if canArrange, workspace?.drawingMode != true, workspace?.enlargedVisual == nil,
+            if canArrange, workspace?.drawingMode != true, workspace?.visibleIllustration != true,
                workspace?.panel == .environment || workspace?.panel == .design || workspace?.panel == nil {
                 viewport["scene_contents"] = contents.context(hidden:proximity?.hidden ?? hidden)
                 if let preview = proximity, workspace?.panel == .environment {

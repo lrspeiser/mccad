@@ -65,6 +65,7 @@ struct ProjectSourcesView: View {
     var setup = false
     var close: (() -> Void)? = nil
     var useInChat: (() -> Void)? = nil
+    var resumeAfterGrant = false
     @State var url = ""
     @State var kind = "Local folder"
     @State private var account: JSONObject = [:]
@@ -84,17 +85,17 @@ struct ProjectSourcesView: View {
         VStack(alignment:.leading,spacing:14) {
             HStack {
                 VStack(alignment:.leading,spacing:3) {
-                    Text(setup ? "Connect project files" : "Connections").font(.title2.bold())
+                    Text(resumeAfterGrant ? "Connect files and continue in chat" : setup ? "Connect project files" : "Connections").font(.title2.bold())
                     Text(name + " · " + key.branch).lineLimit(1).foregroundStyle(OutpacePalette.teal)
                 }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
                 if let close {
-                    Button(setup && items.isEmpty ? "Skip for now" : "Done",action:close)
+                    Button(resumeAfterGrant ? "Cancel" : setup && items.isEmpty ? "Skip for now" : "Done",action:close)
                         .disabled(busy).keyboardShortcut(.cancelAction)
                 }
             }
-            Text("Optional. All chats and MCP clients working on this project branch can read these files on this Mac. Your model may receive file contents. Connecting won’t publish or edit the originals.")
+            Text(resumeAfterGrant ? "Choose what Outpace can read. All chats and MCP clients on this project branch can use these files on this Mac. Your model may receive their contents." : "Optional. All chats and MCP clients working on this project branch can read these files on this Mac. Your model may receive file contents. Connecting won’t publish or edit the originals.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             Divider()
             ScrollView {
@@ -137,7 +138,7 @@ struct ProjectSourcesView: View {
             }
             .alert("Connect to this project?",isPresented:$confirmation) {
                 Button("Cancel",role:.cancel) { selectedFile = nil }
-                Button("Connect read-only") {
+                Button(resumeAfterGrant ? "Connect read-only and continue" : "Connect read-only") {
                     if let file = selectedFile {
                         update("connect",["provider":kind],file:file)
                         selectedFile=nil
@@ -146,11 +147,21 @@ struct ProjectSourcesView: View {
                     }
                 }
             } message: {
-                Text((selectedFile?.path ?? clean) + "\n\n" + (selectedFile == nil
-                     ? "Outpace will pin this GitHub location at its current commit. Repository and folder links include supported files in subfolders. Paste the same link again to refresh."
-                     : selectedFolder ? "This includes supported files in subfolders, including files added later." : "Only this file will be readable.")
-                     + " Choose only material you can share with the model.")
+                Text(confirmationText)
             }
+    }
+
+    private var confirmationText:String {
+        var detail=selectedFile?.path ?? clean
+        detail += "\n\n"
+        if selectedFile == nil {
+            detail += "Outpace will pin this GitHub location at its current commit. A folder includes supported files in its subfolders. Reconnect to refresh."
+        } else {
+            detail += selectedFolder ? "This includes supported files in subfolders, including files added later." : "Only this file will be readable."
+        }
+        detail += " Choose only material you can share with the model."
+        if resumeAfterGrant { detail += " After connecting, Outpace will send your request to the selected model." }
+        return detail
     }
 
     @ViewBuilder private var github: some View {
@@ -178,8 +189,17 @@ struct ProjectSourcesView: View {
             }
             TextField("Paste an https://github.com repository, folder or file link",text:$url)
                 .textFieldStyle(.roundedBorder).accessibilityIdentifier("source-url")
-            Button("Connect GitHub location…") { selectedFile=nil;confirmation=true }
-                .disabled(clean.isEmpty || state != "signed_in")
+            if resumeAfterGrant && !clean.isEmpty {
+                Text("This shares a read-only snapshot, including supported files in subfolders. Connecting sends your request to the selected model. The originals stay unchanged.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                Button("Connect read-only and continue",systemImage:"folder.badge.plus") {
+                    update("connect",["provider":"GitHub","url":clean])
+                }.buttonStyle(.borderedProminent).disabled(state != "signed_in")
+                 .accessibilityIdentifier("approve-chat-source")
+            } else {
+                Button("Connect GitHub location…") { selectedFile=nil;confirmation=true }
+                    .disabled(clean.isEmpty || state != "signed_in")
+            }
         }
     }
 
@@ -208,7 +228,7 @@ struct ProjectSourcesView: View {
                  kind == "Local folder" ? "Choose a design folder or an individual file. Avoid folders containing credentials." :
                  "Choose a downloaded folder from " + kind + " in Finder. Online-only documents need a local export first.")
                 .fixedSize(horizontal:false,vertical:true).foregroundStyle(.secondary).font(.callout)
-            Text("STEP, IGES, BREP, KiCad, PDFs, Word, CSV, Markdown and text · 32 MiB per file")
+            Text("STEP, .step.zip, IGES, BREP, KiCad, PDFs, Word, CSV, Markdown and text · 32 MiB per file")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -243,8 +263,75 @@ struct ProjectSourcesView: View {
                 items=result.sources
                 if action == "list" { applyAccount(try await ShareCommand.grotto(["action":"account"])) }
                 if action == "disconnect" {message="Disconnected from this project."}
-                if result.connected != nil {message="Connected. Ask in chat to review the files or import CAD."}
+                if result.connected != nil {
+                    message="Connected. Ask in chat to review the files or import CAD."
+                    if resumeAfterGrant { useInChat?() }
+                }
             } catch { problem=error.localizedDescription }
         }
+    }
+}
+
+/// Recovery is local to a project branch. An agent may request help but cannot
+/// specify a location, grant access, select an account or trigger submission.
+struct SourceReview: Identifiable {
+    let id = UUID()
+    let key: CADProjectKey
+    let topic: String
+    let prompt: String
+    let draft: String
+    let link: String
+    let question: CADDesignQuestion?
+    let fromComposer: Bool
+
+    static func previousLink(_ messages: [CADChatMessage]) -> String {
+        // A handoff used to be stored as one user bubble with the client's reply appended.
+        for row in messages.reversed() where row.role == "user" {
+            let input = row.text.components(separatedBy:"\n\nReference findings from ").first ?? ""
+            guard input.localizedCaseInsensitiveContains("github.com") else { continue }
+            // Don't guess when the latest request names several locations.
+            return ProjectConnections.githubLink(input)
+        }
+        return ""
+    }
+
+    static func requestsFiles(_ text:String) -> Bool {
+        let words = text.lowercased()
+        guard words.range(of:#"\b(don.t|do not|never|without|stop|avoid|skip|instead of)\b"#,options:.regularExpression) == nil else {return false}
+        return words.range(of:#"\b(get\w*|fetch\w*|access\w*|download\w*|check\w*|pull\w*|read\w*|browse|open|load|connect|retry|import|retrieve|use|review|look at|find)\b.{0,85}\b(files?|folders?|source[s]?|github|repo(?:sitory)?|documents?|zip)\b"#,options:.regularExpression) != nil
+    }
+
+    static func isAccessQuestion(_ question:CADDesignQuestion?) -> Bool {
+        guard let q=question, q.concept_ids == nil else {return false}
+        let text=(q.prompt + " " + q.suggestion).lowercased()
+        return text.range(of:#"\b(attach|upload|reconnect|connect|provide|share)\b.{0,64}\b(github|source[s]?|files?|folder|zip|repo(?:sitory)?)\b"#,options:.regularExpression) != nil
+    }
+
+    static func blocked(_ history:CADChatHistory, in topic:String) -> Bool {
+        if history.sourceHelpTopic == topic {return true}
+        guard let answer=history.messages.last(where:{$0.topicID == topic && $0.isDialogue}),
+              answer.role == "assistant" else {return false}
+        let text=answer.text.lowercased()
+        return text.contains("zero connected sources") || text.contains("no connected sources") ||
+            text.contains("connect the project folder") || text.contains("connect the github") ||
+            text.contains("connect the folder") && text.contains("github")
+    }
+
+    func current(_ history:CADChatHistory, topic:String, draft:String) -> Bool {
+        history.key == key && self.topic == topic && self.draft == draft &&
+            (question == nil || question == history.questions?.first)
+    }
+
+    func matches(_ sources:[ConnectedSource]) -> Bool {
+        guard let url=URL(string:link),!link.isEmpty else {return !sources.isEmpty}
+        var parts=url.pathComponents.filter{$0 != "/"}
+        guard parts.count >= 2 else {return false}
+        if parts.count == 2 {
+            return sources.contains{$0.provider == "GitHub" && $0.label.hasPrefix(parts.joined(separator:"/") + "/") && $0.label.split(separator:"/").count == 3}
+        }
+        guard parts.count >= 4, ["tree","blob"].contains(parts[2]) else {return false}
+        parts.remove(at:2)
+        let target=parts.joined(separator:"/")
+        return sources.contains { $0.provider == "GitHub" && ($0.label == target || (!$0.file && target.hasPrefix($0.label + "/"))) }
     }
 }

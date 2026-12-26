@@ -7,6 +7,12 @@ In Outpace 0.19.101 and later, **Connections** lets Outpace and its MCP clients 
 3. Approve **Connect read-only**. Try asking “What does the design brief say we still need to test?” or “Open the STEP assembly in this folder and check how the parts fit.” A successful read of a document does not establish that CAD was imported.
 4. Choose **Disconnect** to stop new reads. Existing messages, imported geometry and local copies remain. Project sharing does not copy access grants to another Mac.
 
+## Continue an existing conversation
+
+When Outpace needs access, choose **Get project files** under the question. You can also say “try getting the files again.” Outpace can fill in a GitHub link you supplied earlier in this project. Check the location, sign in if needed and choose **Connect read-only and continue**. The request resumes in the same conversation. Cancel to keep the draft. A model cannot approve a location for you.
+
+When a folder contains a single STEP compressed as a .step.zip or .stp.zip, Outpace can open it directly. Each archive must contain exactly one unencrypted STEP at the top level, with a maximum of 32 MiB both compressed and uncompressed. For a general ZIP, extract it first and select the relevant folder.
+
 ## Choose a source
 
 | Source | How to connect | What changes later |

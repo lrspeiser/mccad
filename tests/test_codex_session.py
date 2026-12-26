@@ -295,3 +295,15 @@ def test_resumed_project_prioritizes_active_discussion():
     assert '"discussion_topic": "simulate"' in text
     assert "Earlier question" in text
     assert text.endswith(request.text)
+
+
+def test_source_review_in_fresh_and_resumed_chats():
+    from mccad.chat_agent import SOURCE_GUIDANCE, instructions
+
+    assert SOURCE_GUIDANCE in agent.SYSTEM
+    assert "purpose" in SOURCE_GUIDANCE and "first use" in SOURCE_GUIDANCE
+    for resume in (True, False):
+        request = prompt(continued_turn=resume)
+        request.context = request.context.model_copy(update={"source_review": True})
+        assert SOURCE_GUIDANCE in instructions(request)
+        assert '"source_review": true' in agent.message(request, None, resume)[0]["text"]

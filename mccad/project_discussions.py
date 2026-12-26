@@ -119,8 +119,10 @@ def register(server, context, path: Path):
     def write_project_chat(
         name: Annotated[str, Field(min_length=1, max_length=64)],
         text: Annotated[str, Field(min_length=1, max_length=16000)],
+        purpose: Annotated[str, Field(max_length=200)] = "",
     ) -> dict[str, str]:
         """Create a named conversation or add a substantive note to an existing custom chat.
+        Include purpose, one plain sentence about the decision this chat helps the user make.
         Use the exact name to continue it. Multiple independent chats can share one purpose.
         They all share this project's CAD. This never edits geometry or makes a new project.
         """
@@ -159,5 +161,6 @@ def register(server, context, path: Path):
             "branch": context.branch,
             "topic": topic,
             "thread_title": pending[topic],
+            **({"purpose": " ".join(purpose.split())} if purpose.strip() else {}),
             "text": text.strip(),
         }

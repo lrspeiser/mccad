@@ -142,6 +142,8 @@ struct CADChatPane: View {
     }
     @State private var goalArea:GoalArea?
     @State private var projectSources = false
+    @State private var sourceSheet: SourceReview?
+    @State private var checkingSources = false
     @AppStorage(ChatDestination.providerKey) private var storedProvider: CADChatProvider = .codex
     private var provider: CADChatProvider {
         CADChatProvider.available.contains(storedProvider) ? storedProvider : .codex
@@ -220,7 +222,14 @@ struct CADChatPane: View {
                 }
                 if showResult != nil, message.postTurn != nil {
                     if message.topicID == chat.topic && !fullThread {
-                        return TranscriptEntry(id:entry.id,author:"Outpace" + version,text:message.text)
+                        var post=TranscriptEntry(id:entry.id,author:"Outpace" + version,text:message.text)
+                        if message.text.count > 520 {
+                            let lead=message.text.components(separatedBy:"\n\n").first ?? ""
+                            post.summary=lead.count >= 45 && lead.count <= 320 ? lead : message.excerpt
+                            post.foldable=true
+                            post.expanded=expandedReplies.contains(entry.id)
+                        }
+                        return post
                     }
                     return TranscriptEntry(id:entry.id,author:"Outpace · " + chat.history.titleForChat(message.topicID) + version,
                                            text:message.text,summary:message.excerpt,
@@ -325,7 +334,9 @@ struct CADChatPane: View {
             }
         }
         if !filesOnly, showDecision, let question = chat.history.questionText {
-            result.append(TranscriptEntry(id:"decision",author:"Outpace",text:question))
+            let access = !fullThread && !placementMode && SourceReview.isAccessQuestion(chat.history.questions?.first)
+            let display=access ? (chat.history.questions?.first?.prompt ?? question) : question
+            result.append(TranscriptEntry(id:"decision",author:"Outpace",text:display))
         }
         if !filesOnly, here, let error = chat.error {
             result.append(TranscriptEntry(id:"error",author:"Error",text:error))
@@ -416,12 +427,58 @@ struct CADChatPane: View {
 
     private func send() {
         guard canSend else { return }
+        let link=ProjectConnections.githubLink(chat.draft)
+        if !placementMode, !queueing, !link.isEmpty, pendingTask == nil,
+           SourceReview.requestsFiles(chat.draft), sourceHelp || SourceReview.isAccessQuestion(chat.history.questions?.first) {
+            reviewFiles(fromComposer:true,link:link)
+            return
+        }
         if !ChatHandoff.webHosts(chat.draft).isEmpty {
             guard pendingTask == nil && !chat.running else {return}
             sharingTask = ChatHandoffDraft(key:chat.history.key,topic:chat.topic,text:chat.draft,web:true)
             return
         }
+        if !placementMode && !queueing && SourceReview.requestsFiles(chat.draft) &&
+            (sourceHelp || !SourceReview.previousLink(chat.history.messages).isEmpty ||
+             SourceReview.isAccessQuestion(chat.history.questions?.first)) {
+            reviewFiles(fromComposer:true)
+            return
+        }
         sendInChat()
+    }
+
+    private var sourceHelp:Bool { !fullThread && SourceReview.blocked(chat.history,in:chat.topic) }
+
+    private func reviewFiles(fromComposer:Bool,link:String?=nil) {
+        guard !checkingSources, !queueing, !reviewingHistory, !workflow.busy, canStartTurn else {return}
+        let question=chat.history.questions?.first
+        let request=SourceReview(key:chat.history.key,topic:chat.topic,
+            prompt:fromComposer ? chat.draft : "Read the connected project files now. Check the current design against the source and explain any differences before changing anything.",
+            draft:chat.draft,link:link ?? SourceReview.previousLink(chat.history.messages),
+            question:SourceReview.isAccessQuestion(question) && here ? question : nil,fromComposer:fromComposer)
+        checkingSources=true
+        Task { @MainActor in
+            defer {checkingSources=false}
+            let list=try? await ProjectConnections.run("list",for:request.key)
+            guard request.current(chat.history,topic:chat.topic,draft:chat.draft),
+                  !queueing, !workflow.busy, !reviewingHistory, canStartTurn else {return}
+            if let list, request.matches(list.sources) { resumeFiles(request) }
+            else {sourceSheet=request}
+        }
+    }
+
+    private func resumeFiles(_ request:SourceReview) {
+        sourceSheet=nil
+        guard canStartTurn, !reviewingHistory, !workflow.busy else {return}
+        chat.resumeSourceReview(request,provider:provider,model:selectedModel,viewing:sameProjectSelection ? visibleRun : nil)
+    }
+
+    private var reviewFilesButton:some View {
+        Button(checkingSources ? "Checking access…" : "Get project files",systemImage:"folder.badge.plus") {
+            reviewFiles(fromComposer:false)
+        }.buttonStyle(.borderedProminent).tint(OutpacePalette.teal)
+         .disabled(checkingSources || !canStartTurn || queueing || workflow.busy || reviewingHistory)
+         .accessibilityIdentifier("chat-connect-and-resume")
     }
 
     private func sendInChat() {
@@ -443,6 +500,10 @@ struct CADChatPane: View {
         }
         .sheet(isPresented:$projectSources) {
             ConnectionSettings(chat:chat,close:{projectSources=false})
+        }
+        .sheet(item:$sourceSheet) { request in
+            ProjectSourcesView(key:request.key,name:chat.history.projectName,
+                close:{sourceSheet=nil},useInChat:{resumeFiles(request)},resumeAfterGrant:true,url:request.link)
         }
         .sheet(item:$sharingTask) { draft in
             ChatHandoffSheet(chat:chat,key:draft.key,topic:draft.topic,start:offerHandoff,
@@ -630,6 +691,11 @@ struct CADChatPane: View {
                 }
             }.padding(.horizontal,16).frame(height:52)
             Divider()
+            if !fullThread, let purpose=chat.history.purposeForThread(chat.topic) {
+                Text(purpose).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    .padding(.horizontal,16).padding(.vertical,8).textSelection(.enabled)
+                    .accessibilityIdentifier("chat-thread-purpose")
+            }
             if !fullThread, let sceneControls { sceneControls.id(visibleRun) }
             if rows.isEmpty {
                 Text(fullThread ? "This project has no messages yet." :
@@ -655,6 +721,9 @@ struct CADChatPane: View {
                     ScrollView { questionCard(question) }.frame(maxHeight:190)
                         .fixedSize(horizontal:false,vertical:true)
                 }
+                else if !placementMode, !chat.running, !reviewingHistory, sourceHelp {
+                    reviewFilesButton.padding(.horizontal,12).padding(.vertical,6)
+                }
                 if !chat.history.queue.isEmpty { ChatQueueBar(chat:chat) }
                 if here && chat.running {
                     if let run=chat.progress.activity {
@@ -667,7 +736,7 @@ struct CADChatPane: View {
                    (chat.topic == "checks" || option.canApply && chat.history.applied == nil || chat.history.needsExport == true) {
                     optionApproval(option)
                 }
-                if !chat.running, chat.topic == "design",
+                if !chat.running, chat.topic == "design", !sourceHelp,
                    chat.history.questions?.isEmpty != false, chat.history.queue.isEmpty {
                     if let review = chat.history.assemblyRecord?.review {
                         CandidateCard(chat:chat,original:review,visibleRun:visibleRun,select:select).id(review.candidate)
@@ -677,7 +746,7 @@ struct CADChatPane: View {
                         SubsystemPlanningChat(chat:chat,create:planSubsystem).id(chat.history.key)
                     }
                 }
-                if let focus {
+                if let focus, !sourceHelp || placementMode {
                     ChatFocusCard(focus:focus).padding(.horizontal,12).padding(.vertical,6)
                 }
                 composer
@@ -808,8 +877,10 @@ struct CADChatPane: View {
 
     private func questionCard(_ question: CADDesignQuestion) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Choose an answer").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            DesignQuestionCard(question: question, answer: Binding(
+            let connect = !placementMode && SourceReview.isAccessQuestion(question)
+            if connect { reviewFilesButton }
+            else { Text("Choose an answer").font(.caption.weight(.medium)).foregroundStyle(.secondary) }
+            DesignQuestionCard(question: question, hideSuggestion:connect, answer: Binding(
                 get: { chat.history.questionAnswers?[0] ?? CADQuestionAnswer() },
                 set: { chat.setQuestionAnswer($0, at: 0) }
             ), choose: {
@@ -1011,13 +1082,14 @@ struct CADChatPane: View {
 
 private struct DesignQuestionCard: View {
     let question: CADDesignQuestion
+    var hideSuggestion=false
     @Binding var answer: CADQuestionAnswer
     let choose: () -> Void
     @FocusState private var customFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            choice(.suggested, question.suggestion, recommended: true)
+            if !hideSuggestion {choice(.suggested, question.suggestion, recommended: true)}
             if let alternative = question.alternative { choice(.alternative, alternative) }
             HStack(alignment: .top, spacing: 7) {
                 selectionIcon(answer.choice == .custom).padding(.top, 3)

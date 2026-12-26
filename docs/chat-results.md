@@ -1,6 +1,10 @@
 # Returning to work from chat
 
-Open the conversation where you asked for the work, or choose **All messages**. Select a result to see it on the right. Close the result to get back to the canvas. A saved report opens without starting a new model call. **Show tools** opens the corresponding workspace for further work. Settings and prices in the live tools may have changed since the report.
+A conversation is a way to organize work on one design. **Shared CAD** shows the same model across conversations. The version label tells you which model you are viewing. Changing tabs does not apply a revision.
+
+When there is something different to see, use the tabs above the right pane. In **Testing**, **Test results** shows saved checks from a design session. Select a check to see its evidence, then switch back to the model without leaving the conversation. Earlier experiments can use other positions or interim models. The gap illustration explains contact. The orange band shows the measured interval where two parts first lose their required clearance. A software check alone cannot establish that a physical build works.
+
+Open the conversation where you asked for the work. Select a result to see it on the right. A saved report opens without starting a new model call. **Show tools** opens the corresponding workspace for further work. Settings and prices in the live tools may have changed since the report.
 
 | What you want to revisit | Where to look |
 | --- | --- |

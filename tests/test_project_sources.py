@@ -191,3 +191,73 @@ def test_no_team_grants(setup, monkeypatch):
     monkeypatch.setenv("MCCAD_TEAM", "1")
     with pytest.raises(ValueError, match="local"):
         ps.connections(scope)
+
+
+def test_step_archive_stage_and_validation(setup, monkeypatch):
+    import hashlib
+    import io
+    import zipfile
+
+    scope, root = setup
+    data = Path("website/assets/fixture-clear.step").read_bytes()
+
+    def pack(files):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            for name, content in files:
+                z.writestr(name, content)
+        return buf.getvalue()
+
+    archive = pack([("frame.step", data)])
+    (root / "Frame.STEP.ZIP").write_bytes(archive)
+    (root / "other.zip").write_bytes(archive)
+    key = connect(scope, root)
+    result = ps.access(scope, ps.SourceQuery(action="browse", source=key))
+    assert [e["name"] for e in result["entries"]] == ["Frame.STEP.ZIP"]
+    q = ps.SourceQuery(action="stage", source=key, path="Frame.STEP.ZIP")
+    result = ps.access(scope, q)
+    assert result["sha256"] == hashlib.sha256(archive).hexdigest()
+    assert result["member_sha256"] == hashlib.sha256(data).hexdigest()
+    ref = UploadSource(**result["registered"])
+    assert (upload_path(ref) / "source.step").read_bytes() == data
+    with pytest.raises(ValueError, match="changed"):
+        ps.access(scope, q.model_copy(update={"expected_sha256": "a" * 64}))
+    for bad in (
+        b"Not zip",
+        pack([("a.step", data), ("b.step", data)]),
+        pack([("../bad.stp", data)]),
+        pack([("doc.step", b"not step")]),
+        pack([("folder/check.step", data)]),
+        pack([("bad.py", data)]),
+    ):
+        with pytest.raises(ValueError):
+            ps.zipped_step(bad)
+    monkeypatch.setattr(ps, "LIMIT", len(data) - 1)
+    with pytest.raises(ValueError):
+        ps.zipped_step(archive)
+
+
+def test_source_help_and_purpose_are_reported():
+    from mccad.chat_agent import report_tool
+
+    events = []
+
+    def emit(event, **data):
+        events.append((event, data))
+
+    report_tool("project_sources", {"sources": []}, emit)
+    report_tool("project_sources", {"source": "x", "untrusted_text": "private"}, emit)
+    assert events == [("source_help", {"missing": True}), ("source_help", {"missing": False})]
+    report_tool(
+        "post_design_update",
+        {
+            "topic": "checks",
+            "project": "tool",
+            "branch": "main",
+            "turn": "x",
+            "text": "Review",
+            "purpose": "Check if the two parts fit.",
+        },
+        emit,
+    )
+    assert events[-1][1]["purpose"] == "Check if the two parts fit."

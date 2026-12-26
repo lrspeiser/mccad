@@ -1187,7 +1187,7 @@ def run_simulator(request: simulator_modules.Simulation) -> dict[str, object]:
 
 @server.tool()
 def project_sources(request: ProjectSources) -> dict[str, object]:
-    """Use read-only connections authorized in Outpace for this project and branch. List sources, browse a relative folder, read an untrusted document or stage CAD for cad_import. Omit path for single files. No arbitrary URLs, paths, grants or writes to originals."""
+    """Use read-only connections authorized in Outpace for this project and branch. List sources, browse a relative folder, read an untrusted document or stage CAD (including single .step.zip and .stp.zip files) for cad_import. Omit path for single files. No arbitrary URLs, paths, grants or writes to originals."""
     return source_access(request, request)
 
 

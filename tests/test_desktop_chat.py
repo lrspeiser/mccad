@@ -15,6 +15,7 @@ from mccad.revisions import Missing, Read, Write, commit, read
 
 CHAT_TOOL_NAMES = frozenset(
     {
+        "project_sources",
         "propose_design_goals",
         "inspect_design_goals",
         "design_optimize",

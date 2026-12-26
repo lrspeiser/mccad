@@ -2,10 +2,13 @@
 
 import base64
 import hashlib
+import io
 import os
 import re
 import stat
 import tempfile
+import zipfile
+import zlib
 from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Literal
@@ -102,9 +105,9 @@ def parts(name):
 
 
 def supported(name):
-    return Path(name).suffix.lower() in ALLOWED and not re.search(
-        r"(?i)(credential|secret|password|access[_-]?token|private[_-]?key)", name
-    )
+    return (
+        Path(name).suffix.lower() in ALLOWED or name.lower().endswith((".step.zip", ".stp.zip"))
+    ) and not re.search(r"(?i)(credential|secret|password|access[_-]?token|private[_-]?key)", name)
 
 
 def grant_for(scope, key):
@@ -375,6 +378,35 @@ def stage(data, fmt, sha):
     }
 
 
+def zipped_step(value):
+    """Read one bounded, regular STEP in memory. Never extract paths or execute files."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(value)) as archive:
+            items = archive.infolist()
+            if len(items) != 1:
+                raise ValueError("Choose an archive containing just one STEP file.")
+            item = items[0]
+            name = item.filename
+            if (
+                not name.lower().endswith((".step", ".stp"))
+                or not supported(name)
+                or len(parts(name)) != 1
+                or item.orig_filename != name
+                or stat.S_IFMT(item.external_attr >> 16) not in (0, stat.S_IFREG)
+                or item.flag_bits & 1
+                or item.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED)
+                or not 0 < item.file_size <= LIMIT
+            ):
+                raise ValueError("Use one unencrypted STEP at the ZIP root, up to 32 MiB.")
+            with archive.open(item) as stream:
+                data = stream.read(LIMIT + 1)
+            if len(data) != item.file_size or not data.lstrip().startswith(b"ISO-10303-21;"):
+                raise ValueError("The ZIP does not contain a complete STEP transfer file.")
+            return data, name
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, UnicodeError) as exc:
+        raise ValueError("Cannot open this STEP archive. Try an uncompressed STEP.") from exc
+
+
 def access(scope, query: SourceQuery):
     if query.action == "list":
         return {"sources": connections(scope)}
@@ -406,6 +438,18 @@ def access(scope, query: SourceQuery):
         raise ValueError("File contents changed. Review the new version first.")
     source.update(sha256=digest, bytes=len(value))
     ext = Path(name).suffix.lower()
+    if ext == ".zip":
+        if query.action != "stage":
+            raise ValueError("Use stage for a single STEP in a .step.zip or .stp.zip file.")
+        data, member = zipped_step(value)
+        member_sha = hashlib.sha256(data).hexdigest()
+        return {
+            **source,
+            "member": member,
+            "member_sha256": member_sha,
+            "member_bytes": len(data),
+            **stage(data, "step", member_sha),
+        }
     if query.action == "stage" and ext in CAD:
         return {**source, **stage(value, CAD[ext], digest)}
     if query.action != "read" or ext in CAD:

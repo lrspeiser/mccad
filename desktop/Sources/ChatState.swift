@@ -25,6 +25,7 @@ struct CADChatMessage: Codable, Identifiable {
     var postedFrom: String?
     var postTurn: String?
     var threadTitle: String?
+    var purpose: String?
     var work: WorkResult?
     var workTurn: String?
     var progressUpdate: Bool?
@@ -62,7 +63,7 @@ struct CADChatMessage: Codable, Identifiable {
     var iteration: CADIteration? = nil
     var recorded_at: Double? = Date().timeIntervalSince1970
 
-    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, threadTitle, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, guidePosition, equipmentSaved, cadRun, topic, postedFrom, postTurn, work, workTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
+    enum CodingKeys: String, CodingKey { case role, text, sketch, decision, intake, visual, threadTitle, purpose, research, manufacturing, makePlan, suggestedMachines, materialReview, guideReady, guidePosition, equipmentSaved, cadRun, topic, postedFrom, postTurn, work, workTurn, progressUpdate, quickModel, resultTitle, comparison, iteration, recorded_at }
 }
 
 struct CADIteration: Codable, Identifiable {
@@ -374,6 +375,7 @@ struct CADChatHistory: Codable {
     var composerText: String?
     var topicDrafts: [String:String]?
     var lastTopic: String?
+    var sourceHelpTopic: String?
     var customChats: [ProjectConversation]?
 
     func singleDestination(run: String?) -> WorkspacePanel? {
@@ -1060,6 +1062,12 @@ final class CADChatState: ObservableObject {
         return running
     }
 
+    func resumeSourceReview(_ review: SourceReview, provider: CADChatProvider, model: String, viewing:String?) {
+        guard review.current(history,topic:topic,draft:draft), !running, history.queue.isEmpty else {return}
+        send(review.prompt,provider:provider,model:model,clearDraft:review.fromComposer,viewing:viewing,
+             answering:review.question != nil,sourceReview:true)
+    }
+
     func submitDesignAnswers(provider: CADChatProvider, model: String) {
         guard let answers = history.designAnswers else { return }
         if let doc = WorkflowState.currentDocument(history.key),
@@ -1144,7 +1152,7 @@ final class CADChatState: ObservableObject {
 
     private func send(_ message: String, provider: CADChatProvider, model: String, clearDraft: Bool,
                       viewing: String? = nil, selected: String? = nil, edge: CADTopologyReference? = nil,
-                      answering: Bool = false, newSketch: String? = nil, pinSketch: Bool = false, goalTask: GoalTask? = nil,
+                      answering: Bool = false, sourceReview:Bool = false, newSketch: String? = nil, pinSketch: Bool = false, goalTask: GoalTask? = nil,
                       advance: IntakeTask? = nil, review: WorkflowDocument? = nil, queuedTopic: String? = nil, queuedQuality: String? = nil) {
         let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !running, !text.isEmpty, CADChatProvider.available.contains(provider) else { return }
@@ -1158,6 +1166,7 @@ final class CADChatState: ObservableObject {
         var context: JSONObject = ["project": history.project, "branch": history.branch ?? "main"]
         let origin = queuedTopic ?? topic
         context["discussion_topic"] = origin
+        if sourceReview {context["source_review"] = true}
         if let name=history.customName(origin) {context["chat_name"] = name}
         if UserDefaults.standard.bool(forKey:"outpaceAutomaticSimulators") {
             context["allow_simulator_download"] = true
@@ -1172,7 +1181,7 @@ final class CADChatState: ObservableObject {
             goalTask != .discover && advance == nil
         let needsDecision = !agent && placement == nil && history.goalBrief != nil && history.revision == nil &&
             history.options.isEmpty && history.flowStudies?.isEmpty != false && history.operatingReview?.decision == nil
-        let discover = goalTask == .discover || (advance == nil && needsDecision && !answering && newSketch == nil &&
+        let discover = goalTask == .discover || (!sourceReview && advance == nil && needsDecision && !answering && newSketch == nil &&
             (goalTask == nil || goalTask == .compare || goalTask == .build))
         if let advance, let review {
             context["goal_task"]=advance.rawValue
@@ -1211,10 +1220,10 @@ final class CADChatState: ObservableObject {
                                    "provider": provider.rawValue, "history": recent]
         if agent {
             packet["agent_mode"]=true
-            packet["research"] = UserDefaults.standard.object(forKey:"outpaceResearch") as? Bool != false
+            packet["research"] = !sourceReview && UserDefaults.standard.object(forKey:"outpaceResearch") as? Bool != false
             packet["live_input"] = provider == .codex && goalTask == nil && !answering && newSketch == nil
-            packet["parallel_design"] = provider == .codex && quality != .economy && quality != .includedMax && history.permitsTeam
-            if provider == .codex, newSketch == nil, !answering, goalTask == nil, !discover,
+            packet["parallel_design"] = !sourceReview && provider == .codex && quality != .economy && quality != .includedMax && history.permitsTeam
+            if provider == .codex, !sourceReview, newSketch == nil, !answering, goalTask == nil, !discover,
                quality != .economy, quality != .includedMax, quality != .fast, quality != .client || model.isEmpty || model == "gpt-6.3-astra",
                UserDefaults.standard.object(forKey:"outpaceQuickAnswers") as? Bool != false {
                 let visible = history.options.first { $0.id == viewing }
@@ -1599,7 +1608,7 @@ final class CADChatState: ObservableObject {
         else { return nil }
         let name=ProjectConversation.validID(topic) ? event["thread_title"] as? String :
             ProjectThreads.title(event["thread_title"] as? String,for:.topic(topic))
-        return CADChatMessage(role:"assistant",text:body,cadRun:run,topic:topic,postedFrom:origin,postTurn:turn,threadTitle:name)
+        return CADChatMessage(role:"assistant",text:body,cadRun:run,topic:topic,postedFrom:origin,postTurn:turn,threadTitle:name,purpose:(event["purpose"] as? String).map {String($0.prefix(200))})
     }
 
     func receive(_ message: JSONObject) {
@@ -1854,6 +1863,8 @@ final class CADChatState: ObservableObject {
                   let questions = try? JSONDecoder().decode([CADDesignQuestion].self, from: encoded)
             else { return }
             syncDecision(questions.first)
+        case "source_help":
+            history.sourceHelpTopic = message["missing"] as? Bool == true ? turnTopic : nil
         case "question_resolved":
             if history.questions?.first?.prompt == message["prompt"] as? String {
                 syncDecision(nil)
