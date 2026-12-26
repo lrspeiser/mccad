@@ -22,8 +22,8 @@ Choose **Pause after each step** to follow along. The player shows the words to 
 
 | What you want to do | What to look for |
 | --- | --- |
-| [Check wiring through a hinge](https://outpace.is/#wiring) | Follow two wires from pin to pin, open the lid and hide the cover in routed CAD. |
-| [Load a simulator](https://outpace.is/#sim) | Enable verified downloads, find the queue in a ten-kit run and check the SimPy inputs. |
+| [Wire a desk lamp](https://outpace.is/#wiring) | [Open the unwired STEP file](https://outpace.is/assets/Desk-lamp.step). Ask for both leads and see what gets in the way of the book. |
+| [Simulate a foot pedal](https://outpace.is/#sim) | Try pressing harder, then lower the stop. See which change gives the pedal more travel and check the Pymunk inputs. |
 | [Build a bill of materials](https://outpace.is/#bom) | Locate a washer in CAD, compare one press with ten and find the one-press CSV. |
 | [Follow an assembly guide](https://outpace.is/#assembly) | Continue the flower press project. Step through the illustrations and review the open checks. |
 

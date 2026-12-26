@@ -1,56 +1,66 @@
 WEBVTT
 
-00:00:00.550 --> 00:00:02.743
-Can this arm pick up a game piece?
+00:00.360 --> 00:04.919
+This is a side view of a robot picking up a
+hollow tube from the floor.
 
-00:00:02.976 --> 00:00:06.261
+00:04.934 --> 00:07.404
+The white circle is the end of the tube.
+
+00:07.419 --> 00:10.028
+The orange roller has to touch it and pull
+it in,
+
+00:10.043 --> 00:12.956
+without trapping it against the frame.
+
+00:13.434 --> 00:16.749
 Follow the orange wheel as it swings toward
 the circle on the floor.
 
-00:00:06.622 --> 00:00:09.616
-A small change in angle changes whether
-they touch.
+00:17.080 --> 00:20.104
+A small change in angle changes whether they
+touch.
 
-00:00:09.850 --> 00:00:13.192
+00:20.308 --> 00:23.680
 Once the piece enters, the upper roller has
 to move out of the way.
 
-00:00:13.251 --> 00:00:16.373
+00:23.709 --> 00:26.861
 The overlapping outlines show how much room
 it needs.
 
-00:00:16.548 --> 00:00:17.929
+00:27.006 --> 00:28.396
 Try a shorter swing.
 
-00:00:17.953 --> 00:00:20.100
+00:28.411 --> 00:30.588
 Watch where the arm stops this time.
 
-00:00:20.159 --> 00:00:21.876
+00:30.617 --> 00:32.364
 It still reaches the piece.
 
-00:00:21.935 --> 00:00:23.920
+00:32.393 --> 00:34.408
 We haven't measured how well it grips.
 
-00:00:24.014 --> 00:00:26.729
+00:34.472 --> 00:37.217
 Now try the same mechanism on a different
 robot.
 
-00:00:27.705 --> 00:00:30.711
-Follow the path between the angled guide
-and the opening.
+00:38.163 --> 00:41.199
+Follow the path between the angled guide and
+the opening.
 
-00:00:31.072 --> 00:00:33.614
-There's a gap where the piece loses
-support.
+00:41.530 --> 00:44.102
+There's a gap where the piece loses support.
 
-00:00:33.905 --> 00:00:37.248
+00:44.363 --> 00:47.736
 Swap the other way, and the path runs into
 an axle.
 
-00:00:37.713 --> 00:00:40.475
+00:48.171 --> 00:50.963
 That's a reason to change the design before
 building.
 
-00:00:41.033 --> 00:00:45.049
+00:51.491 --> 00:55.537
 A physical test still has to confirm the
 handoff.

@@ -224,6 +224,26 @@ def route(grid, a, b, diameter, request):
     return {"blocked": reason}, None, None, []
 
 
+def resolve_step_pins(pins, instances):
+    """A STEP viewer selects a component. A wiring endpoint needs one specific body."""
+    bodies = {}
+    for row in instances:
+        component, sep, index = row["id"].partition(":")
+        if sep and index.isdecimal():
+            bodies.setdefault(component, []).append(row["id"])
+    result = []
+    for pin in pins:
+        choices = bodies.get(pin.occurrence, [])
+        if len(choices) > 1:
+            raise ValueError(
+                f"Pin {pin.name} on {pin.occurrence} needs a specific body ID "
+                f"({len(choices)} bodies, including {choices[0]} and {choices[1]})."
+            )
+        # Keep explicit IDs and unknown IDs for the usual occurrence and bounds checks.
+        result.append(pin.model_copy(update={"occurrence": choices[0]}) if choices else pin)
+    return result
+
+
 def plan(request):
     if request.example:
         from .wire_example import lamp
@@ -235,6 +255,14 @@ def plan(request):
     if conductors:
         from .wire_conductors import complete
 
+        if request.pins:
+            if len(tree["instances"]) > 10000:
+                raise ValueError("Select a smaller assembly")
+            if request.source:
+                request = request.model_copy(
+                    update={"pins": resolve_step_pins(request.pins, tree["instances"])}
+                )
+
         report.update(
             source=tree["source"],
             mounts=[],
@@ -242,8 +270,6 @@ def plan(request):
             settings=request.model_dump(exclude={"source", "base"}),
         )
         if request.pins:
-            if len(tree["instances"]) > 10000:
-                raise ValueError("Select a smaller assembly")
             report["unresolved"] = [
                 "Confirm completeness of the supplied device and net schedule, loads, protection and installation."
             ]

@@ -50,6 +50,20 @@ def test_bad_schedules(change):
         AssemblyWiring(**req)
 
 
+def test_step_pin_identity():
+    from mccad.wire_layout import resolve_step_pins
+
+    pins = AssemblyWiring(**request()).pins
+    pins[1] = pins[1].model_copy(update={"occurrence": "1.2"})
+    pins[2] = pins[2].model_copy(update={"occurrence": "1"})
+    rows = [{"id": "1.2:0"}, {"id": "1.20:0"}]
+    assert [p.occurrence for p in resolve_step_pins(pins, rows)] == ["1.2:0", "1.2:0", "1"]
+    rows.append({"id": "1.2:1"})
+    assert resolve_step_pins(pins[:1], rows) == pins[:1]
+    with pytest.raises(ValueError, match="Pin B .* needs a specific body ID"):
+        resolve_step_pins(pins, rows)
+
+
 def test_moving_pin_and_touch():
     line = np.array([[2.0, 0, 0], [4.0, 0, 0], [6.0, 0, 0]])
     move = Travel(
@@ -89,7 +103,12 @@ def test_lamp_and_allowance(tmp_path, monkeypatch):
     for net in settings["nets"]:
         net["extra_mm"] = 115
     settings.update(action="schematic", source=result["source"])
+    # The placement viewer supplies component paths without the body suffix.
+    explicit = [p["occurrence"] for p in settings["pins"]]
+    for pin in settings["pins"]:
+        pin["occurrence"] = pin["occurrence"].split(":")[0]
     second = wire_assembly(AssemblyWiring(**settings))
+    assert [p["occurrence"] for p in second["settings"]["pins"]] == explicit
     assert all(not p["short_mm"] for p in second["motion"][0]["poses"])
     assert all(r["length_mm"] == 39.0 for r in second["routes"])
     assert not second["release_ready"]

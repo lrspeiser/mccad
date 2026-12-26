@@ -1,12 +1,12 @@
 # Pin schematics, CAD and motion on imported assemblies
 
-[Watch the hinged lamp walkthrough](https://outpace.is/#wiring) to trace the pin pairs, compare lid positions and inspect the routed CAD.
+[Download the unwired desk lamp](https://outpace.is/assets/Desk-lamp.step) and [follow the walkthrough](https://outpace.is/#wiring). Compare the space above the book with the proposed path from battery to light.
 
 Open a STEP file and ask Electrical to draw a pin schematic, model the conductors and check moving parts. The result includes a searchable diagram. A question mark indicates an inferred endpoint. Select **Open routed CAD** to inspect the derivative. Original STEP data and manual placement notes stay intact. First export and reopen a placement with unsaved or saved offsets.
 
 ## MCP
 
-Call `wire_assembly` with the digest from `cad_import` as `source` or a saved assembly handle as `base`. The STEP chat tool `placement_wiring` supplies the pinned input automatically. Use the occurrence IDs in the survey or assembly review. For any product, supply connector data and actual electrical net order separately from the cable routing.
+Call `wire_assembly` with the digest from `cad_import` as `source` or a saved assembly handle as `base`. The STEP chat tool `placement_wiring` supplies the pinned input automatically. Use the occurrence IDs in the survey or assembly review. For an unchanged STEP, a component ID from the viewer also works if it contains exactly one body. For multi-body parts, select the individual body that holds the terminal. For any product, supply connector data and actual electrical net order separately from the cable routing.
 
 | Action | Result |
 |---|---|

@@ -54,9 +54,9 @@
             <path d="M279 304 164 189H92M530 270 726 74h156M780 438l132 132h67"/>
             <circle cx="279" cy="304" r="7"/><circle cx="530" cy="270" r="7"/><circle cx="780" cy="438" r="7"/>
           </svg>
-          <a class="pin drive" href="/assets/chassis.mp4#t=10.28" data-film="chassis" data-time="10.28"><svg aria-hidden="true"><use href="#play"/></svg>Drive modules</a>
-          <a class="pin straps" href="/assets/chassis.mp4#t=24.88" data-film="chassis" data-time="24.88"><svg aria-hidden="true"><use href="#play"/></svg>Battery straps</a>
-          <a class="pin bumper" href="/assets/chassis.mp4#t=54.44" data-film="chassis" data-time="54.44"><svg aria-hidden="true"><use href="#play"/></svg>Bumpers</a>
+          <a class="pin drive" href="/assets/chassis.mp4#t=21.45" data-film="chassis" data-time="21.45"><svg aria-hidden="true"><use href="#play"/></svg>Drive modules</a>
+          <a class="pin straps" href="/assets/chassis.mp4#t=36.05" data-film="chassis" data-time="36.05"><svg aria-hidden="true"><use href="#play"/></svg>Battery straps</a>
+          <a class="pin bumper" href="/assets/chassis.mp4#t=65.61" data-film="chassis" data-time="65.61"><svg aria-hidden="true"><use href="#play"/></svg>Bumpers</a>
         </div>
         <figcaption><a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Swerve chassis · View example files ↗</a></figcaption>
       </figure>
@@ -66,7 +66,7 @@
       <div class="shell section">
         <p class="eyebrow">Video walkthroughs</p>
         <h2 id="videos-title">See Outpace in action.</h2>
-        <p class="lead">Choose a walkthrough, copy the prompts and pause after each step to try it yourself. We’ve shortened the waits. Your results may look different.</p>
+        <p class="lead">Start with a problem. Pause after each step to follow along. App recordings include prompts to copy. CAD studies show the geometry in motion.</p>
         <template id="lesson">
           <div class="lesson">
             <div class="lesson-controls">
@@ -84,6 +84,7 @@
         <div class="cinema">
           <div class="screen">
             <article data-player="lift">
+              <h3 class="question">Why won’t my phone charge in the car?</h3>
               <video controls playsinline preload="none" poster="/assets/phone-lift.jpg" aria-label="From a phone lift idea to a sliced plate" src="/assets/phone-lift.mp4">
                 <track kind="captions" src="/assets/phone-lift.vtt" srclang="en" label="English">
                 <a href="/assets/phone-lift.mp4">Open the phone lift video</a>
@@ -102,111 +103,127 @@
               </div>
               <p>Recorded in Outpace 0.19.98 with ChatGPT. About 17 minutes from the first message to the slice, with waits shortened here. Fit and charging still need a physical test. <a href="https://developer.apple.com/download/files/accessories/dimensional-drawings/iphone-duo.pdf">Apple drawing ↗</a> · <a href="/assets/phone-lift.mp4" download>Video ↓</a></p>
             </article>
-            <article data-player="wiring" hidden>
-              <video controls playsinline preload="none" poster="/assets/wiring.jpg" aria-label="Find the wires that pull tight as a lamp opens" src="/assets/wiring.mp4">
-                <track kind="captions" src="/assets/wiring.vtt" srclang="en" label="English">
-                <a href="/assets/wiring.mp4">Play the video</a>
-              </video>
-              <div class="chapters" role="group" aria-label="Check the wiring chapters">
-                <button data-seek="0.00" data-tip="Choose New. Ask about the built-in hinged lamp. Outpace can use its example without a CAD upload." data-prompt="Show me how the built-in hinged lamp example is wired. Can you draw the connections and check whether the wires reach when I open the lid? Show me where they pull tight.">0:00 Start</button>
-                <button data-seek="15.71" data-tip="Find the electrical check in Design. Two modeled wires tell you what connects, but you still need to check the moving lid.">0:15 Electrical check</button>
-                <button data-seek="24.42" data-tip="Choose 0° in the illustration. Follow the two lines from base to lid. The wires have no spare length.">0:24 Trace the pins</button>
-                <button data-seek="37.79" data-tip="Try 10° and 90°. The orange dashes show the extra distance each lead would have to span.">0:37 Open the lid</button>
-                <button data-seek="50.46" data-tip="Click Replay and watch the sockets separate. A straight line gives a lower bound on the length needed.">0:50 Replay</button>
-                <button data-seek="64.96" data-tip="Open Lamp wiring and choose Review electrical findings. Check both ends of each lead and the sampled travel warning.">1:04 Pin pairs</button>
-                <button data-seek="80.04" data-tip="Choose Open routed CAD, select the lid, then click Hide. Inspect both leads before asking for a revised route.">1:20 See inside</button>
-              </div>
-              <p>The example checks reach at ten lid positions. Verify connector retention, bend radius and continuity on hardware. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/imported-wiring.md">Wiring checks ↗</a></p>
-            </article>
-            <article data-player="sim" hidden>
-              <video controls playsinline preload="none" poster="/assets/sim.jpg" aria-label="Load SimPy and compare two production schedules" src="/assets/sim.mp4">
-                <track kind="captions" src="/assets/sim.vtt" srclang="en" label="English">
-                <a href="/assets/sim.mp4">Play the video</a>
-              </video>
-              <div class="chapters" role="group" aria-label="Load a simulator chapters">
-                <button data-seek="0.00" data-tip="Use the ••• menu beside Projects to turn on Allow verified simulator downloads. This was enabled before recording.">0:00 Setup</button>
-                <button data-seek="16.38" data-tip="Choose New. Describe the jobs, times and staffing. Outpace can select a simulator for the question." data-prompt="I’m making ten small kits. Cutting takes half a minute, assembly takes a minute and packing takes fifteen seconds. There’s one person at each station. Can you load a simulator and show me where things back up? Would another person on assembly help?">0:16 Describe the line</button>
-                <button data-seek="32.50" data-tip="Read the first result in chat. The last kit is packed at 10:45. Station two takes longest.">0:32 First run</button>
-                <button data-seek="43.17" data-tip="Click Enlarge on the illustration, then Replay. Watch the numbered kits move through each station.">0:43 Replay</button>
-                <button data-seek="56.08" data-tip="Choose Peak. At 5:00 a single assembler has five kits waiting. Two independent assemblers can keep up.">0:56 Find the queue</button>
-                <button data-seek="72.00" data-tip="Open Kit assembly timing, then Open in Simulation. Check the engine, version and inputs behind the estimate.">1:12 Check the model</button>
-                <button data-seek="90.67" data-tip="Use the same thread to test another assumption. Compare the estimate with a real batch before changing staffing." data-prompt="What happens if both assemblers have to share a tool?">1:30 Try a change</button>
-              </div>
-              <p>SimPy timed the line. Outpace calculated the two-person queue separately and checked its finish time using two shorter stages. <a href="https://github.com/lrspeiser/outpace/blob/main/mccad/simulators.md">Simulator modules ↗</a></p>
-            </article>
-            <article data-player="bom" hidden>
-              <video controls playsinline preload="none" poster="/assets/bom.jpg" aria-label="Turn a flower press into a bill of materials" src="/assets/bom.mp4">
-                <track kind="captions" src="/assets/bom.vtt" srclang="en" label="English">
-                <a href="/assets/bom.mp4">Play the video</a>
-              </video>
-              <div class="chapters" role="group" aria-label="Build a parts list (BOM) chapters">
-                <button data-seek="0.00" data-tip="Choose New. Ask for a small flower press and let Outpace choose a size." data-prompt="I want to make a little press for drying flowers. Just two wooden boards with four bolts, washers and wing nuts, one in each corner. Show me a simple 3D model. Pick a size I can try at home.">0:00 Start</button>
-                <button data-seek="13.00" data-tip="Open Order Parts under your project. If it has not appeared, ask for a bill of materials in Design.">0:13 Order Parts</button>
-                <button data-seek="26.79" data-tip="Use Locate part in CAD on the washer suggestion. Look for the highlighted washer and its quantity below the model.">0:26 Locate a washer</button>
-                <button data-seek="39.67" data-tip="In Order Parts, describe the quantities you want to compare and any items to leave out." data-prompt="Can you show me a visual bill of materials for one press and for ten? Separate what to cut from what to buy. Leave the flowers and paper out of the parts count. Don’t place an order.">0:39 One or ten</button>
-                <button data-seek="50.88" data-tip="Scroll to the illustration and click Enlarge. Read down the ten-press column for the cut list and hardware counts.">0:50 Cut or buy</button>
-                <button data-seek="66.33" data-tip="Select a washer to read the size and where it goes. Click outside the card to return to the list.">1:06 Part details</button>
-                <button data-seek="78.12" data-tip="Choose Generated files, then Save CSV for the one-press list. Review the counts before buying.">1:18 Save CSV</button>
-              </div>
-              <p>The comparison covers one and ten presses. The CSV is for one press. No order was placed. <a href="#assembly">Next, assemble the press →</a> · <a href="https://github.com/lrspeiser/outpace/blob/main/docs/vendor-bom.md">Parts and sourcing ↗</a></p>
-            </article>
-            <article data-player="assembly" hidden>
-              <video controls playsinline preload="none" poster="/assets/assembly.jpg" aria-label="Follow a flower press assembly guide" src="/assets/assembly.mp4">
-                <track kind="captions" src="/assets/assembly.vtt" srclang="en" label="English">
-                <a href="/assets/assembly.mp4">Play the video</a>
-              </video>
-              <div class="chapters" role="group" aria-label="Follow assembly steps chapters">
-                <button data-seek="0.00" data-tip="In the same flower press project, choose Design. Ask for one illustrated step at a time." data-prompt="I’m new to this. Can you make an illustrated assembly guide for one flower press? Show me one step at a time and only the parts I need at each step.">0:00 Ask for a guide</button>
-                <button data-seek="13.79" data-tip="Open Assembly for this version of the press. The first step calls for a single board.">0:13 Assembly</button>
-                <button data-seek="29.12" data-tip="Use Next or click a thumbnail. The bolt arrow points to the hole. The text calls for insertion from below.">0:29 Read the step</button>
-                <button data-seek="41.08" data-tip="Click In place to check the final orientation. Verify the actual insertion path on your hardware.">0:41 In place</button>
-                <button data-seek="52.54" data-tip="At the washer step, switch between Exploded and In place. Check the parts listed below the illustration.">0:52 Washer</button>
-                <button data-seek="68.33" data-tip="Use Next, then Detail to see the wing nut and washer together. Teal identifies the new part.">1:08 Detail</button>
-                <button data-seek="79.67" data-tip="Choose Checks to see what still needs a hands-on test. Use Return to reopen the step you were on.">1:19 Open checks</button>
-              </div>
-              <p>Continue the <a href="#bom">flower press project</a>. This draft has 27 steps. We visit selected steps and the two physical checks still open.</p>
-            </article>
             <article data-player="chassis" hidden>
-              <video controls playsinline preload="none" poster="/assets/chassis.jpg" aria-label="How the swerve chassis fits together" src="/assets/chassis.mp4">
+              <h3 class="question">Can the battery straps fit under the robot?</h3>
+              <video controls playsinline preload="none" poster="/assets/chassis.jpg" aria-label="A CAD study of a robot drive base and the straps that hold its battery." src="/assets/chassis.mp4">
                 <track kind="captions" src="/assets/chassis.vtt" srclang="en" label="English">
                 <a href="/assets/chassis.mp4">Play the video</a>
               </video>
               <div class="chapters" role="group" aria-label="Chassis chapters">
-                <button data-seek="0" data-tip="Follow the corner plates as the rails come together. This is a recorded example from an earlier Outpace release.">0:00 Frame</button>
-                <button data-seek="10.28" data-tip="Look for the steering axis at each corner. Watch the fasteners go through the frame.">0:10 Drive modules</button>
-                <button data-seek="24.88" data-tip="Count the crossings where the red braces cut through the two yellow straps.">0:25 Collision</button>
-                <button data-seek="32.98" data-tip="Check the revised braces against the same straps. The closest gap is now visible.">0:33 Fix</button>
-                <button data-seek="43.91" data-tip="Check whether the raised electronics still leave room to reach the disconnect.">0:44 Access</button>
-                <button data-seek="54.44" data-tip="Look for fastener access, then compare the exported assembly with the design.">0:54 Bumpers</button>
+                <button data-seek="0.00" data-tip="Find the battery in the center of the robot. The straps must pass underneath it without hitting the frame braces.">0:00 The problem</button>
+                <button data-seek="15.67" data-tip="Follow the corner plates as the frame comes together. Look for the space beneath the battery.">0:16 Frame</button>
+                <button data-seek="21.45" data-tip="Look for the steering axis at each corner. Watch the fasteners go through the frame.">0:21 Drive modules</button>
+                <button data-seek="36.05" data-tip="Count the crossings where the red braces cut through the two yellow straps.">0:36 Collision</button>
+                <button data-seek="44.15" data-tip="Check the revised braces against the same straps. The closest gap is now visible.">0:44 Fix</button>
+                <button data-seek="55.08" data-tip="Check whether the raised electronics still leave room to reach the disconnect.">0:55 Access</button>
+                <button data-seek="65.61" data-tip="Look for fastener access, then compare the exported assembly with the design.">1:06 Bumpers</button>
               </div>
-              <p>Archived Outpace assembly study. The straps cut through two braces. See what moves and what needs another check. <a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Example files ↗</a></p>
+              <p>The straps cut through two braces. See what moves and what needs another check. <a href="https://github.com/lrspeiser/outpace/blob/main/EXAMPLES.md#build-the-swerve-base-with-controls-and-bumpers">Example files ↗</a></p>
             </article>
             <article data-player="fixture" hidden>
-              <video controls playsinline preload="none" poster="/assets/fixture.jpg" aria-label="A sensor fixture collision and correction" src="/assets/fixture.mp4">
+              <h3 class="question">How can we mount two plates in the same space?</h3>
+              <video controls playsinline preload="none" poster="/assets/fixture.jpg" aria-label="A CAD study of two overlapping sensor plates." src="/assets/fixture.mp4">
                 <track kind="captions" src="/assets/fixture.vtt" srclang="en" label="English">
                 <a href="/assets/fixture.mp4">Play the video</a>
               </video>
               <div class="chapters" role="group" aria-label="Fixture chapters">
-                <button data-seek="0" data-tip="Open the overlapping plates file below in Outpace. Try this request on the example." data-prompt="Can these two plates fit together like this? Show me where they collide.">0:00 Start</button>
-                <button data-seek="8.5" data-tip="The red strip shows the shared volume. Read the depth of the overlap below the model.">0:08 Overlap</button>
-                <button data-seek="17.16" data-tip="Try moving the rear plate, keeping the front plate in place." data-prompt="Move the rear plate clear of the front one. Leave a small gap and check the fit again.">0:17 Move</button>
-                <button data-seek="27.68" data-tip="Compare your result with the corrected file. The gap in this example is 6 mm. Your result can differ.">0:28 Recheck</button>
+                <button data-seek="0.00" data-tip="Look at the two plates of this sensor mount. The red strip marks where both pieces would occupy the same space.">0:00 The problem</button>
+                <button data-seek="13.00" data-tip="Open the overlapping plates file below in Outpace. Try this request on the example." data-prompt="Can these two plates fit together like this? Show me where they collide.">0:13 Start</button>
+                <button data-seek="18.25" data-tip="The red strip shows the shared volume. Read the depth of the overlap below the model.">0:18 Overlap</button>
+                <button data-seek="26.91" data-tip="Try moving the rear plate, keeping the front plate in place." data-prompt="Move the rear plate clear of the front one. Leave a small gap and check the fit again.">0:27 Move</button>
+                <button data-seek="37.43" data-tip="Compare your result with the corrected file. The gap in this example is 6 mm. Your result can differ.">0:37 Recheck</button>
               </div>
-              <p>Archived Outpace clearance study. Try the same geometry in Outpace. <a href="/assets/fixture-overlap.step" download>Overlapping plates ↓</a> · <a href="/assets/fixture-clear.step" download>Corrected plates ↓</a></p>
+              <p>Try the same geometry in Outpace. <a href="/assets/fixture-overlap.step" download>Overlapping plates ↓</a> · <a href="/assets/fixture-clear.step" download>Corrected plates ↓</a></p>
             </article>
             <article data-player="motion" hidden>
-              <video controls playsinline preload="none" poster="/assets/motion.jpg" aria-label="Robot intake motion and handoff study" src="/assets/motion.mp4">
+              <h3 class="question">Will the roller pull a tube off the floor?</h3>
+              <video controls playsinline preload="none" poster="/assets/motion.jpg" aria-label="A side view of a pickup arm reaching for a tube." src="/assets/motion.mp4">
                 <track kind="captions" src="/assets/motion.vtt" srclang="en" label="English">
                 <a href="/assets/motion.mp4">Play the video</a>
               </video>
               <div class="chapters" role="group" aria-label="Motion chapters">
-                <button data-seek="0" data-tip="Follow the orange wheel. Watch where it touches the piece as the arm changes angle.">0:00 Pickup</button>
-                <button data-seek="9.85" data-tip="The overlapping outlines show how much the roller needs to move.">0:10 Roller</button>
-                <button data-seek="16.55" data-tip="Compare the new stop position to the original one. Does the arm still reach the piece?">0:17 Shorter swing</button>
-                <button data-seek="24.01" data-tip="Follow the piece between the guide and the opening. Look for a gap in the support.">0:24 Swap</button>
-                <button data-seek="33.9" data-tip="The axle blocks this path. A motion study can flag that risk before a physical test.">0:34 Obstruction</button>
+                <button data-seek="0.00" data-tip="The white circle is the end of a tube on the floor. Watch whether the orange roller can pull it into the robot.">0:00 The problem</button>
+                <button data-seek="13.33" data-tip="Follow the orange wheel. Watch where it touches the piece as the arm changes angle.">0:13 Pickup</button>
+                <button data-seek="20.31" data-tip="The overlapping outlines show how much the roller needs to move.">0:20 Roller</button>
+                <button data-seek="27.01" data-tip="Compare the new stop position to the original one. Does the arm still reach the piece?">0:27 Shorter swing</button>
+                <button data-seek="34.47" data-tip="Follow the piece between the guide and the opening. Look for a gap in the support.">0:34 Swap</button>
+                <button data-seek="44.36" data-tip="The axle blocks this path. A motion study can flag that risk before a physical test.">0:44 Obstruction</button>
               </div>
-              <p>Archived Outpace motion study. The simulations show geometry and contact. Grip still needs physical testing. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/intake-motion.md">Read the study ↗</a></p>
+              <p>The simulations show geometry and contact. Grip still needs physical testing. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/intake-motion.md">Read the study ↗</a></p>
+            </article>
+            <article data-player="wiring" hidden>
+              <h3 class="question">How do we get power from the base to the light?</h3>
+              <video controls playsinline preload="none" poster="/assets/wiring.jpg" aria-label="Routing two leads from a battery to a desk lamp." src="/assets/wiring.mp4">
+                <track kind="captions" src="/assets/wiring.vtt" srclang="en" label="English">
+                <a href="/assets/wiring.mp4">Play the video</a>
+              </video>
+              <div class="chapters" role="group" aria-label="Wire a desk lamp chapters">
+                <button data-seek="0.00" data-tip="The battery and light are separate parts. Look at the space above the book that we want to keep clear.">0:00 The problem</button>
+                <button data-seek="16.54" data-tip="Download the unwired lamp below. Open Desk-lamp.step in Outpace. Choose Front, then Iso.">0:17 Open STEP</button>
+                <button data-seek="31.00" data-tip="Look for the two small tabs on the battery and the pair under the shade.">0:31 Find the tabs</button>
+                <button data-seek="40.25" data-tip="In Design, describe the clearance you want and ask for the route in 3D." data-prompt="The lamp looks right, but there’s nothing connecting the battery on the base to the light under the shade. Can you add both wires to this model? Keep them close to the stand and out of the way of my book. Show me the route in 3D and flag anything I should check.">0:40 Ask for wires</button>
+                <button data-seek="52.12" data-tip="The automatic survey missed the tabs. Part names helped identify them. Confirm polarity separately.">0:52 Check labels</button>
+                <button data-seek="70.75" data-tip="In 0.19.98, if the wiring tool rejects these part IDs, choose Stop and send this follow-up." data-prompt="The STEP viewer lists parts, but the wiring tool expects individual solids. For a part with just one solid, try adding :0 to its ID. Can you use that to show both leads in 3D?">1:11 If stuck</button>
+                <button data-seek="86.88" data-tip="Read the first result in chat. The shortest route reached the light but crossed the reading space.">1:27 First route</button>
+                <button data-seek="102.00" data-tip="Look for the guided route in chat. Choose Review electrical findings to see the proposed connections.">1:42 Compare</button>
+                <button data-seek="119.25" data-tip="Follow the positive lead through three guides to the LED. Choose Open routed CAD at the bottom.">1:59 Schematic</button>
+                <button data-seek="133.54" data-tip="Trace the thin lines from the battery up the post, across the arm and down to the light.">2:14 See the route</button>
+                <button data-seek="147.54" data-tip="The guides are proposed positions. Verify continuous wires, retention, bend radii and the actual circuit before building.">2:28 Review</button>
+              </div>
+              <p><a href="/assets/Desk-lamp.step" download>Download the unwired desk lamp (STEP) ↓</a> · Outpace 0.19.98. We shortened the waits. The route is a design study. <a href="https://github.com/lrspeiser/outpace/blob/main/docs/imported-wiring.md">Wiring guide ↗</a></p>
+            </article>
+            <article data-player="sim" hidden>
+              <h3 class="question">Why does the pedal stop too soon?</h3>
+              <video controls playsinline preload="none" poster="/assets/sim.jpg" aria-label="A pottery wheel pedal that runs out of travel." src="/assets/sim.mp4">
+                <track kind="captions" src="/assets/sim.vtt" srclang="en" label="English">
+                <a href="/assets/sim.mp4">Play the video</a>
+              </video>
+              <div class="chapters" role="group" aria-label="Simulate a foot pedal chapters">
+                <button data-seek="0.00" data-tip="The pedal controls a pottery wheel. Watch the orange stop under the pedal block your toe before it can move far enough.">0:00 The problem</button>
+                <button data-seek="16.21" data-tip="Open ••• beside Projects. Turn on Allow verified simulator downloads. We enabled this before recording.">0:16 Setup</button>
+                <button data-seek="27.50" data-tip="Click New. Explain the problem and ask for a simulation with example sizes." data-prompt="I’m making a foot pedal for my pottery wheel. It hits the stop before I can tip my foot far enough. Would pushing harder help, or should I lower the stop? Can you simulate it and show me the pedals moving side by side? Use example sizes so I can see the idea.">0:28 Ask</button>
+                <button data-seek="38.33" data-tip="Choose Enlarge above the illustration. Compare the original pedal, a harder push and a lower stop.">0:38 Compare</button>
+                <button data-seek="53.21" data-tip="Drag the time slider. The harder push hits the same stop sooner. Both pedals stop at about 7°.">0:53 Push harder</button>
+                <button data-seek="65.08" data-tip="Follow the right shoe. The lower stop gives twice the toe travel in this example.">1:05 Lower the stop</button>
+                <button data-seek="77.71" data-tip="Select Pedal travel and Open in Simulation. Check the Pymunk version, inputs and first contact result.">1:18 Verify</button>
+              </div>
+              <p>Outpace used Pymunk to model a rigid lever. A real pedal also has springs, linkages and controller limits. <a href="https://github.com/lrspeiser/outpace/blob/main/mccad/simulators.md">Simulator guide ↗</a></p>
+            </article>
+            <article data-player="bom" hidden>
+              <h3 class="question">What should we buy for ten flower presses?</h3>
+              <video controls playsinline preload="none" poster="/assets/bom.jpg" aria-label="Cut and buy lists for a class set of flower presses." src="/assets/bom.mp4">
+                <track kind="captions" src="/assets/bom.vtt" srclang="en" label="English">
+                <a href="/assets/bom.mp4">Play the video</a>
+              </video>
+              <div class="chapters" role="group" aria-label="Build a parts list (BOM) chapters">
+                <button data-seek="0.00" data-tip="A flower dries flat between two boards. We need ten presses for a class. Which pieces do we cut, and which do we buy?">0:00 The problem</button>
+                <button data-seek="14.71" data-tip="Choose New. Ask for a small flower press and let Outpace choose a size." data-prompt="I want to make a little press for drying flowers. Just two wooden boards with four bolts, washers and wing nuts, one in each corner. Show me a simple 3D model. Pick a size I can try at home.">0:15 Start</button>
+                <button data-seek="26.04" data-tip="Open Order Parts under your project. If it has not appeared, ask for a bill of materials in Design.">0:26 Order Parts</button>
+                <button data-seek="39.83" data-tip="Use Locate part in CAD on the washer suggestion. Look for the highlighted washer and its quantity below the model.">0:40 Locate a washer</button>
+                <button data-seek="52.71" data-tip="In Order Parts, describe the quantities you want to compare and any items to leave out." data-prompt="Can you show me a visual bill of materials for one press and for ten? Separate what to cut from what to buy. Leave the flowers and paper out of the parts count. Don’t place an order.">0:53 One or ten</button>
+                <button data-seek="63.92" data-tip="Scroll to the illustration and click Enlarge. Read down the ten-press column for the cut list and hardware counts.">1:04 Cut or buy</button>
+                <button data-seek="79.38" data-tip="Select a washer to read the size and where it goes. Click outside the card to return to the list.">1:19 Part details</button>
+                <button data-seek="91.17" data-tip="Choose Generated files, then Save CSV for the one-press list. Review the counts before buying.">1:31 Save CSV</button>
+              </div>
+              <p>The comparison covers one and ten presses. The CSV is for one press. No order was placed. <a href="#assembly">Next, assemble the press →</a> · <a href="https://github.com/lrspeiser/outpace/blob/main/docs/vendor-bom.md">Parts and sourcing ↗</a></p>
+            </article>
+            <article data-player="assembly" hidden>
+              <h3 class="question">Which way do the bolts go?</h3>
+              <video controls playsinline preload="none" poster="/assets/assembly.jpg" aria-label="Illustrated steps for assembling a flower press." src="/assets/assembly.mp4">
+                <track kind="captions" src="/assets/assembly.vtt" srclang="en" label="English">
+                <a href="/assets/assembly.mp4">Play the video</a>
+              </video>
+              <div class="chapters" role="group" aria-label="Follow assembly steps chapters">
+                <button data-seek="0.00" data-tip="Start with the press from the parts tutorial. We want the bolt heads under the bottom board and the washers under the wing nuts.">0:00 The problem</button>
+                <button data-seek="16.46" data-tip="In the same flower press project, choose Design. Ask for one illustrated step at a time." data-prompt="I’m new to this. Can you make an illustrated assembly guide for one flower press? Show me one step at a time and only the parts I need at each step.">0:16 Ask for a guide</button>
+                <button data-seek="27.62" data-tip="Open Assembly for this version of the press. The first step calls for a single board.">0:28 Assembly</button>
+                <button data-seek="42.96" data-tip="Use Next or click a thumbnail. The bolt arrow points to the hole. The text calls for insertion from below.">0:43 Read the step</button>
+                <button data-seek="54.92" data-tip="Click In place to check the final orientation. Verify the actual insertion path on your hardware.">0:55 In place</button>
+                <button data-seek="66.38" data-tip="At the washer step, switch between Exploded and In place. Check the parts listed below the illustration.">1:06 Washer</button>
+                <button data-seek="82.17" data-tip="Use Next, then Detail to see the wing nut and washer together. Teal identifies the new part.">1:22 Detail</button>
+                <button data-seek="93.50" data-tip="Choose Checks to see what still needs a hands-on test. Use Return to reopen the step you were on.">1:34 Open checks</button>
+              </div>
+              <p>Continue the <a href="#bom">flower press project</a>. This draft has 27 steps. We visit selected steps and the two physical checks still open.</p>
             </article>
           </div>
           <nav class="playlist" aria-label="Choose a walkthrough">
@@ -214,33 +231,33 @@
               <img src="/assets/phone-lift.jpg" alt="" width="128" height="80">
               <span><b>Design a phone lift</b><small>5:20 · Narrated · CC</small></span>
             </a>
-            <a href="/assets/wiring.mp4" data-film="wiring">
-              <img src="/assets/wiring.jpg" alt="" width="128" height="80">
-              <span><b>Check the wiring</b><small>1:37 · Narrated · CC</small></span>
-            </a>
-            <a href="/assets/sim.mp4" data-film="sim">
-              <img src="/assets/sim.jpg" alt="" width="128" height="80">
-              <span><b>Load a simulator</b><small>1:45 · Narrated · CC</small></span>
-            </a>
-            <a href="/assets/bom.mp4" data-film="bom">
-              <img src="/assets/bom.jpg" alt="" width="128" height="80">
-              <span><b>Build a parts list (BOM)</b><small>1:30 · Narrated · CC</small></span>
-            </a>
-            <a href="/assets/assembly.mp4" data-film="assembly">
-              <img src="/assets/assembly.jpg" alt="" width="128" height="80">
-              <span><b>Follow assembly steps</b><small>1:36 · Narrated · CC</small></span>
-            </a>
             <a href="/assets/chassis.mp4" data-film="chassis">
               <img src="/assets/chassis.jpg" alt="" width="128" height="80">
-              <span><b>Assemble a robot base</b><small>1:10 · Narrated · CC</small></span>
+              <span><b>Fit a robot battery</b><small>1:21 · Narrated · CC</small></span>
             </a>
             <a href="/assets/fixture.mp4" data-film="fixture">
               <img src="/assets/fixture.jpg" alt="" width="128" height="80">
-              <span><b>Catch a collision</b><small>0:39 · Narrated · CC</small></span>
+              <span><b>Check a sensor mount</b><small>0:48 · Narrated · CC</small></span>
             </a>
             <a href="/assets/motion.mp4" data-film="motion">
               <img src="/assets/motion.jpg" alt="" width="128" height="80">
-              <span><b>Check a moving arm</b><small>0:46 · Narrated · CC</small></span>
+              <span><b>Test a pickup arm</b><small>0:56 · Narrated · CC</small></span>
+            </a>
+            <a href="/assets/wiring.mp4" data-film="wiring">
+              <img src="/assets/wiring.jpg" alt="" width="128" height="80">
+              <span><b>Wire a desk lamp</b><small>2:41 · Narrated · CC</small></span>
+            </a>
+            <a href="/assets/sim.mp4" data-film="sim">
+              <img src="/assets/sim.jpg" alt="" width="128" height="80">
+              <span><b>Simulate a foot pedal</b><small>1:36 · Narrated · CC</small></span>
+            </a>
+            <a href="/assets/bom.mp4" data-film="bom">
+              <img src="/assets/bom.jpg" alt="" width="128" height="80">
+              <span><b>Build a parts list (BOM)</b><small>1:43 · Narrated · CC</small></span>
+            </a>
+            <a href="/assets/assembly.mp4" data-film="assembly">
+              <img src="/assets/assembly.jpg" alt="" width="128" height="80">
+              <span><b>Assemble a flower press</b><small>1:50 · Narrated · CC</small></span>
             </a>
           </nav>
         </div>

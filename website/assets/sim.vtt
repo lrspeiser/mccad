@@ -1,88 +1,88 @@
 WEBVTT
 
-00:00.360 --> 00:04.745
-Would an extra pair of hands help you finish
-ten kits sooner?
+00:00.360 --> 00:04.803
+Imagine you're at a pottery wheel. This
+pedal controls the speed.
 
-00:04.760 --> 00:11.061
-Let’s find out in Outpace. Before you start,
-open the three dots beside Projects.
+00:04.818 --> 00:09.099
+You press with your toe, but the pedal hits
+the little orange stop before your
 
-00:11.076 --> 00:15.974
-Turn on Allow verified simulator downloads.
-I’ve already enabled that here.
+00:09.114 --> 00:15.835
+foot can tilt far enough. Would pushing
+harder help? Or should we move the stop?
 
-00:16.535 --> 00:22.743
-Click New. Describe what happens to each
-kit, how long each job takes,
+00:16.368 --> 00:19.964
+Let's try both ideas before changing the
+hardware. In Outpace,
 
-00:22.758 --> 00:27.166
-and who’s doing it. Ask where things back
-up,
+00:19.979 --> 00:24.875
+open the three dots beside Projects. Turn on
+Allow verified simulator downloads.
 
-00:27.181 --> 00:32.103
-and whether another person on assembly would
-help. Then press Return.
+00:24.890 --> 00:27.106
+It's already enabled here.
 
-00:32.660 --> 00:35.524
-Outpace picked SimPy and loaded it locally.
+00:27.660 --> 00:29.804
+Click New. Say what your foot feels,
 
-00:35.539 --> 00:40.656
-The first run takes ten minutes and forty-
-five seconds. Station two is assembly.
+00:29.819 --> 00:33.276
+then ask Outpace to simulate both ideas side
+by side.
 
-00:40.671 --> 00:42.795
-Let's watch how work piles up there.
+00:33.291 --> 00:37.934
+I don’t have a pedal to measure, so I asked
+for example sizes. Press Return.
 
-00:43.327 --> 00:47.492
-Click Enlarge above the illustration. Then
-click Replay.
+00:38.493 --> 00:42.367
+Outpace ran three tests using a physics
+engine called Pymunk.
 
-00:47.507 --> 00:52.112
-Follow the little numbered boxes. Cutting
-sends out two kits a minute,
+00:42.382 --> 00:44.991
+Scroll to the illustration and click
+Enlarge.
 
-00:52.127 --> 00:55.691
-but a single assembler finishes only one.
+00:45.006 --> 00:49.751
+The first pedal is our starting point. The
+middle one gets twice the push.
 
-00:56.243 --> 01:02.091
-Click Peak to jump to five minutes. On the
-left, five kits are waiting.
+00:49.766 --> 00:52.807
+On the right, we’ve moved the stop down.
 
-01:02.106 --> 01:07.710
-On the right, two people take turns picking
-up whole kits. With their own tools,
+00:53.368 --> 00:57.846
+Drag the slider slowly to the right. Watch
+the middle pedal first.
 
-01:07.725 --> 01:11.625
-they can keep up. That saves four and a half
-minutes.
+00:57.861 --> 01:01.236
+It hits its stop sooner, but look at the
+final angles.
 
-01:12.160 --> 01:16.464
-To see how Outpace got that answer, click
-Kit assembly timing,
+01:01.251 --> 01:04.710
+The first two both stop at just over seven
+degrees.
 
-01:16.479 --> 01:23.128
-then Open in Simulation. Here’s the engine,
-its version, and the inputs.
+01:05.243 --> 01:07.202
+Now follow the shoe on the right.
 
-01:23.143 --> 01:27.563
-The second run uses two shorter stages to
-check the finish time.
+01:07.217 --> 01:12.380
+With the lower stop the toe travels twice as
+far. That’s the change I’d prototype.
 
-01:27.578 --> 01:30.282
-The queue comes from the alternating work
-schedule.
+01:12.395 --> 01:17.328
+On a real pedal we’d still need to check the
+spring, linkage and speed control.
 
-01:30.827 --> 01:35.851
-Try changing one assumption. What if both
-assemblers share a tool?
+01:17.868 --> 01:24.111
+To see what actually ran, open Pedal travel
+and click Open in Simulation.
 
-01:35.866 --> 01:38.533
-Put that question in the same thread.
+01:24.126 --> 01:28.406
+Here’s the harder push. You can check the
+engine, its version,
 
-01:38.548 --> 01:41.865
-The times here assume instant handoffs and
-no delays,
+01:28.421 --> 01:31.355
+the force and the angle at first contact.
 
-01:41.880 --> 01:44.584
-so check them against a real batch.
+01:31.370 --> 01:35.665
+The model only asks when a simple lever
+reaches a stop.

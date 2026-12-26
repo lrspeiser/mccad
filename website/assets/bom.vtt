@@ -1,81 +1,92 @@
 WEBVTT
 
-00:00.360 --> 00:03.352
-Say you want to press flowers at home. Click
-New,
+00:00.360 --> 00:04.641
+Here’s a little flower press. You put a
+flower between sheets of paper and tighten
 
-00:03.367 --> 00:07.903
-describe the boards and the hardware, and
-let Outpace suggest a size.
+00:04.656 --> 00:09.749
+the corners so it dries flat. We want to
+make ten for a class.
 
-00:07.918 --> 00:12.631
-Ask for a simple 3D model so you can
-see how it goes together.
+00:09.764 --> 00:14.303
+How much wood should we cut, and what do we
+actually have to buy?
 
-00:13.160 --> 00:16.129
+00:14.868 --> 00:19.718
+Click New. Describe the two boards and the
+hardware at each corner.
+
+00:19.733 --> 00:22.005
+You can let Outpace pick the size.
+
+00:22.020 --> 00:25.653
+Ask for a model so you can check the parts
+against the picture.
+
+00:26.202 --> 00:29.171
 Here's our first preview. Check the corners.
 
-00:16.144 --> 00:21.214
+00:29.186 --> 00:34.256
 Each bolt has a washer and a wing nut. Open
 Order Parts in the sidebar.
 
-00:21.229 --> 00:26.406
-The bill of materials, or BOM, groups
+00:34.271 --> 00:39.448
+The bill of materials, or B O M, groups
 matching parts together.
 
-00:26.952 --> 00:33.148
+00:39.993 --> 00:46.189
 Look at the wide washer. There are four in
 this build. Click Locate part in CAD.
 
-00:33.163 --> 00:35.343
+00:46.204 --> 00:48.384
 The highlight shows which piece you're
 buying,
 
-00:35.358 --> 00:39.269
+00:48.399 --> 00:52.310
 and the detail below tells you how many go
 into each press.
 
-00:39.827 --> 00:44.711
+00:52.868 --> 00:57.752
 Back in the Order Parts chat, ask for a
 visual list for one press and for ten.
 
-00:44.726 --> 00:46.406
+00:57.767 --> 00:59.447
 Say which supplies to leave out,
 
-00:46.421 --> 00:50.472
+00:59.462 --> 01:03.513
 and ask it to separate what you'll cut from
 what you'll buy.
 
-00:51.035 --> 00:56.233
+01:04.077 --> 01:09.275
 Scroll to the illustration and click
 Enlarge. Read across each row.
 
-00:56.248 --> 01:00.703
+01:09.290 --> 01:13.745
 For ten presses, you cut twenty boards and
 buy forty bolts, forty washers,
 
-01:00.718 --> 01:05.953
+01:13.760 --> 01:18.995
 and forty wing nuts. That's a hundred and
 forty pieces in total.
 
-01:06.493 --> 01:11.586
+01:19.535 --> 01:24.628
 Click a washer to see what to look for. This
 one goes under a wing nut.
 
-01:11.601 --> 01:15.545
+01:24.643 --> 01:28.587
 Check the dimensions against your actual
 hardware before ordering.
 
-01:15.560 --> 01:17.742
+01:28.602 --> 01:30.784
 Click outside the card to close it.
 
-01:18.285 --> 01:23.030
-Click Generated files. The Save CSV button
+01:31.327 --> 01:36.072
+Click Generated files. The Save C S V button
 gives you a spreadsheet for one
 
-01:23.045 --> 01:28.661
+01:36.087 --> 01:41.703
 press. The ten press comparison stays in
 chat. This is a parts list for a preview.
 
-01:28.676 --> 01:29.999
+01:41.718 --> 01:43.041
 Nothing has been ordered.

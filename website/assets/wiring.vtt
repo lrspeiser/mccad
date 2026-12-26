@@ -1,89 +1,149 @@
 WEBVTT
 
-00:00.360 --> 00:05.744
-Can the lamp open without tugging its wires?
-Click New in Outpace,
+00:00.360 --> 00:05.093
+Here’s a lamp for reading at your desk. The
+battery sits on the base.
 
-00:05.759 --> 00:09.169
-and ask it to show you the built-in hinged
-lamp.
+00:05.108 --> 00:11.003
+The light sits under the shade. We have a
+stand, a button, and even a book.
 
-00:09.184 --> 00:15.324
-Ask where the wires pull tight when you open
-the lid. Press Return.
+00:11.018 --> 00:16.160
+But if you press that button, nothing
+happens. There’s no wiring yet.
 
-00:15.868 --> 00:19.406
-Look for the electrical check in chat. Two
-wires are accounted for,
+00:16.702 --> 00:21.215
+To try this, download the unwired lamp below
+the video.
 
-00:19.421 --> 00:24.006
-but that only tells us the connections are
-there. Let's see if they can move.
+00:21.230 --> 00:25.348
+Open the STEP file in Outpace. You’ll see it
+from above.
 
-00:24.577 --> 00:28.800
-In the illustration, click zero degrees to
-close the lid.
+00:25.363 --> 00:30.598
+Click Front to see the height of the lamp,
+then Iso to see the whole desk.
 
-00:28.815 --> 00:32.410
-Follow the green and blue lines from the
-base to the lid.
+00:31.160 --> 00:35.116
+Look for the two small tabs on the battery
+and the matching pair under the shade.
 
-00:32.425 --> 00:37.405
-Each wire just reaches its socket. There's
-no slack left over.
+00:35.131 --> 00:36.996
+We want the wires to follow the stand,
 
-00:37.952 --> 00:41.524
-Click ten degrees. The orange dashes mark a
-gap.
+00:37.011 --> 00:39.855
+so we can turn the pages without catching a
+cable.
 
-00:41.539 --> 00:46.505
-Each wire is already nearly fourteen
-millimeters short. Now click ninety.
+00:40.410 --> 00:44.946
+Click in the chat and describe the problem.
+Ask for both wires, a 3D view,
 
-00:46.520 --> 00:50.083
-The gap grows to over ten centimeters per
-wire.
+00:44.961 --> 00:48.568
+and anything you need to check. Press
+Return.
 
-00:50.618 --> 00:55.351
-Click Replay. Watch the lid sockets swing
-away from the base.
+00:48.583 --> 00:51.752
+We haven't drawn a route or specified any
+measurements.
 
-00:55.366 --> 00:59.067
-This checks the shortest distance at ten
-positions.
+00:52.285 --> 00:57.727
+The first electrical scan didn't recognize
+the lamp parts automatically.
 
-00:59.082 --> 01:01.191
-It can tell us the leads are too short,
+00:57.742 --> 01:02.011
+Outpace went back to the names on the model
+and found the positive and negative
 
-01:01.206 --> 01:04.561
-but it can't tell us which connector would
-let go.
+01:02.026 --> 01:10.361
+tabs. Those labels suggest a connection.
+They don't confirm the actual polarity.
 
-01:05.118 --> 01:08.899
-For the connections behind the picture, open
-Lamp wiring.
+01:10.910 --> 01:16.119
+We hit a snag in this version of Outpace.
+The viewer names a part.
 
-01:08.914 --> 01:11.245
+01:16.134 --> 01:20.229
+The wiring tool needs the solid inside that
+part.
+
+01:20.244 --> 01:24.026
+I stopped the search and sent the follow-up
+you can copy below.
+
+01:24.041 --> 01:26.478
+It worked for all four tabs.
+
+01:27.035 --> 01:31.339
+Now look at the first result. Both wires are
+there,
+
+01:31.354 --> 01:34.868
+but they run diagonally through our reading
+space.
+
+01:34.883 --> 01:37.144
+That’s why we included the book.
+
+01:37.159 --> 01:41.628
+A connection can reach both ends and still
+be in the wrong place.
+
+01:42.160 --> 01:46.708
+Outpace tried a second path, with guides
+along the post and arm.
+
+01:46.723 --> 01:51.503
+At the near edge of our book, the lower wire
+went from about thirteen to thirty
+
+01:51.518 --> 01:56.390
+one centimeters above it. Let’s see what
+that change cost us.
+
+01:56.405 --> 01:58.843
 Click Review electrical findings.
 
-01:11.260 --> 01:17.061
-Each line in the pin schematic has a
-terminal at both ends. Under Lid,
+01:59.410 --> 02:03.691
+You’ll see eight sections here. There are
+still only two leads.
 
-01:17.076 --> 01:19.664
-look for the two short wires.
+02:03.706 --> 02:06.593
+Each one runs through three proposed guides.
 
-01:20.202 --> 01:26.317
-Click Open routed CAD. Select the top panel,
-then click Hide in the part details.
+02:06.608 --> 02:10.123
+The question marks mean these connections
+are inferred.
 
-01:26.332 --> 01:30.520
-Now you can see both leads inside. Before
-building,
+02:10.138 --> 02:13.167
+Click Open routed CAD at the bottom left.
 
-01:30.535 --> 01:34.398
-ask for a flexible loop near the hinge,
-check the clearance again,
+02:13.702 --> 02:17.867
+Start on the battery. Follow the two thin
+lines up the back of the post,
 
-01:34.413 --> 01:37.070
-and test the real hardware.
+02:17.882 --> 02:20.850
+along the arm, and down to the light.
+
+02:20.865 --> 02:23.892
+Now we can turn a page without reaching
+through a wire.
+
+02:23.907 --> 02:27.134
+But look at how the lines turn at the
+guides.
+
+02:27.702 --> 02:31.158
+There are six joins to check. On a real
+lamp,
+
+02:31.173 --> 02:34.386
+we want each wire to bend smoothly through
+its guides.
+
+02:34.401 --> 02:38.670
+We’d still need to verify the clips, the
+bends, and the electrical connections.
+
+02:38.685 --> 02:41.087
+This is a routing proposal.
