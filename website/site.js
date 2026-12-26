@@ -1,6 +1,6 @@
 // Keep the original media links usable without JavaScript and in new tabs.
 const films = [...document.querySelectorAll('[data-player]')];
-const choices = document.querySelectorAll('.playlist a');
+const choices = document.querySelectorAll('.playlist [data-film]');
 const screen = document.querySelector('.screen');
 
 function playAt(video, time) {

@@ -6,6 +6,27 @@ Use the [full MCP hook inventory](mcp-hooks.md) to scope implementation and [in-
 
 The [validation examples](validation-cycle.md) cover retained specifications, branch wiring and indexed machining across design edits. The [0.19.15 gap review](primary-cad-gaps.md) records the current engineering limits and acceptance tests. The [agent study guide](agent-studies.md) includes runnable experiments and the MCP session workflow.
 
+## Next reliability checks
+
+### Wiring from the source to the load
+
+The desk lamp exposed two different failures. A part visible in imported CAD could be rejected by the routing tool. A line between endpoints could also look plausible while missing the space inside the tube. Treat a proposed line, a connected circuit and a harness someone can install as three separate results.
+
+| Priority | Regression project | What must pass before calling it verified |
+|---|---|---|
+| P0 | [Desk lamp](../website/assets/Desk-lamp.step) | Resolve the base and lamp head once using occurrence IDs. Reopen the project and reuse those IDs across STEP, viewer, electrical tools and export. Route both leads through the tube, including entry and exit. Test solid and obstructed variants. Show the first obstruction, with a link to that position in CAD. |
+| P0 | Battery-powered lamp | Connect both polarities through the specified protection, controls and load. Check connector mates, pin numbering, supply range, current and expected voltage loss against supplied component evidence. Repeat with a missing return, reversed polarity and a pack that cannot slide out. Identify each failure or missing rating explicitly. |
+| P0 | Moving robot with several branches | Account for every required endpoint, fuse, bus segment and return. Exercise full travel with a service loop, retaining clips, cable bundles, covers and connector removal. Flag the first pose that violates a bend, pinch, slack or clearance limit. Replay an obstructed route after a CAD revision. |
+| P1 | All three | Export a schematic, pin-to-pin netlist, cut lengths with allowances, termination list and an assembly sequence. Reconcile all four to the same model revision. A change of connector, battery or geometry invalidates affected checks. |
+
+Use the supplied cable diameter, minimum bend radius, connector envelope and tool clearance. A wire may fit a bore while its crimped connector cannot pass. Check both the installation sequence and the final route. If the termination has to happen after threading the leads, put it in the assembly guide in that order. Re-run from a plain-language request over MCP without manually supplying part IDs or waypoints. Keep unknowns visible and separate from passes. Record physical validation separately.
+
+### Assembly instructions
+
+Use one step record for the action, new parts, supporting parts, prerequisites, entry face, tools and completion check. The flower press is the regression case. The bolt enters from below, the head seats under the bottom board and the threaded end projects up. The washer and wing nut fit from above. Show the required holding tool only where it is needed. Never infer a direction from the long end of a fastener.
+
+**Remaining verification work** includes deriving candidates from mates, testing swept volumes for each part and tool against previously installed parts, checking wrench swing and finger access, and finding another order if the cover would trap a fastener. Use the seated pose for ambiguous, flexible or curved paths. Include a reversed bolt, a trapped washer and an inaccessible driver in the failing test set.
+
 ## Starting point
 
 The 0.16 engine covers bounded synthesis, revisioned modeling, signed artifacts, imported assembly edits, STEP readback and selected engineering checks. The Mac pilot adds a local viewer with model selection, move previews, an issue inspector, a feature list, a purchasing list and an external agent connection. The [Mac pilot](mac-app.md), [STEP edit workflow](assembly-edit.md) and [robot trial](robot-trial.md) show the shipped paths. Generic constraint solving, release-quality drawings, sharing roles and live subscription qualification are open work.

@@ -20,12 +20,16 @@ Choose **Pause after each step** to follow along. The player shows the words to 
 
 ### Try another walkthrough
 
-| What you want to do | What to look for |
+| Skill and example | What to look for |
 | --- | --- |
-| [Wire a desk lamp](https://outpace.is/#wiring) | [Open the unwired STEP file](https://outpace.is/assets/Desk-lamp.step). Ask for both leads and see what gets in the way of the book. |
-| [Simulate a foot pedal](https://outpace.is/#sim) | Try pressing harder, then lower the stop. See which change gives the pedal more travel and check the Pymunk inputs. |
-| [Build a bill of materials](https://outpace.is/#bom) | Locate a washer in CAD, compare one press with ten and find the one-press CSV. |
-| [Follow an assembly guide](https://outpace.is/#assembly) | Continue the flower press project. Step through the illustrations and review the open checks. |
+| [Assembly fit · Robot battery](https://outpace.is/#chassis) | Check the straps against the chassis braces. |
+| [CAD conflicts · Sensor mount](https://outpace.is/#fixture) | Compare the interfering plates and the corrected model. |
+| [Motion studies · Pickup arm](https://outpace.is/#motion) | Watch the roller approach the tube and identify what still needs testing. |
+| [Electrical wiring · Desk lamp](https://outpace.is/#wiring) | [Open the unwired STEP file](https://outpace.is/assets/Desk-lamp.step). Ask for both leads and see what gets in the way of the book. |
+| [Simulation tools · Foot pedal](https://outpace.is/#sim) | Try pressing harder, then lower the stop. See which change gives the pedal more travel and check the Pymunk inputs. |
+| [Purchasing · Bill of materials](https://outpace.is/#bom) | Locate a washer in CAD, compare one press with ten and find the one-press CSV. |
+| [Assembly instructions · Flower press](https://outpace.is/#assembly) | Check the bolt entry side, tool choice, washer and seated wing nut. |
+| [Multi-user projects · Written guide](https://outpace.is/#team) | Share a design, invite a teammate and review changes. |
 
 [Watch the MP4](https://outpace.is/assets/phone-lift.mp4) · [English captions](https://outpace.is/assets/phone-lift.vtt) · [Robot assembly](https://outpace.is/#chassis) · [Clearance check](https://outpace.is/#fixture) · [Motion study](https://outpace.is/#motion)
 

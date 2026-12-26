@@ -251,3 +251,13 @@ footer nav { font-size: .88rem; }
   padding: clamp(15px, 1.9vw, 24px); box-shadow: 0 4px 30px #0004;
 }
 .play-film:hover svg { color: var(--background); background: var(--accent); }
+
+.lesson-topic { color: var(--accent); font-size: .84rem; font-weight: 650; letter-spacing: .045em; margin-bottom: 6px; }
+.playlist .example { display:block; color:var(--ink); font-size:.87rem; line-height:1.35; margin-top:3px; }
+.playlist [aria-current] b { color:var(--accent); }
+.playlist .team-lesson { border:1px solid #2a4143; border-radius:10px; padding:13px 16px; margin-top:6px; font-size:.9rem; }
+.team-lesson summary { cursor:pointer; }
+.team-lesson ol { padding-left:1.4em; }
+.team-lesson li { margin: 10px 0; }
+.playlist .team-lesson a { padding: 2px 0; color:var(--accent); }
+@media (max-width: 900px) { .team-lesson {grid-column:1 / -1;} }
