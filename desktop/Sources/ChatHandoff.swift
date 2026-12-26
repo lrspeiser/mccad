@@ -109,7 +109,7 @@ struct ChatHandoffSheet: View {
                     start(item)
                 } label: {
                     Label("Copy & open " + client, systemImage:"arrow.up.forward")
-                        .font(.body.weight(.semibold)).padding(.horizontal,12).padding(.vertical,9)
+                        .font(.body.weight(.semibold)).frame(minWidth:190).padding(.horizontal,12).padding(.vertical,9)
                         .foregroundStyle(OutpacePalette.surface)
                         .background(OutpacePalette.teal.opacity(ready ? 1 : 0.35),in:RoundedRectangle(cornerRadius:8))
                         .contentShape(Rectangle())
